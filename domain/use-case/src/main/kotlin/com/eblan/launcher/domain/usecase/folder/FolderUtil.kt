@@ -57,6 +57,7 @@ internal fun EblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): Folder
         customIcon = customIcon,
         customLabel = customLabel,
         isHidden = isHidden,
+        firstInstallTime = firstInstallTime,
         lastUpdateTime = lastUpdateTime,
         flags = flags,
         folderIndex = folderIndex,

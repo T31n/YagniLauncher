@@ -21,6 +21,8 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import com.eblan.launcher.data.datastore.proto.UserDataProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarTypeProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
@@ -124,6 +126,9 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         fuzzySearch = false
         blurBehind = false
         searchBarTypeProto = SearchBarTypeProto.SearchBarTypeTop
+        sortByProto = AppDrawerSortByProto.AppDrawerSortByName
+        sortOrderProto = AppDrawerSortOrderProto.AppDrawerSortOrderAscending
+        folderFirst = true
     }.build()
 
     private val defaultGestureSettingsProto = GestureSettingsProto.newBuilder().apply {

@@ -23,6 +23,7 @@ data class SyncEblanApplicationInfo(
     val packageName: String,
     val icon: String?,
     val label: String,
+    val firstInstallTime: Long,
     val lastUpdateTime: Long,
     val flags: Int,
 )

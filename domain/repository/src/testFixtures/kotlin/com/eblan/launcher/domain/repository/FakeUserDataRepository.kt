@@ -29,13 +29,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
-    private val _userDataFlow = MutableStateFlow(initialUserData)
-
     override val userDataFlow: Flow<UserData>
-        get() = _userDataFlow
+        field = MutableStateFlow(initialUserData)
 
     override suspend fun updateHomeSettings(homeSettings: HomeSettings) {
-        _userDataFlow.update {
+        userDataFlow.update {
             it.copy(
                 homeSettings = homeSettings,
             )
@@ -43,7 +41,7 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
     }
 
     override suspend fun updateAppDrawerSettings(appDrawerSettings: AppDrawerSettings) {
-        _userDataFlow.update {
+        userDataFlow.update {
             it.copy(
                 appDrawerSettings = appDrawerSettings,
             )
@@ -51,7 +49,7 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
     }
 
     override suspend fun updateGeneralSettings(generalSettings: GeneralSettings) {
-        _userDataFlow.update {
+        userDataFlow.update {
             it.copy(
                 generalSettings = generalSettings,
             )
@@ -59,7 +57,7 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
     }
 
     override suspend fun updateGestureSettings(gestureSettings: GestureSettings) {
-        _userDataFlow.update {
+        userDataFlow.update {
             it.copy(
                 gestureSettings = gestureSettings,
             )
@@ -67,7 +65,7 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
     }
 
     override suspend fun updateExperimentalSettings(experimentalSettings: ExperimentalSettings) {
-        _userDataFlow.update {
+        userDataFlow.update {
             it.copy(
                 experimentalSettings = experimentalSettings,
             )
@@ -75,7 +73,7 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
     }
 
     override suspend fun updateFolderSettings(folderSettings: FolderSettings) {
-        _userDataFlow.update {
+        userDataFlow.update {
             it.copy(
                 folderSettings = folderSettings,
             )

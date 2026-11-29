@@ -703,6 +703,7 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
             packageName = applicationInfo.packageName,
             activityIcon = activityIcon,
             activityLabel = label.toString(),
+            firstInstallTime = firstInstallTime,
             lastUpdateTime = getApkLastModified(),
             flags = applicationInfo.flags,
         )
