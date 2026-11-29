@@ -25,6 +25,7 @@ data class LauncherAppsActivityInfo(
     val packageName: String,
     val activityIcon: String?,
     val activityLabel: String,
+    val firstInstallTime: Long,
     val lastUpdateTime: Long,
     val flags: Int,
 )

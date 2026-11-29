@@ -26,6 +26,8 @@ import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLab
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
@@ -76,18 +78,21 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         folderEblanApplicationInfoRepository.folderEblanApplicationInfosFlow,
     ) { (tagId, label), userData, eblanApplicationInfos, folderEblanApplicationInfos ->
         val iconPackPackageName = userData.generalSettings.iconPackPackageName
+        val appDrawerSettings = userData.appDrawerSettings
 
         val eblanApplicationInfosByLabel = getEblanApplicationInfos(
             eblanApplicationInfos = eblanApplicationInfos,
-            excludeTaggedApps = userData.appDrawerSettings.excludeTaggedApps,
-            fuzzySearch = userData.appDrawerSettings.fuzzySearch,
+            excludeTaggedApps = appDrawerSettings.excludeTaggedApps,
+            fuzzySearch = appDrawerSettings.fuzzySearch,
             label = label,
             tagId = tagId,
+            sortBy = appDrawerSettings.appDrawerSortBy,
+            sortOrder = appDrawerSettings.appDrawerSortOrder,
         )
 
         val folderEblanApplicationInfosByLabel = getFolderEblanApplicationInfos(
             folderEblanApplicationInfos = folderEblanApplicationInfos,
-            fuzzySearch = userData.appDrawerSettings.fuzzySearch,
+            fuzzySearch = appDrawerSettings.fuzzySearch,
             label = label,
             tagId = tagId,
         )
@@ -101,21 +106,31 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             iconKeyGenerator = iconKeyGenerator,
         )
 
-        when (userData.appDrawerSettings.appDrawerType) {
+        when (appDrawerSettings.appDrawerType) {
             AppDrawerType.Vertical ->
                 getVerticalOrListEblanApplicationInfosByLabel(
                     eblanApplicationInfos = eblanApplicationInfosByLabel,
                     folderEblanApplicationInfos = folderEblanApplicationInfosByLabel,
                     iconPackFilePaths = iconPackFilePaths,
+                    sortBy = appDrawerSettings.appDrawerSortBy,
+                    sortOrder = appDrawerSettings.appDrawerSortOrder,
+                    folderFirst = appDrawerSettings.folderFirst,
+                    fuzzySearch = appDrawerSettings.fuzzySearch,
+                    label = label,
                 )
 
             AppDrawerType.Horizontal ->
                 getHorizontalEblanApplicationInfosByLabel(
-                    horizontalAppDrawerColumns = userData.appDrawerSettings.horizontalAppDrawerColumns,
-                    horizontalAppDrawerRows = userData.appDrawerSettings.horizontalAppDrawerRows,
+                    horizontalAppDrawerColumns = appDrawerSettings.horizontalAppDrawerColumns,
+                    horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
                     eblanApplicationInfos = eblanApplicationInfosByLabel,
                     folderEblanApplicationInfos = folderEblanApplicationInfosByLabel,
                     iconPackFilePaths = iconPackFilePaths,
+                    sortBy = appDrawerSettings.appDrawerSortBy,
+                    sortOrder = appDrawerSettings.appDrawerSortOrder,
+                    folderFirst = appDrawerSettings.folderFirst,
+                    fuzzySearch = appDrawerSettings.fuzzySearch,
+                    label = label,
                 )
         }
     }.flowOn(defaultDispatcher)
@@ -128,6 +143,11 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         eblanApplicationInfos: List<EblanApplicationInfo>,
         folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
         iconPackFilePaths: Map<String, String?>,
+        sortBy: AppDrawerSortBy,
+        sortOrder: AppDrawerSortOrder,
+        folderFirst: Boolean,
+        fuzzySearch: Boolean,
+        label: String,
     ): GetEblanApplicationInfosByLabelAndTag {
         val groupedUsers = eblanApplicationInfos
             .groupBy { currentEblanApplicationInfo ->
@@ -172,11 +192,15 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             }
             .mapValues { (eblanUserPageKey, currentEblanApplicationInfos) ->
                 if (eblanUserPageKey.eblanUser.eblanUserType == EblanUserType.Personal) {
-                    folderEblanApplicationInfos.map {
-                        it.toAppDrawerGridItem()
-                    } + currentEblanApplicationInfos.map {
-                        it.toAppDrawerGridItem()
-                    }
+                    buildPersonalAppDrawerGridItems(
+                        eblanApplicationInfos = currentEblanApplicationInfos,
+                        folderEblanApplicationInfos = folderEblanApplicationInfos,
+                        sortBy = sortBy,
+                        sortOrder = sortOrder,
+                        folderFirst = folderFirst,
+                        fuzzySearch = fuzzySearch,
+                        label = label,
+                    )
                 } else {
                     currentEblanApplicationInfos.map {
                         it.toAppDrawerGridItem()
@@ -199,6 +223,11 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         eblanApplicationInfos: List<EblanApplicationInfo>,
         folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
         iconPackFilePaths: Map<String, String?>,
+        sortBy: AppDrawerSortBy,
+        sortOrder: AppDrawerSortOrder,
+        folderFirst: Boolean,
+        fuzzySearch: Boolean,
+        label: String,
     ): GetEblanApplicationInfosByLabelAndTag {
         val pageSize = (horizontalAppDrawerColumns * horizontalAppDrawerRows).coerceAtLeast(1)
 
@@ -242,11 +271,15 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             .flatMap { (eblanUser, currentEblanApplicationInfos) ->
                 val appDrawerGridItems =
                     if (eblanUser.eblanUserType == EblanUserType.Personal) {
-                        folderEblanApplicationInfos.map {
-                            it.toAppDrawerGridItem()
-                        } + currentEblanApplicationInfos.map {
-                            it.toAppDrawerGridItem()
-                        }
+                        buildPersonalAppDrawerGridItems(
+                            eblanApplicationInfos = currentEblanApplicationInfos,
+                            folderEblanApplicationInfos = folderEblanApplicationInfos,
+                            sortBy = sortBy,
+                            sortOrder = sortOrder,
+                            folderFirst = folderFirst,
+                            fuzzySearch = fuzzySearch,
+                            label = label,
+                        )
                     } else {
                         currentEblanApplicationInfos.map {
                             it.toAppDrawerGridItem()
@@ -271,6 +304,53 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
     }
 
     /**
+     * Combines personal-profile folders and applications according to the folder-first and sort
+     * settings.
+     */
+    private suspend fun buildPersonalAppDrawerGridItems(
+        eblanApplicationInfos: List<EblanApplicationInfo>,
+        folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
+        sortBy: AppDrawerSortBy,
+        sortOrder: AppDrawerSortOrder,
+        folderFirst: Boolean,
+        fuzzySearch: Boolean,
+        label: String,
+    ): List<AppDrawerGridItem> {
+        val folderGridItems = folderEblanApplicationInfos.map {
+            it.toAppDrawerGridItem()
+        }
+        val applicationGridItems = eblanApplicationInfos.map {
+            it.toAppDrawerGridItem()
+        }
+
+        if (folderFirst) {
+            return folderGridItems + applicationGridItems
+        }
+
+        if (sortBy != AppDrawerSortBy.Name) {
+            return applicationGridItems + folderGridItems
+        }
+
+        val labelComparator = compareBy<AppDrawerGridItem, String>(String.CASE_INSENSITIVE_ORDER) {
+            it.getLabel()
+        }
+        val comparator = when (sortOrder) {
+            AppDrawerSortOrder.Ascending -> labelComparator
+            AppDrawerSortOrder.Descending -> labelComparator.reversed()
+        }
+
+        return getItemsByLabel(
+            items = applicationGridItems + folderGridItems,
+            fuzzySearch = fuzzySearch,
+            label = label,
+            getLabel = { currentAppDrawerGridItem ->
+                currentAppDrawerGridItem.getLabel()
+            },
+            comparator = comparator,
+        )
+    }
+
+    /**
      * Selects eligible applications by tag and search query, omitting hidden and folder-contained
      * applications.
      */
@@ -280,6 +360,8 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         fuzzySearch: Boolean,
         label: String,
         tagId: Long?,
+        sortBy: AppDrawerSortBy,
+        sortOrder: AppDrawerSortOrder,
     ): List<EblanApplicationInfo> {
         val eblanApplicationInfosByTag = when {
             tagId != null ->
@@ -300,6 +382,10 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             getLabel = { currentEblanApplicationInfo ->
                 currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label
             },
+            comparator = getApplicationComparator(
+                sortBy = sortBy,
+                sortOrder = sortOrder,
+            ),
         )
     }
 
@@ -325,8 +411,49 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             getLabel = { currentFolderEblanApplicationInfo ->
                 currentFolderEblanApplicationInfo.label
             },
+            comparator = compareBy(String.CASE_INSENSITIVE_ORDER) { currentFolderEblanApplicationInfo ->
+                currentFolderEblanApplicationInfo.label
+            },
         ).sortedBy { currentFolderEblanApplicationInfo ->
             currentFolderEblanApplicationInfo.index
+        }
+    }
+
+    /** Builds the application comparator for the selected sort criterion and direction. */
+    private fun getApplicationComparator(
+        sortBy: AppDrawerSortBy,
+        sortOrder: AppDrawerSortOrder,
+    ): Comparator<EblanApplicationInfo> {
+        val labelComparator =
+            compareBy<EblanApplicationInfo, String>(String.CASE_INSENSITIVE_ORDER) {
+                it.customLabel ?: it.label
+            }
+
+        return when (sortBy) {
+            AppDrawerSortBy.Name -> when (sortOrder) {
+                AppDrawerSortOrder.Ascending -> labelComparator
+                AppDrawerSortOrder.Descending -> labelComparator.reversed()
+            }
+
+            AppDrawerSortBy.Installed -> when (sortOrder) {
+                AppDrawerSortOrder.Ascending ->
+                    compareBy<EblanApplicationInfo> { it.firstInstallTime }
+                        .then(labelComparator)
+
+                AppDrawerSortOrder.Descending ->
+                    compareByDescending<EblanApplicationInfo> { it.firstInstallTime }
+                        .then(labelComparator)
+            }
+
+            AppDrawerSortBy.Update -> when (sortOrder) {
+                AppDrawerSortOrder.Ascending ->
+                    compareBy<EblanApplicationInfo> { it.lastUpdateTime }
+                        .then(labelComparator)
+
+                AppDrawerSortOrder.Descending ->
+                    compareByDescending<EblanApplicationInfo> { it.lastUpdateTime }
+                        .then(labelComparator)
+            }
         }
     }
 
@@ -337,6 +464,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
      * @param fuzzySearch Whether to include normalized Jaro-Winkler matches.
      * @param label The search query.
      * @param getLabel Extracts the searchable label from an item.
+     * @param comparator Orders unfiltered items and exact substring matches.
      * @return Matching items, with exact substring matches ordered before fuzzy matches.
      */
     private suspend fun <T> getItemsByLabel(
@@ -344,29 +472,44 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         fuzzySearch: Boolean,
         label: String,
         getLabel: (T) -> String,
+        comparator: Comparator<T>,
     ): List<T> {
         val query = label.trim()
         if (query.isEmpty()) {
-            return items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, getLabel))
+            return items.sortedWith(comparator)
         }
+
+        val stripSpecialCharacters = !hasSpecialCharacters(query)
 
         if (!fuzzySearch) {
             return items
                 .filter { currentItem ->
-                    getLabel(currentItem).contains(
+                    val candidateLabel = if (stripSpecialCharacters) {
+                        getLabel(currentItem).replace(SPECIAL_CHARS_REGEX, "")
+                    } else {
+                        getLabel(currentItem)
+                    }
+
+                    candidateLabel.contains(
                         other = query,
                         ignoreCase = true,
                     )
                 }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, getLabel))
+                .sortedWith(comparator)
         }
 
-        val normalizedQuery = normalize(query)
+        val normalizedQuery = normalize(
+            text = query,
+            stripSpecialCharacters = stripSpecialCharacters,
+        )
         val exactMatches = mutableListOf<T>()
         val fuzzyMatches = mutableListOf<Pair<T, Double>>()
 
         for (currentItem in items) {
-            val normalizedLabel = normalize(getLabel(currentItem))
+            val normalizedLabel = normalize(
+                text = getLabel(currentItem),
+                stripSpecialCharacters = stripSpecialCharacters,
+            )
             if (normalizedLabel.contains(normalizedQuery)) {
                 exactMatches += currentItem
             } else {
@@ -380,7 +523,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             }
         }
 
-        return exactMatches.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, getLabel)) +
+        return exactMatches.sortedWith(comparator) +
             fuzzyMatches
                 .sortedByDescending { (_, score) -> score }
                 .map { (item, _) -> item }
@@ -417,10 +560,34 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         return bestScore
     }
 
-    /** Removes diacritics and lowercases text for accent-insensitive fuzzy comparison. */
-    private fun normalize(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
-        .replace(DIACRITICS_REGEX, "")
-        .lowercase()
+    private fun hasSpecialCharacters(text: String): Boolean = SPECIAL_CHARS_REGEX.containsMatchIn(text)
+
+    /**
+     * Removes diacritics, lowercases text, and optionally strips non-alphanumeric special
+     * characters so plain queries match labels containing punctuation such as apostrophes.
+     */
+    private fun normalize(
+        text: String,
+        stripSpecialCharacters: Boolean,
+    ): String {
+        val normalizedText = Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace(DIACRITICS_REGEX, "")
+            .lowercase()
+
+        return if (stripSpecialCharacters) {
+            normalizedText.replace(SPECIAL_CHARS_REGEX, "")
+        } else {
+            normalizedText
+        }
+    }
+
+    private fun AppDrawerGridItem.getLabel(): String = when (val currentData = data) {
+        is AppDrawerGridItemData.ApplicationInfo ->
+            currentData.eblanApplicationInfo.customLabel ?: currentData.eblanApplicationInfo.label
+
+        is AppDrawerGridItemData.Folder ->
+            currentData.folderEblanApplicationInfo.label
+    }
 
     private fun EblanApplicationInfo.toAppDrawerGridItem(): AppDrawerGridItem = AppDrawerGridItem(
         id = "${serialNumber}_$componentName",
@@ -434,6 +601,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
 
     companion object {
         private val DIACRITICS_REGEX = "\\p{M}+".toRegex()
+        private val SPECIAL_CHARS_REGEX = "[^\\p{L}\\p{M}\\p{N}\\s]+".toRegex()
         private val WHITESPACE_REGEX = "\\s+".toRegex()
         private const val SCORE = 0.85
     }

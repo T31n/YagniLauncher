@@ -41,4 +41,13 @@
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
     <string name="search_bar_type">Search Bar Type</string>
+    <string name="sort_by">Sort By</string>
+    <string name="sort_by_name">Name</string>
+    <string name="sort_by_installed">Installed</string>
+    <string name="sort_by_update">Update</string>
+    <string name="sort_order">Sort Order</string>
+    <string name="ascending">Ascending</string>
+    <string name="descending">Descending</string>
+    <string name="folder_first">Folder First</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">Show folders before applications in the app drawer</string>
 </resources>

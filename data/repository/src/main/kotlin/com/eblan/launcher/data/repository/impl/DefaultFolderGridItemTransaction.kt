@@ -142,6 +142,7 @@ internal class DefaultFolderGridItemTransaction @Inject constructor(
         customIcon = customIcon,
         customLabel = customLabel,
         isHidden = isHidden,
+        firstInstallTime = firstInstallTime,
         lastUpdateTime = lastUpdateTime,
         flags = flags,
         folderIndex = folderIndex,

@@ -237,7 +237,6 @@ internal fun VerticalApplicationScreen(
                     customBackgroundColor = customBackgroundColor,
                     systemTextColor = systemTextColor,
                     systemCustomTextColor = systemCustomTextColor,
-                    // Layout
                 )
             }
 

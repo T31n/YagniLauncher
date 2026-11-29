@@ -346,6 +346,7 @@ internal fun EblanApplicationInfo.toSyncEblanApplicationInfo() = SyncEblanApplic
     packageName = packageName,
     icon = icon,
     label = label,
+    firstInstallTime = firstInstallTime,
     lastUpdateTime = lastUpdateTime,
     flags = flags,
 )
@@ -357,6 +358,7 @@ internal fun LauncherAppsActivityInfo.toSyncEblanApplicationInfo() = SyncEblanAp
     packageName = packageName,
     icon = activityIcon,
     label = activityLabel,
+    firstInstallTime = firstInstallTime,
     lastUpdateTime = lastUpdateTime,
     flags = flags,
 )

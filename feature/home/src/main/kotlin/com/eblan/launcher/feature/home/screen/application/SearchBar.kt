@@ -112,7 +112,11 @@ internal fun ApplicationSearchBar(
                 } else {
                     null
                 },
-                onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
+                onSearch = {
+                    scope.launch {
+                        searchBarState.animateToCollapsed()
+                    }
+                },
                 placeholder = { Text(text = stringResource(commonR.string.search_applications)) },
             )
         },

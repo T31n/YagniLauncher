@@ -47,6 +47,8 @@ data class EblanApplicationInfoEntity(
     @ColumnInfo(defaultValue = "0")
     val isHidden: Boolean,
     @ColumnInfo(defaultValue = "0")
+    val firstInstallTime: Long,
+    @ColumnInfo(defaultValue = "0")
     val lastUpdateTime: Long,
     @ColumnInfo(defaultValue = "0")
     val flags: Int,

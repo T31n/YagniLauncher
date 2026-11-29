@@ -221,7 +221,6 @@ internal fun HorizontalApplicationScreen(
                     customBackgroundColor = customBackgroundColor,
                     systemTextColor = systemTextColor,
                     systemCustomTextColor = systemCustomTextColor,
-                    // Layout
                 )
             }
 

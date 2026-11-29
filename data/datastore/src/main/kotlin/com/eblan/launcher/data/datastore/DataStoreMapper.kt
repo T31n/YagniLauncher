@@ -18,6 +18,8 @@
 package com.eblan.launcher.data.datastore
 
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarTypeProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
@@ -50,6 +52,8 @@ import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.grid.VerticalAlignment
 import com.eblan.launcher.domain.model.grid.VerticalArrangement
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.ColorSchemeContrastPreset
@@ -116,6 +120,9 @@ internal fun AppDrawerSettingsProto.toAppDrawerSettings(): AppDrawerSettings = A
     fuzzySearch = fuzzySearch,
     blurBehind = blurBehind,
     searchBarType = searchBarTypeProto.toSearchBarType(),
+    appDrawerSortBy = sortByProto.toAppDrawerSortBy(),
+    appDrawerSortOrder = sortOrderProto.toAppDrawerSortOrder(),
+    folderFirst = folderFirst,
 )
 
 internal fun GridItemSettingsProto.toGridItemSettings(): GridItemSettings = GridItemSettings(
@@ -216,6 +223,9 @@ internal fun AppDrawerSettings.toAppDrawerSettingsProto(): AppDrawerSettingsProt
     builder.fuzzySearch = fuzzySearch
     builder.blurBehind = blurBehind
     builder.searchBarTypeProto = searchBarType.toSearchBarTypeProto()
+    builder.sortByProto = appDrawerSortBy.toAppDrawerSortByProto()
+    builder.sortOrderProto = appDrawerSortOrder.toAppDrawerSortOrderProto()
+    builder.folderFirst = folderFirst
 }.build()
 
 internal fun GeneralSettings.toGeneralSettingsProto(): GeneralSettingsProto = GeneralSettingsProto.newBuilder().also { builder ->
@@ -511,6 +521,28 @@ private fun SearchBarTypeProto.toSearchBarType(): SearchBarType = when (this) {
     SearchBarTypeProto.SearchBarTypeTop, SearchBarTypeProto.UNRECOGNIZED -> SearchBarType.Top
     SearchBarTypeProto.SearchBarTypeBottom -> SearchBarType.Bottom
     SearchBarTypeProto.SearchBarTypeNone -> SearchBarType.None
+}
+
+private fun AppDrawerSortBy.toAppDrawerSortByProto(): AppDrawerSortByProto = when (this) {
+    AppDrawerSortBy.Name -> AppDrawerSortByProto.AppDrawerSortByName
+    AppDrawerSortBy.Installed -> AppDrawerSortByProto.AppDrawerSortByInstalled
+    AppDrawerSortBy.Update -> AppDrawerSortByProto.AppDrawerSortByUpdate
+}
+
+private fun AppDrawerSortByProto.toAppDrawerSortBy(): AppDrawerSortBy = when (this) {
+    AppDrawerSortByProto.AppDrawerSortByName, AppDrawerSortByProto.UNRECOGNIZED -> AppDrawerSortBy.Name
+    AppDrawerSortByProto.AppDrawerSortByInstalled -> AppDrawerSortBy.Installed
+    AppDrawerSortByProto.AppDrawerSortByUpdate -> AppDrawerSortBy.Update
+}
+
+private fun AppDrawerSortOrder.toAppDrawerSortOrderProto(): AppDrawerSortOrderProto = when (this) {
+    AppDrawerSortOrder.Ascending -> AppDrawerSortOrderProto.AppDrawerSortOrderAscending
+    AppDrawerSortOrder.Descending -> AppDrawerSortOrderProto.AppDrawerSortOrderDescending
+}
+
+private fun AppDrawerSortOrderProto.toAppDrawerSortOrder(): AppDrawerSortOrder = when (this) {
+    AppDrawerSortOrderProto.AppDrawerSortOrderAscending, AppDrawerSortOrderProto.UNRECOGNIZED -> AppDrawerSortOrder.Ascending
+    AppDrawerSortOrderProto.AppDrawerSortOrderDescending -> AppDrawerSortOrder.Descending
 }
 
 private fun LayoutType.toLayoutTypeProto(): LayoutTypeProto = when (this) {

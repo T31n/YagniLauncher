@@ -48,6 +48,8 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.SearchBarType
@@ -258,6 +260,60 @@ private fun Success(
             onSelectedChange = { currentSearchBarType ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(searchBarType = currentSearchBarType),
+                )
+            },
+        )
+
+        SettingsDropdownItem(
+            // Content
+            title = stringResource(R.string.sort_by),
+            options = AppDrawerSortBy.entries,
+            selected = appDrawerSettings.appDrawerSortBy,
+            label = { currentSortBy ->
+                currentSortBy.getTitle()
+            },
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onSelectedChange = { currentSortBy ->
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(appDrawerSortBy = currentSortBy),
+                )
+            },
+        )
+
+        SettingsDropdownItem(
+            // Content
+            title = stringResource(R.string.sort_order),
+            options = AppDrawerSortOrder.entries,
+            selected = appDrawerSettings.appDrawerSortOrder,
+            label = { currentSortOrder ->
+                currentSortOrder.getTitle()
+            },
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onSelectedChange = { currentSortOrder ->
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(appDrawerSortOrder = currentSortOrder),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
+            title = stringResource(R.string.folder_first),
+            subtitle = stringResource(R.string.show_folders_before_applications_in_the_app_drawer),
+            // State
+            checked = appDrawerSettings.folderFirst,
+            // Appearance
+            shape = EblanShapes.middle,
+            // Callbacks
+            onCheckedChange = { currentFolderFirst ->
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        folderFirst = currentFolderFirst,
+                    ),
                 )
             },
         )
@@ -500,4 +556,17 @@ private fun SearchBarType.getTitle(): String = when (this) {
     SearchBarType.Top -> stringResource(uiR.string.top)
     SearchBarType.Bottom -> stringResource(uiR.string.bottom)
     SearchBarType.None -> stringResource(commonR.string.none)
+}
+
+@Composable
+private fun AppDrawerSortBy.getTitle(): String = when (this) {
+    AppDrawerSortBy.Name -> stringResource(R.string.sort_by_name)
+    AppDrawerSortBy.Installed -> stringResource(R.string.sort_by_installed)
+    AppDrawerSortBy.Update -> stringResource(R.string.sort_by_update)
+}
+
+@Composable
+private fun AppDrawerSortOrder.getTitle(): String = when (this) {
+    AppDrawerSortOrder.Ascending -> stringResource(R.string.ascending)
+    AppDrawerSortOrder.Descending -> stringResource(R.string.descending)
 }

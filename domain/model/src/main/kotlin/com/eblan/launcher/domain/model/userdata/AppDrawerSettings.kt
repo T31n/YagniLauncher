@@ -33,4 +33,7 @@ data class AppDrawerSettings(
     val fuzzySearch: Boolean,
     val blurBehind: Boolean,
     val searchBarType: SearchBarType,
+    val appDrawerSortBy: AppDrawerSortBy,
+    val appDrawerSortOrder: AppDrawerSortOrder,
+    val folderFirst: Boolean,
 )

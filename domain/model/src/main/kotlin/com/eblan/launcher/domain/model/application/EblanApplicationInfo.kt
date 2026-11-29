@@ -26,6 +26,7 @@ data class EblanApplicationInfo(
     val customIcon: String?,
     val customLabel: String?,
     val isHidden: Boolean,
+    val firstInstallTime: Long,
     val lastUpdateTime: Long,
     val flags: Int,
     val folderIndex: Int,
