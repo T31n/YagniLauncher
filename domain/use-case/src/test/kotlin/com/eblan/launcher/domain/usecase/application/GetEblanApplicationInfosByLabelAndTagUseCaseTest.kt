@@ -86,8 +86,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "a",
@@ -96,8 +94,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = "Alpha",
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "b",
@@ -106,8 +102,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val userDataRepository = FakeUserDataRepository(
@@ -157,8 +151,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 200L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "b",
@@ -167,8 +159,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 100L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "a",
@@ -177,8 +167,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 100L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "d",
@@ -187,8 +175,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 300L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val userDataRepository = FakeUserDataRepository(
@@ -238,8 +224,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 500L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "b",
@@ -248,8 +232,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 500L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "a",
@@ -258,8 +240,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 900L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "d",
@@ -268,8 +248,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 100L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val userDataRepository = FakeUserDataRepository(
@@ -319,8 +297,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "d",
@@ -329,13 +305,19 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val folders = listOf(
-            createFolder(id = "f2", label = "Media", index = 1, folderId = null),
-            createFolder(id = "f1", label = "Work", index = 0, folderId = null),
+            createFolder(
+                id = "f2",
+                label = "Media",
+                index = 1,
+            ),
+            createFolder(
+                id = "f1",
+                label = "Work",
+                index = 0,
+            ),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -371,8 +353,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "d",
@@ -381,8 +361,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "z",
@@ -391,13 +369,19 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val folders = listOf(
-            createFolder(id = "f2", label = "Media", index = 1, folderId = null),
-            createFolder(id = "f1", label = "Bravo", index = 0, folderId = null),
+            createFolder(
+                id = "f2",
+                label = "Media",
+                index = 1,
+            ),
+            createFolder(
+                id = "f1",
+                label = "Bravo",
+                index = 0,
+            ),
         )
         val userDataRepository = FakeUserDataRepository(
             createUserData(
@@ -446,8 +430,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 300L,
                 lastUpdateTime = 100L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "b",
@@ -456,13 +438,19 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 100L,
                 lastUpdateTime = 300L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val folders = listOf(
-            createFolder(id = "f2", label = "Second", index = 1, folderId = null),
-            createFolder(id = "f1", label = "First", index = 0, folderId = null),
+            createFolder(
+                id = "f2",
+                label = "Second",
+                index = 1,
+            ),
+            createFolder(
+                id = "f1",
+                label = "First",
+                index = 0,
+            ),
         )
         val userDataRepository = FakeUserDataRepository(
             createUserData(
@@ -512,8 +500,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "d",
@@ -522,8 +508,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "z",
@@ -532,12 +516,14 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val folders = listOf(
-            createFolder(id = "f1", label = "Bravo", index = 0, folderId = null),
+            createFolder(
+                id = "f1",
+                label = "Bravo",
+                index = 0,
+            ),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -557,8 +543,10 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
         )
 
         val result = useCase(flowOf(""), flowOf(null)).first()
-        val page0 = result.eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 0)].orEmpty().map { it.label() }
-        val page1 = result.eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 1)].orEmpty().map { it.label() }
+        val page0 = result.eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 0)].orEmpty()
+            .map { it.label() }
+        val page1 = result.eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 1)].orEmpty()
+            .map { it.label() }
 
         assertEquals(listOf("Alpha", "Bravo"), page0)
         assertEquals(listOf("Delta", "Zulu"), page1)
@@ -574,8 +562,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 100L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "w2",
@@ -584,8 +570,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 200L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "p1",
@@ -594,8 +578,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 100L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "p2",
@@ -604,8 +586,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 200L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val useCase = createUseCase(
@@ -626,7 +606,8 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
         )
 
         val result = useCase(flowOf(""), flowOf(null)).first()
-        val workLabels = result.eblanApplicationInfos[EblanUserPageKey(WORK_USER, 0)].orEmpty().map { it.label() }
+        val workLabels = result.eblanApplicationInfos[EblanUserPageKey(WORK_USER, 0)].orEmpty()
+            .map { it.label() }
         val privateLabels = result.privateEblanApplicationInfos.map { it.label }
 
         assertEquals(listOf("WorkNew", "WorkOld"), workLabels)
@@ -643,8 +624,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "b",
@@ -653,8 +632,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "c",
@@ -663,12 +640,14 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val folders = listOf(
-            createFolder(id = "f1", label = "Calendar Tools", index = 0, folderId = null),
+            createFolder(
+                id = "f1",
+                label = "Calendar Tools",
+                index = 0,
+            ),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -706,8 +685,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "b",
@@ -716,8 +693,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
             createApp(
                 componentName = "c",
@@ -726,8 +701,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customLabel = null,
                 firstInstallTime = 0L,
                 lastUpdateTime = 0L,
-                isHidden = false,
-                folderId = null,
             ),
         )
         val userDataRepository = FakeUserDataRepository(
@@ -802,8 +775,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
         customLabel: String?,
         firstInstallTime: Long,
         lastUpdateTime: Long,
-        isHidden: Boolean,
-        folderId: String?,
     ): EblanApplicationInfo = EblanApplicationInfo(
         componentName = componentName,
         serialNumber = serialNumber,
@@ -812,26 +783,25 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
         label = label,
         customIcon = null,
         customLabel = customLabel,
-        isHidden = isHidden,
+        isHidden = false,
         firstInstallTime = firstInstallTime,
         lastUpdateTime = lastUpdateTime,
         flags = 0,
         folderIndex = -1,
-        folderId = folderId,
+        folderId = null,
     )
 
     private fun createFolder(
         id: String,
         label: String,
         index: Int,
-        folderId: String?,
     ): FolderEblanApplicationInfo = FolderEblanApplicationInfo(
         id = id,
         icon = null,
         label = label,
         index = index,
         folderIndex = -1,
-        folderId = folderId,
+        folderId = null,
     )
 
     private fun createUserData(
@@ -1098,7 +1068,10 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             id: String,
         ): String = "${serialNumber}_${packageName}_$id"
 
-        override suspend fun getWidgetPreviewKey(serialNumber: Long, componentName: String): String = "${serialNumber}_$componentName"
+        override suspend fun getWidgetPreviewKey(
+            serialNumber: Long,
+            componentName: String,
+        ): String = "${serialNumber}_$componentName"
 
         override suspend fun getHashedName(name: String): String = name
     }

@@ -35,20 +35,18 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
-    private val _gridItemsFlow = MutableStateFlow(initialGridItems)
-
     private val transactionMutex = Mutex()
 
     override val gridItemsFlow: Flow<GridItems>
-        get() = _gridItemsFlow
+        field = MutableStateFlow(initialGridItems)
 
     override suspend fun getGridItems(): GridItems = withTransaction {
-        _gridItemsFlow.value
+        gridItemsFlow.value
     }
 
     override suspend fun insertGridItem(gridItem: GridItem) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 current.add(gridItem)
             }
         }
@@ -56,7 +54,7 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
     override suspend fun updateGridItem(gridItem: GridItem) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 current.update(gridItem)
             }
         }
@@ -64,7 +62,7 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
     override suspend fun upsertGridItems(gridItems: List<GridItem>) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 gridItems.fold(current) { result, gridItem ->
                     result.upsert(gridItem)
                 }
@@ -74,7 +72,7 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
     override suspend fun deleteGridItems(gridItems: List<GridItem>) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 gridItems.fold(current) { result, gridItem ->
                     result.deleteById(gridItem.id)
                 }
@@ -84,7 +82,7 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
     override suspend fun deleteGridItem(gridItem: GridItem) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 current.deleteById(gridItem.id)
             }
         }
@@ -92,7 +90,7 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
     override suspend fun upsertGridItem(gridItem: GridItem) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 current.upsert(gridItem)
             }
         }
@@ -100,7 +98,7 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
     override suspend fun deleteGridItemById(gridItem: GridItem) {
         withTransaction {
-            _gridItemsFlow.update { current ->
+            gridItemsFlow.update { current ->
                 current.deleteById(gridItem.id)
             }
         }
@@ -114,11 +112,11 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
 
         return transactionMutex.withLock {
             withContext(TransactionContextElement(this)) {
-                val snapshotGridItems = _gridItemsFlow.value
+                val snapshotGridItems = gridItemsFlow.value
                 try {
                     block()
                 } catch (throwable: Throwable) {
-                    _gridItemsFlow.value = snapshotGridItems
+                    gridItemsFlow.value = snapshotGridItems
                     throw throwable
                 }
             }
