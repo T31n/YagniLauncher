@@ -39,7 +39,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.withContext
 import java.text.Normalizer
 import javax.inject.Inject
 
@@ -173,10 +172,15 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             }
             .mapValues { (eblanUserPageKey, currentEblanApplicationInfos) ->
                 if (eblanUserPageKey.eblanUser.eblanUserType == EblanUserType.Personal) {
-                    folderEblanApplicationInfos.map(FolderEblanApplicationInfo::toAppDrawerGridItem) +
-                        currentEblanApplicationInfos.map(EblanApplicationInfo::toAppDrawerGridItem)
+                    folderEblanApplicationInfos.map {
+                        it.toAppDrawerGridItem()
+                    } + currentEblanApplicationInfos.map {
+                        it.toAppDrawerGridItem()
+                    }
                 } else {
-                    currentEblanApplicationInfos.map(EblanApplicationInfo::toAppDrawerGridItem)
+                    currentEblanApplicationInfos.map {
+                        it.toAppDrawerGridItem()
+                    }
                 }
             }
 
@@ -238,10 +242,15 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
             .flatMap { (eblanUser, currentEblanApplicationInfos) ->
                 val appDrawerGridItems =
                     if (eblanUser.eblanUserType == EblanUserType.Personal) {
-                        folderEblanApplicationInfos.map(FolderEblanApplicationInfo::toAppDrawerGridItem) +
-                            currentEblanApplicationInfos.map(EblanApplicationInfo::toAppDrawerGridItem)
+                        folderEblanApplicationInfos.map {
+                            it.toAppDrawerGridItem()
+                        } + currentEblanApplicationInfos.map {
+                            it.toAppDrawerGridItem()
+                        }
                     } else {
-                        currentEblanApplicationInfos.map(EblanApplicationInfo::toAppDrawerGridItem)
+                        currentEblanApplicationInfos.map {
+                            it.toAppDrawerGridItem()
+                        }
                     }
 
                 appDrawerGridItems.chunked(pageSize)
@@ -336,51 +345,96 @@ class GetEblanApplicationInfosByLabelAndTagUseCase @Inject constructor(
         label: String,
         getLabel: (T) -> String,
     ): List<T> {
-        val itemsByLabel = items.filter { currentItem ->
-            getLabel(currentItem).contains(
-                other = label,
-                ignoreCase = true,
-            )
+        val query = label.trim()
+        if (query.isEmpty()) {
+            return items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, getLabel))
         }
 
-        return if (fuzzySearch || itemsByLabel.isNotEmpty()) {
-            val fuzzyMatches = if (fuzzySearch) {
-                (items - itemsByLabel.toSet())
-                    .map { currentItem ->
-                        currentItem to jaroWinklerSimilarityWrapper.apply(
-                            left = normalize(label),
-                            right = normalize(getLabel(currentItem)),
-                        )
-                    }
-                    .filter { (_, score) -> score >= 0.85 }
-                    .sortedByDescending { (_, score) -> score }
-                    .map { (item, _) -> item }
+        if (!fuzzySearch) {
+            return items
+                .filter { currentItem ->
+                    getLabel(currentItem).contains(
+                        other = query,
+                        ignoreCase = true,
+                    )
+                }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, getLabel))
+        }
+
+        val normalizedQuery = normalize(query)
+        val exactMatches = mutableListOf<T>()
+        val fuzzyMatches = mutableListOf<Pair<T, Double>>()
+
+        for (currentItem in items) {
+            val normalizedLabel = normalize(getLabel(currentItem))
+            if (normalizedLabel.contains(normalizedQuery)) {
+                exactMatches += currentItem
             } else {
-                emptyList()
+                val score = getFuzzyScore(
+                    normalizedQuery = normalizedQuery,
+                    normalizedLabel = normalizedLabel,
+                )
+                if (score >= SCORE) {
+                    fuzzyMatches += currentItem to score
+                }
             }
-
-            itemsByLabel.sortedBy { currentItem ->
-                getLabel(currentItem).lowercase()
-            } + fuzzyMatches
-        } else {
-            emptyList()
         }
+
+        return exactMatches.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, getLabel)) +
+            fuzzyMatches
+                .sortedByDescending { (_, score) -> score }
+                .map { (item, _) -> item }
+    }
+
+    private suspend fun getFuzzyScore(
+        normalizedQuery: String,
+        normalizedLabel: String,
+    ): Double {
+        var bestScore = jaroWinklerSimilarityWrapper.apply(
+            left = normalizedQuery,
+            right = normalizedLabel,
+        )
+
+        if (normalizedQuery.any(Char::isWhitespace)) {
+            return bestScore
+        }
+
+        val words = normalizedLabel.split(WHITESPACE_REGEX)
+        if (words.size > 1) {
+            for (word in words) {
+                if (word.isEmpty()) continue
+
+                val wordScore = jaroWinklerSimilarityWrapper.apply(
+                    left = normalizedQuery,
+                    right = word,
+                )
+                if (wordScore > bestScore) {
+                    bestScore = wordScore
+                }
+            }
+        }
+
+        return bestScore
     }
 
     /** Removes diacritics and lowercases text for accent-insensitive fuzzy comparison. */
-    private suspend fun normalize(text: String): String = withContext(defaultDispatcher) {
-        Normalizer.normalize(text, Normalizer.Form.NFD)
-            .replace("\\p{M}+".toRegex(), "")
-            .lowercase()
+    private fun normalize(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
+        .replace(DIACRITICS_REGEX, "")
+        .lowercase()
+
+    private fun EblanApplicationInfo.toAppDrawerGridItem(): AppDrawerGridItem = AppDrawerGridItem(
+        id = "${serialNumber}_$componentName",
+        data = AppDrawerGridItemData.ApplicationInfo(this),
+    )
+
+    private fun FolderEblanApplicationInfo.toAppDrawerGridItem(): AppDrawerGridItem = AppDrawerGridItem(
+        id = id,
+        data = AppDrawerGridItemData.Folder(this),
+    )
+
+    companion object {
+        private val DIACRITICS_REGEX = "\\p{M}+".toRegex()
+        private val WHITESPACE_REGEX = "\\s+".toRegex()
+        private const val SCORE = 0.85
     }
 }
-
-private fun EblanApplicationInfo.toAppDrawerGridItem(): AppDrawerGridItem = AppDrawerGridItem(
-    id = "${serialNumber}_$componentName",
-    data = AppDrawerGridItemData.ApplicationInfo(this),
-)
-
-private fun FolderEblanApplicationInfo.toAppDrawerGridItem(): AppDrawerGridItem = AppDrawerGridItem(
-    id = id,
-    data = AppDrawerGridItemData.Folder(this),
-)
