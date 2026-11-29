@@ -1,0 +1,3 @@
+- Bottom Search is now functional
+- Improved fuzzy search
+- Added applications sorting method
