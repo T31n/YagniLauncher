@@ -64,6 +64,7 @@ import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
 import com.eblan.launcher.ui.settings.getTitle
 import com.eblan.launcher.common.R as commonR
+import com.eblan.launcher.ui.R as uiR
 
 @Composable
 internal fun AppDrawerSettingsRoute(
@@ -377,7 +378,7 @@ private fun Success(
             // Grid item
             gridItemSettings = appDrawerSettings.gridItemSettings,
             // Content
-            title = stringResource(com.eblan.launcher.ui.R.string.grid_item),
+            title = stringResource(uiR.string.grid_item),
             // Actions
             onUpdateGridItemSettings = { currentGridItemSettings ->
                 onUpdateAppDrawerSettings(
@@ -496,7 +497,7 @@ private fun AppDrawerType.getTitle(): String = when (this) {
 
 @Composable
 private fun SearchBarType.getTitle(): String = when (this) {
-    SearchBarType.Top -> stringResource(R.string.top)
-    SearchBarType.Floating -> stringResource(R.string.floating)
+    SearchBarType.Top -> stringResource(uiR.string.top)
+    SearchBarType.Bottom -> stringResource(uiR.string.bottom)
     SearchBarType.None -> stringResource(commonR.string.none)
 }

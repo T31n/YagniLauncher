@@ -41,6 +41,4 @@
     <string name="vertical">Вертикально</string>
     <string name="horizontal">Горизонтально</string>
     <string name="search_bar_type">Тип строки поиска</string>
-    <string name="top">Сверху</string>
-    <string name="floating">Плавающая</string>
 </resources>

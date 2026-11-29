@@ -41,6 +41,4 @@
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
     <string name="search_bar_type">Tipo de barra de pesquisa</string>
-    <string name="top">Superior</string>
-    <string name="floating">Flutuante</string>
 </resources>

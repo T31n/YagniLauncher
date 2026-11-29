@@ -503,13 +503,13 @@ private fun AppDrawerTypeProto.toAppDrawerType(): AppDrawerType = when (this) {
 
 private fun SearchBarType.toSearchBarTypeProto(): SearchBarTypeProto = when (this) {
     SearchBarType.Top -> SearchBarTypeProto.SearchBarTypeTop
-    SearchBarType.Floating -> SearchBarTypeProto.SearchBarTypeFloating
+    SearchBarType.Bottom -> SearchBarTypeProto.SearchBarTypeBottom
     SearchBarType.None -> SearchBarTypeProto.SearchBarTypeNone
 }
 
 private fun SearchBarTypeProto.toSearchBarType(): SearchBarType = when (this) {
     SearchBarTypeProto.SearchBarTypeTop, SearchBarTypeProto.UNRECOGNIZED -> SearchBarType.Top
-    SearchBarTypeProto.SearchBarTypeFloating -> SearchBarType.Floating
+    SearchBarTypeProto.SearchBarTypeBottom -> SearchBarType.Bottom
     SearchBarTypeProto.SearchBarTypeNone -> SearchBarType.None
 }
 

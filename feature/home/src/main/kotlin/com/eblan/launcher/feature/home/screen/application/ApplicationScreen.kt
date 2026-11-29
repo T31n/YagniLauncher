@@ -39,12 +39,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ElevatedFilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -94,7 +95,6 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
-import com.eblan.launcher.feature.home.dialog.SearchApplicationsDialog
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.horizontal.HorizontalApplicationScreen
@@ -111,6 +111,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ApplicationScreen(
     // Layout and Transition
@@ -194,8 +195,6 @@ internal fun ApplicationScreen(
 
     var selectedEblanApplicationInfoTagId by remember { mutableStateOf<Long?>(null) }
 
-    var showSearchDialog by remember { mutableStateOf(false) }
-
     val currentEblanUserPageKey = remember(
         key1 = getEblanApplicationInfosByLabelAndTag,
         key2 = horizontalPagerState.currentPage,
@@ -246,12 +245,6 @@ internal fun ApplicationScreen(
         focusRequester = focusRequester,
         // Callbacks
         onDismiss = onDismiss,
-        onShowSearchDialog = {
-            showSearchDialog = true
-        },
-        onHideSearchDialog = {
-            showSearchDialog = false
-        },
         onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
         onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
     )
@@ -400,9 +393,7 @@ internal fun ApplicationScreen(
                             selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
                         },
                         onDismiss = onDismiss,
-                        onVerticalDrag = onVerticalDrag,
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onDragEnd = onDragEnd,
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onDragApplicationInfo = onDragApplicationInfo,
                         onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -414,23 +405,20 @@ internal fun ApplicationScreen(
             }
 
             ApplicationFloatingActionButton(
-                searchBarType = appDrawerSettings.searchBarType,
-                hasSearchQuery = textFieldState.text.isNotEmpty(),
                 canPauseWorkProfile = canPauseWorkProfile,
                 isQuietModeEnabled = isQuietModeEnabled,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(
                         end = paddingValues.calculateEndPadding(layoutDirection) + EblanSpacing.large,
-                        bottom = paddingValues.calculateBottomPadding() + EblanSpacing.large,
+                        bottom = paddingValues.calculateBottomPadding() +
+                            EblanSpacing.large +
+                            if (appDrawerSettings.searchBarType == SearchBarType.Bottom) {
+                                SearchBarDefaults.InputFieldHeight + EblanSpacing.small
+                            } else {
+                                0.dp
+                            },
                     ),
-                onShowSearchDialog = {
-                    showSearchDialog = true
-                },
-                onClearSearch = {
-                    textFieldState.clearText()
-                    onGetEblanApplicationInfosByLabel("")
-                },
                 onPauseWorkProfile = {
                     if (currentUserHandle != null) {
                         scope.launch {
@@ -443,19 +431,6 @@ internal fun ApplicationScreen(
                 },
             )
         }
-    }
-
-    if (showSearchDialog) {
-        SearchApplicationsDialog(
-            initialLabel = textFieldState.text.toString(),
-            onDismissRequest = {
-                showSearchDialog = false
-            },
-            onSearch = { query ->
-                textFieldState.setTextAndPlaceCursorAtEnd(query)
-                onGetEblanApplicationInfosByLabel(query)
-            },
-        )
     }
 }
 
@@ -470,9 +445,6 @@ internal fun QuiteModeScreen(
     systemCustomTextColor: Int,
     // Layout
     modifier: Modifier = Modifier,
-    // Callbacks
-    onDragEnd: () -> Unit,
-    onVerticalDrag: (Float) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
 
@@ -494,15 +466,7 @@ internal fun QuiteModeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(EblanSpacing.medium)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onVerticalDrag = { _, dragAmount ->
-                        onVerticalDrag(dragAmount)
-                    },
-                    onDragEnd = onDragEnd,
-                )
-            },
+            .padding(EblanSpacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -735,8 +699,6 @@ private fun ApplicationScreenEffect(
     focusRequester: FocusRequester,
     // Callbacks
     onDismiss: () -> Unit,
-    onShowSearchDialog: () -> Unit,
-    onHideSearchDialog: () -> Unit,
     onGetEblanApplicationInfosByLabel: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
 ) {
@@ -748,7 +710,7 @@ private fun ApplicationScreenEffect(
     val shouldFocusSearch = swipeY == 0f && showKeyboard
 
     LaunchedEffect(key1 = textFieldState, key2 = searchBarType) {
-        if (searchBarType == SearchBarType.Top) {
+        if (searchBarType != SearchBarType.None) {
             snapshotFlow { textFieldState.text }.debounce(500L.milliseconds).onEach { currentCharSequence ->
                 onGetEblanApplicationInfosByLabel(currentCharSequence.toString())
             }.collect()
@@ -766,8 +728,6 @@ private fun ApplicationScreenEffect(
     ) {
         when {
             isScreenDismissed -> {
-                onHideSearchDialog()
-
                 textFieldState.clearText()
 
                 onGetEblanApplicationInfosByLabel("")
@@ -781,14 +741,10 @@ private fun ApplicationScreenEffect(
 
             shouldFocusSearch -> {
                 when (searchBarType) {
-                    SearchBarType.Top -> {
+                    SearchBarType.Top, SearchBarType.Bottom -> {
                         focusRequester.requestFocus()
 
                         keyboardController?.show()
-                    }
-
-                    SearchBarType.Floating -> {
-                        onShowSearchDialog()
                     }
 
                     SearchBarType.None -> Unit

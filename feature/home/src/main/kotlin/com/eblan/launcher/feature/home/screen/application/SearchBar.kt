@@ -17,8 +17,6 @@
  */
 package com.eblan.launcher.feature.home.screen.application
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
@@ -32,12 +30,10 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
-import com.eblan.launcher.domain.model.userdata.SearchBarType
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
@@ -174,70 +169,22 @@ private fun getSearchBarColors(
 
 @Composable
 internal fun ApplicationFloatingActionButton(
-    searchBarType: SearchBarType,
-    hasSearchQuery: Boolean,
     canPauseWorkProfile: Boolean,
     isQuietModeEnabled: Boolean,
     modifier: Modifier = Modifier,
-    onShowSearchDialog: () -> Unit,
-    onClearSearch: () -> Unit,
     onPauseWorkProfile: () -> Unit,
 ) {
-    val showPauseWorkProfile = canPauseWorkProfile && !isQuietModeEnabled
-
-    if (searchBarType != SearchBarType.Floating && !showPauseWorkProfile) {
+    if (!canPauseWorkProfile || isQuietModeEnabled) {
         return
     }
 
-    Row(
+    FloatingActionButton(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
+        onClick = onPauseWorkProfile,
     ) {
-        when (searchBarType) {
-            SearchBarType.Floating -> {
-                if (hasSearchQuery) {
-                    SmallFloatingActionButton(
-                        onClick = onClearSearch,
-                    ) {
-                        Icon(
-                            imageVector = EblanLauncherIcons.Close,
-                            contentDescription = null,
-                        )
-                    }
-                }
-
-                if (showPauseWorkProfile) {
-                    SmallFloatingActionButton(
-                        onClick = onPauseWorkProfile,
-                    ) {
-                        Icon(
-                            imageVector = EblanLauncherIcons.WorkOff,
-                            contentDescription = null,
-                        )
-                    }
-                }
-
-                FloatingActionButton(
-                    onClick = onShowSearchDialog,
-                ) {
-                    Icon(
-                        imageVector = EblanLauncherIcons.Search,
-                        contentDescription = null,
-                    )
-                }
-            }
-
-            SearchBarType.Top, SearchBarType.None -> {
-                FloatingActionButton(
-                    onClick = onPauseWorkProfile,
-                ) {
-                    Icon(
-                        imageVector = EblanLauncherIcons.WorkOff,
-                        contentDescription = null,
-                    )
-                }
-            }
-        }
+        Icon(
+            imageVector = EblanLauncherIcons.WorkOff,
+            contentDescription = null,
+        )
     }
 }
