@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -104,6 +105,7 @@ import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.search.SearchContactItem
@@ -457,258 +459,356 @@ internal fun SearchScreen(
                 contentPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding()),
                 userScrollEnabled = !isVisibleOverlay && !isInProgress,
             ) {
-                universalSearchResult.getEblanApplicationInfosByLabel.eblanApplicationInfos.forEach { (eblanUser, eblanApplicationInfos) ->
-                    item(
-                        key = "header_profile_${eblanUser.serialNumber}",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "header",
-                    ) {
-                        SearchSectionHeader(
-                            title = eblanUser.eblanUserType.getEblanUserTypeTitle(),
-                            color = sectionHeaderColor,
+                searchApplicationInfoItems(
+                    getEblanApplicationInfosByLabel = universalSearchResult.getEblanApplicationInfosByLabel,
+                    appDrawerSettings = appDrawerSettings,
+                    sectionHeaderColor = sectionHeaderColor,
+                    sharedTransitionScope = sharedTransitionScope,
+                    drag = drag,
+                    leftPadding = leftPadding,
+                    topPadding = topPadding,
+                    animations = animations,
+                    isVisibleOverlay = isVisibleOverlay,
+                    isScrollInProgress = lazyGridState.isScrollInProgress,
+                    isInProgress = isInProgress,
+                    systemTextColor = systemTextColor,
+                    systemCustomTextColor = systemCustomTextColor,
+                    onDismissAll = onDismissAll,
+                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                    onDragApplicationInfo = onDragApplicationInfo,
+                    onLongPressApplicationInfo = onLongPressApplicationInfo,
+                    onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                )
+
+                searchShortcutItems(
+                    searchShortcutItems = universalSearchResult.searchShortcutItems,
+                    sectionHeaderColor = sectionHeaderColor,
+                    onClickShortcut = { currentSearchShortcutItem, sourceBounds ->
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        launcherApps.startShortcut(
+                            serialNumber = currentSearchShortcutItem.eblanShortcutInfo.serialNumber,
+                            packageName = currentSearchShortcutItem.eblanShortcutInfo.packageName,
+                            id = currentSearchShortcutItem.eblanShortcutInfo.shortcutId,
+                            sourceBounds = sourceBounds,
                         )
-                    }
+                        onDismissAll()
+                    },
+                )
 
-                    items(
-                        items = eblanApplicationInfos,
-                        key = { currentEblanApplicationInfo ->
-                            "${currentEblanApplicationInfo.serialNumber}_${currentEblanApplicationInfo.componentName}"
-                        },
-                        contentType = { "app" },
-                    ) { currentEblanApplicationInfo ->
-                        val isPrivateSpaceApp = eblanUser.eblanUserType == EblanUserType.Private
-
-                        if (isPrivateSpaceApp) {
-                            PrivateSpaceEblanApplicationInfoItem(
-                                // Application Info
-                                eblanApplicationInfo = currentEblanApplicationInfo,
-                                // Settings and Styling
-                                gridItemSettings = appDrawerSettings.gridItemSettings,
-                                appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
-                                iconPackFilePath = universalSearchResult.getEblanApplicationInfosByLabel.iconPackFilePaths[currentEblanApplicationInfo.componentName],
-                                isVisibleOverlay = isVisibleOverlay,
-                                backgroundColor = appDrawerSettings.backgroundColor,
-                                customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                                systemTextColor = systemTextColor,
-                                systemCustomTextColor = systemCustomTextColor,
-                                leftPadding = leftPadding,
-                                topPadding = topPadding,
-                                // Actions
-                                onDismiss = onDismissAll,
-                                onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                searchContactItems(
+                    searchContactItems = universalSearchResult.searchContactItems,
+                    sectionHeaderColor = sectionHeaderColor,
+                    onClickContact = { currentSearchContactItem ->
+                        if (openContact(
+                                context = context,
+                                contactId = currentSearchContactItem.contactId,
+                                lookupKey = currentSearchContactItem.lookupKey,
                             )
-                        } else {
-                            EblanApplicationInfoItem(
-                                // Application Data and Settings
-                                eblanApplicationInfo = currentEblanApplicationInfo,
-                                gridItemSettings = appDrawerSettings.gridItemSettings,
-                                iconPackFilePath = universalSearchResult.getEblanApplicationInfosByLabel.iconPackFilePaths[currentEblanApplicationInfo.componentName],
-                                // Layout and UI State
-                                sharedTransitionScope = sharedTransitionScope,
-                                parent = SharedElementKey.Parent.Search,
-                                drag = drag,
-                                leftPadding = leftPadding,
-                                topPadding = topPadding,
-                                animations = animations,
-                                isVisibleOverlay = isVisibleOverlay,
-                                isScrollInProgress = lazyGridState.isScrollInProgress,
-                                isSwiping = isInProgress,
-                                backgroundColor = appDrawerSettings.backgroundColor,
-                                customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                                systemTextColor = systemTextColor,
-                                systemCustomTextColor = systemCustomTextColor,
-                                modifier = Modifier.height(appDrawerSettings.appDrawerRowsHeight.dp),
-                                // Callbacks
-                                onDismiss = onDismissAll,
-                                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                                onDragApplicationInfo = onDragApplicationInfo,
-                                onLongPressApplicationInfo = onLongPressApplicationInfo,
+                        ) {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onDismissAll()
+                        }
+                    },
+                    onCallContact = { phoneNumber ->
+                        if (dialPhoneNumber(
+                                context = context,
+                                phoneNumber = phoneNumber,
                             )
+                        ) {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onDismissAll()
                         }
-                    }
-                }
-
-                if (universalSearchResult.searchShortcutItems.isNotEmpty()) {
-                    item(
-                        key = "header_shortcuts",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "header",
-                    ) {
-                        SearchSectionHeader(
-                            title = stringResource(R.string.shortcuts),
-                            color = sectionHeaderColor,
-                        )
-                    }
-
-                    itemsIndexed(
-                        items = universalSearchResult.searchShortcutItems,
-                        key = { _, currentSearchShortcutItem ->
-                            val eblanShortcutInfo = currentSearchShortcutItem.eblanShortcutInfo
-                            "shortcut/${eblanShortcutInfo.serialNumber}/${eblanShortcutInfo.packageName}/${eblanShortcutInfo.shortcutId}"
-                        },
-                        span = { _, _ -> GridItemSpan(maxLineSpan) },
-                        contentType = { _, _ -> "shortcut" },
-                    ) { index, currentSearchShortcutItem ->
-                        val shape = when {
-                            universalSearchResult.searchShortcutItems.size == 1 -> EblanShapes.single
-                            index == 0 -> EblanShapes.first
-                            index == universalSearchResult.searchShortcutItems.lastIndex -> EblanShapes.last
-                            else -> EblanShapes.middle
+                    },
+                    onMessageContact = { phoneNumber ->
+                        if (sendSmsToPhoneNumber(
+                                context = context,
+                                phoneNumber = phoneNumber,
+                            )
+                        ) {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onDismissAll()
                         }
+                    },
+                )
 
-                        SearchShortcutRowItem(
-                            searchShortcutItem = currentSearchShortcutItem,
-                            shape = shape,
-                            modifier = Modifier.padding(
-                                start = EblanSpacing.medium,
-                                end = EblanSpacing.medium,
-                                bottom = 2.dp,
-                            ),
-                            onClick = { sourceBounds ->
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                                launcherApps.startShortcut(
-                                    serialNumber = currentSearchShortcutItem.eblanShortcutInfo.serialNumber,
-                                    packageName = currentSearchShortcutItem.eblanShortcutInfo.packageName,
-                                    id = currentSearchShortcutItem.eblanShortcutInfo.shortcutId,
-                                    sourceBounds = sourceBounds,
-                                )
-                                onDismissAll()
-                            },
-                        )
-                    }
-                }
-
-                if (universalSearchResult.searchContactItems.isNotEmpty()) {
-                    item(
-                        key = "header_people",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "header",
-                    ) {
-                        SearchSectionHeader(
-                            title = stringResource(R.string.people),
-                            color = sectionHeaderColor,
-                        )
-                    }
-
-                    itemsIndexed(
-                        items = universalSearchResult.searchContactItems,
-                        key = { _, currentSearchContactItem ->
-                            "contact/${currentSearchContactItem.contactId}/${currentSearchContactItem.lookupKey}"
-                        },
-                        span = { _, _ -> GridItemSpan(maxLineSpan) },
-                        contentType = { _, _ -> "contact" },
-                    ) { index, currentSearchContactItem ->
-                        val shape = when {
-                            universalSearchResult.searchContactItems.size == 1 -> EblanShapes.single
-                            index == 0 -> EblanShapes.first
-                            index == universalSearchResult.searchContactItems.lastIndex -> EblanShapes.last
-                            else -> EblanShapes.middle
+                searchWebSuggestionItems(
+                    searchWebSuggestionItems = universalSearchResult.searchWebSuggestionItems,
+                    sectionHeaderColor = sectionHeaderColor,
+                    onClickWebSuggestion = { currentSearchWebSuggestionItem ->
+                        if (openWebSearchUrl(
+                                context = context,
+                                searchUrl = currentSearchWebSuggestionItem.searchUrl,
+                            )
+                        ) {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onDismissAll()
                         }
-
-                        SearchContactRowItem(
-                            searchContactItem = currentSearchContactItem,
-                            shape = shape,
-                            modifier = Modifier.padding(
-                                start = EblanSpacing.medium,
-                                end = EblanSpacing.medium,
-                                bottom = 2.dp,
-                            ),
-                            onClick = {
-                                if (openContact(
-                                        context = context,
-                                        contactId = currentSearchContactItem.contactId,
-                                        lookupKey = currentSearchContactItem.lookupKey,
-                                    )
-                                ) {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                    onDismissAll()
-                                }
-                            },
-                            onCall = { phoneNumber ->
-                                if (dialPhoneNumber(
-                                        context = context,
-                                        phoneNumber = phoneNumber,
-                                    )
-                                ) {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                    onDismissAll()
-                                }
-                            },
-                            onMessage = { phoneNumber ->
-                                if (sendSmsToPhoneNumber(
-                                        context = context,
-                                        phoneNumber = phoneNumber,
-                                    )
-                                ) {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                    onDismissAll()
-                                }
-                            },
+                    },
+                    onInsertWebSuggestion = { currentSearchWebSuggestionItem ->
+                        textFieldState.setTextAndPlaceCursorAtEnd(
+                            currentSearchWebSuggestionItem.suggestion,
                         )
-                    }
-                }
-
-                if (universalSearchResult.searchWebSuggestionItems.isNotEmpty()) {
-                    item(
-                        key = "header_web_suggestions",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "header",
-                    ) {
-                        SearchSectionHeader(
-                            title = stringResource(R.string.web_suggestions),
-                            color = sectionHeaderColor,
-                        )
-                    }
-
-                    itemsIndexed(
-                        items = universalSearchResult.searchWebSuggestionItems,
-                        key = { index, currentSearchWebSuggestionItem ->
-                            "web_suggestion_${index}_${currentSearchWebSuggestionItem.suggestion}"
-                        },
-                        span = { _, _ -> GridItemSpan(maxLineSpan) },
-                        contentType = { _, _ -> "web_suggestion" },
-                    ) { index, currentSearchWebSuggestionItem ->
-                        val shape = when {
-                            universalSearchResult.searchWebSuggestionItems.size == 1 -> EblanShapes.single
-                            index == 0 -> EblanShapes.first
-                            index == universalSearchResult.searchWebSuggestionItems.lastIndex -> EblanShapes.last
-                            else -> EblanShapes.middle
-                        }
-
-                        SearchWebSuggestionRowItem(
-                            searchWebSuggestionItem = currentSearchWebSuggestionItem,
-                            shape = shape,
-                            modifier = Modifier.padding(
-                                start = EblanSpacing.medium,
-                                end = EblanSpacing.medium,
-                                bottom = 2.dp,
-                            ),
-                            onClick = {
-                                if (openWebSearchUrl(
-                                        context = context,
-                                        searchUrl = currentSearchWebSuggestionItem.searchUrl,
-                                    )
-                                ) {
-                                    focusManager.clearFocus()
-                                    keyboardController?.hide()
-                                    onDismissAll()
-                                }
-                            },
-                            onInsertSuggestion = {
-                                textFieldState.setTextAndPlaceCursorAtEnd(
-                                    currentSearchWebSuggestionItem.suggestion,
-                                )
-                            },
-                        )
-                    }
-                }
+                    },
+                )
             }
         }
     }
+}
+
+private fun LazyGridScope.searchApplicationInfoItems(
+    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    appDrawerSettings: AppDrawerSettings,
+    sectionHeaderColor: Color,
+    sharedTransitionScope: SharedTransitionScope,
+    drag: Drag,
+    leftPadding: Int,
+    topPadding: Int,
+    animations: Boolean,
+    isVisibleOverlay: Boolean,
+    isScrollInProgress: Boolean,
+    isInProgress: Boolean,
+    systemTextColor: TextColor,
+    systemCustomTextColor: Int,
+    onDismissAll: () -> Unit,
+    onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onDragApplicationInfo: (GridItem) -> Unit,
+    onLongPressApplicationInfo: (
+        eblanApplicationInfo: EblanApplicationInfo,
+        imageBitmap: ImageBitmap,
+        intOffset: IntOffset,
+        intSize: IntSize,
+        sharedElementKey: SharedElementKey,
+    ) -> Unit,
+    onLongPressPrivateSpaceApplicationInfoItem: (
+        eblanApplicationInfo: EblanApplicationInfo,
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) -> Unit,
+) {
+    if (getEblanApplicationInfosByLabel.eblanApplicationInfos.isEmpty()) return
+
+    getEblanApplicationInfosByLabel.eblanApplicationInfos.forEach { (eblanUser, eblanApplicationInfos) ->
+        if (eblanApplicationInfos.isEmpty()) return@forEach
+
+        item(
+            key = "header_profile_${eblanUser.serialNumber}",
+            span = { GridItemSpan(maxLineSpan) },
+            contentType = "header",
+        ) {
+            SearchSectionHeader(
+                title = eblanUser.eblanUserType.getEblanUserTypeTitle(),
+                color = sectionHeaderColor,
+            )
+        }
+
+        items(
+            items = eblanApplicationInfos,
+            key = { currentEblanApplicationInfo ->
+                "${currentEblanApplicationInfo.serialNumber}_${currentEblanApplicationInfo.componentName}"
+            },
+            contentType = { "app" },
+        ) { currentEblanApplicationInfo ->
+            val isPrivateSpaceApp = eblanUser.eblanUserType == EblanUserType.Private
+
+            if (isPrivateSpaceApp) {
+                PrivateSpaceEblanApplicationInfoItem(
+                    // Application Info
+                    eblanApplicationInfo = currentEblanApplicationInfo,
+                    // Settings and Styling
+                    gridItemSettings = appDrawerSettings.gridItemSettings,
+                    appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
+                    iconPackFilePath = getEblanApplicationInfosByLabel.iconPackFilePaths[currentEblanApplicationInfo.componentName],
+                    isVisibleOverlay = isVisibleOverlay,
+                    backgroundColor = appDrawerSettings.backgroundColor,
+                    customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                    systemTextColor = systemTextColor,
+                    systemCustomTextColor = systemCustomTextColor,
+                    leftPadding = leftPadding,
+                    topPadding = topPadding,
+                    // Actions
+                    onDismiss = onDismissAll,
+                    onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                )
+            } else {
+                EblanApplicationInfoItem(
+                    // Application Data and Settings
+                    eblanApplicationInfo = currentEblanApplicationInfo,
+                    gridItemSettings = appDrawerSettings.gridItemSettings,
+                    iconPackFilePath = getEblanApplicationInfosByLabel.iconPackFilePaths[currentEblanApplicationInfo.componentName],
+                    // Layout and UI State
+                    sharedTransitionScope = sharedTransitionScope,
+                    parent = SharedElementKey.Parent.Search,
+                    drag = drag,
+                    leftPadding = leftPadding,
+                    topPadding = topPadding,
+                    animations = animations,
+                    isVisibleOverlay = isVisibleOverlay,
+                    isScrollInProgress = isScrollInProgress,
+                    isSwiping = isInProgress,
+                    backgroundColor = appDrawerSettings.backgroundColor,
+                    customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                    systemTextColor = systemTextColor,
+                    systemCustomTextColor = systemCustomTextColor,
+                    modifier = Modifier.height(appDrawerSettings.appDrawerRowsHeight.dp),
+                    // Callbacks
+                    onDismiss = onDismissAll,
+                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                    onDragApplicationInfo = onDragApplicationInfo,
+                    onLongPressApplicationInfo = onLongPressApplicationInfo,
+                )
+            }
+        }
+    }
+}
+
+private fun LazyGridScope.searchShortcutItems(
+    searchShortcutItems: List<SearchShortcutItem>,
+    sectionHeaderColor: Color,
+    onClickShortcut: (SearchShortcutItem, Rect) -> Unit,
+) {
+    if (searchShortcutItems.isEmpty()) return
+
+    item(
+        key = "header_shortcuts",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.shortcuts),
+            color = sectionHeaderColor,
+        )
+    }
+
+    itemsIndexed(
+        items = searchShortcutItems,
+        key = { _, currentSearchShortcutItem ->
+            val eblanShortcutInfo = currentSearchShortcutItem.eblanShortcutInfo
+            "shortcut/${eblanShortcutInfo.serialNumber}/${eblanShortcutInfo.packageName}/${eblanShortcutInfo.shortcutId}"
+        },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+        contentType = { _, _ -> "shortcut" },
+    ) { index, currentSearchShortcutItem ->
+        SearchShortcutRowItem(
+            searchShortcutItem = currentSearchShortcutItem,
+            shape = getSearchSectionItemShape(
+                index = index,
+                itemCount = searchShortcutItems.size,
+            ),
+            modifier = Modifier.padding(
+                start = EblanSpacing.medium,
+                end = EblanSpacing.medium,
+                bottom = 2.dp,
+            ),
+            onClick = { sourceBounds ->
+                onClickShortcut(currentSearchShortcutItem, sourceBounds)
+            },
+        )
+    }
+}
+
+private fun LazyGridScope.searchContactItems(
+    searchContactItems: List<SearchContactItem>,
+    sectionHeaderColor: Color,
+    onClickContact: (SearchContactItem) -> Unit,
+    onCallContact: (String) -> Unit,
+    onMessageContact: (String) -> Unit,
+) {
+    if (searchContactItems.isEmpty()) return
+
+    item(
+        key = "header_people",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.people),
+            color = sectionHeaderColor,
+        )
+    }
+
+    itemsIndexed(
+        items = searchContactItems,
+        key = { _, currentSearchContactItem ->
+            "contact/${currentSearchContactItem.contactId}/${currentSearchContactItem.lookupKey}"
+        },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+        contentType = { _, _ -> "contact" },
+    ) { index, currentSearchContactItem ->
+        SearchContactRowItem(
+            searchContactItem = currentSearchContactItem,
+            shape = getSearchSectionItemShape(
+                index = index,
+                itemCount = searchContactItems.size,
+            ),
+            modifier = Modifier.padding(
+                start = EblanSpacing.medium,
+                end = EblanSpacing.medium,
+                bottom = 2.dp,
+            ),
+            onClick = { onClickContact(currentSearchContactItem) },
+            onCall = onCallContact,
+            onMessage = onMessageContact,
+        )
+    }
+}
+
+private fun LazyGridScope.searchWebSuggestionItems(
+    searchWebSuggestionItems: List<SearchWebSuggestionItem>,
+    sectionHeaderColor: Color,
+    onClickWebSuggestion: (SearchWebSuggestionItem) -> Unit,
+    onInsertWebSuggestion: (SearchWebSuggestionItem) -> Unit,
+) {
+    if (searchWebSuggestionItems.isEmpty()) return
+
+    item(
+        key = "header_web_suggestions",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.web_suggestions),
+            color = sectionHeaderColor,
+        )
+    }
+
+    itemsIndexed(
+        items = searchWebSuggestionItems,
+        key = { index, currentSearchWebSuggestionItem ->
+            "web_suggestion_${index}_${currentSearchWebSuggestionItem.suggestion}"
+        },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+        contentType = { _, _ -> "web_suggestion" },
+    ) { index, currentSearchWebSuggestionItem ->
+        SearchWebSuggestionRowItem(
+            searchWebSuggestionItem = currentSearchWebSuggestionItem,
+            shape = getSearchSectionItemShape(
+                index = index,
+                itemCount = searchWebSuggestionItems.size,
+            ),
+            modifier = Modifier.padding(
+                start = EblanSpacing.medium,
+                end = EblanSpacing.medium,
+                bottom = 2.dp,
+            ),
+            onClick = { onClickWebSuggestion(currentSearchWebSuggestionItem) },
+            onInsertSuggestion = { onInsertWebSuggestion(currentSearchWebSuggestionItem) },
+        )
+    }
+}
+
+private fun getSearchSectionItemShape(
+    index: Int,
+    itemCount: Int,
+): Shape = when {
+    itemCount == 1 -> EblanShapes.single
+    index == 0 -> EblanShapes.first
+    index == itemCount - 1 -> EblanShapes.last
+    else -> EblanShapes.middle
 }
 
 @Composable

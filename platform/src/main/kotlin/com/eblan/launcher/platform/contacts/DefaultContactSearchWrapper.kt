@@ -20,6 +20,7 @@ package com.eblan.launcher.platform.contacts
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
@@ -28,6 +29,7 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -83,7 +85,15 @@ internal class DefaultContactSearchWrapper @Inject constructor(
                     photoUri = matchedContact.photoUri,
                 )
             }
+        } catch (cancellationException: CancellationException) {
+            throw cancellationException
         } catch (_: SecurityException) {
+            emptyList()
+        } catch (_: SQLiteException) {
+            emptyList()
+        } catch (_: IllegalArgumentException) {
+            emptyList()
+        } catch (_: IllegalStateException) {
             emptyList()
         }
     }
