@@ -17,4 +17,6 @@ message SearchSettingsProto {
   optional string customWebSuggestionsUrl = 9;
   optional int32 maxWebSuggestionResults = 10;
   optional int32 webSuggestionTimeoutMillis = 11;
+  optional bool enablePeople = 12;
+  optional int32 maxPeopleResults = 13;
 }

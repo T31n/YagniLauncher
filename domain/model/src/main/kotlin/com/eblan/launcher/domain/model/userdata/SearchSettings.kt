@@ -29,4 +29,6 @@ data class SearchSettings(
     val customWebSuggestionsUrl: String,
     val maxWebSuggestionResults: Int,
     val webSuggestionTimeoutMillis: Int,
+    val enablePeople: Boolean,
+    val maxPeopleResults: Int,
 )

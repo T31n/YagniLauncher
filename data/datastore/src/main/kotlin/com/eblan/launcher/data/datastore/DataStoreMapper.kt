@@ -307,6 +307,8 @@ internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSett
     customWebSuggestionsUrl = customWebSuggestionsUrl,
     maxWebSuggestionResults = maxWebSuggestionResults,
     webSuggestionTimeoutMillis = webSuggestionTimeoutMillis,
+    enablePeople = enablePeople,
+    maxPeopleResults = maxPeopleResults,
 )
 
 internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = SearchSettingsProto.newBuilder().also { builder ->
@@ -321,6 +323,8 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
     builder.customWebSuggestionsUrl = customWebSuggestionsUrl
     builder.maxWebSuggestionResults = maxWebSuggestionResults
     builder.webSuggestionTimeoutMillis = webSuggestionTimeoutMillis
+    builder.enablePeople = enablePeople
+    builder.maxPeopleResults = maxPeopleResults
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->

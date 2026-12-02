@@ -23,12 +23,14 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.model.search.SearchShortcutItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
+import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
@@ -56,6 +58,7 @@ class UniversalSearchUseCase @Inject constructor(
     private val getEblanShortcutInfosUseCase: GetEblanShortcutInfosUseCase,
     private val eblanApplicationInfoRepository: EblanApplicationInfoRepository,
     private val launcherAppsWrapper: LauncherAppsWrapper,
+    private val contactSearchWrapper: ContactSearchWrapper,
     private val webSuggestionRepository: WebSuggestionRepository,
     private val userDataRepository: UserDataRepository,
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
@@ -64,19 +67,28 @@ class UniversalSearchUseCase @Inject constructor(
      * Produces consolidated [UniversalSearchResult] snapshots for [queryFlow].
      *
      * Includes profile-grouped applications, launcher shortcuts (both single-app shortcut
-     * expansion and direct shortcut label matches across available apps), and progressive
-     * web autocomplete suggestions.
+     * expansion and direct shortcut label matches across available apps), matching contacts,
+     * and progressive web autocomplete suggestions.
      */
     operator fun invoke(
         queryFlow: Flow<String>,
     ): Flow<UniversalSearchResult> = combine(
         getAppsAndShortcutsFlow(queryFlow = queryFlow),
+        getPeopleFlow(queryFlow = queryFlow),
         getWebSuggestionsFlow(queryFlow = queryFlow),
-    ) { appsAndShortcutsResult, webSuggestionsResult ->
+    ) { appsAndShortcutsResult, peopleResult, webSuggestionsResult ->
         UniversalSearchResult(
             query = appsAndShortcutsResult.query,
             getEblanApplicationInfosByLabel = appsAndShortcutsResult.getEblanApplicationInfosByLabel,
             searchShortcutItems = appsAndShortcutsResult.searchShortcutItems,
+            searchContactItems = if (
+                appsAndShortcutsResult.query.isNotEmpty() &&
+                peopleResult.query == appsAndShortcutsResult.query
+            ) {
+                peopleResult.searchContactItems
+            } else {
+                emptyList()
+            },
             searchWebSuggestionItems = if (
                 appsAndShortcutsResult.query.isNotEmpty() &&
                 webSuggestionsResult.query == appsAndShortcutsResult.query
@@ -156,6 +168,58 @@ class UniversalSearchUseCase @Inject constructor(
                 query = trimmedQuery,
                 getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
                 searchShortcutItems = searchShortcutItems,
+            )
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun getPeopleFlow(
+        queryFlow: Flow<String>,
+    ): Flow<PeopleResult> {
+        val peopleConfigFlow = userDataRepository.userDataFlow
+            .map { userData ->
+                val searchSettings = userData.searchSettings
+                PeopleConfig(
+                    enablePeople = searchSettings.enablePeople,
+                    maxPeopleResults = searchSettings.maxPeopleResults,
+                )
+            }
+            .distinctUntilChanged()
+
+        return combine(
+            queryFlow
+                .map { query -> query.trim() }
+                .distinctUntilChanged(),
+            peopleConfigFlow,
+        ) { trimmedQuery, peopleConfig ->
+            trimmedQuery to peopleConfig
+        }.flatMapLatest { (trimmedQuery, peopleConfig) ->
+            if (trimmedQuery.isEmpty() || !peopleConfig.enablePeople) {
+                flowOf(
+                    PeopleResult(
+                        query = trimmedQuery,
+                        searchContactItems = emptyList(),
+                    ),
+                )
+            } else {
+                flow {
+                    emit(
+                        PeopleResult(
+                            query = trimmedQuery,
+                            searchContactItems = contactSearchWrapper.getSearchContactItems(
+                                query = trimmedQuery,
+                                maxPeopleResults = peopleConfig.maxPeopleResults,
+                            ),
+                        ),
+                    )
+                }
+            }
+        }.onStart {
+            emit(
+                PeopleResult(
+                    query = "",
+                    searchContactItems = emptyList(),
+                ),
             )
         }
     }
@@ -339,6 +403,16 @@ class UniversalSearchUseCase @Inject constructor(
         val query: String,
         val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
         val searchShortcutItems: List<SearchShortcutItem>,
+    )
+
+    private data class PeopleResult(
+        val query: String,
+        val searchContactItems: List<SearchContactItem>,
+    )
+
+    private data class PeopleConfig(
+        val enablePeople: Boolean,
+        val maxPeopleResults: Int,
     )
 
     private data class WebSuggestionsResult(

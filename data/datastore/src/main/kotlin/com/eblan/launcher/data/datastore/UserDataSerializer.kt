@@ -186,6 +186,8 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         customWebSuggestionsUrl = ""
         maxWebSuggestionResults = 5
         webSuggestionTimeoutMillis = 1500
+        enablePeople = false
+        maxPeopleResults = 5
     }.build()
 
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {

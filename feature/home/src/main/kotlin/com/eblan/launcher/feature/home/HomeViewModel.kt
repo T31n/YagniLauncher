@@ -169,6 +169,7 @@ internal class HomeViewModel @Inject constructor(
                 iconPackFilePaths = emptyMap(),
             ),
             searchShortcutItems = emptyList(),
+            searchContactItems = emptyList(),
             searchWebSuggestionItems = emptyList(),
         ),
     )

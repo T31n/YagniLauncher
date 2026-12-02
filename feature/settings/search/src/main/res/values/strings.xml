@@ -47,4 +47,11 @@
     <string name="custom_web_url_https_error">URL must start with https://</string>
     <string name="max_web_suggestion_results">Max Web Suggestions</string>
     <string name="web_suggestion_timeout">Request Timeout</string>
+    <string name="people">People</string>
+    <string name="people_summary">Max %1$d contacts</string>
+    <string name="contacts_permission_required">Contacts permission required</string>
+    <string name="contacts_permission_granted">Contacts permission granted</string>
+    <string name="contacts_permission_description">Allow contacts access to search people from the app drawer</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="max_people_results">Max People Results</string>
 </resources>

@@ -116,7 +116,11 @@ internal fun AppWidgetScreen(
     requireNotNull(eblanApplicationInfoGroup)
 
     val eblanAppWidgetProviderInfos =
-        eblanAppWidgetProviderInfosGroup[eblanApplicationInfoGroup.packageName].orEmpty()
+        eblanAppWidgetProviderInfosGroup[eblanApplicationInfoGroup.packageName]
+            .orEmpty()
+            .filter { currentEblanAppWidgetProviderInfo ->
+                currentEblanAppWidgetProviderInfo.serialNumber == eblanApplicationInfoGroup.serialNumber
+            }
     val icon = eblanApplicationInfoGroup.icon
     val label = eblanApplicationInfoGroup.label
 

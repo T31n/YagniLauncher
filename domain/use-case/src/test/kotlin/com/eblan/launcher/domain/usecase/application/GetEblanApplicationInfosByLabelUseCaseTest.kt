@@ -325,6 +325,8 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
                 customWebSuggestionsUrl = "",
                 maxWebSuggestionResults = 5,
                 webSuggestionTimeoutMillis = 1500,
+                enablePeople = false,
+                maxPeopleResults = 5,
             ),
         )
     }

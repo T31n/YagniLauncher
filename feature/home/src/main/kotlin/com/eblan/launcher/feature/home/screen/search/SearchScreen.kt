@@ -21,6 +21,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.net.Uri
+import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -30,6 +32,7 @@ import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -51,6 +54,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -75,11 +79,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -100,6 +106,7 @@ import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.model.search.SearchShortcutItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
@@ -405,16 +412,30 @@ internal fun SearchScreen(
                                         )
                                         onDismissAll()
                                     } else {
-                                        val topSearchWebSuggestionItem = universalSearchResult.searchWebSuggestionItems
+                                        val topSearchContactItem = universalSearchResult.searchContactItems
                                             .firstOrNull()
-                                        if (topSearchWebSuggestionItem != null &&
-                                            openWebSearchUrl(
-                                                context = context,
-                                                searchUrl = topSearchWebSuggestionItem.searchUrl,
-                                            )
-                                        ) {
-                                            focusManager.clearFocus()
-                                            onDismissAll()
+                                        if (topSearchContactItem != null) {
+                                            if (openContact(
+                                                    context = context,
+                                                    contactId = topSearchContactItem.contactId,
+                                                    lookupKey = topSearchContactItem.lookupKey,
+                                                )
+                                            ) {
+                                                focusManager.clearFocus()
+                                                onDismissAll()
+                                            }
+                                        } else {
+                                            val topSearchWebSuggestionItem = universalSearchResult.searchWebSuggestionItems
+                                                .firstOrNull()
+                                            if (topSearchWebSuggestionItem != null &&
+                                                openWebSearchUrl(
+                                                    context = context,
+                                                    searchUrl = topSearchWebSuggestionItem.searchUrl,
+                                                )
+                                            ) {
+                                                focusManager.clearFocus()
+                                                onDismissAll()
+                                            }
                                         }
                                     }
                                 }
@@ -553,6 +574,79 @@ internal fun SearchScreen(
                                     sourceBounds = sourceBounds,
                                 )
                                 onDismissAll()
+                            },
+                        )
+                    }
+                }
+
+                if (universalSearchResult.searchContactItems.isNotEmpty()) {
+                    item(
+                        key = "header_people",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "header",
+                    ) {
+                        SearchSectionHeader(
+                            title = stringResource(R.string.people),
+                            color = sectionHeaderColor,
+                        )
+                    }
+
+                    itemsIndexed(
+                        items = universalSearchResult.searchContactItems,
+                        key = { _, currentSearchContactItem ->
+                            "contact/${currentSearchContactItem.contactId}/${currentSearchContactItem.lookupKey}"
+                        },
+                        span = { _, _ -> GridItemSpan(maxLineSpan) },
+                        contentType = { _, _ -> "contact" },
+                    ) { index, currentSearchContactItem ->
+                        val shape = when {
+                            universalSearchResult.searchContactItems.size == 1 -> EblanShapes.single
+                            index == 0 -> EblanShapes.first
+                            index == universalSearchResult.searchContactItems.lastIndex -> EblanShapes.last
+                            else -> EblanShapes.middle
+                        }
+
+                        SearchContactRowItem(
+                            searchContactItem = currentSearchContactItem,
+                            shape = shape,
+                            modifier = Modifier.padding(
+                                start = EblanSpacing.medium,
+                                end = EblanSpacing.medium,
+                                bottom = 2.dp,
+                            ),
+                            onClick = {
+                                if (openContact(
+                                        context = context,
+                                        contactId = currentSearchContactItem.contactId,
+                                        lookupKey = currentSearchContactItem.lookupKey,
+                                    )
+                                ) {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    onDismissAll()
+                                }
+                            },
+                            onCall = { phoneNumber ->
+                                if (dialPhoneNumber(
+                                        context = context,
+                                        phoneNumber = phoneNumber,
+                                    )
+                                ) {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    onDismissAll()
+                                }
+                            },
+                            onMessage = { phoneNumber ->
+                                if (sendSmsToPhoneNumber(
+                                        context = context,
+                                        phoneNumber = phoneNumber,
+                                    )
+                                ) {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    onDismissAll()
+                                }
                             },
                         )
                     }
@@ -711,6 +805,119 @@ private fun SearchShortcutRowItem(
 }
 
 @Composable
+private fun SearchContactRowItem(
+    searchContactItem: SearchContactItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onCall: (String) -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val initial = searchContactItem.displayName
+        .firstOrNull { currentChar -> currentChar.isLetterOrDigit() }
+        ?.uppercaseChar()
+    val phoneNumber = searchContactItem.phoneNumber
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = EblanSpacing.large,
+                    top = EblanSpacing.medium,
+                    end = if (phoneNumber != null) {
+                        EblanSpacing.small
+                    } else {
+                        EblanSpacing.large
+                    },
+                    bottom = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (initial != null) {
+                        Text(
+                            text = initial.toString(),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = EblanLauncherIcons.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+
+                    if (searchContactItem.photoUri != null) {
+                        AsyncImage(
+                            model = searchContactItem.photoUri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = searchContactItem.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (phoneNumber != null) {
+                    Text(
+                        text = phoneNumber,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            if (phoneNumber != null) {
+                IconButton(
+                    onClick = { onCall(phoneNumber) },
+                ) {
+                    Icon(
+                        imageVector = EblanLauncherIcons.Call,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                IconButton(
+                    onClick = { onMessage(phoneNumber) },
+                ) {
+                    Icon(
+                        imageVector = EblanLauncherIcons.Message,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SearchWebSuggestionRowItem(
     searchWebSuggestionItem: SearchWebSuggestionItem,
     shape: Shape,
@@ -761,21 +968,66 @@ private fun SearchWebSuggestionRowItem(
     }
 }
 
+private fun openContact(
+    context: Context,
+    contactId: Long,
+    lookupKey: String,
+): Boolean = startActivitySafely(
+    context = context,
+    intent = Intent(
+        Intent.ACTION_VIEW,
+        ContactsContract.Contacts.getLookupUri(contactId, lookupKey),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    errorMessageResId = R.string.no_app_found,
+)
+
+private fun dialPhoneNumber(
+    context: Context,
+    phoneNumber: String,
+): Boolean = startActivitySafely(
+    context = context,
+    intent = Intent(
+        Intent.ACTION_DIAL,
+        Uri.fromParts("tel", phoneNumber, null),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    errorMessageResId = R.string.no_app_found,
+)
+
+private fun sendSmsToPhoneNumber(
+    context: Context,
+    phoneNumber: String,
+): Boolean = startActivitySafely(
+    context = context,
+    intent = Intent(
+        Intent.ACTION_SENDTO,
+        Uri.fromParts("smsto", phoneNumber, null),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    errorMessageResId = R.string.no_app_found,
+)
+
 private fun openWebSearchUrl(
     context: Context,
     searchUrl: String,
+): Boolean = startActivitySafely(
+    context = context,
+    intent = Intent(
+        Intent.ACTION_VIEW,
+        searchUrl.toUri(),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    errorMessageResId = R.string.no_browser_found,
+)
+
+private fun startActivitySafely(
+    context: Context,
+    intent: Intent,
+    errorMessageResId: Int,
 ): Boolean = try {
-    context.startActivity(
-        Intent(
-            Intent.ACTION_VIEW,
-            searchUrl.toUri(),
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    )
+    context.startActivity(intent)
     true
 } catch (_: ActivityNotFoundException) {
     Toast.makeText(
         context,
-        R.string.no_browser_found,
+        errorMessageResId,
         Toast.LENGTH_SHORT,
     ).show()
     false

@@ -19,6 +19,7 @@ package com.eblan.launcher.platform.di
 
 import com.eblan.launcher.domain.platform.AppWidgetHostWrapper
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
+import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import com.eblan.launcher.domain.platform.ContentResolverWrapper
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
@@ -30,6 +31,7 @@ import com.eblan.launcher.platform.accessibilitymanager.AndroidAccessibilityMana
 import com.eblan.launcher.platform.accessibilitymanager.DefaultAccessibilityManagerWrapper
 import com.eblan.launcher.platform.colorscheme.DefaultMaterialColorSchemeResolver
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
+import com.eblan.launcher.platform.contacts.DefaultContactSearchWrapper
 import com.eblan.launcher.platform.contentresolver.DefaultContentResolverWrapper
 import com.eblan.launcher.platform.filemanager.DefaultFileManager
 import com.eblan.launcher.platform.iconkeygenerator.DefaultIconKeyGenerator
@@ -74,6 +76,10 @@ internal interface PlatformModule {
     @Binds
     @Singleton
     fun accessibilityManagerWrapper(impl: DefaultAccessibilityManagerWrapper): AndroidAccessibilityManagerWrapper
+
+    @Binds
+    @Singleton
+    fun contactSearchWrapper(impl: DefaultContactSearchWrapper): ContactSearchWrapper
 
     @Binds
     @Singleton

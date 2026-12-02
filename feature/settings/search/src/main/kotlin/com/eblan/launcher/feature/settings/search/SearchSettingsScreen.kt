@@ -17,6 +17,17 @@
  */
 package com.eblan.launcher.feature.settings.search
 
+import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,9 +63,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
@@ -64,6 +80,7 @@ import com.eblan.launcher.domain.model.userdata.SearchBarType
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.feature.settings.search.dialog.AppsAndShortcutsSettingsDialog
+import com.eblan.launcher.feature.settings.search.dialog.PeopleSettingsDialog
 import com.eblan.launcher.feature.settings.search.dialog.WebSuggestionsSettingsDialog
 import com.eblan.launcher.feature.settings.search.dialog.getTitle
 import com.eblan.launcher.feature.settings.search.model.SearchSettingsUiState
@@ -142,8 +159,69 @@ private fun Success(
     onUpdateSearchSettings: (SearchSettings) -> Unit,
     onUpdateAppDrawerSettings: (AppDrawerSettings) -> Unit,
 ) {
+    val context = LocalContext.current
+
     var showAppsAndShortcutsDialog by remember { mutableStateOf(false) }
     var showWebSuggestionsDialog by remember { mutableStateOf(false) }
+    var showPeopleDialog by remember { mutableStateOf(false) }
+    var hasContactsPermission by remember {
+        mutableStateOf(hasReadContactsPermission(context = context))
+    }
+    var pendingEnablePeopleOnPermissionResult by remember { mutableStateOf(false) }
+    var enablePeopleOnResumeIfGranted by remember { mutableStateOf(false) }
+    var wasRationaleShownBeforeRequest by remember { mutableStateOf(false) }
+
+    val requestContactsPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { isGranted ->
+        hasContactsPermission = isGranted
+
+        if (isGranted) {
+            if (pendingEnablePeopleOnPermissionResult) {
+                onUpdateSearchSettings(
+                    searchSettings.copy(enablePeople = true),
+                )
+            }
+            pendingEnablePeopleOnPermissionResult = false
+            enablePeopleOnResumeIfGranted = false
+        } else {
+            val activity = context.findActivity()
+            val canShowRationaleAfter = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.READ_CONTACTS,
+                )
+            if (!wasRationaleShownBeforeRequest && !canShowRationaleAfter) {
+                enablePeopleOnResumeIfGranted = pendingEnablePeopleOnPermissionResult
+                openAppDetailsSettings(context = context)
+            }
+            pendingEnablePeopleOnPermissionResult = false
+        }
+    }
+
+    val requestContactsPermission: (Boolean) -> Unit = { shouldEnablePeopleOnGrant ->
+        val activity = context.findActivity()
+        wasRationaleShownBeforeRequest = activity != null &&
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
+                Manifest.permission.READ_CONTACTS,
+            )
+        pendingEnablePeopleOnPermissionResult = shouldEnablePeopleOnGrant
+        requestContactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val currentHasContactsPermission = hasReadContactsPermission(context = context)
+        hasContactsPermission = currentHasContactsPermission
+        if (currentHasContactsPermission && enablePeopleOnResumeIfGranted) {
+            enablePeopleOnResumeIfGranted = false
+            onUpdateSearchSettings(
+                searchSettings.copy(enablePeople = true),
+            )
+        } else if (!currentHasContactsPermission) {
+            enablePeopleOnResumeIfGranted = false
+        }
+    }
 
     Column(
         modifier = modifier
@@ -248,7 +326,7 @@ private fun Success(
                 searchSettings.maxWebSuggestionResults,
             ),
             checked = searchSettings.enableWebSuggestions,
-            shape = EblanShapes.last,
+            shape = EblanShapes.middle,
             imageVector = EblanLauncherIcons.Public,
             onClick = { showWebSuggestionsDialog = true },
             onCheckedChange = { currentEnableWebSuggestions ->
@@ -257,6 +335,30 @@ private fun Success(
                         enableWebSuggestions = currentEnableWebSuggestions,
                     ),
                 )
+            },
+        )
+
+        SettingsTwoTargetSwitchItem(
+            title = stringResource(R.string.people),
+            subtitle = if (hasContactsPermission) {
+                stringResource(R.string.people_summary, searchSettings.maxPeopleResults)
+            } else {
+                stringResource(R.string.contacts_permission_required)
+            },
+            checked = searchSettings.enablePeople && hasContactsPermission,
+            shape = EblanShapes.last,
+            imageVector = EblanLauncherIcons.Person,
+            onClick = { showPeopleDialog = true },
+            onCheckedChange = { currentEnablePeople ->
+                if (currentEnablePeople && !hasContactsPermission) {
+                    requestContactsPermission(true)
+                } else {
+                    onUpdateSearchSettings(
+                        searchSettings.copy(
+                            enablePeople = currentEnablePeople,
+                        ),
+                    )
+                }
             },
         )
     }
@@ -302,6 +404,24 @@ private fun Success(
                         customWebSuggestionsUrl = currentCustomWebSuggestionsUrl,
                         maxWebSuggestionResults = currentMaxWebSuggestionResults,
                         webSuggestionTimeoutMillis = currentWebSuggestionTimeoutMillis,
+                    ),
+                )
+            },
+        )
+    }
+
+    if (showPeopleDialog) {
+        PeopleSettingsDialog(
+            hasContactsPermission = hasContactsPermission,
+            maxPeopleResults = searchSettings.maxPeopleResults,
+            onRequestContactsPermission = {
+                requestContactsPermission(false)
+            },
+            onDismissRequest = { showPeopleDialog = false },
+            onUpdatePeopleSettings = { currentMaxPeopleResults ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        maxPeopleResults = currentMaxPeopleResults,
                     ),
                 )
             },
@@ -398,4 +518,28 @@ private fun SearchBarType.getTitle(): String = when (this) {
     SearchBarType.Top -> stringResource(uiR.string.top)
     SearchBarType.Bottom -> stringResource(uiR.string.bottom)
     SearchBarType.None -> stringResource(commonR.string.none)
+}
+
+private fun hasReadContactsPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.READ_CONTACTS,
+    ) == PackageManager.PERMISSION_GRANTED
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun openAppDetailsSettings(context: Context) {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null),
+    )
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // Ignore when no settings activity can handle the intent.
+    }
 }
