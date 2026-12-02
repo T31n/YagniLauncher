@@ -103,6 +103,10 @@ import com.eblan.launcher.data.room.migration.AutoMigration9To10
             from = 10,
             to = 11,
         ),
+        AutoMigration(
+            from = 25,
+            to = 26,
+        ),
     ],
 )
 internal abstract class EblanDatabase : RoomDatabase() {
