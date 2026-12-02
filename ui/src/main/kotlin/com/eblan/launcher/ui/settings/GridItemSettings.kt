@@ -188,6 +188,11 @@ fun GridItemSettings(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateGridItemSettings(
+                    gridItemSettings.copy(singleLineLabel = !gridItemSettings.singleLineLabel),
+                )
+            },
             onCheckedChange = { currentSingleLineLabel ->
                 onUpdateGridItemSettings(
                     gridItemSettings.copy(singleLineLabel = currentSingleLineLabel),

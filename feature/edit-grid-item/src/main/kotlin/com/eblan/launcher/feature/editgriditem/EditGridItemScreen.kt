@@ -845,6 +845,13 @@ private fun EditOverrideSwitch(
         shape = EblanShapes.last,
         modifier = modifier,
         // Callbacks
+        onClick = {
+            onUpdateGridItem(
+                gridItem.copy(
+                    override = !gridItem.override,
+                ),
+            )
+        },
         onCheckedChange = { currentOverride ->
             onUpdateGridItem(
                 gridItem.copy(

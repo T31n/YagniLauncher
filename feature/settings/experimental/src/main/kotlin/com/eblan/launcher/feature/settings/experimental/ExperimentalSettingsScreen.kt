@@ -172,6 +172,13 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        lockMovement = !experimentalSettings.lockMovement,
+                    ),
+                )
+            },
             onCheckedChange = { currentLockMovement ->
                 onUpdateExperimentalSettings(
                     experimentalSettings.copy(
@@ -190,6 +197,13 @@ private fun Success(
             // Appearance
             shape = EblanShapes.last,
             // Callbacks
+            onClick = {
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        animations = !experimentalSettings.animations,
+                    ),
+                )
+            },
             onCheckedChange = { currentAnimations ->
                 onUpdateExperimentalSettings(
                     experimentalSettings.copy(

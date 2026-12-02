@@ -290,6 +290,13 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        folderFirst = !appDrawerSettings.folderFirst,
+                    ),
+                )
+            },
             onCheckedChange = { currentFolderFirst ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(
@@ -346,6 +353,13 @@ private fun Success(
                 EblanShapes.middle
             },
             // Callbacks
+            onClick = {
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        excludeTaggedApps = !appDrawerSettings.excludeTaggedApps,
+                    ),
+                )
+            },
             onCheckedChange = { currentExcludeTaggedApps ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(
@@ -365,6 +379,13 @@ private fun Success(
                 // Appearance
                 shape = EblanShapes.last,
                 // Callbacks
+                onClick = {
+                    onUpdateAppDrawerSettings(
+                        appDrawerSettings.copy(
+                            blurBehind = !appDrawerSettings.blurBehind,
+                        ),
+                    )
+                },
                 onCheckedChange = { currentBlurBehind ->
                     onUpdateAppDrawerSettings(
                         appDrawerSettings.copy(

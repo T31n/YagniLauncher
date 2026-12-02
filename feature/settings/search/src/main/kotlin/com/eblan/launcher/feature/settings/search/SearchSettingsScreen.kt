@@ -30,41 +30,25 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -323,6 +307,13 @@ private fun Success(
             subtitle = stringResource(R.string.show_keyboard_when_app_drawer_opens),
             checked = appDrawerSettings.showKeyboard,
             shape = EblanShapes.middle,
+            onClick = {
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        showKeyboard = !appDrawerSettings.showKeyboard,
+                    ),
+                )
+            },
             onCheckedChange = { currentShowKeyboard ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(
@@ -337,6 +328,13 @@ private fun Success(
             subtitle = stringResource(R.string.launch_top_result_when_pressing_enter),
             checked = searchSettings.quickLaunchOnEnter,
             shape = EblanShapes.middle,
+            onClick = {
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        quickLaunchOnEnter = !searchSettings.quickLaunchOnEnter,
+                    ),
+                )
+            },
             onCheckedChange = { currentQuickLaunchOnEnter ->
                 onUpdateSearchSettings(
                     searchSettings.copy(
@@ -351,6 +349,13 @@ private fun Success(
             subtitle = stringResource(R.string.find_apps_even_with_typos_or_accented_characters),
             checked = appDrawerSettings.fuzzySearch,
             shape = EblanShapes.middle,
+            onClick = {
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        fuzzySearch = !appDrawerSettings.fuzzySearch,
+                    ),
+                )
+            },
             onCheckedChange = { currentFuzzySearch ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(
@@ -365,6 +370,13 @@ private fun Success(
             subtitle = stringResource(R.string.show_recently_launched_apps_when_search_is_empty),
             checked = searchSettings.enableRecentApps,
             shape = EblanShapes.last,
+            onClick = {
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        enableRecentApps = !searchSettings.enableRecentApps,
+                    ),
+                )
+            },
             onCheckedChange = { currentEnableRecentApps ->
                 onUpdateSearchSettings(
                     searchSettings.copy(
@@ -376,7 +388,7 @@ private fun Success(
 
         SettingsCategoryText(text = stringResource(R.string.search_sources))
 
-        SettingsTwoTargetSwitchItem(
+        SettingsSwitchItem(
             title = stringResource(R.string.apps_and_shortcuts),
             subtitle = if (searchSettings.enableShortcuts) {
                 stringResource(R.string.apps_and_shortcuts_summary_on, searchSettings.maxAppResults)
@@ -405,7 +417,7 @@ private fun Success(
             searchSettings.webSearchProviderType.getTitle()
         }
 
-        SettingsTwoTargetSwitchItem(
+        SettingsSwitchItem(
             title = stringResource(R.string.web_suggestions),
             subtitle = stringResource(
                 R.string.web_suggestions_summary,
@@ -425,7 +437,7 @@ private fun Success(
             },
         )
 
-        SettingsTwoTargetSwitchItem(
+        SettingsSwitchItem(
             title = stringResource(R.string.people),
             subtitle = if (hasContactsPermission) {
                 stringResource(R.string.people_summary, searchSettings.maxPeopleResults)
@@ -449,7 +461,7 @@ private fun Success(
             },
         )
 
-        SettingsTwoTargetSwitchItem(
+        SettingsSwitchItem(
             title = stringResource(R.string.files),
             subtitle = if (hasFilesPermission) {
                 stringResource(R.string.files_summary, searchSettings.maxFileResults)
@@ -473,7 +485,7 @@ private fun Success(
             },
         )
 
-        SettingsTwoTargetSwitchItem(
+        SettingsSwitchItem(
             title = stringResource(R.string.android_settings),
             subtitle = stringResource(
                 R.string.android_settings_summary,
@@ -492,7 +504,7 @@ private fun Success(
             },
         )
 
-        SettingsTwoTargetSwitchItem(
+        SettingsSwitchItem(
             title = stringResource(R.string.search_history),
             subtitle = stringResource(
                 R.string.search_history_summary,
@@ -622,90 +634,6 @@ private fun Success(
                 )
             },
         )
-    }
-}
-
-@Composable
-private fun SettingsTwoTargetSwitchItem(
-    // Content
-    title: String,
-    subtitle: String,
-    imageVector: ImageVector,
-    // State
-    checked: Boolean,
-    // Appearance
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    // Callbacks
-    onClick: () -> Unit,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onClick)
-                    .padding(
-                        start = EblanSpacing.large,
-                        top = EblanSpacing.large,
-                        end = EblanSpacing.medium,
-                        bottom = EblanSpacing.large,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = imageVector,
-                    contentDescription = null,
-                )
-
-                Spacer(modifier = Modifier.width(20.dp))
-
-                Column {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = subtitle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-
-            VerticalDivider(
-                modifier = Modifier.padding(vertical = EblanSpacing.medium),
-            )
-
-            Box(
-                modifier = Modifier.padding(horizontal = EblanSpacing.large),
-                contentAlignment = Alignment.Center,
-            ) {
-                Switch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    thumbContent = {
-                        Icon(
-                            imageVector = if (checked) EblanLauncherIcons.Done else EblanLauncherIcons.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    },
-                )
-            }
-        }
     }
 }
 

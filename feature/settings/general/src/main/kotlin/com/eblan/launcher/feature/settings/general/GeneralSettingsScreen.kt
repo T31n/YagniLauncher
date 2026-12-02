@@ -347,6 +347,15 @@ private fun Success(
                 // Appearance
                 shape = EblanShapes.middle,
                 // Callbacks
+                onClick = {
+                    onUpdateGeneralSettings(
+                        generalSettings.copy(
+                            colorSchemeSettings = generalSettings.colorSchemeSettings.copy(
+                                amoledBlack = !generalSettings.colorSchemeSettings.amoledBlack,
+                            ),
+                        ),
+                    )
+                },
                 onCheckedChange = { currentAmoledBlack ->
                     onUpdateGeneralSettings(
                         generalSettings.copy(
@@ -368,6 +377,9 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateGeneralSettings(generalSettings.copy(iconTint = !generalSettings.iconTint))
+            },
             onCheckedChange = { currentIconTint ->
                 onUpdateGeneralSettings(generalSettings.copy(iconTint = currentIconTint))
             },
