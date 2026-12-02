@@ -60,7 +60,7 @@ internal fun ApplicationSearchBar(
     // Layout and Transition
     sharedTransitionScope: SharedTransitionScope,
     // State
-    animations: Boolean,
+    sharedBoundsEnabled: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
     // Appearance
@@ -104,10 +104,10 @@ internal fun ApplicationSearchBar(
     ) {
         AnimatedVisibility(
             visible = !isVisibleSearchScreen,
-            enter = if (animations) fadeIn() else EnterTransition.None,
-            exit = if (animations) fadeOut() else ExitTransition.None,
+            enter = if (sharedBoundsEnabled) fadeIn() else EnterTransition.None,
+            exit = if (sharedBoundsEnabled) fadeOut() else ExitTransition.None,
         ) {
-            val sharedBoundsModifier = if (animations) {
+            val sharedBoundsModifier = if (sharedBoundsEnabled) {
                 with(sharedTransitionScope) {
                     Modifier.sharedBounds(
                         sharedContentState = rememberSharedContentState(
@@ -117,6 +117,7 @@ internal fun ApplicationSearchBar(
                         enter = fadeIn(),
                         exit = fadeOut(),
                         resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                        clipInOverlayDuringTransition = OverlayClip(searchBarShape),
                     )
                 }
             } else {
@@ -148,7 +149,7 @@ internal fun ApplicationSearchBar(
                     )
 
                     Text(
-                        text = stringResource(commonR.string.search_applications),
+                        text = stringResource(commonR.string.search),
                         color = contentColor.copy(alpha = 0.6f),
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,

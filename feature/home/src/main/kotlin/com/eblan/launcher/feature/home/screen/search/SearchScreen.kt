@@ -30,8 +30,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.animateColor
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -224,12 +222,6 @@ internal fun SearchScreen(
     val transition = animatedVisibilityScope.transition
     val isInProgress = transition.isRunning || transition.currentState != EnterExitState.Visible
 
-    val searchBarContainerColor = getBackgroundColor(
-        backgroundColor = appDrawerSettings.backgroundColor,
-        customBackgroundColor = appDrawerSettings.customBackgroundColor,
-        defaultColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-
     val screenBackgroundColor = getBackgroundColor(
         backgroundColor = appDrawerSettings.backgroundColor,
         customBackgroundColor = appDrawerSettings.customBackgroundColor,
@@ -244,31 +236,7 @@ internal fun SearchScreen(
         defaultColor = MaterialTheme.colorScheme.primary,
     )
 
-    val cornerRadius = if (sharedBoundsEnabled) {
-        transition.animateDp(
-            label = "searchScreenCornerRadius",
-        ) { targetState ->
-            when (targetState) {
-                EnterExitState.Visible -> 0.dp
-                EnterExitState.PreEnter, EnterExitState.PostExit -> SearchBarDefaults.InputFieldHeight / 2
-            }
-        }.value
-    } else {
-        0.dp
-    }
-
-    val containerColor = if (sharedBoundsEnabled) {
-        transition.animateColor(
-            label = "searchScreenContainerColor",
-        ) { targetState ->
-            when (targetState) {
-                EnterExitState.Visible -> screenBackgroundColor
-                EnterExitState.PreEnter, EnterExitState.PostExit -> searchBarContainerColor
-            }
-        }.value
-    } else {
-        screenBackgroundColor
-    }
+    val searchBarShape = RoundedCornerShape(SearchBarDefaults.InputFieldHeight / 2)
 
     val searchBarColors = getSearchBarColors(
         // Background Colors
@@ -338,16 +306,7 @@ internal fun SearchScreen(
                 enter = fadeIn(),
                 exit = fadeOut(),
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-            )
-        }
-    } else {
-        Modifier
-    }
-
-    val skipToLookaheadSizeModifier = if (sharedBoundsEnabled) {
-        with(sharedTransitionScope) {
-            Modifier.skipToLookaheadSize(
-                enabled = { transition.isRunning },
+                clipInOverlayDuringTransition = OverlayClip(searchBarShape),
             )
         }
     } else {
@@ -355,14 +314,11 @@ internal fun SearchScreen(
     }
 
     Surface(
-        modifier = modifier
-            .then(sharedBoundsModifier)
-            .fillMaxSize(),
-        shape = RoundedCornerShape(cornerRadius),
-        color = containerColor,
+        modifier = modifier.fillMaxSize(),
+        color = screenBackgroundColor,
     ) {
         Column(
-            modifier = skipToLookaheadSizeModifier
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(
                     start = paddingValues.calculateStartPadding(layoutDirection),
@@ -379,7 +335,8 @@ internal fun SearchScreen(
                         top = EblanSpacing.small,
                         end = EblanSpacing.medium,
                         bottom = EblanSpacing.small,
-                    ),
+                    )
+                    .then(sharedBoundsModifier),
                 colors = searchBarColors,
                 inputField = {
                     SearchBarDefaults.InputField(
@@ -429,7 +386,7 @@ internal fun SearchScreen(
                             )
                         },
                         placeholder = {
-                            Text(text = stringResource(commonR.string.search_applications))
+                            Text(text = stringResource(commonR.string.search))
                         },
                     )
                 },

@@ -121,6 +121,7 @@ internal fun VerticalApplicationScreen(
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     animations: Boolean,
+    isSearchSharedBoundsEnabled: Boolean,
     // Gesture and Interaction State
     drag: Drag,
     swipeY: Float,
@@ -207,7 +208,7 @@ internal fun VerticalApplicationScreen(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,
                 // State
-                animations = animations,
+                sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
@@ -320,7 +321,7 @@ internal fun VerticalApplicationScreen(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,
                 // State
-                animations = animations,
+                sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance

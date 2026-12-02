@@ -101,6 +101,7 @@ internal fun HorizontalApplicationScreen(
     systemCustomTextColor: Int,
     // Settings and Interaction
     animations: Boolean,
+    isSearchSharedBoundsEnabled: Boolean,
     horizontalAppDrawerRows: Int,
     horizontalAppDrawerColumns: Int,
     appDrawerRowsHeight: Int,
@@ -190,7 +191,7 @@ internal fun HorizontalApplicationScreen(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,
                 // State
-                animations = animations,
+                sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
@@ -297,7 +298,7 @@ internal fun HorizontalApplicationScreen(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,
                 // State
-                animations = animations,
+                sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance

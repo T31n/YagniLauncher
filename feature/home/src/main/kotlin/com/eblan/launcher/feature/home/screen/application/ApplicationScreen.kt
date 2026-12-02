@@ -333,6 +333,7 @@ internal fun ApplicationScreen(
                             systemTextColor = systemTextColor,
                             systemCustomTextColor = systemCustomTextColor,
                             animations = animations,
+                            isSearchSharedBoundsEnabled = isSearchSharedBoundsEnabled,
                             // Gesture and Interaction State
                             drag = drag,
                             swipeY = swipeY,
@@ -382,6 +383,7 @@ internal fun ApplicationScreen(
                             systemCustomTextColor = systemCustomTextColor,
                             // Settings and Interaction
                             animations = animations,
+                            isSearchSharedBoundsEnabled = isSearchSharedBoundsEnabled,
                             horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
                             horizontalAppDrawerColumns = appDrawerSettings.horizontalAppDrawerColumns,
                             appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
