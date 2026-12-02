@@ -67,8 +67,6 @@ class GetLocalSearchResultsUseCase @Inject constructor(
                 if (searchSettings.enableFiles) {
                     fileSearchWrapper.getSearchFileItems(
                         query = trimmedQuery,
-                        enableVisualMediaFiles = searchSettings.enableVisualMediaFiles,
-                        enableAudioFiles = searchSettings.enableAudioFiles,
                         maxFileResults = searchSettings.maxFileResults,
                     )
                 } else {

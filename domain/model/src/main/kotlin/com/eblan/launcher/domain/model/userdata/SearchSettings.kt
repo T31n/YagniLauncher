@@ -32,8 +32,6 @@ data class SearchSettings(
     val enablePeople: Boolean,
     val maxPeopleResults: Int,
     val enableFiles: Boolean,
-    val enableVisualMediaFiles: Boolean,
-    val enableAudioFiles: Boolean,
     val maxFileResults: Int,
     val enableAndroidSettings: Boolean,
     val maxAndroidSettingsResults: Int,

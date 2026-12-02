@@ -22,8 +22,6 @@ import com.eblan.launcher.domain.model.search.SearchFileItem
 interface FileSearchWrapper {
     suspend fun getSearchFileItems(
         query: String,
-        enableVisualMediaFiles: Boolean,
-        enableAudioFiles: Boolean,
         maxFileResults: Int,
     ): List<SearchFileItem>
 }

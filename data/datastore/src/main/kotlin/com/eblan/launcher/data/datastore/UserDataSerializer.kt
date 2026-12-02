@@ -189,8 +189,6 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         enablePeople = false
         maxPeopleResults = 5
         enableFiles = false
-        enableVisualMediaFiles = true
-        enableAudioFiles = true
         maxFileResults = 5
         enableAndroidSettings = true
         maxAndroidSettingsResults = 5

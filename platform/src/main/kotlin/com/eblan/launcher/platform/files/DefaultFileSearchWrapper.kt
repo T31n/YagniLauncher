@@ -24,7 +24,9 @@ import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
@@ -35,6 +37,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
 import javax.inject.Inject
 
 internal class DefaultFileSearchWrapper @Inject constructor(
@@ -45,156 +49,170 @@ internal class DefaultFileSearchWrapper @Inject constructor(
 
     override suspend fun getSearchFileItems(
         query: String,
-        enableVisualMediaFiles: Boolean,
-        enableAudioFiles: Boolean,
         maxFileResults: Int,
     ): List<SearchFileItem> = withContext(ioDispatcher) {
         val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty() ||
-            maxFileResults <= 0 ||
-            (!enableVisualMediaFiles && !enableAudioFiles)
-        ) {
+        if (trimmedQuery.isEmpty() || maxFileResults <= 0 || !hasAllFilesAccessPermission()) {
             return@withContext emptyList()
         }
 
         val escapedQuery = escapeLikePattern(trimmedQuery)
-        val searchFileItems = mutableListOf<SearchFileItem>()
+        val filesUri = MediaStore.Files.getContentUri("external")
 
-        if (enableVisualMediaFiles && hasReadImagesPermission()) {
-            searchFileItems += queryMediaCollection(
-                collectionUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                escapedQuery = escapedQuery,
-                maxResults = maxFileResults,
-                defaultMimeType = "image/*",
-                searchFileType = SearchFileType.Image,
-            )
+        try {
+            val items = mutableListOf<SearchFileItem>()
+            val selectionArgs = arrayOf("%$escapedQuery%")
+
+            contentResolver.query(
+                filesUri,
+                FILE_PROJECTION,
+                FILE_SELECTION,
+                selectionArgs,
+                FILE_SORT_ORDER,
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                val displayNameIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
+                val mimeTypeIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
+                val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
+                val dateModifiedIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
+                val mediaTypeIndex =
+                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+
+                @Suppress("DEPRECATION")
+                val dataIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
+
+                while (cursor.moveToNext() && items.size < maxFileResults) {
+                    val id = cursor.getLong(idIndex)
+                    val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
+                    if (displayName.isEmpty() || displayName.startsWith(".")) continue
+
+                    val dataPath = if (dataIndex >= 0) {
+                        cursor.getString(dataIndex)?.trim().orEmpty()
+                    } else {
+                        ""
+                    }
+                    if (dataPath.contains("/.")) continue
+                    if (dataPath.isNotEmpty() && File(dataPath).isDirectory) continue
+
+                    val rawMimeType = cursor.getString(mimeTypeIndex)?.trim().orEmpty()
+                    val sizeBytes = cursor.getLong(sizeIndex).coerceAtLeast(0L)
+                    val mediaType = cursor.getInt(mediaTypeIndex)
+                    if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_NONE &&
+                        rawMimeType.isEmpty() &&
+                        sizeBytes == 0L
+                    ) {
+                        continue
+                    }
+
+                    val resolvedMimeType = resolveMimeType(
+                        rawMimeType = rawMimeType,
+                        displayName = displayName,
+                        mediaType = mediaType,
+                    )
+                    val searchFileType = resolveSearchFileType(
+                        mediaType = mediaType,
+                        mimeType = resolvedMimeType,
+                    )
+                    val contentUri = buildContentUri(
+                        filesUri = filesUri,
+                        id = id,
+                        searchFileType = searchFileType,
+                    )
+                    val dateModifiedSeconds = cursor.getLong(dateModifiedIndex).coerceAtLeast(0L)
+
+                    items += SearchFileItem(
+                        id = id,
+                        contentUri = contentUri.toString(),
+                        displayName = displayName,
+                        mimeType = resolvedMimeType,
+                        sizeBytes = sizeBytes,
+                        dateModifiedSeconds = dateModifiedSeconds,
+                        searchFileType = searchFileType,
+                    )
+                }
+            }
+
+            items
+        } catch (cancellationException: CancellationException) {
+            throw cancellationException
+        } catch (_: SecurityException) {
+            emptyList()
+        } catch (_: SQLiteException) {
+            emptyList()
+        } catch (_: IllegalArgumentException) {
+            emptyList()
+        } catch (_: IllegalStateException) {
+            emptyList()
         }
-
-        if (enableVisualMediaFiles && hasReadVideosPermission()) {
-            searchFileItems += queryMediaCollection(
-                collectionUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                escapedQuery = escapedQuery,
-                maxResults = maxFileResults,
-                defaultMimeType = "video/*",
-                searchFileType = SearchFileType.Video,
-            )
-        }
-
-        if (enableAudioFiles && hasReadAudioPermission()) {
-            searchFileItems += queryMediaCollection(
-                collectionUri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                escapedQuery = escapedQuery,
-                maxResults = maxFileResults,
-                defaultMimeType = "audio/*",
-                searchFileType = SearchFileType.Audio,
-            )
-        }
-
-        searchFileItems
-            .sortedByDescending { currentSearchFileItem -> currentSearchFileItem.dateModifiedSeconds }
-            .take(maxFileResults)
     }
 
-    private fun queryMediaCollection(
-        collectionUri: Uri,
-        escapedQuery: String,
-        maxResults: Int,
-        defaultMimeType: String,
-        searchFileType: SearchFileType,
-    ): List<SearchFileItem> = try {
-        val items = mutableListOf<SearchFileItem>()
-        val selectionArgs = arrayOf("%$escapedQuery%")
+    private fun hasAllFilesAccessPermission(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        Environment.isExternalStorageManager()
+    } else {
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_EXTERNAL_STORAGE,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
 
-        contentResolver.query(
-            collectionUri,
-            MEDIA_PROJECTION,
-            MEDIA_SELECTION,
-            selectionArgs,
-            MEDIA_SORT_ORDER,
-        )?.use { cursor ->
-            val idIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
-            val displayNameIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
-            val mimeTypeIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
-            val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
-            val dateModifiedIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+    private fun resolveMimeType(
+        rawMimeType: String,
+        displayName: String,
+        mediaType: Int,
+    ): String {
+        if (rawMimeType.isNotEmpty()) {
+            return rawMimeType
+        }
 
-            while (cursor.moveToNext() && items.size < maxResults) {
-                val id = cursor.getLong(idIndex)
-                val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
-                if (displayName.isEmpty() || displayName.startsWith(".")) continue
-
-                val mimeType = cursor.getString(mimeTypeIndex)
-                    ?.trim()
-                    ?.takeIf { currentMimeType -> currentMimeType.isNotEmpty() }
-                    ?: defaultMimeType
-                val sizeBytes = cursor.getLong(sizeIndex).coerceAtLeast(0L)
-                val dateModifiedSeconds = cursor.getLong(dateModifiedIndex).coerceAtLeast(0L)
-
-                items += SearchFileItem(
-                    id = id,
-                    contentUri = ContentUris.withAppendedId(collectionUri, id).toString(),
-                    displayName = displayName,
-                    mimeType = mimeType,
-                    sizeBytes = sizeBytes,
-                    dateModifiedSeconds = dateModifiedSeconds,
-                    searchFileType = searchFileType,
-                )
+        val extension = displayName
+            .substringAfterLast('.', missingDelimiterValue = "")
+            .lowercase(Locale.ROOT)
+        if (extension.isNotEmpty()) {
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.let { inferredMimeType ->
+                return inferredMimeType
             }
         }
 
-        items
-    } catch (cancellationException: CancellationException) {
-        throw cancellationException
-    } catch (_: SecurityException) {
-        emptyList()
-    } catch (_: SQLiteException) {
-        emptyList()
-    } catch (_: IllegalArgumentException) {
-        emptyList()
-    } catch (_: IllegalStateException) {
-        emptyList()
-    }
-
-    private fun hasReadImagesPermission(): Boolean = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-            isPermissionGranted(Manifest.permission.READ_MEDIA_IMAGES) ||
-                isPermissionGranted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-        }
-
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-            isPermissionGranted(Manifest.permission.READ_MEDIA_IMAGES)
-        }
-
-        else -> {
-            isPermissionGranted(Manifest.permission.READ_EXTERNAL_STORAGE)
+        return when (mediaType) {
+            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> "image/*"
+            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> "video/*"
+            MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO -> "audio/*"
+            else -> "*/*"
         }
     }
 
-    private fun hasReadVideosPermission(): Boolean = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-            isPermissionGranted(Manifest.permission.READ_MEDIA_VIDEO) ||
-                isPermissionGranted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-        }
+    private fun resolveSearchFileType(
+        mediaType: Int,
+        mimeType: String,
+    ): SearchFileType = when {
+        mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE ||
+            mimeType.startsWith("image/") -> SearchFileType.Image
 
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-            isPermissionGranted(Manifest.permission.READ_MEDIA_VIDEO)
-        }
+        mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO ||
+            mimeType.startsWith("video/") -> SearchFileType.Video
 
-        else -> {
-            isPermissionGranted(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
+        mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO ||
+            mimeType.startsWith("audio/") -> SearchFileType.Audio
+
+        else -> SearchFileType.Document
     }
 
-    private fun hasReadAudioPermission(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        isPermissionGranted(Manifest.permission.READ_MEDIA_AUDIO)
-    } else {
-        isPermissionGranted(Manifest.permission.READ_EXTERNAL_STORAGE)
+    private fun buildContentUri(
+        filesUri: Uri,
+        id: Long,
+        searchFileType: SearchFileType,
+    ): Uri {
+        val baseUri = when (searchFileType) {
+            SearchFileType.Image -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            SearchFileType.Video -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            SearchFileType.Audio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            SearchFileType.Document -> filesUri
+        }
+        return ContentUris.withAppendedId(baseUri, id)
     }
-
-    private fun isPermissionGranted(permission: String): Boolean = ContextCompat.checkSelfPermission(
-        context,
-        permission,
-    ) == PackageManager.PERMISSION_GRANTED
 
     private fun escapeLikePattern(query: String): String = query
         .replace("\\", "\\\\")
@@ -202,18 +220,21 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         .replace("_", "\\_")
 
     companion object {
-        private val MEDIA_PROJECTION = arrayOf(
-            MediaStore.MediaColumns._ID,
-            MediaStore.MediaColumns.DISPLAY_NAME,
-            MediaStore.MediaColumns.MIME_TYPE,
-            MediaStore.MediaColumns.SIZE,
-            MediaStore.MediaColumns.DATE_MODIFIED,
+        @Suppress("DEPRECATION")
+        private val FILE_PROJECTION = arrayOf(
+            MediaStore.Files.FileColumns._ID,
+            MediaStore.Files.FileColumns.DISPLAY_NAME,
+            MediaStore.Files.FileColumns.MIME_TYPE,
+            MediaStore.Files.FileColumns.SIZE,
+            MediaStore.Files.FileColumns.DATE_MODIFIED,
+            MediaStore.Files.FileColumns.MEDIA_TYPE,
+            MediaStore.Files.FileColumns.DATA,
         )
 
-        private const val MEDIA_SELECTION =
-            "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? ESCAPE '\\' AND ${MediaStore.MediaColumns.DISPLAY_NAME} NOT LIKE '.%'"
+        private const val FILE_SELECTION =
+            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ? ESCAPE '\\' AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE '.%'"
 
-        private const val MEDIA_SORT_ORDER =
-            "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
+        private const val FILE_SORT_ORDER =
+            "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
     }
 }

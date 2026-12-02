@@ -36,7 +36,7 @@ import javax.inject.Inject
 
 internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
+    @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidSettingsSearchWrapper {
     @Volatile
     private var cachedSearchAndroidSettingItems: List<SearchAndroidSettingItem>? = null
@@ -44,7 +44,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     override suspend fun getSearchAndroidSettingItems(
         query: String,
         maxAndroidSettingsResults: Int,
-    ): List<SearchAndroidSettingItem> = withContext(defaultDispatcher) {
+    ): List<SearchAndroidSettingItem> = withContext(ioDispatcher) {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isEmpty() || maxAndroidSettingsResults <= 0) {
             return@withContext emptyList()

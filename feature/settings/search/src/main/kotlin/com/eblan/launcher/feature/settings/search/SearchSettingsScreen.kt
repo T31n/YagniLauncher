@@ -26,6 +26,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -172,18 +173,14 @@ private fun Success(
     var hasContactsPermission by remember {
         mutableStateOf(hasReadContactsPermission(context = context))
     }
-    var hasVisualMediaPermission by remember {
-        mutableStateOf(hasVisualMediaFilesPermission(context = context))
-    }
-    var hasAudioPermission by remember {
-        mutableStateOf(hasAudioFilesPermission(context = context))
+    var hasFilesPermission by remember {
+        mutableStateOf(hasAllFilesAccessPermission(context = context))
     }
     var pendingEnablePeopleOnPermissionResult by remember { mutableStateOf(false) }
     var enablePeopleOnResumeIfGranted by remember { mutableStateOf(false) }
     var wasContactsRationaleShownBeforeRequest by remember { mutableStateOf(false) }
     var pendingEnableFilesOnPermissionResult by remember { mutableStateOf(false) }
     var enableFilesOnResumeIfGranted by remember { mutableStateOf(false) }
-    var lastRequestedFilesPermissions by remember { mutableStateOf<List<String>>(emptyList()) }
     var wasFilesRationaleShownBeforeRequest by remember { mutableStateOf(false) }
 
     val requestContactsPermissionLauncher = rememberLauncherForActivityResult(
@@ -214,17 +211,12 @@ private fun Success(
         }
     }
 
-    val requestFilesPermissionsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        val currentHasVisualMediaPermission = hasVisualMediaFilesPermission(context = context)
-        val currentHasAudioPermission = hasAudioFilesPermission(context = context)
-        hasVisualMediaPermission = currentHasVisualMediaPermission
-        hasAudioPermission = currentHasAudioPermission
+    val requestLegacyStoragePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { isGranted ->
+        hasFilesPermission = isGranted
 
-        val currentHasAnyFilesPermission =
-            currentHasVisualMediaPermission || currentHasAudioPermission
-        if (currentHasAnyFilesPermission) {
+        if (isGranted) {
             if (pendingEnableFilesOnPermissionResult) {
                 onUpdateSearchSettings(
                     searchSettings.copy(enableFiles = true),
@@ -235,9 +227,10 @@ private fun Success(
         } else {
             val activity = context.findActivity()
             val canShowRationaleAfter = activity != null &&
-                lastRequestedFilesPermissions.any { permission ->
-                    ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-                }
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                )
             if (!wasFilesRationaleShownBeforeRequest && !canShowRationaleAfter) {
                 enableFilesOnResumeIfGranted = pendingEnableFilesOnPermissionResult
                 openAppDetailsSettings(context = context)
@@ -257,17 +250,21 @@ private fun Success(
         requestContactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
     }
 
-    val requestFilesPermissions: (List<String>, Boolean) -> Unit =
-        { permissions, shouldEnableFilesOnGrant ->
+    val requestFilesPermission: (Boolean) -> Unit = { shouldEnableFilesOnGrant ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            enableFilesOnResumeIfGranted = shouldEnableFilesOnGrant
+            openAllFilesAccessSettings(context = context)
+        } else {
             val activity = context.findActivity()
-            lastRequestedFilesPermissions = permissions
             wasFilesRationaleShownBeforeRequest = activity != null &&
-                permissions.any { permission ->
-                    ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-                }
+                ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                )
             pendingEnableFilesOnPermissionResult = shouldEnableFilesOnGrant
-            requestFilesPermissionsLauncher.launch(permissions.toTypedArray())
+            requestLegacyStoragePermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val currentHasContactsPermission = hasReadContactsPermission(context = context)
@@ -281,18 +278,14 @@ private fun Success(
             enablePeopleOnResumeIfGranted = false
         }
 
-        val currentHasVisualMediaPermission = hasVisualMediaFilesPermission(context = context)
-        val currentHasAudioPermission = hasAudioFilesPermission(context = context)
-        hasVisualMediaPermission = currentHasVisualMediaPermission
-        hasAudioPermission = currentHasAudioPermission
-        val currentHasAnyFilesPermission =
-            currentHasVisualMediaPermission || currentHasAudioPermission
-        if (currentHasAnyFilesPermission && enableFilesOnResumeIfGranted) {
+        val currentHasFilesPermission = hasAllFilesAccessPermission(context = context)
+        hasFilesPermission = currentHasFilesPermission
+        if (currentHasFilesPermission && enableFilesOnResumeIfGranted) {
             enableFilesOnResumeIfGranted = false
             onUpdateSearchSettings(
                 searchSettings.copy(enableFiles = true),
             )
-        } else if (!currentHasAnyFilesPermission) {
+        } else if (!currentHasFilesPermission) {
             enableFilesOnResumeIfGranted = false
         }
     }
@@ -436,28 +429,20 @@ private fun Success(
             },
         )
 
-        val hasAnyFilesPermission = hasVisualMediaPermission || hasAudioPermission
-
         SettingsTwoTargetSwitchItem(
             title = stringResource(R.string.files),
-            subtitle = if (hasAnyFilesPermission) {
+            subtitle = if (hasFilesPermission) {
                 stringResource(R.string.files_summary, searchSettings.maxFileResults)
             } else {
-                stringResource(R.string.media_permission_required)
+                stringResource(R.string.files_permission_required)
             },
-            checked = searchSettings.enableFiles && hasAnyFilesPermission,
+            checked = searchSettings.enableFiles && hasFilesPermission,
             shape = EblanShapes.middle,
             imageVector = EblanLauncherIcons.Description,
             onClick = { showFilesDialog = true },
             onCheckedChange = { currentEnableFiles ->
-                if (currentEnableFiles && !hasAnyFilesPermission) {
-                    requestFilesPermissions(
-                        getRequiredFilePermissions(
-                            enableVisualMediaFiles = searchSettings.enableVisualMediaFiles,
-                            enableAudioFiles = searchSettings.enableAudioFiles,
-                        ),
-                        true,
-                    )
+                if (currentEnableFiles && !hasFilesPermission) {
+                    requestFilesPermission(true)
                 } else {
                     onUpdateSearchSettings(
                         searchSettings.copy(
@@ -555,33 +540,15 @@ private fun Success(
 
     if (showFilesDialog) {
         FilesSettingsDialog(
-            enableVisualMediaFiles = searchSettings.enableVisualMediaFiles,
-            enableAudioFiles = searchSettings.enableAudioFiles,
-            hasVisualMediaPermission = hasVisualMediaPermission,
-            hasAudioPermission = hasAudioPermission,
+            hasFilesPermission = hasFilesPermission,
             maxFileResults = searchSettings.maxFileResults,
-            onRequestVisualMediaPermission = {
-                requestFilesPermissions(
-                    getVisualMediaPermissions(),
-                    false,
-                )
-            },
-            onRequestAudioPermission = {
-                requestFilesPermissions(
-                    getAudioPermissions(),
-                    false,
-                )
+            onRequestFilesPermission = {
+                requestFilesPermission(false)
             },
             onDismissRequest = { showFilesDialog = false },
-            onUpdateFilesSettings = {
-                    currentEnableVisualMediaFiles,
-                    currentEnableAudioFiles,
-                    currentMaxFileResults,
-                ->
+            onUpdateFilesSettings = { currentMaxFileResults ->
                 onUpdateSearchSettings(
                     searchSettings.copy(
-                        enableVisualMediaFiles = currentEnableVisualMediaFiles,
-                        enableAudioFiles = currentEnableAudioFiles,
                         maxFileResults = currentMaxFileResults,
                     ),
                 )
@@ -700,67 +667,13 @@ private fun hasReadContactsPermission(context: Context): Boolean = ContextCompat
     Manifest.permission.READ_CONTACTS,
 ) == PackageManager.PERMISSION_GRANTED
 
-private fun hasVisualMediaFilesPermission(context: Context): Boolean = when {
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-        isPermissionGranted(context = context, permission = Manifest.permission.READ_MEDIA_IMAGES) ||
-            isPermissionGranted(context = context, permission = Manifest.permission.READ_MEDIA_VIDEO) ||
-            isPermissionGranted(
-                context = context,
-                permission = Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-            )
-    }
-
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-        isPermissionGranted(context = context, permission = Manifest.permission.READ_MEDIA_IMAGES) ||
-            isPermissionGranted(context = context, permission = Manifest.permission.READ_MEDIA_VIDEO)
-    }
-
-    else -> {
-        isPermissionGranted(context = context, permission = Manifest.permission.READ_EXTERNAL_STORAGE)
-    }
-}
-
-private fun hasAudioFilesPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    isPermissionGranted(context = context, permission = Manifest.permission.READ_MEDIA_AUDIO)
+private fun hasAllFilesAccessPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    Environment.isExternalStorageManager()
 } else {
-    isPermissionGranted(context = context, permission = Manifest.permission.READ_EXTERNAL_STORAGE)
-}
-
-private fun isPermissionGranted(
-    context: Context,
-    permission: String,
-): Boolean = ContextCompat.checkSelfPermission(
-    context,
-    permission,
-) == PackageManager.PERMISSION_GRANTED
-
-private fun getVisualMediaPermissions(): List<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    listOf(
-        Manifest.permission.READ_MEDIA_IMAGES,
-        Manifest.permission.READ_MEDIA_VIDEO,
-    )
-} else {
-    listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-}
-
-private fun getAudioPermissions(): List<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-    listOf(Manifest.permission.READ_MEDIA_AUDIO)
-} else {
-    listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-}
-
-private fun getRequiredFilePermissions(
-    enableVisualMediaFiles: Boolean,
-    enableAudioFiles: Boolean,
-): List<String> {
-    val permissions = LinkedHashSet<String>()
-    if (enableVisualMediaFiles || !enableAudioFiles) {
-        permissions += getVisualMediaPermissions()
-    }
-    if (enableAudioFiles) {
-        permissions += getAudioPermissions()
-    }
-    return permissions.toList()
+    ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.READ_EXTERNAL_STORAGE,
+    ) == PackageManager.PERMISSION_GRANTED
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -778,5 +691,24 @@ private fun openAppDetailsSettings(context: Context) {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         // Ignore when no settings activity can handle the intent.
+    }
+}
+
+private fun openAllFilesAccessSettings(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+
+    val appIntent = Intent(
+        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+        Uri.fromParts("package", context.packageName, null),
+    )
+    try {
+        context.startActivity(appIntent)
+    } catch (_: ActivityNotFoundException) {
+        val fallbackIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+        try {
+            context.startActivity(fallbackIntent)
+        } catch (_: ActivityNotFoundException) {
+            // Ignore when no settings activity can handle the intent.
+        }
     }
 }

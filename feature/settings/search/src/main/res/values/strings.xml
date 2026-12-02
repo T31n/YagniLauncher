@@ -56,12 +56,9 @@
     <string name="max_people_results">Max People Results</string>
     <string name="files">Files</string>
     <string name="files_summary">Max %1$d files</string>
-    <string name="media_permission_required">Media permission required</string>
-    <string name="visual_media_files">Visual Media</string>
-    <string name="visual_media_files_summary">Photos and videos</string>
-    <string name="audio_files">Audio</string>
-    <string name="audio_files_summary">Music and audio files</string>
-    <string name="permission_required">Permission required</string>
+    <string name="files_permission_required">All files access required</string>
+    <string name="files_permission_granted">All files access granted</string>
+    <string name="files_permission_description">Allow all files access to search files on your device from the app drawer</string>
     <string name="max_file_results">Max File Results</string>
     <string name="android_settings">Android Settings</string>
     <string name="android_settings_summary">Max %1$d results</string>

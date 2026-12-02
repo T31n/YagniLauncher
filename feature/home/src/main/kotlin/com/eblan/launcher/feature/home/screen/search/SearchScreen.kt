@@ -83,6 +83,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -96,6 +97,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -131,6 +133,7 @@ import com.eblan.launcher.feature.home.screen.application.PrivateSpaceEblanAppli
 import com.eblan.launcher.feature.home.screen.application.getSearchBarColors
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
+import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collect
@@ -387,96 +390,15 @@ internal fun SearchScreen(
                             null
                         },
                         onSearch = {
-                            keyboardController?.hide()
-                            val currentQuery = textFieldState.text.toString().trim()
-                            if (searchSettings.quickLaunchOnEnter &&
-                                currentQuery.isNotEmpty() &&
-                                universalSearchResult.query == currentQuery
-                            ) {
-                                val topEblanApplicationInfo =
-                                    universalSearchResult.getEblanApplicationInfosByLabel.eblanApplicationInfos.values
-                                        .firstOrNull()
-                                        ?.firstOrNull()
-                                if (topEblanApplicationInfo != null) {
-                                    focusManager.clearFocus()
-                                    launcherApps.startMainActivity(
-                                        serialNumber = topEblanApplicationInfo.serialNumber,
-                                        componentName = topEblanApplicationInfo.componentName,
-                                        sourceBounds = Rect(),
-                                    )
-                                    onDismissAll()
-                                } else {
-                                    val topEblanShortcutInfo = universalSearchResult.searchShortcutItems
-                                        .firstOrNull()
-                                        ?.eblanShortcutInfo
-                                    if (topEblanShortcutInfo != null) {
-                                        focusManager.clearFocus()
-                                        launcherApps.startShortcut(
-                                            serialNumber = topEblanShortcutInfo.serialNumber,
-                                            packageName = topEblanShortcutInfo.packageName,
-                                            id = topEblanShortcutInfo.shortcutId,
-                                            sourceBounds = Rect(),
-                                        )
-                                        onDismissAll()
-                                    } else {
-                                        val topSearchContactItem = universalSearchResult.searchContactItems
-                                            .firstOrNull()
-                                        if (topSearchContactItem != null) {
-                                            if (openContact(
-                                                    context = context,
-                                                    contactId = topSearchContactItem.contactId,
-                                                    lookupKey = topSearchContactItem.lookupKey,
-                                                )
-                                            ) {
-                                                focusManager.clearFocus()
-                                                onDismissAll()
-                                            }
-                                        } else {
-                                            val topSearchFileItem = universalSearchResult.searchFileItems
-                                                .firstOrNull()
-                                            if (topSearchFileItem != null) {
-                                                if (openFile(
-                                                        context = context,
-                                                        contentUri = topSearchFileItem.contentUri,
-                                                        mimeType = topSearchFileItem.mimeType,
-                                                    )
-                                                ) {
-                                                    focusManager.clearFocus()
-                                                    onDismissAll()
-                                                }
-                                            } else {
-                                                val topSearchAndroidSettingItem =
-                                                    universalSearchResult.searchAndroidSettingItems
-                                                        .firstOrNull()
-                                                if (topSearchAndroidSettingItem != null) {
-                                                    if (openAndroidSetting(
-                                                            context = context,
-                                                            action = topSearchAndroidSettingItem.action,
-                                                            requiresPackageUri = topSearchAndroidSettingItem.requiresPackageUri,
-                                                        )
-                                                    ) {
-                                                        focusManager.clearFocus()
-                                                        onDismissAll()
-                                                    }
-                                                } else {
-                                                    val topSearchWebSuggestionItem =
-                                                        universalSearchResult.searchWebSuggestionItems
-                                                            .firstOrNull()
-                                                    if (topSearchWebSuggestionItem != null &&
-                                                        openWebSearchUrl(
-                                                            context = context,
-                                                            searchUrl = topSearchWebSuggestionItem.searchUrl,
-                                                        )
-                                                    ) {
-                                                        focusManager.clearFocus()
-                                                        onDismissAll()
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            launchTopSearchResult(
+                                context = context,
+                                launcherApps = launcherApps,
+                                focusManager = focusManager,
+                                query = textFieldState.text.toString(),
+                                quickLaunchOnEnter = searchSettings.quickLaunchOnEnter,
+                                universalSearchResult = universalSearchResult,
+                                keyboardController = keyboardController,
+                            )
                         },
                         placeholder = {
                             Text(text = stringResource(commonR.string.search_applications))
@@ -508,7 +430,7 @@ internal fun SearchScreen(
                     isInProgress = isInProgress,
                     systemTextColor = systemTextColor,
                     systemCustomTextColor = systemCustomTextColor,
-                    onDismissAll = onDismissAll,
+                    onClearFocus = focusManager::clearFocus,
                     onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                     onDragApplicationInfo = onDragApplicationInfo,
                     onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -527,7 +449,6 @@ internal fun SearchScreen(
                             id = currentSearchShortcutItem.eblanShortcutInfo.shortcutId,
                             sourceBounds = sourceBounds,
                         )
-                        onDismissAll()
                     },
                 )
 
@@ -543,7 +464,6 @@ internal fun SearchScreen(
                         ) {
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                            onDismissAll()
                         }
                     },
                     onCallContact = { phoneNumber ->
@@ -554,7 +474,6 @@ internal fun SearchScreen(
                         ) {
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                            onDismissAll()
                         }
                     },
                     onMessageContact = { phoneNumber ->
@@ -565,7 +484,6 @@ internal fun SearchScreen(
                         ) {
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                            onDismissAll()
                         }
                     },
                 )
@@ -582,7 +500,6 @@ internal fun SearchScreen(
                         ) {
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                            onDismissAll()
                         }
                     },
                 )
@@ -599,7 +516,6 @@ internal fun SearchScreen(
                         ) {
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                            onDismissAll()
                         }
                     },
                 )
@@ -615,7 +531,6 @@ internal fun SearchScreen(
                         ) {
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                            onDismissAll()
                         }
                     },
                     onInsertWebSuggestion = { currentSearchWebSuggestionItem ->
@@ -643,7 +558,7 @@ private fun LazyGridScope.searchApplicationInfoItems(
     isInProgress: Boolean,
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
-    onDismissAll: () -> Unit,
+    onClearFocus: () -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
@@ -700,7 +615,7 @@ private fun LazyGridScope.searchApplicationInfoItems(
                     leftPadding = leftPadding,
                     topPadding = topPadding,
                     // Actions
-                    onDismiss = onDismissAll,
+                    onDismiss = onClearFocus,
                     onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
                 )
             } else {
@@ -725,7 +640,7 @@ private fun LazyGridScope.searchApplicationInfoItems(
                     systemCustomTextColor = systemCustomTextColor,
                     modifier = Modifier.height(appDrawerSettings.appDrawerRowsHeight.dp),
                     // Callbacks
-                    onDismiss = onDismissAll,
+                    onDismiss = onClearFocus,
                     onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                     onDragApplicationInfo = onDragApplicationInfo,
                     onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -1364,6 +1279,106 @@ private fun SearchWebSuggestionRowItem(
                 )
             }
         }
+    }
+}
+
+private fun launchTopSearchResult(
+    context: Context,
+    launcherApps: AndroidLauncherAppsWrapper,
+    focusManager: FocusManager,
+    query: String,
+    quickLaunchOnEnter: Boolean,
+    universalSearchResult: UniversalSearchResult,
+    keyboardController: SoftwareKeyboardController?,
+) {
+    keyboardController?.hide()
+
+    val trimmedQuery = query.trim()
+    if (!quickLaunchOnEnter || trimmedQuery.isEmpty() || universalSearchResult.query != trimmedQuery) {
+        return
+    }
+
+    val topEblanApplicationInfo =
+        universalSearchResult.getEblanApplicationInfosByLabel.eblanApplicationInfos.values
+            .firstOrNull()
+            ?.firstOrNull()
+
+    if (topEblanApplicationInfo != null) {
+        focusManager.clearFocus()
+
+        launcherApps.startMainActivity(
+            serialNumber = topEblanApplicationInfo.serialNumber,
+            componentName = topEblanApplicationInfo.componentName,
+            sourceBounds = Rect(),
+        )
+
+        return
+    }
+
+    val topEblanShortcutInfo = universalSearchResult.searchShortcutItems
+        .firstOrNull()
+        ?.eblanShortcutInfo
+
+    if (topEblanShortcutInfo != null) {
+        focusManager.clearFocus()
+        launcherApps.startShortcut(
+            serialNumber = topEblanShortcutInfo.serialNumber,
+            packageName = topEblanShortcutInfo.packageName,
+            id = topEblanShortcutInfo.shortcutId,
+            sourceBounds = Rect(),
+        )
+        return
+    }
+
+    val topSearchContactItem = universalSearchResult.searchContactItems.firstOrNull()
+    if (topSearchContactItem != null) {
+        if (openContact(
+                context = context,
+                contactId = topSearchContactItem.contactId,
+                lookupKey = topSearchContactItem.lookupKey,
+            )
+        ) {
+            focusManager.clearFocus()
+        }
+        return
+    }
+
+    val topSearchFileItem = universalSearchResult.searchFileItems.firstOrNull()
+    if (topSearchFileItem != null) {
+        if (openFile(
+                context = context,
+                contentUri = topSearchFileItem.contentUri,
+                mimeType = topSearchFileItem.mimeType,
+            )
+        ) {
+            focusManager.clearFocus()
+        }
+        return
+    }
+
+    val topSearchAndroidSettingItem =
+        universalSearchResult.searchAndroidSettingItems.firstOrNull()
+    if (topSearchAndroidSettingItem != null) {
+        if (openAndroidSetting(
+                context = context,
+                action = topSearchAndroidSettingItem.action,
+                requiresPackageUri = topSearchAndroidSettingItem.requiresPackageUri,
+            )
+        ) {
+            focusManager.clearFocus()
+        }
+        return
+    }
+
+    val topSearchWebSuggestionItem =
+        universalSearchResult.searchWebSuggestionItems.firstOrNull()
+    if (topSearchWebSuggestionItem != null &&
+        openWebSearchUrl(
+            context = context,
+            searchUrl = topSearchWebSuggestionItem.searchUrl,
+        )
+    ) {
+        focusManager.clearFocus()
     }
 }
 

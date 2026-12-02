@@ -64,6 +64,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -118,7 +119,7 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
             awaitClose {
                 context.unregisterReceiver(receiver)
             }
-        }
+        }.flowOn(ioDispatcher)
 
     override fun registerCallback(
         callback: LauncherApps.Callback,
@@ -555,9 +556,9 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         }
     }
 
-    override suspend fun getUser(serialNumber: Long): EblanUser {
+    override suspend fun getUser(serialNumber: Long): EblanUser = withContext(ioDispatcher) {
         val userHandle = androidUserManagerWrapper.getUserForSerialNumber(serialNumber)
-            ?: return EblanUser(
+            ?: return@withContext EblanUser(
                 serialNumber = serialNumber,
                 eblanUserType = EblanUserType.Personal,
                 isPrivateSpaceEntryPointHidden = false,
@@ -565,7 +566,7 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                 isQuietModeEnabled = false,
             )
 
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             val isQuietModeEnabled = androidUserManagerWrapper.isQuietModeEnabled(userHandle)
 
             val launcherUserInfo = try {
@@ -574,7 +575,7 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                 null
             } catch (_: SecurityException) {
                 null
-            } ?: return EblanUser(
+            } ?: return@withContext EblanUser(
                 serialNumber = serialNumber,
                 eblanUserType = EblanUserType.Personal,
                 isPrivateSpaceEntryPointHidden = isPrivateSpaceEntryPointHidden(userHandle),
@@ -598,12 +599,10 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                 isQuietModeEnabled = isQuietModeEnabled,
             )
         } else {
-            val isWorkProfile = withContext(ioDispatcher) {
-                try {
-                    packageManager.getUserBadgedLabel("", userHandle).isNotBlank()
-                } catch (_: Exception) {
-                    false
-                }
+            val isWorkProfile = try {
+                packageManager.getUserBadgedLabel("", userHandle).isNotBlank()
+            } catch (_: Exception) {
+                false
             }
             val eblanUserType = if (isWorkProfile) EblanUserType.Work else EblanUserType.Personal
 

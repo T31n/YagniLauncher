@@ -20,13 +20,13 @@ package com.eblan.launcher.feature.settings.search.dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,34 +34,19 @@ import androidx.compose.ui.res.stringResource
 import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.feature.settings.search.R
 import com.eblan.launcher.ui.settings.LabeledSlider
-import com.eblan.launcher.ui.settings.SettingsSwitch
 import com.eblan.launcher.common.R as commonR
 
 private val MAX_FILE_RESULTS_RANGE = 2..10
 
 @Composable
 internal fun FilesSettingsDialog(
-    enableVisualMediaFiles: Boolean,
-    enableAudioFiles: Boolean,
-    hasVisualMediaPermission: Boolean,
-    hasAudioPermission: Boolean,
+    hasFilesPermission: Boolean,
     maxFileResults: Int,
     modifier: Modifier = Modifier,
-    onRequestVisualMediaPermission: () -> Unit,
-    onRequestAudioPermission: () -> Unit,
+    onRequestFilesPermission: () -> Unit,
     onDismissRequest: () -> Unit,
-    onUpdateFilesSettings: (
-        enableVisualMediaFiles: Boolean,
-        enableAudioFiles: Boolean,
-        maxFileResults: Int,
-    ) -> Unit,
+    onUpdateFilesSettings: (maxFileResults: Int) -> Unit,
 ) {
-    var currentEnableVisualMediaFiles by remember(enableVisualMediaFiles) {
-        mutableStateOf(enableVisualMediaFiles)
-    }
-    var currentEnableAudioFiles by remember(enableAudioFiles) {
-        mutableStateOf(enableAudioFiles)
-    }
     var currentMaxFileResults by remember(maxFileResults) {
         mutableIntStateOf(
             maxFileResults.coerceIn(MAX_FILE_RESULTS_RANGE.first, MAX_FILE_RESULTS_RANGE.last),
@@ -77,41 +62,26 @@ internal fun FilesSettingsDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
-        SettingsSwitch(
-            title = stringResource(R.string.visual_media_files),
-            subtitle = if (hasVisualMediaPermission) {
-                stringResource(R.string.visual_media_files_summary)
-            } else {
-                stringResource(R.string.permission_required)
-            },
-            checked = currentEnableVisualMediaFiles && hasVisualMediaPermission,
-            onCheckedChange = { checked ->
-                if (checked && !hasVisualMediaPermission) {
-                    currentEnableVisualMediaFiles = true
-                    onRequestVisualMediaPermission()
-                } else {
-                    currentEnableVisualMediaFiles = checked
-                }
-            },
-        )
+        if (hasFilesPermission) {
+            Text(
+                text = stringResource(R.string.files_permission_granted),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.files_permission_description),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
 
-        SettingsSwitch(
-            title = stringResource(R.string.audio_files),
-            subtitle = if (hasAudioPermission) {
-                stringResource(R.string.audio_files_summary)
-            } else {
-                stringResource(R.string.permission_required)
-            },
-            checked = currentEnableAudioFiles && hasAudioPermission,
-            onCheckedChange = { checked ->
-                if (checked && !hasAudioPermission) {
-                    currentEnableAudioFiles = true
-                    onRequestAudioPermission()
-                } else {
-                    currentEnableAudioFiles = checked
-                }
-            },
-        )
+            FilledTonalButton(
+                onClick = onRequestFilesPermission,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.grant_permission))
+            }
+        }
 
         LabeledSlider(
             label = stringResource(R.string.max_file_results),
@@ -132,11 +102,7 @@ internal fun FilesSettingsDialog(
 
             TextButton(
                 onClick = {
-                    onUpdateFilesSettings(
-                        currentEnableVisualMediaFiles,
-                        currentEnableAudioFiles,
-                        currentMaxFileResults,
-                    )
+                    onUpdateFilesSettings(currentMaxFileResults)
                     onDismissRequest()
                 },
             ) {
