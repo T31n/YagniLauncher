@@ -68,6 +68,7 @@ import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
 import com.eblan.launcher.feature.home.util.getGridItemIconPath
 import com.eblan.launcher.feature.home.util.getGridItemLabel
@@ -116,6 +117,7 @@ internal fun InteractiveApplicationInfoGridItem(
 ) {
     val androidLauncherAppsWrapper = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
@@ -127,6 +129,7 @@ internal fun InteractiveApplicationInfoGridItem(
 
     val currentOnOpenAppDrawer by rememberUpdatedState(onOpenAppDrawer)
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     val iconPath = getGridItemIconPath(
         data = data,
@@ -165,6 +168,7 @@ internal fun InteractiveApplicationInfoGridItem(
                                     statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                     // Callbacks
                                     onOpenAppDrawer = currentOnOpenAppDrawer,
+                                    onRecordAppLaunch = currentOnRecordAppLaunch,
                                 )
                             }
                         } else {
@@ -180,11 +184,17 @@ internal fun InteractiveApplicationInfoGridItem(
                             )
                         },
                         onTap = {
-                            androidLauncherAppsWrapper.startMainActivity(
-                                serialNumber = data.serialNumber,
-                                componentName = data.componentName,
-                                sourceBounds = sourceBounds,
-                            )
+                            if (androidLauncherAppsWrapper.startMainActivity(
+                                    serialNumber = data.serialNumber,
+                                    componentName = data.componentName,
+                                    sourceBounds = sourceBounds,
+                                )
+                            ) {
+                                currentOnRecordAppLaunch(
+                                    data.serialNumber,
+                                    data.componentName,
+                                )
+                            }
                         },
                     )
                 }

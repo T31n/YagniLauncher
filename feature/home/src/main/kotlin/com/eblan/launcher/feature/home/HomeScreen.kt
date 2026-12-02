@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -50,7 +51,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
@@ -61,6 +62,8 @@ import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.SearchZeroState
+import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
@@ -76,6 +79,7 @@ import com.eblan.launcher.feature.home.screen.editpage.EditDockGridPageScreen
 import com.eblan.launcher.feature.home.screen.editpage.EditGridPageScreen
 import com.eblan.launcher.feature.home.screen.loading.LoadingScreen
 import com.eblan.launcher.feature.home.screen.pager.PagerScreen
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.ui.local.LocalWallpaperManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
@@ -101,7 +105,9 @@ internal fun HomeRoute(
     val movedGridItemResult by viewModel.movedGridItemResult.collectAsStateWithLifecycle()
     val pageItems by viewModel.pageItems.collectAsStateWithLifecycle()
     val pinGridItem by viewModel.pinGridItem.collectAsStateWithLifecycle()
-    val getEblanApplicationInfos by viewModel.getEblanApplicationInfosByLabelAndTag.collectAsStateWithLifecycle()
+    val universalSearchResult by viewModel.universalSearchResult.collectAsStateWithLifecycle()
+    val searchZeroState by viewModel.searchZeroState.collectAsStateWithLifecycle()
+    val getEblanApplicationInfosByTag by viewModel.getEblanApplicationInfosByTag.collectAsStateWithLifecycle()
     val eblanShortcutConfigs by viewModel.eblanShortcutConfigs.collectAsStateWithLifecycle()
     val eblanAppWidgetProviderInfos by viewModel.eblanAppWidgetProviderInfos.collectAsStateWithLifecycle()
     val eblanShortcutInfosGroup by viewModel.eblanShortcutInfosGroup.collectAsStateWithLifecycle()
@@ -115,92 +121,100 @@ internal fun HomeRoute(
     val folderEblanApplicationInfoEntries by viewModel.folderEblanApplicationInfoEntries.collectAsStateWithLifecycle()
     val moveFolderEblanApplicationInfoGridItemResult by viewModel.moveFolderEblanApplicationInfoGridItemResult.collectAsStateWithLifecycle()
 
-    HomeScreen(
-        // General State
-        homeUiState = homeUiState,
-        screen = screen,
-        isVisibleOverlay = isVisibleOverlay,
-        configureResultCode = configureResultCode,
-        modifier = modifier,
-        // Pages and Grid Data
-        pageItems = pageItems,
-        gridItemSource = gridItemSource,
-        pinGridItem = pinGridItem,
-        resizeGridItem = resizeGridItem,
-        movedGridItemResult = movedGridItemResult,
-        // Folders Data
-        folderGridItemEntries = folderGridItemEntries,
-        folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-        folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-        moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
-        // App Widgets Shortcuts and Applications Data
-        eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
-        eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-        eblanApplicationInfoTags = eblanApplicationInfoTags,
-        eblanShortcutConfigs = eblanShortcutConfigs,
-        eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-        getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfos,
-        // Screen and Settings Callbacks
-        onUpdateScreen = viewModel::updateScreen,
-        onSettings = onSettings,
-        // Sync and Configure Callbacks
-        onStartSyncData = viewModel::startSyncData,
-        onStopSyncData = viewModel::stopSyncData,
-        onResetConfigureResultCode = onResetConfigureResultCode,
-        // Package and Shortcut Change Callbacks
-        onPackageAdded = viewModel::packageAdded,
-        onPackageChanged = viewModel::packageChanged,
-        onPackageRemoved = viewModel::packageRemove,
-        onShortcutsChanged = viewModel::shortcutsChanged,
-        // Page Editing Callbacks
-        onEditPage = viewModel::showPageCache,
-        onSaveEditPage = viewModel::saveEditPage,
-        // Application and Widget Queries Callbacks
-        onGetEblanAppWidgetProviderInfosByLabel = viewModel::getEblanAppWidgetProviderInfosByLabel,
-        onGetEblanApplicationInfosByLabel = viewModel::getEblanApplicationInfosByLabel,
-        onGetEblanApplicationInfosByTagId = viewModel::getEblanApplicationInfosByTagId,
-        onGetEblanShortcutConfigsByLabel = viewModel::getEblanShortcutConfigsByLabel,
-        // Grid and Application Management Callbacks
-        onEditApplicationInfo = onEditApplicationInfo,
-        onResetGrid = viewModel::resetGrid,
-        onDeleteGridItem = viewModel::deleteGridItem,
-        onResetGridAfterDeleteGridItem = viewModel::resetGridAfterDeleteGridItem,
-        onEditGridItem = onEditGridItem,
-        onGetPinGridItem = viewModel::getPinGridItem,
-        onResetPinGridItem = viewModel::resetPinGridItem,
-        onMoveGridItem = viewModel::moveGridItem,
-        onCancelPendingMoveGridItem = viewModel::cancelPendingMoveGridItem,
-        onUpdateMoveGridItemResult = viewModel::updateMoveGridItemResult,
-        onUpdateGridItemsAfterMove = viewModel::updateGridItemsAfterMove,
-        onResizeGridItem = viewModel::resizeGridItem,
-        onUpdateResizeGridItem = viewModel::updateResizeGridItem,
-        onResetGridAfterResize = viewModel::resetGridAfterResize,
-        onUpdateGridItemSource = viewModel::updateGridItemSource,
-        onUpdateIsVisibleOverlay = viewModel::updateIsVisibleOverlay,
-        onUpdateShortcutConfigIntoShortcutInfoGridItem = viewModel::updateShortcutConfigIntoShortcutInfoGridItem,
-        onUpdateShortcutConfigGridItem = viewModel::updateShortcutConfigGridItem,
-        // Folder Management Callbacks
-        onMoveFolderGridItem = viewModel::moveFolderGridItem,
-        onMoveFolderGridItemOutsideFolder = viewModel::moveFolderGridItemOutsideFolder,
-        onResetGridAfterMoveFolder = viewModel::resetGridAfterMoveFolder,
-        onUpsertFolderGridItemEntry = viewModel::upsertFolderGridItemEntry,
-        onDeleteFolderEntry = viewModel::deleteFolderGridItemEntry,
-        onResetFolderGridItemEntries = viewModel::resetFolderGridItemEntries,
-        onCloseFolderGridItemEntries = viewModel::closeFolderGridItemEntries,
-        onShowFolderWhenDragging = viewModel::showFolderWhenDragging,
-        onUpsertFolderEblanApplicationInfoEntry = viewModel::upsertFolderEblanApplicationInfoEntry,
-        onDeleteFolderEblanApplicationInfoEntry = viewModel::deleteFolderEblanApplicationInfoEntry,
-        onEditFolderApplicationInfo = onEditFolderApplicationInfo,
-        onUpdateMoveFolderEblanApplicationInfoGridItemResult = viewModel::updateMoveFolderEblanApplicationInfoGridItemResult,
-        onMoveFolderEblanApplicationInfoGridItem = viewModel::moveFolderEblanApplicationInfoGridItem,
-        onResetGridAfterMoveFolderEblanApplicationInfo = viewModel::resetGridAfterMoveFolderEblanApplicationInfo,
-        onMoveFolderEblanApplicationInfoGridItemOutsideFolder = viewModel::moveFolderEblanApplicationInfoGridItemOutsideFolder,
-        onDragFolderEblanApplicationInfo = viewModel::dragFolderEblanApplicationInfoToGrid,
-        onResetFolderEblanApplicationInfoEntries = viewModel::resetFolderEblanApplicationInfoEntries,
-        onCloseFolderEblanApplicationInfoEntries = viewModel::closeFolderEblanApplicationInfoEntries,
-        onDeleteFolderEblanApplicationInfoGridItems = viewModel::deleteFolderEblanApplicationInfoGridItems,
-        onUpdateGridItemsAfterMoveNewFolder = viewModel::updateGridItemsAfterMoveNewFolder,
-    )
+    CompositionLocalProvider(
+        LocalRecordAppLaunch provides viewModel::recordAppLaunch,
+    ) {
+        HomeScreen(
+            // General State
+            homeUiState = homeUiState,
+            screen = screen,
+            isVisibleOverlay = isVisibleOverlay,
+            configureResultCode = configureResultCode,
+            modifier = modifier,
+            // Pages and Grid Data
+            pageItems = pageItems,
+            gridItemSource = gridItemSource,
+            pinGridItem = pinGridItem,
+            resizeGridItem = resizeGridItem,
+            movedGridItemResult = movedGridItemResult,
+            // Folders Data
+            folderGridItemEntries = folderGridItemEntries,
+            folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+            moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
+            // App Widgets Shortcuts and Applications Data
+            eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
+            eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+            eblanApplicationInfoTags = eblanApplicationInfoTags,
+            eblanShortcutConfigs = eblanShortcutConfigs,
+            eblanShortcutInfosGroup = eblanShortcutInfosGroup,
+            universalSearchResult = universalSearchResult,
+            searchZeroState = searchZeroState,
+            getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+            // Screen and Settings Callbacks
+            onUpdateScreen = viewModel::updateScreen,
+            onSettings = onSettings,
+            // Sync and Configure Callbacks
+            onStartSyncData = viewModel::startSyncData,
+            onStopSyncData = viewModel::stopSyncData,
+            onResetConfigureResultCode = onResetConfigureResultCode,
+            // Package and Shortcut Change Callbacks
+            onPackageAdded = viewModel::packageAdded,
+            onPackageChanged = viewModel::packageChanged,
+            onPackageRemoved = viewModel::packageRemove,
+            onShortcutsChanged = viewModel::shortcutsChanged,
+            // Page Editing Callbacks
+            onEditPage = viewModel::showPageCache,
+            onSaveEditPage = viewModel::saveEditPage,
+            // Application and Widget Queries Callbacks
+            onGetEblanAppWidgetProviderInfosByLabel = viewModel::getEblanAppWidgetProviderInfosByLabel,
+            onUpdateSearchQuery = viewModel::updateSearchQuery,
+            onSaveSearchHistory = viewModel::saveSearchHistory,
+            onDeleteSearchHistory = viewModel::deleteSearchHistory,
+            onGetEblanApplicationInfosByTagId = viewModel::getEblanApplicationInfosByTagId,
+            onGetEblanShortcutConfigsByLabel = viewModel::getEblanShortcutConfigsByLabel,
+            // Grid and Application Management Callbacks
+            onEditApplicationInfo = onEditApplicationInfo,
+            onResetGrid = viewModel::resetGrid,
+            onDeleteGridItem = viewModel::deleteGridItem,
+            onResetGridAfterDeleteGridItem = viewModel::resetGridAfterDeleteGridItem,
+            onEditGridItem = onEditGridItem,
+            onGetPinGridItem = viewModel::getPinGridItem,
+            onResetPinGridItem = viewModel::resetPinGridItem,
+            onMoveGridItem = viewModel::moveGridItem,
+            onCancelPendingMoveGridItem = viewModel::cancelPendingMoveGridItem,
+            onUpdateMoveGridItemResult = viewModel::updateMoveGridItemResult,
+            onUpdateGridItemsAfterMove = viewModel::updateGridItemsAfterMove,
+            onResizeGridItem = viewModel::resizeGridItem,
+            onUpdateResizeGridItem = viewModel::updateResizeGridItem,
+            onResetGridAfterResize = viewModel::resetGridAfterResize,
+            onUpdateGridItemSource = viewModel::updateGridItemSource,
+            onUpdateIsVisibleOverlay = viewModel::updateIsVisibleOverlay,
+            onUpdateShortcutConfigIntoShortcutInfoGridItem = viewModel::updateShortcutConfigIntoShortcutInfoGridItem,
+            onUpdateShortcutConfigGridItem = viewModel::updateShortcutConfigGridItem,
+            // Folder Management Callbacks
+            onMoveFolderGridItem = viewModel::moveFolderGridItem,
+            onMoveFolderGridItemOutsideFolder = viewModel::moveFolderGridItemOutsideFolder,
+            onResetGridAfterMoveFolder = viewModel::resetGridAfterMoveFolder,
+            onUpsertFolderGridItemEntry = viewModel::upsertFolderGridItemEntry,
+            onDeleteFolderEntry = viewModel::deleteFolderGridItemEntry,
+            onResetFolderGridItemEntries = viewModel::resetFolderGridItemEntries,
+            onCloseFolderGridItemEntries = viewModel::closeFolderGridItemEntries,
+            onShowFolderWhenDragging = viewModel::showFolderWhenDragging,
+            onUpsertFolderEblanApplicationInfoEntry = viewModel::upsertFolderEblanApplicationInfoEntry,
+            onDeleteFolderEblanApplicationInfoEntry = viewModel::deleteFolderEblanApplicationInfoEntry,
+            onEditFolderApplicationInfo = onEditFolderApplicationInfo,
+            onUpdateMoveFolderEblanApplicationInfoGridItemResult = viewModel::updateMoveFolderEblanApplicationInfoGridItemResult,
+            onMoveFolderEblanApplicationInfoGridItem = viewModel::moveFolderEblanApplicationInfoGridItem,
+            onResetGridAfterMoveFolderEblanApplicationInfo = viewModel::resetGridAfterMoveFolderEblanApplicationInfo,
+            onMoveFolderEblanApplicationInfoGridItemOutsideFolder = viewModel::moveFolderEblanApplicationInfoGridItemOutsideFolder,
+            onDragFolderEblanApplicationInfo = viewModel::dragFolderEblanApplicationInfoToGrid,
+            onResetFolderEblanApplicationInfoEntries = viewModel::resetFolderEblanApplicationInfoEntries,
+            onCloseFolderEblanApplicationInfoEntries = viewModel::closeFolderEblanApplicationInfoEntries,
+            onDeleteFolderEblanApplicationInfoGridItems = viewModel::deleteFolderEblanApplicationInfoGridItems,
+            onUpdateGridItemsAfterMoveNewFolder = viewModel::updateGridItemsAfterMoveNewFolder,
+        )
+    }
 }
 
 @Composable
@@ -228,7 +242,9 @@ internal fun HomeScreen(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    getEblanApplicationInfosByLabelAndTag: GetEblanApplicationInfosByLabelAndTag,
+    universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
+    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Screen and Settings Callbacks
     onUpdateScreen: (Screen) -> Unit,
     onSettings: () -> Unit,
@@ -266,7 +282,9 @@ internal fun HomeScreen(
     ) -> Unit,
     // Application and Widget Queries Callbacks
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
+    onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
     // Grid and Application Management Callbacks
@@ -396,7 +414,9 @@ internal fun HomeScreen(
                 eblanApplicationInfoTags = eblanApplicationInfoTags,
                 eblanShortcutConfigs = eblanShortcutConfigs,
                 eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTag,
+                universalSearchResult = universalSearchResult,
+                searchZeroState = searchZeroState,
+                getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                 // Folder Entries
                 folderGridItemEntries = folderGridItemEntries,
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
@@ -419,7 +439,9 @@ internal fun HomeScreen(
                 onEditPage = onEditPage,
                 onSaveEditPage = onSaveEditPage,
                 // Application Info Query Actions
-                onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                onUpdateSearchQuery = onUpdateSearchQuery,
+                onSaveSearchHistory = onSaveSearchHistory,
+                onDeleteSearchHistory = onDeleteSearchHistory,
                 onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                 onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
                 onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
@@ -493,7 +515,9 @@ private fun Success(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    getEblanApplicationInfosByLabelAndTag: GetEblanApplicationInfosByLabelAndTag,
+    universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
+    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Folder Entries
     folderGridItemEntries: List<FolderEntry>,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
@@ -526,7 +550,9 @@ private fun Success(
         associate: Associate,
     ) -> Unit,
     // Application Info Query Actions
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
+    onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
@@ -696,10 +722,11 @@ private fun Success(
                     homeSettings = homeData.userData.homeSettings,
                     folderSettings = homeData.userData.folderSettings,
                     appDrawerSettings = homeData.userData.appDrawerSettings,
+                    searchSettings = homeData.userData.searchSettings,
                     gestureSettings = homeData.userData.gestureSettings,
                     syncData = homeData.userData.experimentalSettings.syncData,
                     lockMovement = homeData.userData.experimentalSettings.lockMovement,
-                    gridItemAnimation = homeData.userData.experimentalSettings.gridItemAnimation,
+                    animations = homeData.userData.experimentalSettings.animations,
                     textColor = textColor,
                     // System Features
                     hasSystemFeatureAppWidgets = homeData.hasSystemFeatureAppWidgets,
@@ -718,7 +745,9 @@ private fun Success(
                     folderPopups = homeData.folderPopups,
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                     iconPackFilePaths = homeData.iconPackFilePaths,
-                    getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTag,
+                    universalSearchResult = universalSearchResult,
+                    searchZeroState = searchZeroState,
+                    getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                     // State
                     configureResultCode = configureResultCode,
                     moveGridItemResult = movedGridItemResult,
@@ -781,7 +810,9 @@ private fun Success(
                     // Callbacks - Page and Widget Actions
                     onEditPage = onEditPage,
                     onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
-                    onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                    onUpdateSearchQuery = onUpdateSearchQuery,
+                    onSaveSearchHistory = onSaveSearchHistory,
+                    onDeleteSearchHistory = onDeleteSearchHistory,
                     onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                     onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
                     onGetPinGridItem = onGetPinGridItem,

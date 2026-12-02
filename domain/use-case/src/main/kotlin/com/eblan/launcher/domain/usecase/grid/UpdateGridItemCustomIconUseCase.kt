@@ -49,33 +49,13 @@ class UpdateGridItemCustomIconUseCase @Inject constructor(
     suspend operator fun invoke(
         gridItem: GridItem,
         uri: String,
-    ) = withContext(ioDispatcher) {
-        val data = when (val data = gridItem.data) {
-            is GridItemData.ApplicationInfo,
-            is GridItemData.Folder,
-            is GridItemData.ShortcutConfig,
-            is GridItemData.ShortcutInfo,
-            -> data
-
-            else -> error("Unsupported Grid Item")
-        }
-
-        val customIcon = getCustomIcon(
+    ) = updateCustomIcon(gridItem = gridItem) {
+        getCustomIcon(
             contentResolverWrapper = contentResolverWrapper,
             fileManager = fileManager,
             iconKeyGenerator = iconKeyGenerator,
             uri = uri,
-        ) ?: return@withContext
-
-        val newData = when (data) {
-            is GridItemData.ApplicationInfo -> data.copy(customIcon = customIcon)
-            is GridItemData.Folder -> data.copy(icon = customIcon)
-            is GridItemData.ShortcutConfig -> data.copy(customIcon = customIcon)
-            is GridItemData.ShortcutInfo -> data.copy(customIcon = customIcon)
-            else -> data
-        }
-
-        gridRepository.updateGridItem(gridItem.copy(data = newData))
+        )
     }
 
     /**
@@ -89,31 +69,31 @@ class UpdateGridItemCustomIconUseCase @Inject constructor(
     suspend operator fun invoke(
         gridItem: GridItem,
         byteArray: ByteArray,
-    ) = withContext(ioDispatcher) {
-        val data = when (val data = gridItem.data) {
-            is GridItemData.ApplicationInfo,
-            is GridItemData.Folder,
-            is GridItemData.ShortcutConfig,
-            is GridItemData.ShortcutInfo,
-            -> data
-
-            else -> error("Unsupported Grid Item")
-        }
-
-        val customIcon = getCustomIcon(
+    ) = updateCustomIcon(gridItem = gridItem) {
+        getCustomIcon(
             fileManager = fileManager,
             iconKeyGenerator = iconKeyGenerator,
             byteArray = byteArray,
-        ) ?: return@withContext
+        )
+    }
 
-        val newData = when (data) {
-            is GridItemData.ApplicationInfo -> data.copy(customIcon = customIcon)
-            is GridItemData.Folder -> data.copy(icon = customIcon)
-            is GridItemData.ShortcutConfig -> data.copy(customIcon = customIcon)
-            is GridItemData.ShortcutInfo -> data.copy(customIcon = customIcon)
-            else -> data
+    private suspend fun updateCustomIcon(
+        gridItem: GridItem,
+        resolveCustomIcon: suspend () -> String?,
+    ) = withContext(ioDispatcher) {
+        val gridItemData = gridItem.data
+        check(gridItemData !is GridItemData.Widget) { "Unsupported Grid Item" }
+
+        val customIcon = resolveCustomIcon() ?: return@withContext
+
+        val updatedGridItemData = when (gridItemData) {
+            is GridItemData.ApplicationInfo -> gridItemData.copy(customIcon = customIcon)
+            is GridItemData.Folder -> gridItemData.copy(icon = customIcon)
+            is GridItemData.ShortcutConfig -> gridItemData.copy(customIcon = customIcon)
+            is GridItemData.ShortcutInfo -> gridItemData.copy(customIcon = customIcon)
+            is GridItemData.Widget -> error("Unsupported Grid Item")
         }
 
-        gridRepository.updateGridItem(gridItem.copy(data = newData))
+        gridRepository.updateGridItem(gridItem.copy(data = updatedGridItemData))
     }
 }

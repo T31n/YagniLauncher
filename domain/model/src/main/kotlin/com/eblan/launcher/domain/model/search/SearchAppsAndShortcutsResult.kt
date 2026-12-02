@@ -15,10 +15,14 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.domain.model.userdata
+package com.eblan.launcher.domain.model.search
 
-enum class SearchBarType {
-    Top,
-    Bottom,
-    None,
-}
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
+
+data class SearchAppsAndShortcutsResult(
+    val query: String,
+    val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    val folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
+    val searchShortcutItems: List<SearchShortcutItem>,
+)

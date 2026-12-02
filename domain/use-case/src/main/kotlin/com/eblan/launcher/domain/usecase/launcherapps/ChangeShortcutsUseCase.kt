@@ -70,10 +70,10 @@ class ChangeShortcutsUseCase @Inject constructor(
 
             val deleteEblanShortcutInfos = oldEblanShortcutInfos
                 .differenceByIdentity(newEblanShortcutInfos) { currentEblanShortcutInfo ->
-                    Triple(
-                        currentEblanShortcutInfo.serialNumber,
-                        currentEblanShortcutInfo.shortcutId,
-                        currentEblanShortcutInfo.packageName,
+                    ShortcutKey(
+                        serialNumber = currentEblanShortcutInfo.serialNumber,
+                        packageName = currentEblanShortcutInfo.packageName,
+                        shortcutId = currentEblanShortcutInfo.shortcutId,
                     )
                 }
 

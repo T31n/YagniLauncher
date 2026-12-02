@@ -17,45 +17,52 @@
  */
 package com.eblan.launcher.feature.home.screen.application
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SearchBarState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.TextColor
+import com.eblan.launcher.feature.home.model.SearchScreenSharedBoundsKey
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
-import kotlinx.coroutines.launch
 import com.eblan.launcher.common.R as commonR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ApplicationSearchBar(
+    // Layout and Transition
+    sharedTransitionScope: SharedTransitionScope,
     // State
-    searchBarState: SearchBarState,
-    textFieldState: TextFieldState,
-    // Focus
-    focusRequester: FocusRequester,
+    sharedBoundsEnabled: Boolean,
+    isVisibleOverlay: Boolean,
+    isVisibleSearchScreen: Boolean,
     // Appearance
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
@@ -63,69 +70,99 @@ internal fun ApplicationSearchBar(
     systemCustomTextColor: Int,
     // Layout
     modifier: Modifier = Modifier,
+    // Callbacks
+    onTapSearchBar: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
+    val containerColor = getBackgroundColor(
+        backgroundColor = backgroundColor,
+        customBackgroundColor = customBackgroundColor,
+        defaultColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )
 
-    val searchBarColors =
-        getSearchBarColors(
-            // Background Colors
-            backgroundColor = backgroundColor,
-            customBackgroundColor = customBackgroundColor,
-            // Text Colors
-            systemTextColor = systemTextColor,
-            systemCustomTextColor = systemCustomTextColor,
-        )
+    val contentColor = getApplicationScreenTextColor(
+        // Background Colors
+        backgroundColor = backgroundColor,
+        customBackgroundColor = customBackgroundColor,
+        // Text Colors
+        systemTextColor = systemTextColor,
+        systemCustomTextColor = systemCustomTextColor,
+        // Defaults
+        defaultColor = MaterialTheme.colorScheme.onSurface,
+    )
 
-    SearchBar(
-        state = searchBarState,
+    val searchBarShape = RoundedCornerShape(SearchBarDefaults.InputFieldHeight / 2)
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(
                 start = EblanSpacing.medium,
                 end = EblanSpacing.medium,
                 bottom = EblanSpacing.small,
-            ),
-        colors = searchBarColors,
-        inputField = {
-            SearchBarDefaults.InputField(
-                modifier = Modifier.focusRequester(focusRequester),
-                textFieldState = textFieldState,
-                searchBarState = searchBarState,
-                colors = searchBarColors.inputFieldColors,
-                leadingIcon = {
+            )
+            .height(SearchBarDefaults.InputFieldHeight),
+    ) {
+        AnimatedVisibility(
+            visible = !isVisibleSearchScreen,
+            enter = if (sharedBoundsEnabled) fadeIn() else EnterTransition.None,
+            exit = if (sharedBoundsEnabled) fadeOut() else ExitTransition.None,
+        ) {
+            val sharedBoundsModifier = if (sharedBoundsEnabled) {
+                with(sharedTransitionScope) {
+                    Modifier.sharedBounds(
+                        sharedContentState = rememberSharedContentState(
+                            key = SearchScreenSharedBoundsKey,
+                        ),
+                        animatedVisibilityScope = this@AnimatedVisibility,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                        clipInOverlayDuringTransition = OverlayClip(searchBarShape),
+                    )
+                }
+            } else {
+                Modifier
+            }
+
+            Surface(
+                modifier = sharedBoundsModifier.fillMaxSize(),
+                onClick = {
+                    if (!isVisibleOverlay) {
+                        onTapSearchBar()
+                    }
+                },
+                shape = searchBarShape,
+                color = containerColor,
+                contentColor = contentColor,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = EblanSpacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
+                ) {
                     Icon(
                         imageVector = EblanLauncherIcons.Search,
                         contentDescription = null,
+                        tint = contentColor,
                     )
-                },
-                trailingIcon = if (textFieldState.text.isNotEmpty()) {
-                    {
-                        IconButton(
-                            onClick = textFieldState::clearText,
-                        ) {
-                            Icon(
-                                imageVector = EblanLauncherIcons.Close,
-                                contentDescription = null,
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
-                onSearch = {
-                    scope.launch {
-                        searchBarState.animateToCollapsed()
-                    }
-                },
-                placeholder = { Text(text = stringResource(commonR.string.search_applications)) },
-            )
-        },
-    )
+
+                    Text(
+                        text = stringResource(commonR.string.search),
+                        color = contentColor.copy(alpha = 0.6f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun getSearchBarColors(
+internal fun getSearchBarColors(
     // Background Colors
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,

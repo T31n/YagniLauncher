@@ -49,10 +49,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItemData
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
+import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.popup
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -172,10 +175,9 @@ internal fun FolderApplicationInfoPopup(
 @Composable
 internal fun FolderApplicationInfoGridItemPopup(
     // Folder Data
-    folderEblanApplicationInfoGridItemId: String?,
-    folderEblanApplicationInfoGridItemData: FolderEblanApplicationInfoGridItemData?,
-    hasAppWidgets: Boolean,
-    eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
+    folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem?,
+    eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
+    eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     gridItemSettings: GridItemSettings,
     // Popup Configuration
     popupIntOffset: IntOffset?,
@@ -207,9 +209,20 @@ internal fun FolderApplicationInfoGridItemPopup(
 
     requireNotNull(popupIntSize)
 
-    requireNotNull(folderEblanApplicationInfoGridItemId)
+    requireNotNull(folderEblanApplicationInfoGridItem)
 
-    requireNotNull(folderEblanApplicationInfoGridItemData)
+    val folderAppInfoData =
+        folderEblanApplicationInfoGridItem.data as? FolderEblanApplicationInfoGridItemData.ApplicationInfo
+    val hasAppWidgets =
+        !eblanAppWidgetProviderInfosGroup[folderAppInfoData?.packageName].isNullOrEmpty()
+    val eblanShortcutInfosByPackageName = folderAppInfoData?.let { data ->
+        eblanShortcutInfosGroup[
+            EblanShortcutInfoByGroup(
+                serialNumber = data.serialNumber,
+                packageName = data.packageName,
+            ),
+        ]
+    }
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -283,8 +296,8 @@ internal fun FolderApplicationInfoGridItemPopup(
         ) {
             FolderApplicationInfoGridItemPopupContent(
                 // Item Data
-                folderEblanApplicationInfoGridItemId = folderEblanApplicationInfoGridItemId,
-                folderEblanApplicationInfoGridItemData = folderEblanApplicationInfoGridItemData,
+                folderEblanApplicationInfoGridItemId = folderEblanApplicationInfoGridItem.id,
+                folderEblanApplicationInfoGridItemData = folderEblanApplicationInfoGridItem.data,
                 gridItemSettings = gridItemSettings,
                 // Providers and Shortcuts
                 hasAppWidgets = hasAppWidgets,

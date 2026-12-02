@@ -20,11 +20,6 @@ package com.eblan.launcher.domain.usecase.iconpack
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
-import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
-import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
-import com.eblan.launcher.domain.model.userdata.ColorSource
-import com.eblan.launcher.domain.model.userdata.IconShape
-import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.IconPackManager
@@ -33,10 +28,9 @@ import com.eblan.launcher.domain.platform.PackageManagerWrapper
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
-import com.eblan.launcher.domain.usecase.util.cacheIconPackFile
+import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
+import com.eblan.launcher.domain.usecase.util.cacheIconPackFilesForComponents
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -68,30 +62,27 @@ class UpdateIconPacksUseCase @Inject constructor(
 
             val eblanApplicationInfo =
                 eblanApplicationInfoRepository.getEblanApplicationInfosByPackageName(
-                    serialNumber = 0L,
+                    serialNumber = PERSONAL_USER_SERIAL_NUMBER,
                     packageName = iconPackPackageName,
                 ).firstOrNull()
 
             if (eblanApplicationInfo != null) {
-                updateIconPackInfos(
+                cacheIconPackFilesForComponents(
                     iconPackPackageName = iconPackPackageName,
+                    componentNames = launcherAppsWrapper.getFastActivityList().map { currentFastLauncherAppsActivityInfo ->
+                        currentFastLauncherAppsActivityInfo.componentName
+                    },
+                    generalSettings = generalSettings,
                     fileManager = fileManager,
                     iconPackManager = iconPackManager,
-                    fastLauncherAppsActivityInfos = launcherAppsWrapper.getFastActivityList(),
                     iconKeyGenerator = iconKeyGenerator,
-                    iconTint = generalSettings.iconTint,
-                    colorSource = generalSettings.colorSource,
-                    customSeedColor = generalSettings.customSeedColor,
-                    iconShape = generalSettings.iconShape,
-                    theme = generalSettings.theme,
-                    colorSchemeSettings = generalSettings.colorSchemeSettings,
                     onProgress = onProgress,
                 )
 
                 val iconFile = File(
                     fileManager.getFilesDirectory(FileManager.ICONS_DIR),
                     iconKeyGenerator.getActivityIconKey(
-                        serialNumber = 0L,
+                        serialNumber = PERSONAL_USER_SERIAL_NUMBER,
                         componentName = eblanApplicationInfo.componentName,
                     ),
                 )
@@ -99,7 +90,7 @@ class UpdateIconPacksUseCase @Inject constructor(
                 val icon = packageManagerWrapper.getApplicationIconCache(
                     packageName = iconPackPackageName,
                     file = iconFile,
-                    serialNumber = 0L,
+                    serialNumber = PERSONAL_USER_SERIAL_NUMBER,
                 )
 
                 eblanIconPackInfoRepository.upsertEblanIconPackInfo(
@@ -112,58 +103,6 @@ class UpdateIconPacksUseCase @Inject constructor(
 
                 onProgress(1f)
             }
-        }
-    }
-
-    /** Generates cache files for installed activities. */
-    private suspend fun updateIconPackInfos(
-        iconPackPackageName: String,
-        fileManager: FileManager,
-        iconPackManager: IconPackManager,
-        fastLauncherAppsActivityInfos: List<FastLauncherAppsActivityInfo>,
-        iconKeyGenerator: IconKeyGenerator,
-        iconTint: Boolean,
-        colorSource: ColorSource,
-        customSeedColor: Int,
-        iconShape: IconShape,
-        theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings,
-        onProgress: (Float) -> Unit,
-    ) {
-        if (iconPackPackageName.isEmpty()) return
-
-        val iconPackInfoDirectory = File(
-            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
-            iconPackPackageName,
-        ).apply { if (!exists()) mkdirs() }
-
-        val appFilter = iconPackManager.getIconPackComponents(iconPackPackageName)
-
-        val total = fastLauncherAppsActivityInfos.size
-
-        fastLauncherAppsActivityInfos.forEachIndexed { index, currentFastLauncherAppsActivityInfo ->
-            currentCoroutineContext().ensureActive()
-
-            val file = File(
-                iconPackInfoDirectory,
-                iconKeyGenerator.getHashedName(currentFastLauncherAppsActivityInfo.componentName),
-            )
-
-            cacheIconPackFile(
-                iconPackManager = iconPackManager,
-                appFilter = appFilter,
-                iconPackPackageName = iconPackPackageName,
-                file = file,
-                componentName = currentFastLauncherAppsActivityInfo.componentName,
-                iconTint = iconTint,
-                colorSource = colorSource,
-                customSeedColor = customSeedColor,
-                iconShape = iconShape,
-                theme = theme,
-                colorSchemeSettings = colorSchemeSettings,
-            )
-
-            onProgress((index + 1).toFloat() / total)
         }
     }
 }

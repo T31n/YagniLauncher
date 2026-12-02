@@ -23,10 +23,9 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
-import com.eblan.launcher.domain.model.userdata.EblanAction
-import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.usecase.util.emptyEblanAction
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -67,29 +66,41 @@ class AddApplicationInfosToFolderGridItemUseCase @Inject constructor(
             val startIndex = sequenceOf(
                 gridItems.applicationInfoGridItems
                     .asSequence()
-                    .filter { it.folderId == folderId }
-                    .map { it.index + 1 },
+                    .filter { currentApplicationInfoGridItem ->
+                        currentApplicationInfoGridItem.folderId == folderId
+                    }
+                    .map { currentApplicationInfoGridItem ->
+                        currentApplicationInfoGridItem.index + 1
+                    },
                 gridItems.shortcutInfoGridItems
                     .asSequence()
-                    .filter { it.folderId == folderId }
-                    .map { it.index + 1 },
+                    .filter { currentShortcutInfoGridItem ->
+                        currentShortcutInfoGridItem.folderId == folderId
+                    }
+                    .map { currentShortcutInfoGridItem ->
+                        currentShortcutInfoGridItem.index + 1
+                    },
                 gridItems.shortcutConfigGridItems
                     .asSequence()
-                    .filter { it.folderId == folderId }
-                    .map { it.index + 1 },
+                    .filter { currentShortcutConfigGridItem ->
+                        currentShortcutConfigGridItem.folderId == folderId
+                    }
+                    .map { currentShortcutConfigGridItem ->
+                        currentShortcutConfigGridItem.index + 1
+                    },
                 gridItems.folderGridItems
                     .asSequence()
-                    .filter { it.folderId == folderId }
-                    .map { it.index + 1 },
+                    .filter { currentFolderGridItem ->
+                        currentFolderGridItem.folderId == folderId
+                    }
+                    .map { currentFolderGridItem ->
+                        currentFolderGridItem.index + 1
+                    },
             ).flatten().maxOrNull() ?: 0
 
-            val eblanAction = EblanAction(
-                eblanActionType = EblanActionType.None,
-                serialNumber = 0L,
-                componentName = "",
-            )
+            val emptyEblanAction = emptyEblanAction()
 
-            val newGridItems = eblanApplicationInfos.mapIndexed { index, eblanApplicationInfo ->
+            val newGridItems = eblanApplicationInfos.mapIndexed { index, currentEblanApplicationInfo ->
                 GridItem(
                     id = Uuid.random().toHexString(),
                     page = page,
@@ -98,22 +109,22 @@ class AddApplicationInfosToFolderGridItemUseCase @Inject constructor(
                     columnSpan = 1,
                     rowSpan = 1,
                     data = GridItemData.ApplicationInfo(
-                        serialNumber = eblanApplicationInfo.serialNumber,
-                        componentName = eblanApplicationInfo.componentName,
-                        packageName = eblanApplicationInfo.packageName,
-                        icon = eblanApplicationInfo.icon,
-                        label = eblanApplicationInfo.label,
-                        customIcon = eblanApplicationInfo.customIcon,
-                        customLabel = eblanApplicationInfo.customLabel,
+                        serialNumber = currentEblanApplicationInfo.serialNumber,
+                        componentName = currentEblanApplicationInfo.componentName,
+                        packageName = currentEblanApplicationInfo.packageName,
+                        icon = currentEblanApplicationInfo.icon,
+                        label = currentEblanApplicationInfo.label,
+                        customIcon = currentEblanApplicationInfo.customIcon,
+                        customLabel = currentEblanApplicationInfo.customLabel,
                         index = startIndex + index,
                         folderId = folderId,
                     ),
                     associate = associate,
                     override = false,
                     gridItemSettings = gridItemSettings,
-                    doubleTap = eblanAction,
-                    swipeUp = eblanAction,
-                    swipeDown = eblanAction,
+                    doubleTap = emptyEblanAction,
+                    swipeUp = emptyEblanAction,
+                    swipeDown = emptyEblanAction,
                 )
             }
 

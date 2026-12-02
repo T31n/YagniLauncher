@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.search";
+option java_multiple_files = true;
+
+enum WebSearchProviderTypeProto {
+  WebSearchProviderTypeGoogle = 0;
+  WebSearchProviderTypeDuckDuckGo = 1;
+  WebSearchProviderTypeStartpage = 2;
+  WebSearchProviderTypeStartpageEu = 3;
+  WebSearchProviderTypeKagi = 4;
+  WebSearchProviderTypeCustom = 5;
+}

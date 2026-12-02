@@ -23,18 +23,49 @@ import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItemData
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoWrapper
-import com.eblan.launcher.domain.model.folder.FolderPopup
-import com.eblan.launcher.domain.model.grid.FolderGridItemWrapper
-import com.eblan.launcher.domain.model.grid.GridItemData
-import com.eblan.launcher.domain.model.grid.GridItems
-import com.eblan.launcher.domain.usecase.util.asGridItem
 import com.eblan.launcher.domain.usecase.util.getGridDimension
 import com.eblan.launcher.domain.usecase.util.getGridItemsByPage
 import com.eblan.launcher.domain.usecase.util.getPreviewFolderGridItems
-import kotlin.collections.orEmpty
+
+/** Reorders a folder child list by mapping pixel drag coordinates to a target index on the page. */
+internal fun <T> List<T>.reorderFolderItemByDrag(
+    movingItemId: String,
+    idSelector: (T) -> String,
+    columns: Int,
+    rows: Int,
+    dragX: Int,
+    dragY: Int,
+    gridWidth: Int,
+    gridHeight: Int,
+    currentPage: Int,
+): List<T> {
+    if (isEmpty() || columns <= 0 || rows <= 0) return this
+
+    val cellWidth = gridWidth / columns
+    val cellHeight = gridHeight / rows
+    if (cellWidth <= 0 || cellHeight <= 0) return this
+
+    val targetColumn = dragX / cellWidth
+    val targetRow = dragY / cellHeight
+    val targetIndex = currentPage * (columns * rows) + targetRow * columns + targetColumn
+
+    val updatedItems = toMutableList()
+    val movingIndex = updatedItems.indexOfFirst { currentItem ->
+        idSelector(currentItem) == movingItemId
+    }
+
+    if (movingIndex != -1) {
+        updatedItems.add(
+            targetIndex.coerceIn(0, updatedItems.lastIndex),
+            updatedItems.removeAt(movingIndex),
+        )
+    }
+
+    return updatedItems
+}
 
 /** Converts a stored folder record to its folder-grid-item representation. */
-internal fun FolderEblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): FolderEblanApplicationInfoGridItem = FolderEblanApplicationInfoGridItem(
+private fun FolderEblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): FolderEblanApplicationInfoGridItem = FolderEblanApplicationInfoGridItem(
     id = id,
     data = FolderEblanApplicationInfoGridItemData.Folder(
         icon = icon,
@@ -46,7 +77,7 @@ internal fun FolderEblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): 
 )
 
 /** Converts a stored application record to its folder-grid-item representation. */
-internal fun EblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): FolderEblanApplicationInfoGridItem = FolderEblanApplicationInfoGridItem(
+private fun EblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): FolderEblanApplicationInfoGridItem = FolderEblanApplicationInfoGridItem(
     id = "$componentName $serialNumber",
     data = FolderEblanApplicationInfoGridItemData.ApplicationInfo(
         componentName = componentName,
@@ -77,109 +108,6 @@ internal suspend fun List<FolderEblanApplicationInfoWrapper>.asPreviewFolderEbla
         )
 }
 
-/** Builds a preview popup for each grid folder and indexes the results by folder ID. */
-internal suspend fun List<FolderGridItemWrapper>.asPreviewFolders(
-    maxFolderColumns: Int,
-    maxFolderRows: Int,
-): Map<String, FolderPopup> = associate { currentFolderGridItemWrapper ->
-    currentFolderGridItemWrapper.folderGridItem.id to
-        currentFolderGridItemWrapper.asPreviewFolder(
-            maxFolderColumns = maxFolderColumns,
-            maxFolderRows = maxFolderRows,
-        )
-}
-
-/** Builds all grid-folder previews from one complete grid-items snapshot. */
-internal suspend fun GridItems.asPreviewFolders(
-    maxFolderColumns: Int,
-    maxFolderRows: Int,
-): Map<String, FolderPopup> {
-    val applicationInfoGridItemsByFolderId = applicationInfoGridItems.groupBy { currentApplicationInfoGridItem ->
-        currentApplicationInfoGridItem.folderId
-    }
-    val shortcutInfoGridItemsByFolderId = shortcutInfoGridItems.groupBy { currentShortcutInfoGridItem ->
-        currentShortcutInfoGridItem.folderId
-    }
-    val shortcutConfigGridItemsByFolderId = shortcutConfigGridItems.groupBy { currentShortcutConfigGridItem ->
-        currentShortcutConfigGridItem.folderId
-    }
-    val folderGridItemsByFolderId = folderGridItems.groupBy { currentFolderGridItem ->
-        currentFolderGridItem.folderId
-    }
-
-    return folderGridItems.map { folderGridItem ->
-        FolderGridItemWrapper(
-            folderGridItem = folderGridItem,
-            applicationInfoGridItems = applicationInfoGridItemsByFolderId[folderGridItem.id].orEmpty(),
-            shortcutInfoGridItems = shortcutInfoGridItemsByFolderId[folderGridItem.id].orEmpty(),
-            shortcutConfigGridItems = shortcutConfigGridItemsByFolderId[folderGridItem.id].orEmpty(),
-            folderGridItems = folderGridItemsByFolderId[folderGridItem.id].orEmpty(),
-        )
-    }.asPreviewFolders(
-        maxFolderColumns = maxFolderColumns,
-        maxFolderRows = maxFolderRows,
-    )
-}
-
-/**
- * Converts a folder wrapper into a popup containing ordered children, page groups, and preview
- * items.
- */
-internal suspend fun FolderGridItemWrapper.asPreviewFolder(
-    maxFolderColumns: Int,
-    maxFolderRows: Int,
-): FolderPopup {
-    val folderGridItems = (
-        applicationInfoGridItems.map { currentApplicationInfoGridItem ->
-            currentApplicationInfoGridItem.asGridItem()
-        } + shortcutInfoGridItems.map { currentShortcutInfoGridItem ->
-            currentShortcutInfoGridItem.asGridItem()
-        } +
-            shortcutConfigGridItems.map { currentShortcutConfigGridItem ->
-                currentShortcutConfigGridItem.asGridItem()
-            } +
-            folderGridItems.map { currentFolderGridItem ->
-                currentFolderGridItem.asGridItem()
-            }
-        ).sortedBy { currentGridItem ->
-        when (val data = currentGridItem.data) {
-            is GridItemData.ApplicationInfo -> data.index
-            is GridItemData.ShortcutInfo -> data.index
-            is GridItemData.ShortcutConfig -> data.index
-            is GridItemData.Folder -> data.index
-            else -> error("Unsupported folder grid item")
-        }
-    }
-
-    val (columns, rows) = getGridDimension(
-        count = folderGridItems.size,
-        maxFolderColumns = maxFolderColumns,
-        maxFolderRows = maxFolderRows,
-    )
-
-    val folderGridItemsByPage = folderGridItems.getGridItemsByPage(
-        columns = columns,
-        rows = rows,
-    )
-
-    val firstPageFolderGridItems = folderGridItemsByPage.values.firstOrNull().orEmpty()
-
-    val previewFolderGridItems = getPreviewFolderGridItems(
-        columns = columns,
-        rows = rows,
-        gridItems = firstPageFolderGridItems,
-    )
-
-    return FolderPopup(
-        folderGridItem = folderGridItem,
-        previewFolderGridItems = previewFolderGridItems,
-        folderGridItems = folderGridItems,
-        folderGridItemsByPage = folderGridItemsByPage,
-        columns = columns,
-        rows = rows,
-    )
-}
-
 /** Converts an application-folder wrapper into a popup with its nested folder contents. */
 private suspend fun FolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplicationInfo(
     maxFolderColumns: Int,
@@ -192,9 +120,12 @@ private suspend fun FolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplic
             currentEblanApplicationInfo.asFolderEblanApplicationInfoGridItem()
         }
         ).sortedBy { currentFolderEblanApplicationInfoGridItem ->
-        when (val data = currentFolderEblanApplicationInfoGridItem.data) {
-            is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> data.folderIndex
-            is FolderEblanApplicationInfoGridItemData.Folder -> data.folderIndex
+        when (val currentFolderEblanApplicationInfoGridItemData = currentFolderEblanApplicationInfoGridItem.data) {
+            is FolderEblanApplicationInfoGridItemData.ApplicationInfo ->
+                currentFolderEblanApplicationInfoGridItemData.folderIndex
+
+            is FolderEblanApplicationInfoGridItemData.Folder ->
+                currentFolderEblanApplicationInfoGridItemData.folderIndex
         }
     }
 
@@ -210,7 +141,7 @@ private suspend fun FolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplic
             rows = rows,
         )
 
-    val previewFolderGridItems = getPreviewFolderGridItems(
+    val previewFolderEblanApplicationInfoGridItems = getPreviewFolderGridItems(
         columns = columns,
         rows = rows,
         gridItems = folderEblanApplicationInfoGridItems,
@@ -218,7 +149,7 @@ private suspend fun FolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplic
 
     return FolderEblanApplicationInfoPopup(
         folderEblanApplicationInfo = folderEblanApplicationInfo,
-        previewFolderEblanApplicationInfoGridItems = previewFolderGridItems,
+        previewFolderEblanApplicationInfoGridItems = previewFolderEblanApplicationInfoGridItems,
         folderEblanApplicationInfoGridItems = folderEblanApplicationInfoGridItems,
         folderEblanApplicationInfoGridItemsByPage = folderEblanApplicationInfoGridItemsByPage,
         columns = columns,

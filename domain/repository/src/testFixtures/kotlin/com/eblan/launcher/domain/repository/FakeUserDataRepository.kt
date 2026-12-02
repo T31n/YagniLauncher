@@ -23,6 +23,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,14 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
         userDataFlow.update {
             it.copy(
                 folderSettings = folderSettings,
+            )
+        }
+    }
+
+    override suspend fun updateSearchSettings(searchSettings: SearchSettings) {
+        userDataFlow.update {
+            it.copy(
+                searchSettings = searchSettings,
             )
         }
     }

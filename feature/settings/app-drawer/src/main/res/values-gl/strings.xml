@@ -26,10 +26,6 @@
     <string name="exclude_tagged_apps">Excluír aplicacións etiquetadas</string>
     <string name="hide_selected_apps_from_the_app_drawer">Ocultar as aplicacións seleccionadas do caixón de aplicacións</string>
     <string name="hide_apps_marked_with_selected_tags">Ocultar as aplicacións marcadas coas etiquetas seleccionadas</string>
-    <string name="show_keyboard">Mostrar teclado</string>
-    <string name="show_keyboard_when_app_drawer_opens">Mostrar o teclado ao abrir o caixón de aplicacións</string>
-    <string name="fuzzy_search">Busca aproximada</string>
-    <string name="find_apps_even_with_typos_or_accented_characters">Atopa aplicacións mesmo con erros tipográficos ou caracteres acentuados</string>
     <string name="blur_behind">Desenfoque de fondo</string>
     <string name="blurs_the_wallpaper_when_app_drawer_opens">Desenfoca o fondo de pantalla ao abrir o caixón de aplicacións</string>
     <string name="no_folders">Non hai cartafoles</string>
@@ -40,5 +36,4 @@
     <string name="sort_update_and_delete_folders">Ordenar, actualizar e eliminar cartafoles</string>
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
-    <string name="search_bar_type">Tipo de barra de busca</string>
 </resources>

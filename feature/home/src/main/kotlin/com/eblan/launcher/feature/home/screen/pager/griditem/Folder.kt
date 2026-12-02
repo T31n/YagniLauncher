@@ -78,6 +78,7 @@ import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.pager.handleConflictingGridItem
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -147,6 +148,7 @@ internal fun InteractiveFolderGridItem(
 ) {
     val launcherApps = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
@@ -164,6 +166,7 @@ internal fun InteractiveFolderGridItem(
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
     val currentOnTapFolderGridItem by rememberUpdatedState(onTapFolderGridItem)
     val currentOnShowFolderWhenDragging by rememberUpdatedState(onShowFolderWhenDragging)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     val textAlpha = if (hasInteraction) 0f else 1f
     val iconAlpha = if (hasInteraction || isVisibleFolder) 0f else 1f
@@ -228,6 +231,7 @@ internal fun InteractiveFolderGridItem(
                                     statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                     // Callbacks
                                     onOpenAppDrawer = currentOnOpenAppDrawer,
+                                    onRecordAppLaunch = currentOnRecordAppLaunch,
                                 )
                             }
                         } else {

@@ -31,6 +31,8 @@ import com.eblan.launcher.data.room.dao.EblanShortcutInfoDao
 import com.eblan.launcher.data.room.dao.FileReferenceDao
 import com.eblan.launcher.data.room.dao.FolderEblanApplicationInfoDao
 import com.eblan.launcher.data.room.dao.FolderGridItemDao
+import com.eblan.launcher.data.room.dao.RecentEblanApplicationInfoDao
+import com.eblan.launcher.data.room.dao.SearchHistoryDao
 import com.eblan.launcher.data.room.dao.ShortcutConfigGridItemDao
 import com.eblan.launcher.data.room.dao.ShortcutInfoGridItemDao
 import com.eblan.launcher.data.room.dao.WidgetGridItemDao
@@ -44,6 +46,8 @@ import com.eblan.launcher.data.room.entity.EblanShortcutConfigEntity
 import com.eblan.launcher.data.room.entity.EblanShortcutInfoEntity
 import com.eblan.launcher.data.room.entity.FolderEblanApplicationInfoEntity
 import com.eblan.launcher.data.room.entity.FolderGridItemEntity
+import com.eblan.launcher.data.room.entity.RecentEblanApplicationInfoEntity
+import com.eblan.launcher.data.room.entity.SearchHistoryEntity
 import com.eblan.launcher.data.room.entity.ShortcutConfigGridItemEntity
 import com.eblan.launcher.data.room.entity.ShortcutInfoGridItemEntity
 import com.eblan.launcher.data.room.entity.WidgetGridItemEntity
@@ -66,8 +70,10 @@ import com.eblan.launcher.data.room.migration.AutoMigration9To10
         EblanApplicationInfoTagCrossRefEntity::class,
         EblanApplicationInfoTagEntity::class,
         FolderEblanApplicationInfoEntity::class,
+        SearchHistoryEntity::class,
+        RecentEblanApplicationInfoEntity::class,
     ],
-    version = 25,
+    version = 26,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(
@@ -96,6 +102,10 @@ import com.eblan.launcher.data.room.migration.AutoMigration9To10
         AutoMigration(
             from = 10,
             to = 11,
+        ),
+        AutoMigration(
+            from = 25,
+            to = 26,
         ),
     ],
 )
@@ -127,6 +137,10 @@ internal abstract class EblanDatabase : RoomDatabase() {
     abstract fun folderEblanApplicationInfoDao(): FolderEblanApplicationInfoDao
 
     abstract fun fileReferenceDao(): FileReferenceDao
+
+    abstract fun searchHistoryDao(): SearchHistoryDao
+
+    abstract fun recentEblanApplicationInfoDao(): RecentEblanApplicationInfoDao
 
     companion object {
         const val DATABASE_NAME = "Eblan.db"

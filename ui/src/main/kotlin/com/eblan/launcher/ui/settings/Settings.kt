@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -290,29 +292,66 @@ fun SettingsSwitchItem(
     // Appearance
     shape: Shape,
     modifier: Modifier = Modifier,
+    imageVector: ImageVector? = null,
     // Callbacks
+    onClick: () -> Unit,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    SettingsItemCard(
-        // Modifier and Layout
-        modifier = modifier,
+    Card(
+        modifier = modifier.fillMaxWidth(),
         shape = shape,
-        // Actions and Content
-        onClick = { onCheckedChange(!checked) },
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            SettingsItemText(
-                title = title,
-                subtitle = subtitle,
-                spacing = 4.dp,
-            )
-        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(
+                        start = EblanSpacing.large,
+                        top = EblanSpacing.large,
+                        end = EblanSpacing.medium,
+                        bottom = EblanSpacing.large,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (imageVector != null) {
+                    Icon(
+                        imageVector = imageVector,
+                        contentDescription = null,
+                    )
 
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            thumbContent = { SettingsSwitchThumbIcon(checked) },
-        )
+                    Spacer(modifier = Modifier.width(20.dp))
+                }
+
+                Column {
+                    SettingsItemText(
+                        title = title,
+                        subtitle = subtitle,
+                        spacing = 4.dp,
+                    )
+                }
+            }
+
+            VerticalDivider(
+                modifier = Modifier.padding(vertical = EblanSpacing.medium),
+            )
+
+            Box(
+                modifier = Modifier.padding(horizontal = EblanSpacing.large),
+                contentAlignment = Alignment.Center,
+            ) {
+                Switch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    thumbContent = { SettingsSwitchThumbIcon(checked) },
+                )
+            }
+        }
     }
 }
 

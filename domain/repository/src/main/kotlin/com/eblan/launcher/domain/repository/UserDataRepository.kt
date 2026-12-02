@@ -23,6 +23,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import kotlinx.coroutines.flow.Flow
 
@@ -40,4 +41,6 @@ interface UserDataRepository {
     suspend fun updateExperimentalSettings(experimentalSettings: ExperimentalSettings)
 
     suspend fun updateFolderSettings(folderSettings: FolderSettings)
+
+    suspend fun updateSearchSettings(searchSettings: SearchSettings)
 }

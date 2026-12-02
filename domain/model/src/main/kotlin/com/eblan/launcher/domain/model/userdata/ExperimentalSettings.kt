@@ -21,6 +21,6 @@ data class ExperimentalSettings(
     val syncData: Boolean,
     val firstLaunch: Boolean,
     val lockMovement: Boolean,
-    val gridItemAnimation: Boolean,
+    val animations: Boolean,
     val cleanCache: Boolean,
 )

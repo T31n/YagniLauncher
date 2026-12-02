@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+import "com/eblan/launcher/data/datastore/proto/search/web_search_provider_type.proto";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.search";
+option java_multiple_files = true;
+
+message SearchSettingsProto {
+  optional bool enableAppsAndShortcuts = 1;
+  optional bool enableShortcuts = 2;
+  optional int32 maxAppResults = 3;
+  optional bool quickLaunchOnEnter = 4;
+  optional bool enableWebSuggestions = 5;
+  optional WebSearchProviderTypeProto webSearchProviderTypeProto = 6;
+  optional string customWebSearchName = 7;
+  optional string customWebSearchUrl = 8;
+  optional string customWebSuggestionsUrl = 9;
+  optional int32 maxWebSuggestionResults = 10;
+  optional int32 webSuggestionTimeoutMillis = 11;
+  optional bool enablePeople = 12;
+  optional int32 maxPeopleResults = 13;
+  optional bool enableFiles = 14;
+  optional int32 maxFileResults = 17;
+  optional bool enableAndroidSettings = 18;
+  optional int32 maxAndroidSettingsResults = 19;
+  optional bool enableRecentApps = 20;
+  optional bool enableSearchHistory = 21;
+  optional int32 maxSearchHistoryItems = 22;
+}

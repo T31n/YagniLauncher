@@ -26,6 +26,7 @@ kotlinxCoroutines = "1.10.2"
 kotlinMetadataJvm = "2.4.0"
 kotlinxSerializationJson = "1.10.0"
 ksp = "2.3.6"
+okhttp = "5.5.1"
 protobuf = "4.34.1"
 protobufPlugin = "0.9.6"
 room = "2.8.4"
@@ -71,6 +72,7 @@ kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 material-kolor-core = { group = "com.materialkolor", name = "material-kolor-core", version.ref = "materialKolor" }
 material-kolor-material3 = { group = "com.materialkolor", name = "material-kolor-material3", version.ref = "materialKolor" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 protobuf-kotlin-lite = { group = "com.google.protobuf", name = "protobuf-kotlin-lite", version.ref = "protobuf" }
 protobuf-protoc = { group = "com.google.protobuf", name = "protoc", version.ref = "protobuf" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }

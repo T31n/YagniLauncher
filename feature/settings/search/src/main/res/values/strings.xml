@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="search_bar_position">Search Bar Position</string>
+    <string name="show_keyboard">Show Keyboard</string>
+    <string name="show_keyboard_when_app_drawer_opens">Show keyboard when app drawer opens</string>
+    <string name="quick_launch_on_enter">Quick launch on Enter</string>
+    <string name="launch_top_result_when_pressing_enter">Launch the top matching result when pressing Enter</string>
+    <string name="fuzzy_search">Fuzzy Search</string>
+    <string name="find_apps_even_with_typos_or_accented_characters">Find apps even with typos or accented characters</string>
+    <string name="search_sources">Search Sources</string>
+    <string name="apps_and_shortcuts">Apps and Shortcuts</string>
+    <string name="apps_and_shortcuts_summary_on">Max %1$d apps · Shortcuts on</string>
+    <string name="apps_and_shortcuts_summary_off">Max %1$d apps · Shortcuts off</string>
+    <string name="app_shortcuts">App Shortcuts</string>
+    <string name="include_matching_app_shortcuts_in_search_results">Include matching app shortcuts in search results</string>
+    <string name="max_app_results">Max App Results</string>
+    <string name="web_suggestions">Web Suggestions</string>
+    <string name="web_suggestions_summary">%1$s · Max %2$d results</string>
+    <string name="web_search_provider">Search Provider</string>
+    <string name="web_search_provider_google" translatable="false">Google</string>
+    <string name="web_search_provider_duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="web_search_provider_startpage" translatable="false">Startpage</string>
+    <string name="web_search_provider_startpage_eu" translatable="false">Startpage EU</string>
+    <string name="web_search_provider_kagi" translatable="false">Kagi</string>
+    <string name="web_search_provider_custom">Custom</string>
+    <string name="custom_web_search_name">Provider Name</string>
+    <string name="custom_web_search_url">Search URL</string>
+    <string name="custom_web_search_url_placeholder" formatted="false" translatable="false">https://example.com/search?q=%s</string>
+    <string name="custom_web_suggestions_url">Suggestions URL</string>
+    <string name="custom_web_suggestions_url_placeholder" formatted="false" translatable="false">https://example.com/suggest?q=%s</string>
+    <string name="custom_web_url_https_error">URL must start with https://</string>
+    <string name="max_web_suggestion_results">Max Web Suggestions</string>
+    <string name="web_suggestion_timeout">Request Timeout</string>
+    <string name="people">People</string>
+    <string name="people_summary">Max %1$d contacts</string>
+    <string name="contacts_permission_required">Contacts permission required</string>
+    <string name="contacts_permission_granted">Contacts permission granted</string>
+    <string name="contacts_permission_description">Allow contacts access to search people from the app drawer</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="max_people_results">Max People Results</string>
+    <string name="files">Files</string>
+    <string name="files_summary">Max %1$d files</string>
+    <string name="files_permission_required">All files access required</string>
+    <string name="files_permission_granted">All files access granted</string>
+    <string name="files_permission_description">Allow all files access to search files on your device from the app drawer</string>
+    <string name="max_file_results">Max File Results</string>
+    <string name="android_settings">Android Settings</string>
+    <string name="android_settings_summary">Max %1$d results</string>
+    <string name="max_android_settings_results">Max Settings Results</string>
+    <string name="recent_apps">Recent Apps</string>
+    <string name="show_recently_launched_apps_when_search_is_empty">Show recently launched apps when search is empty</string>
+    <string name="search_history">Search History</string>
+    <string name="search_history_summary">Max %1$d items</string>
+    <string name="max_search_history_items">Max History Items</string>
+    <string name="clear_search_history">Clear Search History</string>
+</resources>

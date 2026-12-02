@@ -172,6 +172,13 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        lockMovement = !experimentalSettings.lockMovement,
+                    ),
+                )
+            },
             onCheckedChange = { currentLockMovement ->
                 onUpdateExperimentalSettings(
                     experimentalSettings.copy(
@@ -183,17 +190,24 @@ private fun Success(
 
         SettingsSwitchItem(
             // Content
-            title = stringResource(R.string.grid_item_animation),
+            title = stringResource(R.string.animations),
             subtitle = stringResource(R.string.enable_or_disable_animations),
             // State
-            checked = experimentalSettings.gridItemAnimation,
+            checked = experimentalSettings.animations,
             // Appearance
             shape = EblanShapes.last,
             // Callbacks
-            onCheckedChange = { currentGridItemAnimation ->
+            onClick = {
                 onUpdateExperimentalSettings(
                     experimentalSettings.copy(
-                        gridItemAnimation = currentGridItemAnimation,
+                        animations = !experimentalSettings.animations,
+                    ),
+                )
+            },
+            onCheckedChange = { currentAnimations ->
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        animations = currentAnimations,
                     ),
                 )
             },

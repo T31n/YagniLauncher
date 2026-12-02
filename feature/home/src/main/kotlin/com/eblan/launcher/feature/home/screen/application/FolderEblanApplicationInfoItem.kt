@@ -100,6 +100,7 @@ internal fun FolderEblanApplicationInfoItem(
     iconPackFilePaths: Map<String, String?>,
     // Animation and Transition
     sharedTransitionScope: SharedTransitionScope,
+    parent: SharedElementKey.Parent,
     animations: Boolean,
     // Visibility and State
     isVisibleOverlay: Boolean,
@@ -176,7 +177,7 @@ internal fun FolderEblanApplicationInfoItem(
 
     val sharedElementKey = SharedElementKey(
         id = folderEblanApplicationInfo.id,
-        parent = SharedElementKey.Parent.SwipeY,
+        parent = parent,
     )
 
     val currentOnTapFolderApplicationInfo by rememberUpdatedState(onTapFolderApplicationInfo)

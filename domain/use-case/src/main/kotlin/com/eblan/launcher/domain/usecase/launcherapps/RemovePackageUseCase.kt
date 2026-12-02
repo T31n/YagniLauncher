@@ -32,6 +32,7 @@ import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.repository.WidgetGridItemRepository
 import com.eblan.launcher.domain.usecase.folder.CleanupFolderEblanApplicationInfosUseCase
 import com.eblan.launcher.domain.usecase.folder.CleanupFolderGridItemsUseCase
+import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -65,7 +66,7 @@ class RemovePackageUseCase @Inject constructor(
         packageName: String,
     ) {
         withContext(ioDispatcher) {
-            val generalSettings = if (serialNumber == 0L) {
+            val generalSettings = if (serialNumber == PERSONAL_USER_SERIAL_NUMBER) {
                 userDataRepository.userDataFlow.first().generalSettings
             } else {
                 null
@@ -112,7 +113,7 @@ class RemovePackageUseCase @Inject constructor(
                     packageName = packageName,
                 )
 
-                if (serialNumber == 0L) {
+                if (serialNumber == PERSONAL_USER_SERIAL_NUMBER) {
                     eblanIconPackInfoRepository.getEblanIconPackByPackageName(packageName)
                         ?.let { currentEblanIconPackInfo ->
                             eblanIconPackInfoRepository.deleteEblanIconPackInfo(currentEblanIconPackInfo)

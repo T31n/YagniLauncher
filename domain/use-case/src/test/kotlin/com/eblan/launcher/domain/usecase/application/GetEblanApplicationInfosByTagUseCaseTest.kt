@@ -22,7 +22,7 @@ import com.eblan.launcher.domain.model.application.AppDrawerGridItemData
 import com.eblan.launcher.domain.model.application.DeleteEblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.application.SyncEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoWrapper
@@ -53,12 +53,13 @@ import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.userdata.UserData
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
-import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.FakeUserDataRepository
@@ -73,7 +74,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
+class GetEblanApplicationInfosByTagUseCaseTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
@@ -109,7 +110,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 appDrawerType = AppDrawerType.Vertical,
                 horizontalAppDrawerColumns = 5,
                 horizontalAppDrawerRows = 5,
-                fuzzySearch = false,
                 sortBy = AppDrawerSortBy.Name,
                 sortOrder = AppDrawerSortOrder.Ascending,
                 folderFirst = true,
@@ -119,10 +119,9 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             apps = apps,
             folders = emptyList(),
             userDataRepository = userDataRepository,
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val ascending = useCase(flowOf(""), flowOf(null)).first()
+        val ascending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Alpha", "beta", "Charlie"),
             ascending.personalLabels(),
@@ -134,7 +133,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             ),
         )
 
-        val descending = useCase(flowOf(""), flowOf(null)).first()
+        val descending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Charlie", "beta", "Alpha"),
             descending.personalLabels(),
@@ -182,7 +181,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 appDrawerType = AppDrawerType.Vertical,
                 horizontalAppDrawerColumns = 5,
                 horizontalAppDrawerRows = 5,
-                fuzzySearch = false,
                 sortBy = AppDrawerSortBy.Installed,
                 sortOrder = AppDrawerSortOrder.Ascending,
                 folderFirst = true,
@@ -192,10 +190,9 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             apps = apps,
             folders = emptyList(),
             userDataRepository = userDataRepository,
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val ascending = useCase(flowOf(""), flowOf(null)).first()
+        val ascending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Alpha", "Bravo", "Charlie", "Delta"),
             ascending.personalLabels(),
@@ -207,7 +204,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             ),
         )
 
-        val descending = useCase(flowOf(""), flowOf(null)).first()
+        val descending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Delta", "Charlie", "Alpha", "Bravo"),
             descending.personalLabels(),
@@ -255,7 +252,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 appDrawerType = AppDrawerType.Vertical,
                 horizontalAppDrawerColumns = 5,
                 horizontalAppDrawerRows = 5,
-                fuzzySearch = false,
                 sortBy = AppDrawerSortBy.Update,
                 sortOrder = AppDrawerSortOrder.Ascending,
                 folderFirst = true,
@@ -265,10 +261,9 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             apps = apps,
             folders = emptyList(),
             userDataRepository = userDataRepository,
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val ascending = useCase(flowOf(""), flowOf(null)).first()
+        val ascending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Delta", "Bravo", "Charlie", "Alpha"),
             ascending.personalLabels(),
@@ -280,7 +275,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             ),
         )
 
-        val descending = useCase(flowOf(""), flowOf(null)).first()
+        val descending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Alpha", "Bravo", "Charlie", "Delta"),
             descending.personalLabels(),
@@ -327,16 +322,14 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                     appDrawerType = AppDrawerType.Vertical,
                     horizontalAppDrawerColumns = 5,
                     horizontalAppDrawerRows = 5,
-                    fuzzySearch = false,
                     sortBy = AppDrawerSortBy.Name,
                     sortOrder = AppDrawerSortOrder.Ascending,
                     folderFirst = true,
                 ),
             ),
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val result = useCase(flowOf(""), flowOf(null)).first()
+        val result = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Work", "Media", "Alpha", "Delta"),
             result.personalLabels(),
@@ -388,7 +381,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 appDrawerType = AppDrawerType.Vertical,
                 horizontalAppDrawerColumns = 5,
                 horizontalAppDrawerRows = 5,
-                fuzzySearch = false,
                 sortBy = AppDrawerSortBy.Name,
                 sortOrder = AppDrawerSortOrder.Ascending,
                 folderFirst = false,
@@ -398,10 +390,9 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             apps = apps,
             folders = folders,
             userDataRepository = userDataRepository,
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val ascending = useCase(flowOf(""), flowOf(null)).first()
+        val ascending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Alpha", "Bravo", "Delta", "Media", "Zulu"),
             ascending.personalLabels(),
@@ -413,7 +404,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             ),
         )
 
-        val descending = useCase(flowOf(""), flowOf(null)).first()
+        val descending = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Zulu", "Media", "Delta", "Bravo", "Alpha"),
             descending.personalLabels(),
@@ -457,7 +448,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 appDrawerType = AppDrawerType.Vertical,
                 horizontalAppDrawerColumns = 5,
                 horizontalAppDrawerRows = 5,
-                fuzzySearch = false,
                 sortBy = AppDrawerSortBy.Installed,
                 sortOrder = AppDrawerSortOrder.Descending,
                 folderFirst = false,
@@ -467,10 +457,9 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             apps = apps,
             folders = folders,
             userDataRepository = userDataRepository,
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val byInstalled = useCase(flowOf(""), flowOf(null)).first()
+        val byInstalled = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Alpha", "Bravo", "First", "Second"),
             byInstalled.personalLabels(),
@@ -483,7 +472,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
             ),
         )
 
-        val byUpdate = useCase(flowOf(""), flowOf(null)).first()
+        val byUpdate = useCase(flowOf(null)).first()
         assertEquals(
             listOf("Bravo", "Alpha", "First", "Second"),
             byUpdate.personalLabels(),
@@ -533,16 +522,14 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                     appDrawerType = AppDrawerType.Horizontal,
                     horizontalAppDrawerColumns = 2,
                     horizontalAppDrawerRows = 1,
-                    fuzzySearch = false,
                     sortBy = AppDrawerSortBy.Name,
                     sortOrder = AppDrawerSortOrder.Ascending,
                     folderFirst = false,
                 ),
             ),
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val result = useCase(flowOf(""), flowOf(null)).first()
+        val result = useCase(flowOf(null)).first()
         val page0 = result.eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 0)].orEmpty()
             .map { it.label() }
         val page1 = result.eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 1)].orEmpty()
@@ -596,16 +583,14 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                     appDrawerType = AppDrawerType.Vertical,
                     horizontalAppDrawerColumns = 5,
                     horizontalAppDrawerRows = 5,
-                    fuzzySearch = false,
                     sortBy = AppDrawerSortBy.Installed,
                     sortOrder = AppDrawerSortOrder.Descending,
                     folderFirst = true,
                 ),
             ),
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val result = useCase(flowOf(""), flowOf(null)).first()
+        val result = useCase(flowOf(null)).first()
         val workLabels = result.eblanApplicationInfos[EblanUserPageKey(WORK_USER, 0)].orEmpty()
             .map { it.label() }
         val privateLabels = result.privateEblanApplicationInfos.map { it.label }
@@ -614,156 +599,16 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
         assertEquals(listOf("PrivateNew", "PrivateOld"), privateLabels)
     }
 
-    @Test
-    fun `keeps exact matches interleaved before fuzzy matches when folderFirst is false`() = runTest(dispatcher) {
-        val apps = listOf(
-            createApp(
-                componentName = "a",
-                serialNumber = 0L,
-                label = "Call",
-                customLabel = null,
-                firstInstallTime = 0L,
-                lastUpdateTime = 0L,
-            ),
-            createApp(
-                componentName = "b",
-                serialNumber = 0L,
-                label = "Calculator",
-                customLabel = null,
-                firstInstallTime = 0L,
-                lastUpdateTime = 0L,
-            ),
-            createApp(
-                componentName = "c",
-                serialNumber = 0L,
-                label = "Akl",
-                customLabel = null,
-                firstInstallTime = 0L,
-                lastUpdateTime = 0L,
-            ),
-        )
-        val folders = listOf(
-            createFolder(
-                id = "f1",
-                label = "Calendar Tools",
-                index = 0,
-            ),
-        )
-        val useCase = createUseCase(
-            apps = apps,
-            folders = folders,
-            userDataRepository = FakeUserDataRepository(
-                createUserData(
-                    appDrawerType = AppDrawerType.Vertical,
-                    horizontalAppDrawerColumns = 5,
-                    horizontalAppDrawerRows = 5,
-                    fuzzySearch = true,
-                    sortBy = AppDrawerSortBy.Name,
-                    sortOrder = AppDrawerSortOrder.Ascending,
-                    folderFirst = false,
-                ),
-            ),
-            jaroWinklerSimilarityWrapper = object : JaroWinklerSimilarityWrapper {
-                override suspend fun apply(left: CharSequence, right: CharSequence): Double = if (left.toString() == "cal" && right.toString() == "akl") 0.9 else 0.0
-            },
-        )
-
-        val result = useCase(flowOf("cal"), flowOf(null)).first()
-        assertEquals(
-            listOf("Calculator", "Calendar Tools", "Call", "Akl"),
-            result.personalLabels(),
-        )
-    }
-
-    @Test
-    fun `plain query matches labels with special characters while special-character query stays apostrophe sensitive`() = runTest(dispatcher) {
-        val apps = listOf(
-            createApp(
-                componentName = "a",
-                serialNumber = 0L,
-                label = "c't Magazin",
-                customLabel = null,
-                firstInstallTime = 0L,
-                lastUpdateTime = 0L,
-            ),
-            createApp(
-                componentName = "b",
-                serialNumber = 0L,
-                label = "ct Magazin",
-                customLabel = null,
-                firstInstallTime = 0L,
-                lastUpdateTime = 0L,
-            ),
-            createApp(
-                componentName = "c",
-                serialNumber = 0L,
-                label = "Calculator",
-                customLabel = null,
-                firstInstallTime = 0L,
-                lastUpdateTime = 0L,
-            ),
-        )
-        val userDataRepository = FakeUserDataRepository(
-            createUserData(
-                appDrawerType = AppDrawerType.Vertical,
-                horizontalAppDrawerColumns = 5,
-                horizontalAppDrawerRows = 5,
-                fuzzySearch = false,
-                sortBy = AppDrawerSortBy.Name,
-                sortOrder = AppDrawerSortOrder.Ascending,
-                folderFirst = true,
-            ),
-        )
-        val useCase = createUseCase(
-            apps = apps,
-            folders = emptyList(),
-            userDataRepository = userDataRepository,
-            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
-        )
-
-        val plainNonFuzzy = useCase(flowOf("ct"), flowOf(null)).first()
-        assertEquals(
-            listOf("c't Magazin", "ct Magazin"),
-            plainNonFuzzy.personalLabels(),
-        )
-
-        val apostropheNonFuzzy = useCase(flowOf("c't"), flowOf(null)).first()
-        assertEquals(
-            listOf("c't Magazin"),
-            apostropheNonFuzzy.personalLabels(),
-        )
-
-        userDataRepository.updateAppDrawerSettings(
-            userDataRepository.userDataFlow.first().appDrawerSettings.copy(
-                fuzzySearch = true,
-            ),
-        )
-
-        val plainFuzzy = useCase(flowOf("ct"), flowOf(null)).first()
-        assertEquals(
-            listOf("c't Magazin", "ct Magazin"),
-            plainFuzzy.personalLabels(),
-        )
-
-        val apostropheFuzzy = useCase(flowOf("c't"), flowOf(null)).first()
-        assertEquals(
-            listOf("c't Magazin"),
-            apostropheFuzzy.personalLabels(),
-        )
-    }
-
     private fun createUseCase(
         apps: List<EblanApplicationInfo>,
         folders: List<FolderEblanApplicationInfo>,
         userDataRepository: FakeUserDataRepository,
-        jaroWinklerSimilarityWrapper: JaroWinklerSimilarityWrapper,
-    ): GetEblanApplicationInfosByLabelAndTagUseCase = GetEblanApplicationInfosByLabelAndTagUseCase(
+    ): GetEblanApplicationInfosByTagUseCase = GetEblanApplicationInfosByTagUseCase(
         eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(apps),
         launcherAppsWrapper = FakeLauncherAppsWrapper(),
         userDataRepository = userDataRepository,
         fileManager = FakeFileManager(),
         iconKeyGenerator = FakeIconKeyGenerator(),
-        jaroWinklerSimilarityWrapper = jaroWinklerSimilarityWrapper,
         folderEblanApplicationInfoRepository = FakeFolderEblanApplicationInfoRepository(folders),
         defaultDispatcher = dispatcher,
     )
@@ -808,7 +653,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
         appDrawerType: AppDrawerType,
         horizontalAppDrawerColumns: Int,
         horizontalAppDrawerRows: Int,
-        fuzzySearch: Boolean,
         sortBy: AppDrawerSortBy,
         sortOrder: AppDrawerSortOrder,
         folderFirst: Boolean,
@@ -856,9 +700,9 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 horizontalAppDrawerRows = horizontalAppDrawerRows,
                 excludeTaggedApps = false,
                 showKeyboard = false,
-                fuzzySearch = fuzzySearch,
+                fuzzySearch = false,
                 blurBehind = false,
-                searchBarType = SearchBarType.Top,
+                searchBarPosition = SearchBarPosition.Top,
                 appDrawerSortBy = sortBy,
                 appDrawerSortOrder = sortOrder,
                 folderFirst = folderFirst,
@@ -881,7 +725,7 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 syncData = false,
                 firstLaunch = false,
                 lockMovement = false,
-                gridItemAnimation = false,
+                animations = false,
                 cleanCache = false,
             ),
             folderSettings = FolderSettings(
@@ -896,10 +740,32 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
                 customFolderBorderColor = 0,
                 borderWidth = 0,
             ),
+            searchSettings = SearchSettings(
+                enableAppsAndShortcuts = true,
+                enableShortcuts = true,
+                maxAppResults = 10,
+                quickLaunchOnEnter = true,
+                enableWebSuggestions = false,
+                webSearchProviderType = WebSearchProviderType.DuckDuckGo,
+                customWebSearchName = "",
+                customWebSearchUrl = "",
+                customWebSuggestionsUrl = "",
+                maxWebSuggestionResults = 5,
+                webSuggestionTimeoutMillis = 1500,
+                enablePeople = false,
+                maxPeopleResults = 5,
+                enableFiles = false,
+                maxFileResults = 5,
+                enableAndroidSettings = true,
+                maxAndroidSettingsResults = 5,
+                enableRecentApps = true,
+                enableSearchHistory = true,
+                maxSearchHistoryItems = 5,
+            ),
         )
     }
 
-    private fun GetEblanApplicationInfosByLabelAndTag.personalLabels(): List<String> = eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 0)]
+    private fun GetEblanApplicationInfosByTag.personalLabels(): List<String> = eblanApplicationInfos[EblanUserPageKey(PERSONAL_USER, 0)]
         .orEmpty()
         .map { it.label() }
 
@@ -1077,10 +943,6 @@ class GetEblanApplicationInfosByLabelAndTagUseCaseTest {
     }
 
     companion object {
-        private val ZERO_SIMILARITY = object : JaroWinklerSimilarityWrapper {
-            override suspend fun apply(left: CharSequence, right: CharSequence): Double = 0.0
-        }
-
         private val PERSONAL_USER = EblanUser(
             serialNumber = 0L,
             eblanUserType = EblanUserType.Personal,

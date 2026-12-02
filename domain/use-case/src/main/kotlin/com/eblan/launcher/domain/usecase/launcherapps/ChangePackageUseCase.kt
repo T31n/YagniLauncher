@@ -20,10 +20,7 @@ package com.eblan.launcher.domain.usecase.launcherapps
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
-import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
-import com.eblan.launcher.domain.model.userdata.ColorSource
-import com.eblan.launcher.domain.model.userdata.IconShape
-import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
@@ -34,12 +31,11 @@ import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.EblanShortcutConfigRepository
-import com.eblan.launcher.domain.repository.EblanShortcutInfoRepository
 import com.eblan.launcher.domain.repository.ShortcutConfigGridItemRepository
-import com.eblan.launcher.domain.repository.ShortcutInfoGridItemRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.repository.WidgetGridItemRepository
 import com.eblan.launcher.domain.usecase.iconpack.UpdateIconPacksUseCase
+import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -55,8 +51,6 @@ class ChangePackageUseCase @Inject constructor(
     private val launcherAppsWrapper: LauncherAppsWrapper,
     private val eblanAppWidgetProviderInfoRepository: EblanAppWidgetProviderInfoRepository,
     private val appWidgetManagerWrapper: AppWidgetManagerWrapper,
-    private val eblanShortcutInfoRepository: EblanShortcutInfoRepository,
-    private val shortcutInfoGridItemRepository: ShortcutInfoGridItemRepository,
     private val shortcutConfigGridItemRepository: ShortcutConfigGridItemRepository,
     private val eblanShortcutConfigRepository: EblanShortcutConfigRepository,
     private val fileManager: FileManager,
@@ -65,6 +59,7 @@ class ChangePackageUseCase @Inject constructor(
     private val userDataRepository: UserDataRepository,
     private val eblanIconPackInfoRepository: EblanIconPackInfoRepository,
     private val updateIconPacksUseCase: UpdateIconPacksUseCase,
+    private val changeShortcutsUseCase: ChangeShortcutsUseCase,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
     /**
@@ -78,32 +73,27 @@ class ChangePackageUseCase @Inject constructor(
         packageName: String,
     ) {
         withContext(ioDispatcher) {
-            val userData = userDataRepository.userDataFlow.first()
+            val generalSettings = userDataRepository.userDataFlow.first().generalSettings
 
-            updateEblanApplicationInfo(
+            syncPackageApplications(
                 packageName = packageName,
                 serialNumber = serialNumber,
-                iconTint = userData.generalSettings.iconTint,
-                colorSource = userData.generalSettings.colorSource,
-                customSeedColor = userData.generalSettings.customSeedColor,
-                iconShape = userData.generalSettings.iconShape,
-                theme = userData.generalSettings.theme,
-                colorSchemeSettings = userData.generalSettings.colorSchemeSettings,
+                generalSettings = generalSettings,
             )
 
-            updateEblanAppWidgetProviderInfo(
+            syncPackageWidgetProviders(
                 serialNumber = serialNumber,
                 packageName = packageName,
             )
 
-            updateEblanShortcutInfo(
+            changeShortcutsUseCase(
                 serialNumber = serialNumber,
                 packageName = packageName,
             )
 
-            if (serialNumber == 0L &&
+            if (serialNumber == PERSONAL_USER_SERIAL_NUMBER &&
                 (
-                    userData.generalSettings.iconPackPackageName == packageName ||
+                    generalSettings.iconPackPackageName == packageName ||
                         eblanIconPackInfoRepository.getEblanIconPackByPackageName(packageName) != null
                     )
             ) {
@@ -113,25 +103,20 @@ class ChangePackageUseCase @Inject constructor(
     }
 
     /** Reconciles application activities and shortcut-configuration records with the package manager. */
-    private suspend fun updateEblanApplicationInfo(
+    private suspend fun syncPackageApplications(
         packageName: String,
         serialNumber: Long,
-        iconTint: Boolean,
-        colorSource: ColorSource,
-        customSeedColor: Int,
-        iconShape: IconShape,
-        theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings,
+        generalSettings: GeneralSettings,
     ) {
         val launcherAppsActivityInfosByPackageName = launcherAppsWrapper.getActivityListWithCacheIcons(
             serialNumber = serialNumber,
             packageName = packageName,
-            iconTint = iconTint,
-            colorSource = colorSource,
-            customSeedColor = customSeedColor,
-            iconShape = iconShape,
-            theme = theme,
-            colorSchemeSettings = colorSchemeSettings,
+            iconTint = generalSettings.iconTint,
+            colorSource = generalSettings.colorSource,
+            customSeedColor = generalSettings.customSeedColor,
+            iconShape = generalSettings.iconShape,
+            theme = generalSettings.theme,
+            colorSchemeSettings = generalSettings.colorSchemeSettings,
         )
 
         val newEblanShortcutConfigs = mutableListOf<EblanShortcutConfig>()
@@ -170,7 +155,10 @@ class ChangePackageUseCase @Inject constructor(
 
         val oldDeleteEblanApplicationInfos = oldSyncEblanApplicationInfosByPackageName
             .differenceByIdentity(newSyncEblanApplicationInfosByPackageName) { currentSyncEblanApplicationInfo ->
-                currentSyncEblanApplicationInfo.serialNumber to currentSyncEblanApplicationInfo.componentName
+                ComponentKey(
+                    serialNumber = currentSyncEblanApplicationInfo.serialNumber,
+                    componentName = currentSyncEblanApplicationInfo.componentName,
+                )
             }
             .map { currentSyncEblanApplicationInfo ->
                 currentSyncEblanApplicationInfo.toDeleteEblanApplicationInfo()
@@ -185,7 +173,7 @@ class ChangePackageUseCase @Inject constructor(
             applicationInfoGridItemRepository = applicationInfoGridItemRepository,
         )
 
-        updateEblanShortcutConfigs(
+        syncPackageShortcutConfigs(
             serialNumber = serialNumber,
             packageName = packageName,
             newEblanShortcutConfigs = newEblanShortcutConfigs,
@@ -193,7 +181,7 @@ class ChangePackageUseCase @Inject constructor(
     }
 
     /** Reconciles widget-provider metadata and updates or removes related grid-item data. */
-    private suspend fun updateEblanAppWidgetProviderInfo(
+    private suspend fun syncPackageWidgetProviders(
         serialNumber: Long,
         packageName: String,
     ) {
@@ -228,7 +216,10 @@ class ChangePackageUseCase @Inject constructor(
         val deleteEblanAppWidgetProviderInfos =
             oldEblanAppWidgetProviderInfosByPackageName
                 .differenceByIdentity(newEblanAppWidgetProviderInfosByPackageName) { currentEblanAppWidgetProviderInfo ->
-                    currentEblanAppWidgetProviderInfo.serialNumber to currentEblanAppWidgetProviderInfo.componentName
+                    ComponentKey(
+                        serialNumber = currentEblanAppWidgetProviderInfo.serialNumber,
+                        componentName = currentEblanAppWidgetProviderInfo.componentName,
+                    )
                 }
 
         eblanAppWidgetProviderInfoRepository.deleteEblanAppWidgetProviderInfos(deleteEblanAppWidgetProviderInfos)
@@ -245,55 +236,8 @@ class ChangePackageUseCase @Inject constructor(
         )
     }
 
-    /** Reconciles launcher shortcuts and updates or removes their grid-item data. */
-    private suspend fun updateEblanShortcutInfo(
-        serialNumber: Long,
-        packageName: String,
-    ) {
-        if (!launcherAppsWrapper.hasShortcutHostPermission) return
-
-        val launcherAppsShortcutInfosByPackageName = launcherAppsWrapper.getShortcutsByPackageNameWithCacheIcons(
-            serialNumber = serialNumber,
-            packageName = packageName,
-        ) ?: return
-
-        val oldEblanShortcutInfosByPackageName =
-            eblanShortcutInfoRepository.getEblanShortcutInfosByPackageName(
-                serialNumber = serialNumber,
-                packageName = packageName,
-            )
-
-        val newEblanShortcutInfosByPackageName =
-            launcherAppsShortcutInfosByPackageName.map { currentLauncherAppsShortcutInfo ->
-                currentLauncherAppsShortcutInfo.toEblanShortcutInfo()
-            }
-
-        val deleteEblanShortcutInfos =
-            oldEblanShortcutInfosByPackageName
-                .differenceByIdentity(newEblanShortcutInfosByPackageName) { currentEblanShortcutInfo ->
-                    Triple(
-                        currentEblanShortcutInfo.serialNumber,
-                        currentEblanShortcutInfo.shortcutId,
-                        currentEblanShortcutInfo.packageName,
-                    )
-                }
-
-        eblanShortcutInfoRepository.upsertEblanShortcutInfos(newEblanShortcutInfosByPackageName)
-
-        eblanShortcutInfoRepository.deleteEblanShortcutInfos(deleteEblanShortcutInfos)
-
-        updateShortcutInfoGridItems(
-            eblanShortcutInfos = eblanShortcutInfoRepository.getEblanShortcutInfos(),
-            shortcutInfoGridItemRepository = shortcutInfoGridItemRepository,
-            fileManager = fileManager,
-            launcherAppsWrapper = launcherAppsWrapper,
-            packageManagerWrapper = packageManagerWrapper,
-            iconKeyGenerator = iconKeyGenerator,
-        )
-    }
-
     /** Reconciles shortcut-configuration activities and their grid-item data for this package. */
-    private suspend fun updateEblanShortcutConfigs(
+    private suspend fun syncPackageShortcutConfigs(
         serialNumber: Long,
         packageName: String,
         newEblanShortcutConfigs: List<EblanShortcutConfig>,
@@ -306,7 +250,10 @@ class ChangePackageUseCase @Inject constructor(
 
         val deleteEblanShortcutConfigs = oldEblanShortcutConfigsByPackageName
             .differenceByIdentity(newEblanShortcutConfigs) { currentEblanShortcutConfig ->
-                currentEblanShortcutConfig.serialNumber to currentEblanShortcutConfig.componentName
+                ComponentKey(
+                    serialNumber = currentEblanShortcutConfig.serialNumber,
+                    componentName = currentEblanShortcutConfig.componentName,
+                )
             }
 
         eblanShortcutConfigRepository.upsertEblanShortcutConfigs(newEblanShortcutConfigs)

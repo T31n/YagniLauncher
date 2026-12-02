@@ -26,5 +26,8 @@ internal data class SharedElementKey(
         Dock,
         SwipeY,
         Folder,
+        Search,
     }
 }
+
+internal data object SearchScreenSharedBoundsKey

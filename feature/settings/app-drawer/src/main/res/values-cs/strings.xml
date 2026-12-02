@@ -26,10 +26,6 @@
     <string name="exclude_tagged_apps">Vyřadit oštítkované aplikace</string>
     <string name="hide_selected_apps_from_the_app_drawer">Skrýt vybrané aplikace z nabídky aplikací</string>
     <string name="hide_apps_marked_with_selected_tags">Skrýt aplikace označené vybranými štítky</string>
-    <string name="show_keyboard">Zobrazit klávesnici</string>
-    <string name="show_keyboard_when_app_drawer_opens">Zobrazit klávesnici při otevření nabídky</string>
-    <string name="fuzzy_search">Fuzzy vyhledávání</string>
-    <string name="find_apps_even_with_typos_or_accented_characters">Vyhledávat aplikace i s překlepy nebo diakritikou</string>
     <string name="blur_behind">Rozmazání pozadí</string>
     <string name="blurs_the_wallpaper_when_app_drawer_opens">Rozmazat tapetu při otevření nabídky aplikací</string>
     <string name="no_folders">Žádné složky</string>
@@ -40,5 +36,4 @@
     <string name="sort_update_and_delete_folders">Seřadit, použít a odstranit složky</string>
     <string name="vertical">Svislá</string>
     <string name="horizontal">Vodorovná</string>
-    <string name="search_bar_type">Typ vyhledávací lišty</string>
 </resources>

@@ -176,6 +176,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(infiniteScroll = !homeSettings.infiniteScroll),
+                )
+            },
             onCheckedChange = { currentInfiniteScroll ->
                 onUpdateHomeSettings(
                     homeSettings.copy(infiniteScroll = currentInfiniteScroll),
@@ -192,6 +197,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(wallpaperScroll = !homeSettings.wallpaperScroll),
+                )
+            },
             onCheckedChange = { currentWallpaperScroll ->
                 onUpdateHomeSettings(
                     homeSettings.copy(wallpaperScroll = currentWallpaperScroll),
@@ -226,6 +236,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(addNewAppsToHomeScreen = !homeSettings.addNewAppsToHomeScreen),
+                )
+            },
             onCheckedChange = { currentAddNewAppsToHomeScreen ->
                 onUpdateHomeSettings(
                     homeSettings.copy(addNewAppsToHomeScreen = currentAddNewAppsToHomeScreen),
@@ -260,6 +275,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(showStatusBar = !homeSettings.showStatusBar),
+                )
+            },
             onCheckedChange = { currentShowStatusBar ->
                 onUpdateHomeSettings(
                     homeSettings.copy(showStatusBar = currentShowStatusBar),
@@ -276,6 +296,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.last,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(showNavigationBar = !homeSettings.showNavigationBar),
+                )
+            },
             onCheckedChange = { currentShowNavigationBar ->
                 onUpdateHomeSettings(
                     homeSettings.copy(showNavigationBar = currentShowNavigationBar),
@@ -294,6 +319,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.first,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(enableDock = !homeSettings.enableDock),
+                )
+            },
             onCheckedChange = { currentEnableDock ->
                 onUpdateHomeSettings(
                     homeSettings.copy(enableDock = currentEnableDock),
@@ -322,6 +352,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.middle,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(dockInfiniteScroll = !homeSettings.dockInfiniteScroll),
+                )
+            },
             onCheckedChange = { currentDockInfiniteScroll ->
                 onUpdateHomeSettings(
                     homeSettings.copy(dockInfiniteScroll = currentDockInfiniteScroll),
@@ -387,6 +422,11 @@ private fun Success(
             // Appearance
             shape = EblanShapes.last,
             // Callbacks
+            onClick = {
+                onUpdateHomeSettings(
+                    homeSettings.copy(addDockBottomPadding = !homeSettings.addDockBottomPadding),
+                )
+            },
             onCheckedChange = { currentAddDockBottomPadding ->
                 onUpdateHomeSettings(
                     homeSettings.copy(addDockBottomPadding = currentAddDockBottomPadding),

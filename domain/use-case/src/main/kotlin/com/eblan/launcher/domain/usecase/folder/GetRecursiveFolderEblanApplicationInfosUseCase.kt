@@ -26,9 +26,9 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.userdata.EblanAction
-import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.usecase.util.emptyEblanAction
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -54,8 +54,6 @@ class GetRecursiveFolderEblanApplicationInfosUseCase @Inject constructor(
     ): List<GridItem> = withContext(defaultDispatcher) {
         val userData = userDataRepository.userDataFlow.first()
 
-        val gridItemSettings = userData.appDrawerSettings.gridItemSettings
-
         val folderEblanApplicationInfoPopups =
             folderEblanApplicationInfoRepository.getFolderEblanApplicationInfoWrappers()
                 .asPreviewFolderEblanApplicationInfos(
@@ -63,103 +61,101 @@ class GetRecursiveFolderEblanApplicationInfosUseCase @Inject constructor(
                     maxFolderRows = userData.folderSettings.maxFolderRows,
                 )
 
-        val eblanAction = EblanAction(
-            eblanActionType = EblanActionType.None,
-            serialNumber = 0L,
-            componentName = "",
-        )
-
-        getRecursiveFolderGridItems(
-            gridItemSettings = gridItemSettings,
-            eblanAction = eblanAction,
+        collectDescendantGridItems(
+            gridItemSettings = userData.appDrawerSettings.gridItemSettings,
+            emptyEblanAction = emptyEblanAction(),
             folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-            id = id,
+            parentGridItemId = id,
             folderId = folderId,
         )
     }
 
-    /** Recursively maps a folder popup's children to transient grid items. */
-    private fun getRecursiveFolderGridItems(
+    /** Recursively maps a folder popup's descendants to transient grid items. */
+    private fun collectDescendantGridItems(
         gridItemSettings: GridItemSettings,
-        gridItem: GridItem? = null,
-        eblanAction: EblanAction,
+        emptyEblanAction: EblanAction,
         folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
-        id: String,
+        parentGridItemId: String,
         folderId: String,
+        visitedFolderIds: MutableSet<String> = mutableSetOf(),
     ): List<GridItem> = buildList {
-        val previewFolderEblanApplicationInfo =
+        if (!visitedFolderIds.add(folderId)) return@buildList
+
+        val folderEblanApplicationInfoPopup =
             folderEblanApplicationInfoPopups[folderId] ?: return@buildList
 
-        if (gridItem != null) {
-            add(gridItem)
-        }
-
-        previewFolderEblanApplicationInfo.folderEblanApplicationInfoGridItems.forEach { folderEblanApplicationInfoGridItem ->
-            when (val data = folderEblanApplicationInfoGridItem.data) {
+        folderEblanApplicationInfoPopup.folderEblanApplicationInfoGridItems.forEach { currentFolderEblanApplicationInfoGridItem ->
+            when (val currentFolderEblanApplicationInfoGridItemData = currentFolderEblanApplicationInfoGridItem.data) {
                 is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
                     add(
-                        GridItem(
-                            id = Uuid.random().toHexString(),
-                            page = 0,
-                            startColumn = -1,
-                            startRow = -1,
-                            columnSpan = 1,
-                            rowSpan = 1,
-                            data = GridItemData.ApplicationInfo(
-                                serialNumber = data.serialNumber,
-                                componentName = data.componentName,
-                                packageName = data.packageName,
-                                icon = data.icon,
-                                label = data.label,
-                                customIcon = data.customIcon,
-                                customLabel = data.customLabel,
-                                index = data.folderIndex,
-                                folderId = id,
+                        createFolderChildGridItem(
+                            gridItemData = GridItemData.ApplicationInfo(
+                                serialNumber = currentFolderEblanApplicationInfoGridItemData.serialNumber,
+                                componentName = currentFolderEblanApplicationInfoGridItemData.componentName,
+                                packageName = currentFolderEblanApplicationInfoGridItemData.packageName,
+                                icon = currentFolderEblanApplicationInfoGridItemData.icon,
+                                label = currentFolderEblanApplicationInfoGridItemData.label,
+                                customIcon = currentFolderEblanApplicationInfoGridItemData.customIcon,
+                                customLabel = currentFolderEblanApplicationInfoGridItemData.customLabel,
+                                index = currentFolderEblanApplicationInfoGridItemData.folderIndex,
+                                folderId = parentGridItemId,
                             ),
-                            associate = Associate.Grid,
-                            override = false,
                             gridItemSettings = gridItemSettings,
-                            doubleTap = eblanAction,
-                            swipeUp = eblanAction,
-                            swipeDown = eblanAction,
+                            emptyEblanAction = emptyEblanAction,
                         ),
                     )
                 }
 
                 is FolderEblanApplicationInfoGridItemData.Folder -> {
-                    val gridItem = GridItem(
-                        id = Uuid.random().toHexString(),
-                        page = 0,
-                        startColumn = -1,
-                        startRow = -1,
-                        columnSpan = 1,
-                        rowSpan = 1,
-                        data = GridItemData.Folder(
-                            label = data.label,
-                            icon = data.icon,
-                            index = data.folderIndex,
-                            folderId = id,
+                    if (currentFolderEblanApplicationInfoGridItem.id in visitedFolderIds) {
+                        return@forEach
+                    }
+
+                    val childFolderGridItem = createFolderChildGridItem(
+                        gridItemData = GridItemData.Folder(
+                            label = currentFolderEblanApplicationInfoGridItemData.label,
+                            icon = currentFolderEblanApplicationInfoGridItemData.icon,
+                            index = currentFolderEblanApplicationInfoGridItemData.folderIndex,
+                            folderId = parentGridItemId,
                         ),
-                        associate = Associate.Grid,
-                        override = false,
                         gridItemSettings = gridItemSettings,
-                        doubleTap = eblanAction,
-                        swipeUp = eblanAction,
-                        swipeDown = eblanAction,
+                        emptyEblanAction = emptyEblanAction,
                     )
 
+                    add(childFolderGridItem)
+
                     addAll(
-                        getRecursiveFolderGridItems(
+                        collectDescendantGridItems(
                             gridItemSettings = gridItemSettings,
-                            gridItem = gridItem,
-                            eblanAction = eblanAction,
+                            emptyEblanAction = emptyEblanAction,
                             folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                            id = gridItem.id,
-                            folderId = folderEblanApplicationInfoGridItem.id,
+                            parentGridItemId = childFolderGridItem.id,
+                            folderId = currentFolderEblanApplicationInfoGridItem.id,
+                            visitedFolderIds = visitedFolderIds,
                         ),
                     )
                 }
             }
         }
     }
+
+    private fun createFolderChildGridItem(
+        gridItemData: GridItemData,
+        gridItemSettings: GridItemSettings,
+        emptyEblanAction: EblanAction,
+    ): GridItem = GridItem(
+        id = Uuid.random().toHexString(),
+        page = 0,
+        startColumn = -1,
+        startRow = -1,
+        columnSpan = 1,
+        rowSpan = 1,
+        data = gridItemData,
+        associate = Associate.Grid,
+        override = false,
+        gridItemSettings = gridItemSettings,
+        doubleTap = emptyEblanAction,
+        swipeUp = emptyEblanAction,
+        swipeDown = emptyEblanAction,
+    )
 }

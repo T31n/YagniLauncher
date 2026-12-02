@@ -93,7 +93,7 @@ class MoveGridItemUseCase @Inject constructor(
                 )
 
                 if (conflictingGridItemByCoordinates != null) {
-                    return@withTransaction handleConflictsOfGridItemCoordinates(
+                    return@withTransaction resolveCoordinateConflict(
                         gridItems = gridItemsByPage,
                         movingGridItem = movingGridItem,
                         conflictingGridItem = conflictingGridItemByCoordinates,
@@ -112,7 +112,7 @@ class MoveGridItemUseCase @Inject constructor(
                 }
 
                 if (conflictingGridItemBySpan != null) {
-                    return@withTransaction handleConflictsOfGridItemSpan(
+                    return@withTransaction resolveSpanConflict(
                         movingGridItem = movingGridItem,
                         conflictingGridItem = conflictingGridItemBySpan,
                         gridItems = gridItemsByPage,
@@ -133,7 +133,7 @@ class MoveGridItemUseCase @Inject constructor(
     }
 
     /** Resolves a pointer hit according to the horizontal section of the conflicting item. */
-    private suspend fun handleConflictsOfGridItemCoordinates(
+    private suspend fun resolveCoordinateConflict(
         gridItems: List<GridItem>,
         movingGridItem: GridItem,
         conflictingGridItem: GridItem,
@@ -149,30 +149,22 @@ class MoveGridItemUseCase @Inject constructor(
             gridWidth = gridWidth,
         )
 
-        suspend fun getMoveGridItemResult(resolveDirection: ResolveDirection): MoveGridItemResult {
-            val resolvedGridItems = resolveConflicts(
+        return when (gridItemSection) {
+            GridItemSection.Left -> resolveAndPersistConflicts(
                 gridItems = gridItems,
-                resolveDirection = resolveDirection,
                 movingGridItem = movingGridItem,
+                resolveDirection = ResolveDirection.Left,
                 columns = columns,
                 rows = rows,
             )
 
-            if (resolvedGridItems != null) {
-                gridRepository.upsertGridItems(resolvedGridItems)
-            }
-
-            return MoveGridItemResult(
-                isSuccess = resolvedGridItems != null,
+            GridItemSection.Right -> resolveAndPersistConflicts(
+                gridItems = gridItems,
                 movingGridItem = movingGridItem,
-                conflictingGridItem = null,
+                resolveDirection = ResolveDirection.Right,
+                columns = columns,
+                rows = rows,
             )
-        }
-
-        return when (gridItemSection) {
-            GridItemSection.Left -> getMoveGridItemResult(ResolveDirection.Left)
-
-            GridItemSection.Right -> getMoveGridItemResult(ResolveDirection.Right)
 
             GridItemSection.Center -> {
                 if (movingGridItem.data is GridItemData.Widget ||
@@ -197,10 +189,10 @@ class MoveGridItemUseCase @Inject constructor(
     }
 
     /** Resolves a span overlap using the relative positions of the moving and conflicting items. */
-    private suspend fun handleConflictsOfGridItemSpan(
+    private suspend fun resolveSpanConflict(
         movingGridItem: GridItem,
         conflictingGridItem: GridItem,
-        gridItems: MutableList<GridItem>,
+        gridItems: List<GridItem>,
         columns: Int,
         rows: Int,
     ): MoveGridItemResult {
@@ -213,6 +205,23 @@ class MoveGridItemUseCase @Inject constructor(
             conflictingGridItem = null,
         )
 
+        return resolveAndPersistConflicts(
+            gridItems = gridItems,
+            movingGridItem = movingGridItem,
+            resolveDirection = resolveDirection,
+            columns = columns,
+            rows = rows,
+        )
+    }
+
+    /** Resolves grid conflicts in [resolveDirection] and persists the layout when successful. */
+    private suspend fun resolveAndPersistConflicts(
+        gridItems: List<GridItem>,
+        movingGridItem: GridItem,
+        resolveDirection: ResolveDirection,
+        columns: Int,
+        rows: Int,
+    ): MoveGridItemResult {
         val resolvedGridItems = resolveConflicts(
             gridItems = gridItems,
             resolveDirection = resolveDirection,

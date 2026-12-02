@@ -22,12 +22,8 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.ApplicationInfoGridItem
 import com.eblan.launcher.domain.model.grid.Associate
-import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
-import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
-import com.eblan.launcher.domain.model.userdata.ColorSource
-import com.eblan.launcher.domain.model.userdata.IconShape
-import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.UserData
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
@@ -42,7 +38,7 @@ import com.eblan.launcher.domain.repository.EblanShortcutInfoRepository
 import com.eblan.launcher.domain.repository.FolderGridItemRepository
 import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
-import com.eblan.launcher.domain.usecase.util.cacheIconPackFile
+import com.eblan.launcher.domain.usecase.util.cacheIconPackFilesForComponents
 import com.eblan.launcher.domain.usecase.util.isTopLevel
 import com.eblan.launcher.domain.usecase.util.toGridItems
 import kotlinx.coroutines.CoroutineDispatcher
@@ -50,7 +46,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
 
 /** Imports a newly installed package's activities, widgets, shortcuts, and launchable entries. */
@@ -83,39 +78,38 @@ class AddPackageUseCase @Inject constructor(
     ) {
         withContext(ioDispatcher) {
             val userData = userDataRepository.userDataFlow.first()
+            val generalSettings = userData.generalSettings
 
-            val newApplicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
-
-            val launcherAppsActivityInfosByPackageName = launcherAppsWrapper.getActivityListWithCacheIcons(
+            val launcherAppsActivityInfos = launcherAppsWrapper.getActivityListWithCacheIcons(
                 serialNumber = serialNumber,
                 packageName = packageName,
-                iconTint = userData.generalSettings.iconTint,
-                colorSource = userData.generalSettings.colorSource,
-                customSeedColor = userData.generalSettings.customSeedColor,
-                iconShape = userData.generalSettings.iconShape,
-                theme = userData.generalSettings.theme,
-                colorSchemeSettings = userData.generalSettings.colorSchemeSettings,
-            ).onEach { currentLauncherAppsActivityInfo ->
-                addEblanApplicationInfo(
-                    addNewAppsToHomeScreen = userData.homeSettings.addNewAppsToHomeScreen,
-                    initialPage = userData.homeSettings.initialPage,
-                    gridItemSettings = userData.homeSettings.gridItemSettings,
-                    pageCount = userData.homeSettings.pageCount,
-                    columns = userData.homeSettings.columns,
-                    rows = userData.homeSettings.rows,
-                    serialNumber = currentLauncherAppsActivityInfo.serialNumber,
-                    componentName = currentLauncherAppsActivityInfo.componentName,
-                    packageName = currentLauncherAppsActivityInfo.packageName,
-                    activityIcon = currentLauncherAppsActivityInfo.activityIcon,
-                    activityLabel = currentLauncherAppsActivityInfo.activityLabel,
-                    firstInstallTime = currentLauncherAppsActivityInfo.firstInstallTime,
-                    lastUpdateTime = currentLauncherAppsActivityInfo.lastUpdateTime,
-                    flags = currentLauncherAppsActivityInfo.flags,
-                    applicationInfoGridItems = newApplicationInfoGridItems,
-                    maxFolderColumns = userData.folderSettings.maxFolderColumns,
-                    maxFolderRows = userData.folderSettings.maxFolderRows,
-                )
-            }
+                iconTint = generalSettings.iconTint,
+                colorSource = generalSettings.colorSource,
+                customSeedColor = generalSettings.customSeedColor,
+                iconShape = generalSettings.iconShape,
+                theme = generalSettings.theme,
+                colorSchemeSettings = generalSettings.colorSchemeSettings,
+            )
+
+            eblanApplicationInfoRepository.upsertEblanApplicationInfos(
+                launcherAppsActivityInfos.map { currentLauncherAppsActivityInfo ->
+                    EblanApplicationInfo(
+                        componentName = currentLauncherAppsActivityInfo.componentName,
+                        serialNumber = currentLauncherAppsActivityInfo.serialNumber,
+                        packageName = currentLauncherAppsActivityInfo.packageName,
+                        icon = currentLauncherAppsActivityInfo.activityIcon,
+                        label = currentLauncherAppsActivityInfo.activityLabel,
+                        customIcon = null,
+                        customLabel = null,
+                        isHidden = false,
+                        firstInstallTime = currentLauncherAppsActivityInfo.firstInstallTime,
+                        lastUpdateTime = currentLauncherAppsActivityInfo.lastUpdateTime,
+                        flags = currentLauncherAppsActivityInfo.flags,
+                        folderIndex = -1,
+                        folderId = null,
+                    )
+                },
+            )
 
             addEblanAppWidgetProviderInfos(
                 serialNumber = serialNumber,
@@ -132,83 +126,60 @@ class AddPackageUseCase @Inject constructor(
                 packageName = packageName,
             )
 
-            applicationInfoGridItemRepository.insertApplicationInfoGridItems(newApplicationInfoGridItems)
+            if (userData.homeSettings.addNewAppsToHomeScreen && launcherAppsActivityInfos.isNotEmpty()) {
+                addNewApplicationsToHomeScreen(
+                    launcherAppsActivityInfos = launcherAppsActivityInfos,
+                    userData = userData,
+                )
+            }
 
-            addIconPackInfos(
-                iconPackPackageName = userData.generalSettings.iconPackPackageName,
-                launcherAppsActivityInfos = launcherAppsActivityInfosByPackageName,
-                iconTint = userData.generalSettings.iconTint,
-                colorSource = userData.generalSettings.colorSource,
-                customSeedColor = userData.generalSettings.customSeedColor,
-                iconShape = userData.generalSettings.iconShape,
-                theme = userData.generalSettings.theme,
-                colorSchemeSettings = userData.generalSettings.colorSchemeSettings,
+            cacheIconPackFilesForComponents(
+                iconPackPackageName = generalSettings.iconPackPackageName,
+                componentNames = launcherAppsActivityInfos.map { launcherAppsActivityInfo ->
+                    launcherAppsActivityInfo.componentName
+                },
+                generalSettings = generalSettings,
+                fileManager = fileManager,
+                iconPackManager = iconPackManager,
+                iconKeyGenerator = iconKeyGenerator,
             )
         }
     }
 
-    /** Stores an activity and queues a home-screen item when that setting is enabled. */
-    private suspend fun addEblanApplicationInfo(
-        addNewAppsToHomeScreen: Boolean,
-        initialPage: Int,
-        gridItemSettings: GridItemSettings,
-        pageCount: Int,
-        columns: Int,
-        rows: Int,
-        serialNumber: Long,
-        componentName: String,
-        packageName: String,
-        activityIcon: String?,
-        activityLabel: String,
-        firstInstallTime: Long,
-        lastUpdateTime: Long,
-        flags: Int,
-        applicationInfoGridItems: MutableList<ApplicationInfoGridItem>,
-        maxFolderColumns: Int,
-        maxFolderRows: Int,
+    /** Places newly installed activities onto the home-screen grid atomically. */
+    private suspend fun addNewApplicationsToHomeScreen(
+        launcherAppsActivityInfos: List<LauncherAppsActivityInfo>,
+        userData: UserData,
     ) {
-        eblanApplicationInfoRepository.upsertEblanApplicationInfo(
-            EblanApplicationInfo(
-                componentName = componentName,
-                serialNumber = serialNumber,
-                packageName = packageName,
-                icon = activityIcon,
-                label = activityLabel,
-                customIcon = null,
-                customLabel = null,
-                isHidden = false,
-                firstInstallTime = firstInstallTime,
-                lastUpdateTime = lastUpdateTime,
-                flags = flags,
-                folderIndex = -1,
-                folderId = null,
-            ),
-        )
+        gridRepository.withTransaction {
+            val homeGridItems = gridRepository.getGridItems().toGridItems()
+                .filter { currentGridItem ->
+                    currentGridItem.isTopLevel() && currentGridItem.associate == Associate.Grid
+                }
+                .toMutableList()
+            val newApplicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
 
-        if (!addNewAppsToHomeScreen) return
-
-        val gridItems = gridRepository.getGridItems().toGridItems()
-            .filter { currentGridItem ->
-                currentGridItem.isTopLevel() && currentGridItem.associate == Associate.Grid
+            launcherAppsActivityInfos.forEach { currentLauncherAppsActivityInfo ->
+                addNewApplicationToHomeScreen(
+                    gridItems = homeGridItems,
+                    serialNumber = currentLauncherAppsActivityInfo.serialNumber,
+                    componentName = currentLauncherAppsActivityInfo.componentName,
+                    packageName = currentLauncherAppsActivityInfo.packageName,
+                    icon = currentLauncherAppsActivityInfo.activityIcon,
+                    label = currentLauncherAppsActivityInfo.activityLabel,
+                    homeSettings = userData.homeSettings,
+                    folderSettings = userData.folderSettings,
+                    applicationInfoGridItems = newApplicationInfoGridItems,
+                    folderGridItemRepository = folderGridItemRepository,
+                )
             }
-            .toMutableList()
 
-        addNewApplicationToHomeScreen(
-            gridItems = gridItems,
-            componentName = componentName,
-            packageName = packageName,
-            icon = activityIcon,
-            label = activityLabel,
-            initialPage = initialPage,
-            gridItemSettings = gridItemSettings,
-            pageCount = pageCount,
-            columns = columns,
-            rows = rows,
-            applicationInfoGridItems = applicationInfoGridItems,
-            folderGridItemRepository = folderGridItemRepository,
-            maxFolderColumns = maxFolderColumns,
-            maxFolderRows = maxFolderRows,
-        )
+            if (newApplicationInfoGridItems.isNotEmpty()) {
+                applicationInfoGridItemRepository.insertApplicationInfoGridItems(
+                    newApplicationInfoGridItems,
+                )
+            }
+        }
     }
 
     /** Imports widget-provider metadata and caches the provider's associated icons. */
@@ -272,50 +243,5 @@ class AddPackageUseCase @Inject constructor(
         }
 
         eblanShortcutConfigRepository.upsertEblanShortcutConfigs(eblanShortcutConfigs)
-    }
-
-    /** Caches icon-pack images for the activities discovered in the newly added package. */
-    private suspend fun addIconPackInfos(
-        iconPackPackageName: String,
-        launcherAppsActivityInfos: List<LauncherAppsActivityInfo>,
-        iconTint: Boolean,
-        colorSource: ColorSource,
-        customSeedColor: Int,
-        iconShape: IconShape,
-        theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings,
-    ) {
-        if (iconPackPackageName.isEmpty()) return
-
-        val iconPackInfoDirectory = File(
-            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
-            iconPackPackageName,
-        ).apply { if (!exists()) mkdirs() }
-
-        val appFilter =
-            iconPackManager.getIconPackComponents(iconPackPackageName)
-
-        launcherAppsActivityInfos.forEach { currentLauncherAppsActivityInfo ->
-            currentCoroutineContext().ensureActive()
-
-            val file = File(
-                iconPackInfoDirectory,
-                iconKeyGenerator.getHashedName(currentLauncherAppsActivityInfo.componentName),
-            )
-
-            cacheIconPackFile(
-                iconPackManager = iconPackManager,
-                appFilter = appFilter,
-                iconPackPackageName = iconPackPackageName,
-                file = file,
-                componentName = currentLauncherAppsActivityInfo.componentName,
-                iconTint = iconTint,
-                colorSource = colorSource,
-                customSeedColor = customSeedColor,
-                iconShape = iconShape,
-                theme = theme,
-                colorSchemeSettings = colorSchemeSettings,
-            )
-        }
     }
 }

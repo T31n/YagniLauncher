@@ -4,7 +4,7 @@ import "com/eblan/launcher/data/datastore/proto/model/grid_item_settings.proto";
 import "com/eblan/launcher/data/datastore/proto/appdrawer/app_drawer_type.proto";
 import "com/eblan/launcher/data/datastore/proto/appdrawer/app_drawer_sort_by.proto";
 import "com/eblan/launcher/data/datastore/proto/appdrawer/app_drawer_sort_order.proto";
-import "com/eblan/launcher/data/datastore/proto/appdrawer/search_bar_type.proto";
+import "com/eblan/launcher/data/datastore/proto/appdrawer/search_bar_position.proto";
 import "com/eblan/launcher/data/datastore/proto/model/background_color.proto";
 
 option java_package = "com.eblan.launcher.data.datastore.proto.appdrawer";
@@ -23,7 +23,7 @@ message AppDrawerSettingsProto {
   optional bool showKeyboard = 12;
   optional bool fuzzySearch = 13;
   optional bool blurBehind = 14;
-  optional SearchBarTypeProto searchBarTypeProto = 15;
+  optional SearchBarPositionProto searchBarPositionProto = 15;
   optional AppDrawerSortByProto sortByProto = 16;
   optional AppDrawerSortOrderProto sortOrderProto = 17;
   optional bool folderFirst = 18;

@@ -15,14 +15,9 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.domain.model.application
+package com.eblan.launcher.domain.model.launcherapps
 
-import com.eblan.launcher.domain.model.launcherapps.EblanUser
-import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
-
-data class GetEblanApplicationInfosByLabelAndTag(
-    val eblanApplicationInfos: Map<EblanUserPageKey, List<AppDrawerGridItem>>,
-    val privateEblanUser: EblanUser?,
-    val privateEblanApplicationInfos: List<EblanApplicationInfo>,
-    val iconPackFilePaths: Map<String, String?>,
+data class LaunchedEblanApplicationInfo(
+    val serialNumber: Long,
+    val componentName: String,
 )

@@ -21,7 +21,7 @@ import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
-import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarTypeProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarPositionProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
 import com.eblan.launcher.data.datastore.proto.folder.FolderSettingsProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemeContrastPresetProto
@@ -45,6 +45,8 @@ import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalAlignmentProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
+import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
+import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.HorizontalAlignment
 import com.eblan.launcher.domain.model.grid.HorizontalArrangement
@@ -71,9 +73,11 @@ import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 
 internal fun HomeSettingsProto.toHomeSettings(): HomeSettings = HomeSettings(
     columns = columns,
@@ -119,7 +123,7 @@ internal fun AppDrawerSettingsProto.toAppDrawerSettings(): AppDrawerSettings = A
     showKeyboard = showKeyboard,
     fuzzySearch = fuzzySearch,
     blurBehind = blurBehind,
-    searchBarType = searchBarTypeProto.toSearchBarType(),
+    searchBarPosition = searchBarPositionProto.toSearchBarPosition(),
     appDrawerSortBy = sortByProto.toAppDrawerSortBy(),
     appDrawerSortOrder = sortOrderProto.toAppDrawerSortOrder(),
     folderFirst = folderFirst,
@@ -222,7 +226,7 @@ internal fun AppDrawerSettings.toAppDrawerSettingsProto(): AppDrawerSettingsProt
     builder.showKeyboard = showKeyboard
     builder.fuzzySearch = fuzzySearch
     builder.blurBehind = blurBehind
-    builder.searchBarTypeProto = searchBarType.toSearchBarTypeProto()
+    builder.searchBarPositionProto = searchBarPosition.toSearchBarPositionProto()
     builder.sortByProto = appDrawerSortBy.toAppDrawerSortByProto()
     builder.sortOrderProto = appDrawerSortOrder.toAppDrawerSortOrderProto()
     builder.folderFirst = folderFirst
@@ -253,7 +257,7 @@ internal fun ExperimentalSettings.toExperimentalSettingsProto(): ExperimentalSet
     builder.syncData = syncData
     builder.firstLaunch = firstLaunch
     builder.lockMovement = lockMovement
-    builder.gridItemAnimation = gridItemAnimation
+    builder.animations = animations
     builder.cleanCache = cleanCache
 }.build()
 
@@ -261,7 +265,7 @@ internal fun ExperimentalSettingsProto.toExperimentalSettings(): ExperimentalSet
     syncData = syncData,
     firstLaunch = firstLaunch,
     lockMovement = lockMovement,
-    gridItemAnimation = gridItemAnimation,
+    animations = animations,
     cleanCache = cleanCache,
 )
 
@@ -289,6 +293,52 @@ internal fun FolderSettings.toFolderSettingsProto(): FolderSettingsProto = Folde
     builder.folderBorderColorProto = folderBorderColor.toBackgroundColorProto()
     builder.customFolderBorderColor = customFolderBorderColor
     builder.borderWidth = borderWidth
+}.build()
+
+internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSettings(
+    enableAppsAndShortcuts = enableAppsAndShortcuts,
+    enableShortcuts = enableShortcuts,
+    maxAppResults = maxAppResults,
+    quickLaunchOnEnter = quickLaunchOnEnter,
+    enableWebSuggestions = enableWebSuggestions,
+    webSearchProviderType = webSearchProviderTypeProto.toWebSearchProviderType(),
+    customWebSearchName = customWebSearchName,
+    customWebSearchUrl = customWebSearchUrl,
+    customWebSuggestionsUrl = customWebSuggestionsUrl,
+    maxWebSuggestionResults = maxWebSuggestionResults,
+    webSuggestionTimeoutMillis = webSuggestionTimeoutMillis,
+    enablePeople = enablePeople,
+    maxPeopleResults = maxPeopleResults,
+    enableFiles = enableFiles,
+    maxFileResults = maxFileResults,
+    enableAndroidSettings = enableAndroidSettings,
+    maxAndroidSettingsResults = maxAndroidSettingsResults,
+    enableRecentApps = enableRecentApps,
+    enableSearchHistory = enableSearchHistory,
+    maxSearchHistoryItems = maxSearchHistoryItems,
+)
+
+internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = SearchSettingsProto.newBuilder().also { builder ->
+    builder.enableAppsAndShortcuts = enableAppsAndShortcuts
+    builder.enableShortcuts = enableShortcuts
+    builder.maxAppResults = maxAppResults
+    builder.quickLaunchOnEnter = quickLaunchOnEnter
+    builder.enableWebSuggestions = enableWebSuggestions
+    builder.webSearchProviderTypeProto = webSearchProviderType.toWebSearchProviderTypeProto()
+    builder.customWebSearchName = customWebSearchName
+    builder.customWebSearchUrl = customWebSearchUrl
+    builder.customWebSuggestionsUrl = customWebSuggestionsUrl
+    builder.maxWebSuggestionResults = maxWebSuggestionResults
+    builder.webSuggestionTimeoutMillis = webSuggestionTimeoutMillis
+    builder.enablePeople = enablePeople
+    builder.maxPeopleResults = maxPeopleResults
+    builder.enableFiles = enableFiles
+    builder.maxFileResults = maxFileResults
+    builder.enableAndroidSettings = enableAndroidSettings
+    builder.maxAndroidSettingsResults = maxAndroidSettingsResults
+    builder.enableRecentApps = enableRecentApps
+    builder.enableSearchHistory = enableSearchHistory
+    builder.maxSearchHistoryItems = maxSearchHistoryItems
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->
@@ -511,16 +561,16 @@ private fun AppDrawerTypeProto.toAppDrawerType(): AppDrawerType = when (this) {
     AppDrawerTypeProto.Horizontal -> AppDrawerType.Horizontal
 }
 
-private fun SearchBarType.toSearchBarTypeProto(): SearchBarTypeProto = when (this) {
-    SearchBarType.Top -> SearchBarTypeProto.SearchBarTypeTop
-    SearchBarType.Bottom -> SearchBarTypeProto.SearchBarTypeBottom
-    SearchBarType.None -> SearchBarTypeProto.SearchBarTypeNone
+private fun SearchBarPosition.toSearchBarPositionProto(): SearchBarPositionProto = when (this) {
+    SearchBarPosition.Top -> SearchBarPositionProto.SearchBarPositionTop
+    SearchBarPosition.Bottom -> SearchBarPositionProto.SearchBarPositionBottom
+    SearchBarPosition.None -> SearchBarPositionProto.SearchBarPositionNone
 }
 
-private fun SearchBarTypeProto.toSearchBarType(): SearchBarType = when (this) {
-    SearchBarTypeProto.SearchBarTypeTop, SearchBarTypeProto.UNRECOGNIZED -> SearchBarType.Top
-    SearchBarTypeProto.SearchBarTypeBottom -> SearchBarType.Bottom
-    SearchBarTypeProto.SearchBarTypeNone -> SearchBarType.None
+private fun SearchBarPositionProto.toSearchBarPosition(): SearchBarPosition = when (this) {
+    SearchBarPositionProto.SearchBarPositionTop, SearchBarPositionProto.UNRECOGNIZED -> SearchBarPosition.Top
+    SearchBarPositionProto.SearchBarPositionBottom -> SearchBarPosition.Bottom
+    SearchBarPositionProto.SearchBarPositionNone -> SearchBarPosition.None
 }
 
 private fun AppDrawerSortBy.toAppDrawerSortByProto(): AppDrawerSortByProto = when (this) {
@@ -687,4 +737,29 @@ private fun IconShape.toIconShapeProto(): IconShapeProto = when (this) {
     IconShape.Cat -> IconShapeProto.IconShapeCat
     IconShape.Ghost -> IconShapeProto.IconShapeGhost
     IconShape.PacMan -> IconShapeProto.IconShapePacMan
+}
+
+private fun WebSearchProviderTypeProto.toWebSearchProviderType(): WebSearchProviderType = when (this) {
+    WebSearchProviderTypeProto.WebSearchProviderTypeGoogle -> WebSearchProviderType.Google
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeDuckDuckGo,
+    WebSearchProviderTypeProto.UNRECOGNIZED,
+    -> WebSearchProviderType.DuckDuckGo
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeStartpage -> WebSearchProviderType.Startpage
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeStartpageEu -> WebSearchProviderType.StartpageEu
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeKagi -> WebSearchProviderType.Kagi
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeCustom -> WebSearchProviderType.Custom
+}
+
+private fun WebSearchProviderType.toWebSearchProviderTypeProto(): WebSearchProviderTypeProto = when (this) {
+    WebSearchProviderType.Google -> WebSearchProviderTypeProto.WebSearchProviderTypeGoogle
+    WebSearchProviderType.DuckDuckGo -> WebSearchProviderTypeProto.WebSearchProviderTypeDuckDuckGo
+    WebSearchProviderType.Startpage -> WebSearchProviderTypeProto.WebSearchProviderTypeStartpage
+    WebSearchProviderType.StartpageEu -> WebSearchProviderTypeProto.WebSearchProviderTypeStartpageEu
+    WebSearchProviderType.Kagi -> WebSearchProviderTypeProto.WebSearchProviderTypeKagi
+    WebSearchProviderType.Custom -> WebSearchProviderTypeProto.WebSearchProviderTypeCustom
 }

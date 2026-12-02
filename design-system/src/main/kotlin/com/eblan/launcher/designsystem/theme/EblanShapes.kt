@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 object EblanShapes {
+    val single: Shape = RoundedCornerShape(28.dp)
+
     val first: Shape = RoundedCornerShape(
         topStart = 28.dp,
         topEnd = 28.dp,

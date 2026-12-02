@@ -17,45 +17,67 @@
  */
 package com.eblan.launcher.domain.usecase.util
 
-import com.eblan.launcher.domain.model.iconpackinfo.IconPackComponent
-import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
-import com.eblan.launcher.domain.model.userdata.ColorSource
-import com.eblan.launcher.domain.model.userdata.IconShape
-import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.IconPackManager
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 
-/** Caches the icon-pack drawable for a component when the pack defines a matching entry. */
-internal suspend fun cacheIconPackFile(
-    iconPackManager: IconPackManager,
-    appFilter: List<IconPackComponent>,
+/** Caches icon-pack drawables for each component name when the pack defines a matching entry. */
+internal suspend fun cacheIconPackFilesForComponents(
     iconPackPackageName: String,
-    file: File,
-    componentName: String,
-    iconTint: Boolean,
-    colorSource: ColorSource,
-    customSeedColor: Int,
-    iconShape: IconShape,
-    theme: Theme,
-    colorSchemeSettings: ColorSchemeSettings,
+    componentNames: List<String>,
+    generalSettings: GeneralSettings,
+    fileManager: FileManager,
+    iconPackManager: IconPackManager,
+    iconKeyGenerator: IconKeyGenerator,
+    onProgress: (Float) -> Unit = {},
 ) {
-    appFilter.find { currentIconPackComponent ->
-        componentName == currentIconPackComponent.componentName.removePrefix("ComponentInfo{")
-            .removeSuffix("}")
-    }?.let { currentIconPackComponent ->
-        iconPackManager.createIconPackPath(
-            packageName = iconPackPackageName,
-            drawableName = currentIconPackComponent.drawableName,
-            file = file,
-            iconTint = iconTint,
-            colorSource = colorSource,
-            customSeedColor = customSeedColor,
-            iconShape = iconShape,
-            theme = theme,
-            colorSchemeSettings = colorSchemeSettings,
-        )
+    if (iconPackPackageName.isEmpty() || componentNames.isEmpty()) return
+
+    val iconPackInfoDirectory = File(
+        fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+        iconPackPackageName,
+    ).apply { if (!exists()) mkdirs() }
+
+    val drawableNameByComponentName = buildMap {
+        iconPackManager.getIconPackComponents(iconPackPackageName).forEach { currentIconPackComponent ->
+            val normalizedComponentName = currentIconPackComponent.componentName
+                .removePrefix("ComponentInfo{")
+                .removeSuffix("}")
+            putIfAbsent(normalizedComponentName, currentIconPackComponent.drawableName)
+        }
+    }
+
+    val total = componentNames.size
+
+    componentNames.forEachIndexed { index, componentName ->
+        currentCoroutineContext().ensureActive()
+
+        val drawableName = drawableNameByComponentName[componentName]
+
+        if (drawableName != null) {
+            val file = File(
+                iconPackInfoDirectory,
+                iconKeyGenerator.getHashedName(componentName),
+            )
+
+            iconPackManager.createIconPackPath(
+                packageName = iconPackPackageName,
+                drawableName = drawableName,
+                file = file,
+                iconTint = generalSettings.iconTint,
+                colorSource = generalSettings.colorSource,
+                customSeedColor = generalSettings.customSeedColor,
+                iconShape = generalSettings.iconShape,
+                theme = generalSettings.theme,
+                colorSchemeSettings = generalSettings.colorSchemeSettings,
+            )
+        }
+
+        onProgress((index + 1).toFloat() / total)
     }
 }
 

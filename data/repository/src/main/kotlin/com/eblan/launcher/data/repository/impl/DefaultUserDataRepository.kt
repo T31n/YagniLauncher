@@ -24,6 +24,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.repository.UserDataRepository
 import javax.inject.Inject
 
@@ -52,5 +53,9 @@ internal class DefaultUserDataRepository @Inject constructor(private val userDat
 
     override suspend fun updateFolderSettings(folderSettings: FolderSettings) {
         userDataStore.updateFolderSettings(folderSettings)
+    }
+
+    override suspend fun updateSearchSettings(searchSettings: SearchSettings) {
+        userDataStore.updateSearchSettings(searchSettings)
     }
 }

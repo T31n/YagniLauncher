@@ -35,6 +35,8 @@ import com.eblan.launcher.feature.settings.gestures.navigation.gesturesSettingsS
 import com.eblan.launcher.feature.settings.gestures.navigation.navigateToGesturesSettings
 import com.eblan.launcher.feature.settings.home.navigation.homeSettingsScreen
 import com.eblan.launcher.feature.settings.home.navigation.navigateToHomeSettings
+import com.eblan.launcher.feature.settings.search.navigation.navigateToSearchSettings
+import com.eblan.launcher.feature.settings.search.navigation.searchSettingsScreen
 import com.eblan.launcher.feature.settings.settings.navigation.SettingsRouteData
 import com.eblan.launcher.feature.settings.settings.navigation.settingsScreen
 
@@ -79,6 +81,7 @@ fun SettingsNavHost(
             onGestures = navController::navigateToGesturesSettings,
             onHome = navController::navigateToHomeSettings,
             onFolder = navController::navigateToFolderSettings,
+            onSearch = navController::navigateToSearchSettings,
         )
 
         homeSettingsScreen(navController::navigateUp)
@@ -86,6 +89,8 @@ fun SettingsNavHost(
         folderSettingsScreen(navController::navigateUp)
 
         appDrawerSettingsScreen(navController::navigateUp)
+
+        searchSettingsScreen(navController::navigateUp)
 
         gesturesSettingsScreen(navController::navigateUp)
 

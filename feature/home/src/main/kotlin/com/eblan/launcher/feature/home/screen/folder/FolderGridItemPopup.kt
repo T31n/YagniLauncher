@@ -58,6 +58,8 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
+import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.popup
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -78,8 +80,8 @@ internal fun FolderGridItemPopup(
     popupIntSize: IntSize?,
     paddingValues: PaddingValues,
     // Widget and Shortcut Data
-    hasAppWidgets: Boolean,
-    eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
+    eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
+    eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     // Modifier
     modifier: Modifier = Modifier,
     // Actions
@@ -101,6 +103,18 @@ internal fun FolderGridItemPopup(
     requireNotNull(popupIntOffset)
 
     requireNotNull(popupIntSize)
+
+    val folderGridItemAppInfoData = folderGridItem.data as? GridItemData.ApplicationInfo
+    val hasAppWidgets =
+        !eblanAppWidgetProviderInfosGroup[folderGridItemAppInfoData?.packageName].isNullOrEmpty()
+    val eblanShortcutInfosByPackageName = folderGridItemAppInfoData?.let { data ->
+        eblanShortcutInfosGroup[
+            EblanShortcutInfoByGroup(
+                serialNumber = data.serialNumber,
+                packageName = data.packageName,
+            ),
+        ]
+    }
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current

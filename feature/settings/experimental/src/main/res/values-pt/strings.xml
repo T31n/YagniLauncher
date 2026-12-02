@@ -25,6 +25,6 @@
     <string name="enable_or_disable_sync_data">Ativar ou desativar a sincronização de dados</string>
     <string name="lock_movement">Bloquear movimento</string>
     <string name="prevent_other_grid_items_from_moving">Impedir que outros itens da grade se movam</string>
-    <string name="grid_item_animation">Animação do item da grade</string>
-    <string name="enable_or_disable_animations">Ativar ou desativar a animação do item da grade</string>
+    <string name="animations">Animações</string>
+    <string name="enable_or_disable_animations">Ativar ou desativar as animações</string>
 </resources>

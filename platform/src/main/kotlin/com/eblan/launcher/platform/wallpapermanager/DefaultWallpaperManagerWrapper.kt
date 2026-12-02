@@ -23,13 +23,20 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import com.eblan.launcher.domain.common.Dispatcher
+import com.eblan.launcher.domain.common.EblanDispatchers
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import javax.inject.Inject
 
-internal class DefaultWallpaperManagerWrapper @Inject constructor(@param:ApplicationContext private val context: Context) : AndroidWallpaperManagerWrapper {
+internal class DefaultWallpaperManagerWrapper @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
+) : AndroidWallpaperManagerWrapper {
     private val wallpaperManager = WallpaperManager.getInstance(context)
 
     override val hintSupportsDarkText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -67,7 +74,7 @@ internal class DefaultWallpaperManagerWrapper @Inject constructor(@param:Applica
 
             awaitClose()
         }
-    }
+    }.flowOn(ioDispatcher)
 
     override fun setWallpaperOffsetSteps(xStep: Float, yStep: Float) {
         wallpaperManager.setWallpaperOffsetSteps(xStep, yStep)

@@ -26,7 +26,6 @@ import com.eblan.launcher.domain.model.grid.ApplicationInfoGridItem
 import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
-import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.PartialApplicationInfoGridItem
 import com.eblan.launcher.domain.model.grid.PartialShortcutConfigGridItem
 import com.eblan.launcher.domain.model.grid.PartialShortcutInfoGridItem
@@ -38,8 +37,8 @@ import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
-import com.eblan.launcher.domain.model.userdata.EblanAction
-import com.eblan.launcher.domain.model.userdata.EblanActionType
+import com.eblan.launcher.domain.model.userdata.FolderSettings
+import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.widget.AppWidgetManagerAppWidgetProviderInfo
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.domain.model.widget.PartialUpdateWidgetGridItem
@@ -52,12 +51,24 @@ import com.eblan.launcher.domain.repository.FolderGridItemRepository
 import com.eblan.launcher.domain.repository.ShortcutConfigGridItemRepository
 import com.eblan.launcher.domain.repository.ShortcutInfoGridItemRepository
 import com.eblan.launcher.domain.repository.WidgetGridItemRepository
-import com.eblan.launcher.domain.usecase.folder.asPreviewFolders
+import com.eblan.launcher.domain.usecase.util.asPreviewFolders
+import com.eblan.launcher.domain.usecase.util.emptyEblanAction
 import com.eblan.launcher.domain.usecase.util.getRecursiveFolderGridItems
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.File
 import kotlin.uuid.Uuid
+
+internal data class ComponentKey(
+    val serialNumber: Long,
+    val componentName: String,
+)
+
+internal data class ShortcutKey(
+    val serialNumber: Long,
+    val packageName: String,
+    val shortcutId: String,
+)
 
 /** Updates non-overridden application grid items and removes items whose applications disappeared. */
 internal suspend fun updateApplicationInfoGridItems(
@@ -434,32 +445,28 @@ internal fun LauncherAppsShortcutInfo.toEblanShortcutInfo(): EblanShortcutInfo =
  */
 internal suspend fun addNewApplicationToHomeScreen(
     gridItems: MutableList<GridItem>,
+    serialNumber: Long,
     componentName: String,
     packageName: String,
     icon: String?,
     label: String,
-    initialPage: Int,
-    gridItemSettings: GridItemSettings,
-    pageCount: Int,
-    columns: Int,
-    rows: Int,
+    homeSettings: HomeSettings,
+    folderSettings: FolderSettings,
     applicationInfoGridItems: MutableList<ApplicationInfoGridItem>,
     folderGridItemRepository: FolderGridItemRepository,
-    maxFolderColumns: Int,
-    maxFolderRows: Int,
 ) {
     val alreadyOnHome = gridItems.any { currentGridItem ->
         when (val data = currentGridItem.data) {
             is GridItemData.ApplicationInfo ->
-                data.serialNumber == 0L &&
+                data.serialNumber == serialNumber &&
                     data.componentName == componentName
 
             is GridItemData.Folder -> {
                 val previewFolderGridItems =
                     folderGridItemRepository.getFolderGridItemWrappers()
                         .asPreviewFolders(
-                            maxFolderColumns = maxFolderColumns,
-                            maxFolderRows = maxFolderRows,
+                            maxFolderColumns = folderSettings.maxFolderColumns,
+                            maxFolderRows = folderSettings.maxFolderRows,
                         )
 
                 val folderGridItems = getRecursiveFolderGridItems(
@@ -470,7 +477,7 @@ internal suspend fun addNewApplicationToHomeScreen(
                 folderGridItems.any { folderGridItem ->
                     when (val folderData = folderGridItem.data) {
                         is GridItemData.ApplicationInfo -> {
-                            folderData.serialNumber == 0L &&
+                            folderData.serialNumber == serialNumber &&
                                 folderData.componentName == componentName
                         }
 
@@ -485,14 +492,10 @@ internal suspend fun addNewApplicationToHomeScreen(
 
     if (alreadyOnHome) return
 
-    val eblanAction = EblanAction(
-        eblanActionType = EblanActionType.None,
-        serialNumber = 0L,
-        componentName = "",
-    )
+    val eblanAction = emptyEblanAction()
 
     val data = GridItemData.ApplicationInfo(
-        serialNumber = 0L,
+        serialNumber = serialNumber,
         componentName = componentName,
         packageName = packageName,
         icon = icon,
@@ -505,7 +508,7 @@ internal suspend fun addNewApplicationToHomeScreen(
 
     val gridItem = GridItem(
         id = Uuid.random().toHexString(),
-        page = initialPage,
+        page = homeSettings.initialPage,
         startColumn = 0,
         startRow = 0,
         columnSpan = 1,
@@ -513,7 +516,7 @@ internal suspend fun addNewApplicationToHomeScreen(
         data = data,
         associate = Associate.Grid,
         override = false,
-        gridItemSettings = gridItemSettings,
+        gridItemSettings = homeSettings.gridItemSettings,
         doubleTap = eblanAction,
         swipeUp = eblanAction,
         swipeDown = eblanAction,
@@ -522,9 +525,9 @@ internal suspend fun addNewApplicationToHomeScreen(
     val newGridItem = findAvailableRegionByPage(
         gridItems = gridItems,
         gridItem = gridItem,
-        pageCount = pageCount,
-        columns = columns,
-        rows = rows,
+        pageCount = homeSettings.pageCount,
+        columns = homeSettings.columns,
+        rows = homeSettings.rows,
     )
 
     if (newGridItem != null) {

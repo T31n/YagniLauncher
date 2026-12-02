@@ -331,6 +331,13 @@ private fun Success(
             // Appearance
             shape = EblanShapes.last,
             // Callbacks
+            onClick = {
+                onUpdateEblanApplicationInfo(
+                    eblanApplicationInfo.copy(
+                        isHidden = !eblanApplicationInfo.isHidden,
+                    ),
+                )
+            },
             onCheckedChange = { currentIsHidden ->
                 onUpdateEblanApplicationInfo(
                     eblanApplicationInfo.copy(

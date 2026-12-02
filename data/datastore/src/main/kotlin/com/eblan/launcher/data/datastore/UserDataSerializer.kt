@@ -24,7 +24,7 @@ import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
-import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarTypeProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarPositionProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
 import com.eblan.launcher.data.datastore.proto.folder.FolderSettingsProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemeContrastPresetProto
@@ -44,6 +44,8 @@ import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
+import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
+import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.google.protobuf.InvalidProtocolBufferException
@@ -125,7 +127,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         showKeyboard = false
         fuzzySearch = false
         blurBehind = false
-        searchBarTypeProto = SearchBarTypeProto.SearchBarTypeTop
+        searchBarPositionProto = SearchBarPositionProto.SearchBarPositionTop
         sortByProto = AppDrawerSortByProto.AppDrawerSortByName
         sortOrderProto = AppDrawerSortOrderProto.AppDrawerSortOrderAscending
         folderFirst = true
@@ -155,7 +157,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         syncData = true
         firstLaunch = true
         lockMovement = false
-        gridItemAnimation = true
+        animations = true
         cleanCache = false
     }.build()
 
@@ -172,6 +174,29 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         borderWidth = 0
     }.build()
 
+    private val defaultSearchSettingsProto = SearchSettingsProto.newBuilder().apply {
+        enableAppsAndShortcuts = true
+        enableShortcuts = true
+        maxAppResults = 10
+        quickLaunchOnEnter = true
+        enableWebSuggestions = false
+        webSearchProviderTypeProto = WebSearchProviderTypeProto.WebSearchProviderTypeDuckDuckGo
+        customWebSearchName = ""
+        customWebSearchUrl = ""
+        customWebSuggestionsUrl = ""
+        maxWebSuggestionResults = 5
+        webSuggestionTimeoutMillis = 1500
+        enablePeople = false
+        maxPeopleResults = 5
+        enableFiles = false
+        maxFileResults = 5
+        enableAndroidSettings = true
+        maxAndroidSettingsResults = 5
+        enableRecentApps = true
+        enableSearchHistory = true
+        maxSearchHistoryItems = 5
+    }.build()
+
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {
         homeSettingsProto = defaultHomeSettingsProto
         appDrawerSettingsProto = defaultAppDrawerSettingsProto
@@ -179,6 +204,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         generalSettingsProto = defaultGeneralSettingsProto
         experimentalSettingsProto = defaultExperimentalSettings
         folderSettingsProto = defaultFolderSettingsProto
+        searchSettingsProto = defaultSearchSettingsProto
     }.build()
 
     override suspend fun readFrom(input: InputStream): UserDataProto = try {

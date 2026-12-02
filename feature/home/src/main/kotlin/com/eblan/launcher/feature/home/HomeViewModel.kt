@@ -19,7 +19,8 @@ package com.eblan.launcher.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.Associate
@@ -30,13 +31,22 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
+import com.eblan.launcher.domain.model.search.SearchContactItem
+import com.eblan.launcher.domain.model.search.SearchFileItem
+import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
+import com.eblan.launcher.domain.model.search.SearchZeroState
+import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.GridRepository
+import com.eblan.launcher.domain.repository.RecentEblanApplicationInfoRepository
+import com.eblan.launcher.domain.repository.SearchHistoryRepository
+import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanAppWidgetProviderInfosByLabelUseCase
-import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByLabelAndTagUseCase
+import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByTagUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationTagsUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutConfigsByLabelUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutInfosUseCase
@@ -59,6 +69,11 @@ import com.eblan.launcher.domain.usecase.launcherapps.SyncDataUseCase
 import com.eblan.launcher.domain.usecase.page.CachePageItemsUseCase
 import com.eblan.launcher.domain.usecase.page.UpdatePageItemsUseCase
 import com.eblan.launcher.domain.usecase.pin.GetPinGridItemUseCase
+import com.eblan.launcher.domain.usecase.search.GetLocalSearchResultsUseCase
+import com.eblan.launcher.domain.usecase.search.GetSearchAppsAndShortcutsUseCase
+import com.eblan.launcher.domain.usecase.search.GetSearchWebSuggestionItemsUseCase
+import com.eblan.launcher.domain.usecase.search.GetSearchZeroStateUseCase
+import com.eblan.launcher.domain.usecase.search.SaveSearchHistoryUseCase
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
@@ -72,6 +87,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -93,7 +109,15 @@ internal class HomeViewModel @Inject constructor(
     private val launcherAppsWrapper: LauncherAppsWrapper,
     getEblanShortcutInfosUseCase: GetEblanShortcutInfosUseCase,
     eblanAppWidgetProviderInfoRepository: EblanAppWidgetProviderInfoRepository,
-    getEblanApplicationInfosByLabelAndTagUseCase: GetEblanApplicationInfosByLabelAndTagUseCase,
+    getSearchAppsAndShortcutsUseCase: GetSearchAppsAndShortcutsUseCase,
+    getSearchZeroStateUseCase: GetSearchZeroStateUseCase,
+    private val getLocalSearchResultsUseCase: GetLocalSearchResultsUseCase,
+    private val getSearchWebSuggestionItemsUseCase: GetSearchWebSuggestionItemsUseCase,
+    private val saveSearchHistoryUseCase: SaveSearchHistoryUseCase,
+    private val recentEblanApplicationInfoRepository: RecentEblanApplicationInfoRepository,
+    private val searchHistoryRepository: SearchHistoryRepository,
+    private val userDataRepository: UserDataRepository,
+    getEblanApplicationInfosByTagUseCase: GetEblanApplicationInfosByTagUseCase,
     getEblanAppWidgetProviderInfosByLabelUseCase: GetEblanAppWidgetProviderInfosByLabelUseCase,
     getEblanShortcutConfigsByLabelUseCase: GetEblanShortcutConfigsByLabelUseCase,
     private val gridRepository: GridRepository,
@@ -152,15 +176,78 @@ internal class HomeViewModel @Inject constructor(
             initialValue = emptyMap(),
         )
 
-    private val _eblanApplicationInfoLabel = MutableStateFlow("")
+    private val _searchQuery = MutableStateFlow("")
+    private val _oneShotUniversalSearchResults = MutableStateFlow(
+        emptyOneShotUniversalSearchResults(query = ""),
+    )
+    val universalSearchResult = combine(
+        getSearchAppsAndShortcutsUseCase(queryFlow = _searchQuery),
+        _oneShotUniversalSearchResults,
+    ) { searchAppsAndShortcutsResult, oneShotUniversalSearchResults ->
+        val isMatchingQuery = searchAppsAndShortcutsResult.query.isNotEmpty() &&
+            oneShotUniversalSearchResults.query == searchAppsAndShortcutsResult.query
+
+        UniversalSearchResult(
+            query = searchAppsAndShortcutsResult.query,
+            getEblanApplicationInfosByLabel = searchAppsAndShortcutsResult.getEblanApplicationInfosByLabel,
+            folderEblanApplicationInfos = searchAppsAndShortcutsResult.folderEblanApplicationInfos,
+            searchShortcutItems = searchAppsAndShortcutsResult.searchShortcutItems,
+            searchContactItems = if (isMatchingQuery) {
+                oneShotUniversalSearchResults.searchContactItems
+            } else {
+                emptyList()
+            },
+            searchFileItems = if (isMatchingQuery) {
+                oneShotUniversalSearchResults.searchFileItems
+            } else {
+                emptyList()
+            },
+            searchAndroidSettingItems = if (isMatchingQuery) {
+                oneShotUniversalSearchResults.searchAndroidSettingItems
+            } else {
+                emptyList()
+            },
+            searchWebSuggestionItems = if (isMatchingQuery) {
+                oneShotUniversalSearchResults.searchWebSuggestionItems
+            } else {
+                emptyList()
+            },
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = UniversalSearchResult(
+            query = "",
+            getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
+                eblanApplicationInfos = emptyMap(),
+                iconPackFilePaths = emptyMap(),
+            ),
+            folderEblanApplicationInfos = emptyList(),
+            searchShortcutItems = emptyList(),
+            searchContactItems = emptyList(),
+            searchFileItems = emptyList(),
+            searchAndroidSettingItems = emptyList(),
+            searchWebSuggestionItems = emptyList(),
+        ),
+    )
+
+    val searchZeroState = getSearchZeroStateUseCase().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SearchZeroState(
+            recentEblanApplicationItems = emptyList(),
+            iconPackFilePaths = emptyMap(),
+            searchHistoryItems = emptyList(),
+        ),
+    )
+
     private val _eblanApplicationInfoTagId = MutableStateFlow<Long?>(null)
-    val getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTagUseCase(
-        labelFlow = _eblanApplicationInfoLabel,
+    val getEblanApplicationInfosByTag = getEblanApplicationInfosByTagUseCase(
         eblanApplicationInfoTagIdFlow = _eblanApplicationInfoTagId,
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = GetEblanApplicationInfosByLabelAndTag(
+        initialValue = GetEblanApplicationInfosByTag(
             eblanApplicationInfos = emptyMap(),
             privateEblanUser = null,
             privateEblanApplicationInfos = emptyList(),
@@ -191,6 +278,7 @@ internal class HomeViewModel @Inject constructor(
     )
 
     private var syncDataJob: Job? = null
+    private var oneShotSearchJob: Job? = null
     private var packageRemovedJob: Job? = null
     private var packageAddedJob: Job? = null
     private var packageChangedJob: Job? = null
@@ -436,9 +524,78 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    fun getEblanApplicationInfosByLabel(label: String) {
-        _eblanApplicationInfoLabel.update {
-            label
+    fun updateSearchQuery(query: String) {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery == _searchQuery.value) {
+            return
+        }
+
+        _searchQuery.update { trimmedQuery }
+        oneShotSearchJob?.cancel()
+        _oneShotUniversalSearchResults.update {
+            emptyOneShotUniversalSearchResults(query = trimmedQuery)
+        }
+
+        if (trimmedQuery.isEmpty()) {
+            return
+        }
+
+        oneShotSearchJob = viewModelScope.launch {
+            launch {
+                val localSearchResults = getLocalSearchResultsUseCase(query = trimmedQuery)
+                _oneShotUniversalSearchResults.update { currentResults ->
+                    if (currentResults.query == trimmedQuery) {
+                        currentResults.copy(
+                            searchContactItems = localSearchResults.searchContactItems,
+                            searchFileItems = localSearchResults.searchFileItems,
+                            searchAndroidSettingItems = localSearchResults.searchAndroidSettingItems,
+                        )
+                    } else {
+                        currentResults
+                    }
+                }
+            }
+
+            launch {
+                delay(WEB_SUGGESTIONS_DEBOUNCE_MILLIS.milliseconds)
+                val searchWebSuggestionItems =
+                    getSearchWebSuggestionItemsUseCase(query = trimmedQuery)
+                _oneShotUniversalSearchResults.update { currentResults ->
+                    if (currentResults.query == trimmedQuery) {
+                        currentResults.copy(
+                            searchWebSuggestionItems = searchWebSuggestionItems,
+                        )
+                    } else {
+                        currentResults
+                    }
+                }
+            }
+        }
+    }
+
+    fun saveSearchHistory(query: String) {
+        viewModelScope.launch {
+            saveSearchHistoryUseCase(query = query)
+        }
+    }
+
+    fun recordAppLaunch(
+        serialNumber: Long,
+        componentName: String,
+    ) {
+        viewModelScope.launch {
+            if (userDataRepository.userDataFlow.first().searchSettings.enableRecentApps) {
+                recentEblanApplicationInfoRepository.recordAppLaunch(
+                    serialNumber = serialNumber,
+                    componentName = componentName,
+                )
+            }
+        }
+    }
+
+    fun deleteSearchHistory(normalizedQuery: String) {
+        viewModelScope.launch {
+            searchHistoryRepository.deleteSearchHistoryItem(normalizedQuery = normalizedQuery)
         }
     }
 
@@ -1002,5 +1159,27 @@ internal class HomeViewModel @Inject constructor(
         _gridItemSource.update {
             null
         }
+    }
+
+    private fun emptyOneShotUniversalSearchResults(
+        query: String,
+    ): OneShotUniversalSearchResults = OneShotUniversalSearchResults(
+        query = query,
+        searchContactItems = emptyList(),
+        searchFileItems = emptyList(),
+        searchAndroidSettingItems = emptyList(),
+        searchWebSuggestionItems = emptyList(),
+    )
+
+    private data class OneShotUniversalSearchResults(
+        val query: String,
+        val searchContactItems: List<SearchContactItem>,
+        val searchFileItems: List<SearchFileItem>,
+        val searchAndroidSettingItems: List<SearchAndroidSettingItem>,
+        val searchWebSuggestionItems: List<SearchWebSuggestionItem>,
+    )
+
+    companion object {
+        private const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
     }
 }

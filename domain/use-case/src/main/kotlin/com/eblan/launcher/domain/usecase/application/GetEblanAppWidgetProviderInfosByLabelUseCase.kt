@@ -47,27 +47,13 @@ class GetEblanAppWidgetProviderInfosByLabelUseCase @Inject constructor(
         eblanAppWidgetProviderInfoRepository.eblanAppWidgetProviderInfosFlow,
         labelFlow,
     ) { eblanAppWidgetProviderInfos, label ->
-        eblanAppWidgetProviderInfos.filter { currentEblanAppWidgetProviderInfo ->
-            currentEblanAppWidgetProviderInfo.applicationLabel?.contains(
-                other = label,
-                ignoreCase = true,
-            ) == true
-        }.sortedWith(
-            compareBy(
-                { currentEblanAppWidgetProviderInfo -> currentEblanAppWidgetProviderInfo.serialNumber },
-                { currentEblanAppWidgetProviderInfo -> currentEblanAppWidgetProviderInfo.applicationLabel?.lowercase() },
-            ),
-        ).groupBy { currentEblanAppWidgetProviderInfo ->
-            launcherAppsWrapper.getUser(currentEblanAppWidgetProviderInfo.serialNumber)
-        }.mapValues { entry ->
-            entry.value.groupBy { currentEblanAppWidgetProviderInfo ->
-                EblanApplicationInfoGroup(
-                    serialNumber = currentEblanAppWidgetProviderInfo.serialNumber,
-                    packageName = currentEblanAppWidgetProviderInfo.packageName,
-                    icon = currentEblanAppWidgetProviderInfo.applicationIcon,
-                    label = currentEblanAppWidgetProviderInfo.applicationLabel,
-                )
-            }
-        }
+        eblanAppWidgetProviderInfos.filterAndGroupByUserAndApplication(
+            label = label,
+            launcherAppsWrapper = launcherAppsWrapper,
+            getSerialNumber = { currentEblanAppWidgetProviderInfo -> currentEblanAppWidgetProviderInfo.serialNumber },
+            getPackageName = { currentEblanAppWidgetProviderInfo -> currentEblanAppWidgetProviderInfo.packageName },
+            getApplicationLabel = { currentEblanAppWidgetProviderInfo -> currentEblanAppWidgetProviderInfo.applicationLabel },
+            getApplicationIcon = { currentEblanAppWidgetProviderInfo -> currentEblanAppWidgetProviderInfo.applicationIcon },
+        )
     }.flowOn(defaultDispatcher)
 }
