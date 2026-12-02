@@ -723,7 +723,7 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 syncData = false,
                 firstLaunch = false,
                 lockMovement = false,
-                gridItemAnimation = false,
+                animations = false,
                 cleanCache = false,
             ),
             folderSettings = FolderSettings(

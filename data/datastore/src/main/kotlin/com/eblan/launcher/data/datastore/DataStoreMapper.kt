@@ -253,7 +253,7 @@ internal fun ExperimentalSettings.toExperimentalSettingsProto(): ExperimentalSet
     builder.syncData = syncData
     builder.firstLaunch = firstLaunch
     builder.lockMovement = lockMovement
-    builder.gridItemAnimation = gridItemAnimation
+    builder.animations = animations
     builder.cleanCache = cleanCache
 }.build()
 
@@ -261,7 +261,7 @@ internal fun ExperimentalSettingsProto.toExperimentalSettings(): ExperimentalSet
     syncData = syncData,
     firstLaunch = firstLaunch,
     lockMovement = lockMovement,
-    gridItemAnimation = gridItemAnimation,
+    animations = animations,
     cleanCache = cleanCache,
 )
 

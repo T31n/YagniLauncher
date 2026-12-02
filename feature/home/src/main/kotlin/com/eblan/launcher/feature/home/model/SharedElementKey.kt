@@ -29,3 +29,5 @@ internal data class SharedElementKey(
         Search,
     }
 }
+
+internal data object SearchScreenSharedBoundsKey

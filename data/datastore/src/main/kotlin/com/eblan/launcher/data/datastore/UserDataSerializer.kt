@@ -155,7 +155,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         syncData = true
         firstLaunch = true
         lockMovement = false
-        gridItemAnimation = true
+        animations = true
         cleanCache = false
     }.build()
 

@@ -48,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -133,11 +132,7 @@ internal fun VerticalApplicationScreen(
     onUpdateSelectedEblanApplicationInfoTagId: (Long?) -> Unit,
     onVerticalDrag: (Float) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
-    onUpdateSearchBarLayoutCoordinates: (LayoutCoordinates) -> Unit,
-    onTapSearchBar: (
-        intOffset: IntOffset,
-        intSize: IntSize,
-    ) -> Unit,
+    onTapSearchBar: () -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -209,7 +204,10 @@ internal fun VerticalApplicationScreen(
 
         if (searchBarType == SearchBarType.Top) {
             ApplicationSearchBar(
+                // Layout and Transition
+                sharedTransitionScope = sharedTransitionScope,
                 // State
+                animations = animations,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
@@ -218,7 +216,6 @@ internal fun VerticalApplicationScreen(
                 systemTextColor = systemTextColor,
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
-                onUpdateSearchBarLayoutCoordinates = onUpdateSearchBarLayoutCoordinates,
                 onTapSearchBar = onTapSearchBar,
             )
         }
@@ -320,7 +317,10 @@ internal fun VerticalApplicationScreen(
 
         if (searchBarType == SearchBarType.Bottom) {
             ApplicationSearchBar(
+                // Layout and Transition
+                sharedTransitionScope = sharedTransitionScope,
                 // State
+                animations = animations,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
@@ -329,7 +329,6 @@ internal fun VerticalApplicationScreen(
                 systemTextColor = systemTextColor,
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
-                onUpdateSearchBarLayoutCoordinates = onUpdateSearchBarLayoutCoordinates,
                 onTapSearchBar = onTapSearchBar,
             )
         }

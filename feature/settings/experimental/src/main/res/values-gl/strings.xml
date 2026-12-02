@@ -25,6 +25,6 @@
     <string name="enable_or_disable_sync_data">Activar ou desactivar a sincronización de datos</string>
     <string name="lock_movement">Bloquear movemento</string>
     <string name="prevent_other_grid_items_from_moving">Impedir que se movan outros elementos da cuadrícula</string>
-    <string name="grid_item_animation">Animación dos elementos da cuadrícula</string>
-    <string name="enable_or_disable_animations">Activar ou desactivar a animación dos elementos da cuadrícula</string>
+    <string name="animations">Animacións</string>
+    <string name="enable_or_disable_animations">Activar ou desactivar as animacións</string>
 </resources>

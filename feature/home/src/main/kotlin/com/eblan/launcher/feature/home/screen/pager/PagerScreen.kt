@@ -34,8 +34,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
@@ -180,7 +185,7 @@ internal fun PagerScreen(
     gestureSettings: GestureSettings,
     syncData: Boolean,
     lockMovement: Boolean,
-    gridItemAnimation: Boolean,
+    animations: Boolean,
     textColor: TextColor,
     // System Features
     hasSystemFeatureAppWidgets: Boolean,
@@ -963,7 +968,7 @@ internal fun PagerScreen(
                         columns = homeSettings.columns,
                         rows = homeSettings.rows,
                         // Layout Options
-                        animate = (isVisibleOverlay || isResizing) && gridItemAnimation,
+                        animate = (isVisibleOverlay || isResizing) && animations,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(
@@ -1008,7 +1013,7 @@ internal fun PagerScreen(
                                 iconPackFilePaths = iconPackFilePaths,
                                 // Animation and Transition
                                 sharedTransitionScope = this@SharedTransitionLayout,
-                                animations = gridItemAnimation,
+                                animations = animations,
                                 // State and Flags
                                 drag = pagerScreenState.drag,
                                 hasShortcutHostPermission = hasShortcutHostPermission,
@@ -1155,7 +1160,7 @@ internal fun PagerScreen(
                             columns = homeSettings.dockColumns,
                             rows = homeSettings.dockRows,
                             // Layout Options
-                            animate = (isVisibleOverlay || isResizing) && gridItemAnimation,
+                            animate = (isVisibleOverlay || isResizing) && animations,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(
@@ -1200,7 +1205,7 @@ internal fun PagerScreen(
                                     iconPackFilePaths = iconPackFilePaths,
                                     // Animation and Transition
                                     sharedTransitionScope = this@SharedTransitionLayout,
-                                    animations = gridItemAnimation,
+                                    animations = animations,
                                     // State and Flags
                                     drag = pagerScreenState.drag,
                                     hasShortcutHostPermission = hasShortcutHostPermission,
@@ -1345,7 +1350,7 @@ internal fun PagerScreen(
                     iconPackFilePaths = iconPackFilePaths,
                     statusBarNotifications = statusBarNotifications,
                     // Appearance and Style
-                    animations = gridItemAnimation,
+                    animations = animations,
                     systemTextColor = textColor,
                     systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
                     folderBackgroundColor = folderSettings.folderBackgroundColor,
@@ -1467,7 +1472,7 @@ internal fun PagerScreen(
                 screenHeight = screenHeight,
                 paddingValues = paddingValues,
                 // Visual and Animation
-                animations = gridItemAnimation,
+                animations = animations,
                 alpha = pagerScreenState.applicationScreenAlpha,
                 systemTextColor = textColor,
                 systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
@@ -1552,66 +1557,65 @@ internal fun PagerScreen(
             )
         }
 
-        val searchBarIntOffset = pagerScreenState.searchBarIntOffset
-        val searchBarIntSize = pagerScreenState.searchBarIntSize
+        if (pagerScreenState.showApplicationScreen) {
+            val isSearchSharedBoundsEnabled =
+                animations && pagerScreenState.applicationScreenSwipeY.targetValue == 0f
 
-        if (pagerScreenState.showSearchScreen &&
-            searchBarIntOffset != null &&
-            searchBarIntSize != null
-        ) {
-            SearchScreen(
-                // Layout and Transition
-                sharedTransitionScope = this@SharedTransitionLayout,
-                screenWidth = screenWidth,
-                screenHeight = screenHeight,
-                paddingValues = paddingValues,
-                searchBarIntOffset = searchBarIntOffset,
-                searchBarIntSize = searchBarIntSize,
-                isCloseSearchScreen = pagerScreenState.isCloseSearchScreen,
-                // Visual and Animation
-                animations = gridItemAnimation,
-                systemTextColor = textColor,
-                systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                // Application Data
-                getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
-                appDrawerSettings = appDrawerSettings,
-                // Gesture and State
-                isVisibleOverlay = isVisibleOverlay,
-                drag = pagerScreenState.drag,
-                // Callbacks
-                onCloseSearchScreen = pagerScreenState::closeSearchScreen,
-                onRequestCloseSearchScreen = pagerScreenState::requestCloseSearchScreen,
-                onDismissAll = pagerScreenState::dismissApplicationScreen,
-                onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
-                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                onDragApplicationInfo = { currentApplicationGridItem ->
-                    pagerScreenState.dragEblanApplicationInfo(
-                        gridItem = currentApplicationGridItem,
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-                onLongPressApplicationInfo = { eblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.longPressEblanApplicationInfo(
-                        // Application Info
-                        eblanApplicationInfo = eblanApplicationInfo,
-                        // Layout Bounds
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    )
-                },
-                onLongPressPrivateSpaceApplicationInfoItem = { eblanApplicationInfo, intOffset, intSize ->
-                    pagerScreenState.longPressPrivateSpaceEblanApplicationInfoItem(
-                        eblanApplicationInfo = eblanApplicationInfo,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                    )
-                },
-            )
+            AnimatedVisibility(
+                visible = pagerScreenState.showSearchScreen,
+                enter = if (isSearchSharedBoundsEnabled) fadeIn() else EnterTransition.None,
+                exit = if (isSearchSharedBoundsEnabled) fadeOut() else ExitTransition.None,
+            ) {
+                SearchScreen(
+                    // Layout and Transition
+                    sharedTransitionScope = this@SharedTransitionLayout,
+                    animatedVisibilityScope = this@AnimatedVisibility,
+                    paddingValues = paddingValues,
+                    // Visual and Animation
+                    animations = animations,
+                    sharedBoundsEnabled = isSearchSharedBoundsEnabled,
+                    systemTextColor = textColor,
+                    systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
+                    // Application Data
+                    getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                    appDrawerSettings = appDrawerSettings,
+                    // Gesture and State
+                    isVisibleOverlay = isVisibleOverlay,
+                    drag = pagerScreenState.drag,
+                    // Callbacks
+                    onCloseSearchScreen = pagerScreenState::closeSearchScreen,
+                    onDismissAll = pagerScreenState::dismissApplicationScreen,
+                    onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                    onDragApplicationInfo = { currentApplicationGridItem ->
+                        pagerScreenState.dragEblanApplicationInfo(
+                            gridItem = currentApplicationGridItem,
+                            onUpdateGridItemSource = onUpdateGridItemSource,
+                            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+                        )
+                    },
+                    onLongPressApplicationInfo = { eblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
+                        pagerScreenState.longPressEblanApplicationInfo(
+                            // Application Info
+                            eblanApplicationInfo = eblanApplicationInfo,
+                            // Layout Bounds
+                            imageBitmap = imageBitmap,
+                            intOffset = intOffset,
+                            intSize = intSize,
+                            newSharedElementKey = sharedElementKey,
+                            // Callbacks
+                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        )
+                    },
+                    onLongPressPrivateSpaceApplicationInfoItem = { eblanApplicationInfo, intOffset, intSize ->
+                        pagerScreenState.longPressPrivateSpaceEblanApplicationInfoItem(
+                            eblanApplicationInfo = eblanApplicationInfo,
+                            intOffset = intOffset,
+                            intSize = intSize,
+                        )
+                    },
+                )
+            }
         }
 
         val selectedEblanApplicationInfo = pagerScreenState.selectedEblanApplicationInfo
@@ -1809,7 +1813,7 @@ internal fun PagerScreen(
                     screenHeight = screenHeight,
                     // Folder Content and Appearance
                     folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                    animations = gridItemAnimation,
+                    animations = animations,
                     systemTextColor = textColor,
                     systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
@@ -2001,7 +2005,7 @@ internal fun PagerScreen(
             overlayIntSize = pagerScreenState.overlayIntSize,
             // Overlay State
             isVisibleOverlay = isVisibleOverlay,
-            animations = gridItemAnimation,
+            animations = animations,
             // Screen Dimensions
             screenWidth = screenWidth,
             // Shared Element

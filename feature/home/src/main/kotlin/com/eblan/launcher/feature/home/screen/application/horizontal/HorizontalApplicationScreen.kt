@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -116,11 +115,7 @@ internal fun HorizontalApplicationScreen(
     onUpdateSelectedEblanApplicationInfoTagId: (Long?) -> Unit,
     onDismiss: () -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
-    onUpdateSearchBarLayoutCoordinates: (LayoutCoordinates) -> Unit,
-    onTapSearchBar: (
-        intOffset: IntOffset,
-        intSize: IntSize,
-    ) -> Unit,
+    onTapSearchBar: () -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -192,7 +187,10 @@ internal fun HorizontalApplicationScreen(
 
         if (searchBarType == SearchBarType.Top) {
             ApplicationSearchBar(
+                // Layout and Transition
+                sharedTransitionScope = sharedTransitionScope,
                 // State
+                animations = animations,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
@@ -201,7 +199,6 @@ internal fun HorizontalApplicationScreen(
                 systemTextColor = systemTextColor,
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
-                onUpdateSearchBarLayoutCoordinates = onUpdateSearchBarLayoutCoordinates,
                 onTapSearchBar = onTapSearchBar,
             )
         }
@@ -297,7 +294,10 @@ internal fun HorizontalApplicationScreen(
 
         if (searchBarType == SearchBarType.Bottom) {
             ApplicationSearchBar(
+                // Layout and Transition
+                sharedTransitionScope = sharedTransitionScope,
                 // State
+                animations = animations,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
@@ -306,7 +306,6 @@ internal fun HorizontalApplicationScreen(
                 systemTextColor = systemTextColor,
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
-                onUpdateSearchBarLayoutCoordinates = onUpdateSearchBarLayoutCoordinates,
                 onTapSearchBar = onTapSearchBar,
             )
         }

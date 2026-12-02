@@ -705,7 +705,7 @@ private fun Success(
                     gestureSettings = homeData.userData.gestureSettings,
                     syncData = homeData.userData.experimentalSettings.syncData,
                     lockMovement = homeData.userData.experimentalSettings.lockMovement,
-                    gridItemAnimation = homeData.userData.experimentalSettings.gridItemAnimation,
+                    animations = homeData.userData.experimentalSettings.animations,
                     textColor = textColor,
                     // System Features
                     hasSystemFeatureAppWidgets = homeData.hasSystemFeatureAppWidgets,

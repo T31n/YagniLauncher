@@ -23,6 +23,6 @@
     <string name="enable_or_disable_sync_data">Включить или отключить синхронизацию данных</string>
     <string name="lock_movement">Заблокировать движение</string>
     <string name="prevent_other_grid_items_from_moving">Не давать другим элементами сетки двигаться</string>
-    <string name="grid_item_animation">Анимация элемента сетки</string>
-    <string name="enable_or_disable_animations">Включить или отключить анимацию элемента сетки</string>
+    <string name="animations">Анимации</string>
+    <string name="enable_or_disable_animations">Включить или отключить анимации</string>
 </resources>

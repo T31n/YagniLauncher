@@ -271,15 +271,6 @@ internal class PagerScreenState(
     var showSearchScreen by mutableStateOf(false)
         private set
 
-    var isCloseSearchScreen by mutableStateOf(false)
-        private set
-
-    var searchBarIntOffset by mutableStateOf<IntOffset?>(null)
-        private set
-
-    var searchBarIntSize by mutableStateOf<IntSize?>(null)
-        private set
-
     var showWidgetScreen by mutableStateOf(false)
         private set
 
@@ -663,31 +654,18 @@ internal class PagerScreenState(
         }
     }
 
-    fun openSearchScreen(
-        intOffset: IntOffset,
-        intSize: IntSize,
-    ) {
-        searchBarIntOffset = intOffset
-        searchBarIntSize = intSize
-        isCloseSearchScreen = false
+    fun openSearchScreen() {
         showSearchScreen = true
-    }
-
-    fun requestCloseSearchScreen() {
-        isCloseSearchScreen = true
     }
 
     fun closeSearchScreen() {
         showSearchScreen = false
-        isCloseSearchScreen = false
-        searchBarIntOffset = null
-        searchBarIntSize = null
     }
 
     fun dismissApplicationScreen() {
         closeSearchScreen()
 
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             applicationScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
             )

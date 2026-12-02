@@ -57,21 +57,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
@@ -141,10 +137,7 @@ internal fun ApplicationScreen(
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onVerticalDrag: (Float) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
-    onTapSearchBar: (
-        intOffset: IntOffset,
-        intSize: IntSize,
-    ) -> Unit,
+    onTapSearchBar: () -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -184,8 +177,6 @@ internal fun ApplicationScreen(
             getEblanApplicationInfosByTag.eblanApplicationInfos.keys.size
         },
     )
-
-    var searchBarLayoutCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     var selectedEblanApplicationInfoTagId by remember { mutableStateOf<Long?>(null) }
 
@@ -236,7 +227,6 @@ internal fun ApplicationScreen(
         searchBarType = appDrawerSettings.searchBarType,
         showKeyboard = appDrawerSettings.showKeyboard,
         isVisibleSearchScreen = isVisibleSearchScreen,
-        searchBarLayoutCoordinates = searchBarLayoutCoordinates,
         // Callbacks
         onDismiss = onDismiss,
         onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
@@ -335,9 +325,6 @@ internal fun ApplicationScreen(
                         },
                         onVerticalDrag = onVerticalDrag,
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateSearchBarLayoutCoordinates = { currentLayoutCoordinates ->
-                            searchBarLayoutCoordinates = currentLayoutCoordinates
-                        },
                         onTapSearchBar = onTapSearchBar,
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onDragApplicationInfo = onDragApplicationInfo,
@@ -390,9 +377,6 @@ internal fun ApplicationScreen(
                         },
                         onDismiss = onDismiss,
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateSearchBarLayoutCoordinates = { currentLayoutCoordinates ->
-                            searchBarLayoutCoordinates = currentLayoutCoordinates
-                        },
                         onTapSearchBar = onTapSearchBar,
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onDragApplicationInfo = onDragApplicationInfo,
@@ -695,14 +679,10 @@ private fun ApplicationScreenEffect(
     searchBarType: SearchBarType,
     showKeyboard: Boolean,
     isVisibleSearchScreen: Boolean,
-    searchBarLayoutCoordinates: LayoutCoordinates?,
     // Callbacks
     onDismiss: () -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
-    onTapSearchBar: (
-        intOffset: IntOffset,
-        intSize: IntSize,
-    ) -> Unit,
+    onTapSearchBar: () -> Unit,
 ) {
     var hasAutoOpenedSearch by remember { mutableStateOf(false) }
 
@@ -714,10 +694,9 @@ private fun ApplicationScreenEffect(
     }
 
     LaunchedEffect(
-        isScreenDismissed,
-        shouldAutoOpenSearch,
-        searchBarType,
-        searchBarLayoutCoordinates,
+        key1 = isScreenDismissed,
+        key2 = shouldAutoOpenSearch,
+        key3 = searchBarType,
     ) {
         when {
             isScreenDismissed -> {
@@ -728,20 +707,8 @@ private fun ApplicationScreenEffect(
             shouldAutoOpenSearch -> {
                 when (searchBarType) {
                     SearchBarType.Top, SearchBarType.Bottom -> {
-                        val currentLayoutCoordinates = searchBarLayoutCoordinates
-                        if (currentLayoutCoordinates != null &&
-                            currentLayoutCoordinates.isAttached &&
-                            currentLayoutCoordinates.size != IntSize.Zero
-                        ) {
-                            withFrameNanos {}
-                            if (currentLayoutCoordinates.isAttached) {
-                                hasAutoOpenedSearch = true
-                                onTapSearchBar(
-                                    currentLayoutCoordinates.positionInRoot().round(),
-                                    currentLayoutCoordinates.size,
-                                )
-                            }
-                        }
+                        hasAutoOpenedSearch = true
+                        onTapSearchBar()
                     }
 
                     SearchBarType.None -> Unit

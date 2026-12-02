@@ -183,17 +183,17 @@ private fun Success(
 
         SettingsSwitchItem(
             // Content
-            title = stringResource(R.string.grid_item_animation),
+            title = stringResource(R.string.animations),
             subtitle = stringResource(R.string.enable_or_disable_animations),
             // State
-            checked = experimentalSettings.gridItemAnimation,
+            checked = experimentalSettings.animations,
             // Appearance
             shape = EblanShapes.last,
             // Callbacks
-            onCheckedChange = { currentGridItemAnimation ->
+            onCheckedChange = { currentAnimations ->
                 onUpdateExperimentalSettings(
                     experimentalSettings.copy(
-                        gridItemAnimation = currentGridItemAnimation,
+                        animations = currentAnimations,
                     ),
                 )
             },

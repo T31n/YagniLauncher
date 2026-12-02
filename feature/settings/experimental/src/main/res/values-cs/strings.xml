@@ -25,6 +25,6 @@
     <string name="enable_or_disable_sync_data">Povolit nebo zakázat synchronizaci dat</string>
     <string name="lock_movement">Zamknout přesouvání</string>
     <string name="prevent_other_grid_items_from_moving">Zabránit přesouvání ostatních položek mřížky</string>
-    <string name="grid_item_animation">Animace položky mřížky</string>
-    <string name="enable_or_disable_animations">Povolení nebo zakázání animace položky mřížky</string>
+    <string name="animations">Animace</string>
+    <string name="enable_or_disable_animations">Povolit nebo zakázat animace</string>
 </resources>
