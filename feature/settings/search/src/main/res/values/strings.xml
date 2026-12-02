@@ -30,4 +30,20 @@
     <string name="app_shortcuts">App Shortcuts</string>
     <string name="include_matching_app_shortcuts_in_search_results">Include matching app shortcuts in search results</string>
     <string name="max_app_results">Max App Results</string>
+    <string name="web_suggestions">Web Suggestions</string>
+    <string name="web_suggestions_summary">%1$s · Max %2$d results</string>
+    <string name="web_search_provider">Search Provider</string>
+    <string name="web_search_provider_google" translatable="false">Google</string>
+    <string name="web_search_provider_duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="web_search_provider_startpage" translatable="false">Startpage</string>
+    <string name="web_search_provider_startpage_eu" translatable="false">Startpage EU</string>
+    <string name="web_search_provider_kagi" translatable="false">Kagi</string>
+    <string name="web_search_provider_custom">Custom</string>
+    <string name="custom_web_search_name">Provider Name</string>
+    <string name="custom_web_search_url">Search URL</string>
+    <string name="custom_web_search_url_placeholder" formatted="false" translatable="false">https://example.com/search?q=%s</string>
+    <string name="custom_web_suggestions_url">Suggestions URL</string>
+    <string name="custom_web_suggestions_url_placeholder" formatted="false" translatable="false">https://example.com/suggest?q=%s</string>
+    <string name="max_web_suggestion_results">Max Web Suggestions</string>
+    <string name="web_suggestion_timeout">Request Timeout</string>
 </resources>

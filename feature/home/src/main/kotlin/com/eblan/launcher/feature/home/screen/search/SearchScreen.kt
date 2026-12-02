@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.feature.home.screen.search
 
+import android.content.Intent
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -50,6 +51,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,6 +79,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -86,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
@@ -94,6 +98,7 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.search.SearchShortcutItem
+import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
@@ -156,6 +161,7 @@ internal fun SearchScreen(
         intSize: IntSize,
     ) -> Unit,
 ) {
+    val context = LocalContext.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -381,6 +387,21 @@ internal fun SearchScreen(
                                             sourceBounds = Rect(),
                                         )
                                         onDismissAll()
+                                    } else {
+                                        val topSearchWebSuggestionItem = universalSearchResult.searchWebSuggestionItems
+                                            .firstOrNull()
+                                        if (topSearchWebSuggestionItem != null) {
+                                            focusManager.clearFocus()
+                                            runCatching {
+                                                context.startActivity(
+                                                    Intent(
+                                                        Intent.ACTION_VIEW,
+                                                        topSearchWebSuggestionItem.searchUrl.toUri(),
+                                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                )
+                                            }
+                                            onDismissAll()
+                                        }
                                     }
                                 }
                             }
@@ -522,6 +543,63 @@ internal fun SearchScreen(
                         )
                     }
                 }
+
+                if (universalSearchResult.searchWebSuggestionItems.isNotEmpty()) {
+                    item(
+                        key = "header_web_suggestions",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "header",
+                    ) {
+                        SearchSectionHeader(
+                            title = stringResource(R.string.web_suggestions),
+                            color = sectionHeaderColor,
+                        )
+                    }
+
+                    itemsIndexed(
+                        items = universalSearchResult.searchWebSuggestionItems,
+                        key = { index, currentSearchWebSuggestionItem ->
+                            "web_suggestion_${index}_${currentSearchWebSuggestionItem.suggestion}"
+                        },
+                        span = { _, _ -> GridItemSpan(maxLineSpan) },
+                        contentType = { _, _ -> "web_suggestion" },
+                    ) { index, currentSearchWebSuggestionItem ->
+                        val shape = when {
+                            universalSearchResult.searchWebSuggestionItems.size == 1 -> EblanShapes.single
+                            index == 0 -> EblanShapes.first
+                            index == universalSearchResult.searchWebSuggestionItems.lastIndex -> EblanShapes.last
+                            else -> EblanShapes.middle
+                        }
+
+                        SearchWebSuggestionRowItem(
+                            searchWebSuggestionItem = currentSearchWebSuggestionItem,
+                            shape = shape,
+                            modifier = Modifier.padding(
+                                start = EblanSpacing.medium,
+                                end = EblanSpacing.medium,
+                                bottom = 2.dp,
+                            ),
+                            onClick = {
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            currentSearchWebSuggestionItem.searchUrl.toUri(),
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                                onDismissAll()
+                            },
+                            onInsertSuggestion = {
+                                textFieldState.setTextAndPlaceCursorAtEnd(
+                                    currentSearchWebSuggestionItem.suggestion,
+                                )
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -614,6 +692,57 @@ private fun SearchShortcutRowItem(
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchWebSuggestionRowItem(
+    searchWebSuggestionItem: SearchWebSuggestionItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onInsertSuggestion: () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = EblanSpacing.large,
+                    top = EblanSpacing.small,
+                    end = EblanSpacing.small,
+                    bottom = EblanSpacing.small,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = EblanLauncherIcons.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Text(
+                text = searchWebSuggestionItem.suggestion,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+
+            IconButton(onClick = onInsertSuggestion) {
+                Icon(
+                    imageVector = EblanLauncherIcons.NorthWest,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

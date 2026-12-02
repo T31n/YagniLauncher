@@ -45,6 +45,7 @@ import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
+import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.google.protobuf.InvalidProtocolBufferException
@@ -178,6 +179,13 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         enableShortcuts = true
         maxAppResults = 10
         quickLaunchOnEnter = true
+        enableWebSuggestions = false
+        webSearchProviderTypeProto = WebSearchProviderTypeProto.WebSearchProviderTypeDuckDuckGo
+        customWebSearchName = ""
+        customWebSearchUrl = ""
+        customWebSuggestionsUrl = ""
+        maxWebSuggestionResults = 5
+        webSuggestionTimeoutMillis = 1500
     }.build()
 
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {

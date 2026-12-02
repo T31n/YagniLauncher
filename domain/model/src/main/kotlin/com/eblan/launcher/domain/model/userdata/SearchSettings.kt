@@ -22,4 +22,11 @@ data class SearchSettings(
     val enableShortcuts: Boolean,
     val maxAppResults: Int,
     val quickLaunchOnEnter: Boolean,
+    val enableWebSuggestions: Boolean,
+    val webSearchProviderType: WebSearchProviderType,
+    val customWebSearchName: String,
+    val customWebSearchUrl: String,
+    val customWebSuggestionsUrl: String,
+    val maxWebSuggestionResults: Int,
+    val webSuggestionTimeoutMillis: Int,
 )

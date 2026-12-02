@@ -33,6 +33,7 @@ import com.eblan.launcher.data.repository.impl.DefaultGridRepository
 import com.eblan.launcher.data.repository.impl.DefaultShortcutConfigGridItemRepository
 import com.eblan.launcher.data.repository.impl.DefaultShortcutInfoGridItemRepository
 import com.eblan.launcher.data.repository.impl.DefaultUserDataRepository
+import com.eblan.launcher.data.repository.impl.DefaultWebSuggestionRepository
 import com.eblan.launcher.data.repository.impl.DefaultWidgetGridItemRepository
 import com.eblan.launcher.domain.repository.ApplicationInfoGridItemRepository
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
@@ -50,6 +51,7 @@ import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.repository.ShortcutConfigGridItemRepository
 import com.eblan.launcher.domain.repository.ShortcutInfoGridItemRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.repository.WebSuggestionRepository
 import com.eblan.launcher.domain.repository.WidgetGridItemRepository
 import dagger.Binds
 import dagger.Module
@@ -127,4 +129,8 @@ internal interface RepositoryModule {
     @Binds
     @Singleton
     fun fileReferenceRepository(impl: DefaultFileReferenceRepository): FileReferenceRepository
+
+    @Binds
+    @Singleton
+    fun webSuggestionRepository(impl: DefaultWebSuggestionRepository): WebSuggestionRepository
 }

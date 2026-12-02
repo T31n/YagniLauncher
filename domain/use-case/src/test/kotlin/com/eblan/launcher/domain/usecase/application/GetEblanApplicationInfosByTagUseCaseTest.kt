@@ -57,6 +57,7 @@ import com.eblan.launcher.domain.model.userdata.SearchBarType
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.userdata.UserData
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
@@ -744,6 +745,13 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 enableShortcuts = true,
                 maxAppResults = 10,
                 quickLaunchOnEnter = true,
+                enableWebSuggestions = false,
+                webSearchProviderType = WebSearchProviderType.DuckDuckGo,
+                customWebSearchName = "",
+                customWebSearchUrl = "",
+                customWebSuggestionsUrl = "",
+                maxWebSuggestionResults = 5,
+                webSuggestionTimeoutMillis = 1500,
             ),
         )
     }

@@ -39,8 +39,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.NorthWest
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Pages
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
@@ -78,4 +80,6 @@ object EblanLauncherIcons {
     val KeyboardArrowUp = Icons.Default.KeyboardArrowUp
     val KeyboardArrowDown = Icons.Default.KeyboardArrowDown
     val Storage = Icons.Default.Storage
+    val Public = Icons.Default.Public
+    val NorthWest = Icons.Default.NorthWest
 }

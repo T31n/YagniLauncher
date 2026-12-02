@@ -24,19 +24,31 @@ import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLab
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.search.SearchShortcutItem
+import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.repository.WebSuggestionRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByLabelUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutInfosUseCase
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Orchestrates universal search results across enabled providers for the app drawer search bar. */
 class UniversalSearchUseCase @Inject constructor(
@@ -44,18 +56,38 @@ class UniversalSearchUseCase @Inject constructor(
     private val getEblanShortcutInfosUseCase: GetEblanShortcutInfosUseCase,
     private val eblanApplicationInfoRepository: EblanApplicationInfoRepository,
     private val launcherAppsWrapper: LauncherAppsWrapper,
+    private val webSuggestionRepository: WebSuggestionRepository,
     private val userDataRepository: UserDataRepository,
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
     /**
      * Produces consolidated [UniversalSearchResult] snapshots for [queryFlow].
      *
-     * Includes profile-grouped applications and launcher shortcuts (both single-app shortcut
-     * expansion and direct shortcut label matches across available apps).
+     * Includes profile-grouped applications, launcher shortcuts (both single-app shortcut
+     * expansion and direct shortcut label matches across available apps), and progressive
+     * web autocomplete suggestions.
      */
     operator fun invoke(
         queryFlow: Flow<String>,
     ): Flow<UniversalSearchResult> = combine(
+        getAppsAndShortcutsFlow(queryFlow = queryFlow),
+        getWebSuggestionsFlow(queryFlow = queryFlow),
+    ) { appsAndShortcutsResult, searchWebSuggestionItems ->
+        UniversalSearchResult(
+            query = appsAndShortcutsResult.query,
+            getEblanApplicationInfosByLabel = appsAndShortcutsResult.getEblanApplicationInfosByLabel,
+            searchShortcutItems = appsAndShortcutsResult.searchShortcutItems,
+            searchWebSuggestionItems = if (appsAndShortcutsResult.query.isEmpty()) {
+                emptyList()
+            } else {
+                searchWebSuggestionItems
+            },
+        )
+    }.flowOn(defaultDispatcher)
+
+    private fun getAppsAndShortcutsFlow(
+        queryFlow: Flow<String>,
+    ): Flow<AppsAndShortcutsResult> = combine(
         queryFlow,
         getEblanApplicationInfosByLabelUseCase(queryFlow),
         getEblanShortcutInfosUseCase(),
@@ -64,7 +96,7 @@ class UniversalSearchUseCase @Inject constructor(
     ) { query, getEblanApplicationInfosByLabel, eblanShortcutInfosGroup, eblanApplicationInfos, userData ->
         val trimmedQuery = query.trim()
         if (trimmedQuery.isEmpty()) {
-            return@combine UniversalSearchResult(
+            return@combine AppsAndShortcutsResult(
                 query = "",
                 getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
                     eblanApplicationInfos = emptyMap(),
@@ -91,12 +123,60 @@ class UniversalSearchUseCase @Inject constructor(
             emptyList()
         }
 
-        UniversalSearchResult(
+        AppsAndShortcutsResult(
             query = trimmedQuery,
             getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
             searchShortcutItems = searchShortcutItems,
         )
-    }.flowOn(defaultDispatcher)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun getWebSuggestionsFlow(
+        queryFlow: Flow<String>,
+    ): Flow<List<SearchWebSuggestionItem>> {
+        val webSuggestionsConfigFlow = userDataRepository.userDataFlow
+            .map { userData ->
+                val searchSettings = userData.searchSettings
+                WebSuggestionsConfig(
+                    enableWebSuggestions = searchSettings.enableWebSuggestions,
+                    webSearchProviderType = searchSettings.webSearchProviderType,
+                    customWebSearchUrl = searchSettings.customWebSearchUrl,
+                    customWebSuggestionsUrl = searchSettings.customWebSuggestionsUrl,
+                    maxWebSuggestionResults = searchSettings.maxWebSuggestionResults,
+                    webSuggestionTimeoutMillis = searchSettings.webSuggestionTimeoutMillis,
+                )
+            }
+            .distinctUntilChanged()
+
+        return combine(
+            queryFlow
+                .map { query -> query.trim() }
+                .distinctUntilChanged(),
+            webSuggestionsConfigFlow,
+        ) { trimmedQuery, webSuggestionsConfig ->
+            trimmedQuery to webSuggestionsConfig
+        }.flatMapLatest { (trimmedQuery, webSuggestionsConfig) ->
+            if (trimmedQuery.isEmpty() || !webSuggestionsConfig.enableWebSuggestions) {
+                flowOf(emptyList())
+            } else {
+                flow {
+                    delay(WEB_SUGGESTIONS_DEBOUNCE_MILLIS.milliseconds)
+                    emit(
+                        webSuggestionRepository.getSearchWebSuggestionItems(
+                            query = trimmedQuery,
+                            webSearchProviderType = webSuggestionsConfig.webSearchProviderType,
+                            customWebSearchUrl = webSuggestionsConfig.customWebSearchUrl,
+                            customWebSuggestionsUrl = webSuggestionsConfig.customWebSuggestionsUrl,
+                            maxWebSuggestionResults = webSuggestionsConfig.maxWebSuggestionResults,
+                            webSuggestionTimeoutMillis = webSuggestionsConfig.webSuggestionTimeoutMillis,
+                        ),
+                    )
+                }
+            }
+        }.onStart {
+            emit(emptyList())
+        }
+    }
 
     private suspend fun getSearchShortcutItems(
         query: String,
@@ -207,6 +287,21 @@ class UniversalSearchUseCase @Inject constructor(
         return searchShortcutItems.values.take(MAX_SHORTCUT_RESULTS)
     }
 
+    private data class AppsAndShortcutsResult(
+        val query: String,
+        val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+        val searchShortcutItems: List<SearchShortcutItem>,
+    )
+
+    private data class WebSuggestionsConfig(
+        val enableWebSuggestions: Boolean,
+        val webSearchProviderType: WebSearchProviderType,
+        val customWebSearchUrl: String,
+        val customWebSuggestionsUrl: String,
+        val maxWebSuggestionResults: Int,
+        val webSuggestionTimeoutMillis: Int,
+    )
+
     private data class EblanShortcutInfoKey(
         val serialNumber: Long,
         val packageName: String,
@@ -215,5 +310,6 @@ class UniversalSearchUseCase @Inject constructor(
 
     companion object {
         private const val MAX_SHORTCUT_RESULTS = 8
+        private const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
     }
 }

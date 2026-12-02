@@ -62,7 +62,10 @@ import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.SearchBarType
 import com.eblan.launcher.domain.model.userdata.SearchSettings
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.feature.settings.search.dialog.AppsAndShortcutsSettingsDialog
+import com.eblan.launcher.feature.settings.search.dialog.WebSuggestionsSettingsDialog
+import com.eblan.launcher.feature.settings.search.dialog.getTitle
 import com.eblan.launcher.feature.settings.search.model.SearchSettingsUiState
 import com.eblan.launcher.ui.settings.SettingsCategoryText
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
@@ -140,6 +143,7 @@ private fun Success(
     onUpdateAppDrawerSettings: (AppDrawerSettings) -> Unit,
 ) {
     var showAppsAndShortcutsDialog by remember { mutableStateOf(false) }
+    var showWebSuggestionsDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -215,13 +219,42 @@ private fun Success(
                 stringResource(R.string.apps_and_shortcuts_summary_off, searchSettings.maxAppResults)
             },
             checked = searchSettings.enableAppsAndShortcuts,
-            shape = EblanShapes.single,
+            shape = EblanShapes.first,
             imageVector = EblanLauncherIcons.Apps,
             onClick = { showAppsAndShortcutsDialog = true },
             onCheckedChange = { currentEnableAppsAndShortcuts ->
                 onUpdateSearchSettings(
                     searchSettings.copy(
                         enableAppsAndShortcuts = currentEnableAppsAndShortcuts,
+                    ),
+                )
+            },
+        )
+
+        val webSearchProviderTitle = if (
+            searchSettings.webSearchProviderType == WebSearchProviderType.Custom &&
+            searchSettings.customWebSearchName.isNotBlank()
+        ) {
+            searchSettings.customWebSearchName
+        } else {
+            searchSettings.webSearchProviderType.getTitle()
+        }
+
+        SettingsTwoTargetSwitchItem(
+            title = stringResource(R.string.web_suggestions),
+            subtitle = stringResource(
+                R.string.web_suggestions_summary,
+                webSearchProviderTitle,
+                searchSettings.maxWebSuggestionResults,
+            ),
+            checked = searchSettings.enableWebSuggestions,
+            shape = EblanShapes.last,
+            imageVector = EblanLauncherIcons.Public,
+            onClick = { showWebSuggestionsDialog = true },
+            onCheckedChange = { currentEnableWebSuggestions ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        enableWebSuggestions = currentEnableWebSuggestions,
                     ),
                 )
             },
@@ -238,6 +271,37 @@ private fun Success(
                     searchSettings.copy(
                         enableShortcuts = currentEnableShortcuts,
                         maxAppResults = currentMaxAppResults,
+                    ),
+                )
+            },
+        )
+    }
+
+    if (showWebSuggestionsDialog) {
+        WebSuggestionsSettingsDialog(
+            webSearchProviderType = searchSettings.webSearchProviderType,
+            customWebSearchName = searchSettings.customWebSearchName,
+            customWebSearchUrl = searchSettings.customWebSearchUrl,
+            customWebSuggestionsUrl = searchSettings.customWebSuggestionsUrl,
+            maxWebSuggestionResults = searchSettings.maxWebSuggestionResults,
+            webSuggestionTimeoutMillis = searchSettings.webSuggestionTimeoutMillis,
+            onDismissRequest = { showWebSuggestionsDialog = false },
+            onUpdateWebSuggestionsSettings = {
+                    currentWebSearchProviderType,
+                    currentCustomWebSearchName,
+                    currentCustomWebSearchUrl,
+                    currentCustomWebSuggestionsUrl,
+                    currentMaxWebSuggestionResults,
+                    currentWebSuggestionTimeoutMillis,
+                ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        webSearchProviderType = currentWebSearchProviderType,
+                        customWebSearchName = currentCustomWebSearchName,
+                        customWebSearchUrl = currentCustomWebSearchUrl,
+                        customWebSuggestionsUrl = currentCustomWebSuggestionsUrl,
+                        maxWebSuggestionResults = currentMaxWebSuggestionResults,
+                        webSuggestionTimeoutMillis = currentWebSuggestionTimeoutMillis,
                     ),
                 )
             },

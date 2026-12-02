@@ -46,6 +46,7 @@ import com.eblan.launcher.data.datastore.proto.home.VerticalAlignmentProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
+import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.HorizontalAlignment
 import com.eblan.launcher.domain.model.grid.HorizontalArrangement
@@ -76,6 +77,7 @@ import com.eblan.launcher.domain.model.userdata.SearchBarType
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 
 internal fun HomeSettingsProto.toHomeSettings(): HomeSettings = HomeSettings(
     columns = columns,
@@ -298,6 +300,13 @@ internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSett
     enableShortcuts = enableShortcuts,
     maxAppResults = maxAppResults,
     quickLaunchOnEnter = quickLaunchOnEnter,
+    enableWebSuggestions = enableWebSuggestions,
+    webSearchProviderType = webSearchProviderTypeProto.toWebSearchProviderType(),
+    customWebSearchName = customWebSearchName,
+    customWebSearchUrl = customWebSearchUrl,
+    customWebSuggestionsUrl = customWebSuggestionsUrl,
+    maxWebSuggestionResults = maxWebSuggestionResults,
+    webSuggestionTimeoutMillis = webSuggestionTimeoutMillis,
 )
 
 internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = SearchSettingsProto.newBuilder().also { builder ->
@@ -305,6 +314,13 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
     builder.enableShortcuts = enableShortcuts
     builder.maxAppResults = maxAppResults
     builder.quickLaunchOnEnter = quickLaunchOnEnter
+    builder.enableWebSuggestions = enableWebSuggestions
+    builder.webSearchProviderTypeProto = webSearchProviderType.toWebSearchProviderTypeProto()
+    builder.customWebSearchName = customWebSearchName
+    builder.customWebSearchUrl = customWebSearchUrl
+    builder.customWebSuggestionsUrl = customWebSuggestionsUrl
+    builder.maxWebSuggestionResults = maxWebSuggestionResults
+    builder.webSuggestionTimeoutMillis = webSuggestionTimeoutMillis
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->
@@ -703,4 +719,29 @@ private fun IconShape.toIconShapeProto(): IconShapeProto = when (this) {
     IconShape.Cat -> IconShapeProto.IconShapeCat
     IconShape.Ghost -> IconShapeProto.IconShapeGhost
     IconShape.PacMan -> IconShapeProto.IconShapePacMan
+}
+
+private fun WebSearchProviderTypeProto.toWebSearchProviderType(): WebSearchProviderType = when (this) {
+    WebSearchProviderTypeProto.WebSearchProviderTypeGoogle -> WebSearchProviderType.Google
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeDuckDuckGo,
+    WebSearchProviderTypeProto.UNRECOGNIZED,
+    -> WebSearchProviderType.DuckDuckGo
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeStartpage -> WebSearchProviderType.Startpage
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeStartpageEu -> WebSearchProviderType.StartpageEu
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeKagi -> WebSearchProviderType.Kagi
+
+    WebSearchProviderTypeProto.WebSearchProviderTypeCustom -> WebSearchProviderType.Custom
+}
+
+private fun WebSearchProviderType.toWebSearchProviderTypeProto(): WebSearchProviderTypeProto = when (this) {
+    WebSearchProviderType.Google -> WebSearchProviderTypeProto.WebSearchProviderTypeGoogle
+    WebSearchProviderType.DuckDuckGo -> WebSearchProviderTypeProto.WebSearchProviderTypeDuckDuckGo
+    WebSearchProviderType.Startpage -> WebSearchProviderTypeProto.WebSearchProviderTypeStartpage
+    WebSearchProviderType.StartpageEu -> WebSearchProviderTypeProto.WebSearchProviderTypeStartpageEu
+    WebSearchProviderType.Kagi -> WebSearchProviderTypeProto.WebSearchProviderTypeKagi
+    WebSearchProviderType.Custom -> WebSearchProviderTypeProto.WebSearchProviderTypeCustom
 }

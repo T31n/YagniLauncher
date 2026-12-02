@@ -28,6 +28,7 @@
     <string name="edit_dock_pages">Edit Dock Pages</string>
     <string name="widgets">Widgets</string>
     <string name="shortcuts">Shortcuts</string>
+    <string name="web_suggestions">Web Suggestions</string>
     <string name="wallpaper">Wallpaper</string>
     <string name="search_widgets">Search Widgets</string>
     <string name="request_permissions">Request Permissions</string>
