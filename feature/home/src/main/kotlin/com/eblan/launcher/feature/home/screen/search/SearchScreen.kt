@@ -17,8 +17,11 @@
  */
 package com.eblan.launcher.feature.home.screen.search
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -196,22 +199,30 @@ internal fun SearchScreen(
         defaultColor = MaterialTheme.colorScheme.primary,
     )
 
-    val cornerRadius by transition.animateDp(
-        label = "searchScreenCornerRadius",
-    ) { targetState ->
-        when (targetState) {
-            EnterExitState.Visible -> 0.dp
-            EnterExitState.PreEnter, EnterExitState.PostExit -> SearchBarDefaults.InputFieldHeight / 2
-        }
+    val cornerRadius = if (sharedBoundsEnabled) {
+        transition.animateDp(
+            label = "searchScreenCornerRadius",
+        ) { targetState ->
+            when (targetState) {
+                EnterExitState.Visible -> 0.dp
+                EnterExitState.PreEnter, EnterExitState.PostExit -> SearchBarDefaults.InputFieldHeight / 2
+            }
+        }.value
+    } else {
+        0.dp
     }
 
-    val containerColor by transition.animateColor(
-        label = "searchScreenContainerColor",
-    ) { targetState ->
-        when (targetState) {
-            EnterExitState.Visible -> screenBackgroundColor
-            EnterExitState.PreEnter, EnterExitState.PostExit -> searchBarContainerColor
-        }
+    val containerColor = if (sharedBoundsEnabled) {
+        transition.animateColor(
+            label = "searchScreenContainerColor",
+        ) { targetState ->
+            when (targetState) {
+                EnterExitState.Visible -> screenBackgroundColor
+                EnterExitState.PreEnter, EnterExitState.PostExit -> searchBarContainerColor
+            }
+        }.value
+    } else {
+        screenBackgroundColor
     }
 
     val searchBarColors = getSearchBarColors(
@@ -363,7 +374,11 @@ internal fun SearchScreen(
                         },
                         onSearch = {
                             keyboardController?.hide()
-                            if (searchSettings.quickLaunchOnEnter) {
+                            val currentQuery = textFieldState.text.toString().trim()
+                            if (searchSettings.quickLaunchOnEnter &&
+                                currentQuery.isNotEmpty() &&
+                                universalSearchResult.query == currentQuery
+                            ) {
                                 val topEblanApplicationInfo =
                                     universalSearchResult.getEblanApplicationInfosByLabel.eblanApplicationInfos.values
                                         .firstOrNull()
@@ -392,16 +407,13 @@ internal fun SearchScreen(
                                     } else {
                                         val topSearchWebSuggestionItem = universalSearchResult.searchWebSuggestionItems
                                             .firstOrNull()
-                                        if (topSearchWebSuggestionItem != null) {
+                                        if (topSearchWebSuggestionItem != null &&
+                                            openWebSearchUrl(
+                                                context = context,
+                                                searchUrl = topSearchWebSuggestionItem.searchUrl,
+                                            )
+                                        ) {
                                             focusManager.clearFocus()
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(
-                                                        Intent.ACTION_VIEW,
-                                                        topSearchWebSuggestionItem.searchUrl.toUri(),
-                                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                                )
-                                            }
                                             onDismissAll()
                                         }
                                     }
@@ -511,7 +523,7 @@ internal fun SearchScreen(
                         items = universalSearchResult.searchShortcutItems,
                         key = { _, currentSearchShortcutItem ->
                             val eblanShortcutInfo = currentSearchShortcutItem.eblanShortcutInfo
-                            "shortcut_${eblanShortcutInfo.serialNumber}_${eblanShortcutInfo.packageName}_${eblanShortcutInfo.shortcutId}"
+                            "shortcut/${eblanShortcutInfo.serialNumber}/${eblanShortcutInfo.packageName}/${eblanShortcutInfo.shortcutId}"
                         },
                         span = { _, _ -> GridItemSpan(maxLineSpan) },
                         contentType = { _, _ -> "shortcut" },
@@ -582,17 +594,15 @@ internal fun SearchScreen(
                                 bottom = 2.dp,
                             ),
                             onClick = {
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(
-                                            Intent.ACTION_VIEW,
-                                            currentSearchWebSuggestionItem.searchUrl.toUri(),
-                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                if (openWebSearchUrl(
+                                        context = context,
+                                        searchUrl = currentSearchWebSuggestionItem.searchUrl,
                                     )
+                                ) {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
+                                    onDismissAll()
                                 }
-                                onDismissAll()
                             },
                             onInsertSuggestion = {
                                 textFieldState.setTextAndPlaceCursorAtEnd(
@@ -749,4 +759,24 @@ private fun SearchWebSuggestionRowItem(
             }
         }
     }
+}
+
+private fun openWebSearchUrl(
+    context: Context,
+    searchUrl: String,
+): Boolean = try {
+    context.startActivity(
+        Intent(
+            Intent.ACTION_VIEW,
+            searchUrl.toUri(),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+    true
+} catch (_: ActivityNotFoundException) {
+    Toast.makeText(
+        context,
+        R.string.no_browser_found,
+        Toast.LENGTH_SHORT,
+    ).show()
+    false
 }

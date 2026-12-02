@@ -58,7 +58,7 @@ internal class DefaultWebSuggestionDataSource(
             webSearchProviderType = webSearchProviderType,
             customWebSearchUrl = customWebSearchUrl,
         )
-        if (!isValidHttpUrlTemplate(searchUrlTemplate)) {
+        if (!isValidHttpsUrlTemplate(searchUrlTemplate)) {
             return emptyList()
         }
 
@@ -222,13 +222,13 @@ internal class DefaultWebSuggestionDataSource(
         WebSearchProviderType.Custom -> customWebSuggestionsUrl.trim()
     }
 
-    private fun isValidHttpUrlTemplate(urlTemplate: String): Boolean = urlTemplate.startsWith("http://") || urlTemplate.startsWith("https://")
+    private fun isValidHttpsUrlTemplate(urlTemplate: String): Boolean = urlTemplate.startsWith("https://")
 
     private fun formatUrlTemplate(
         urlTemplate: String,
         query: String,
     ): String? {
-        if (!isValidHttpUrlTemplate(urlTemplate)) {
+        if (!isValidHttpsUrlTemplate(urlTemplate)) {
             return null
         }
 

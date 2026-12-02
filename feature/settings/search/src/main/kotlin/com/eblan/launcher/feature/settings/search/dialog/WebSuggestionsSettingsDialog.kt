@@ -106,6 +106,17 @@ internal fun WebSuggestionsSettingsDialog(
     }
     var isProviderDropdownExpanded by remember { mutableStateOf(false) }
 
+    val trimmedCustomWebSearchUrl = currentCustomWebSearchUrl.trim()
+    val trimmedCustomWebSuggestionsUrl = currentCustomWebSuggestionsUrl.trim()
+    val isCustomWebSearchUrlError =
+        currentWebSearchProviderType == WebSearchProviderType.Custom &&
+            trimmedCustomWebSearchUrl.isNotEmpty() &&
+            !trimmedCustomWebSearchUrl.startsWith("https://")
+    val isCustomWebSuggestionsUrlError =
+        currentWebSearchProviderType == WebSearchProviderType.Custom &&
+            trimmedCustomWebSuggestionsUrl.isNotEmpty() &&
+            !trimmedCustomWebSuggestionsUrl.startsWith("https://")
+
     EblanDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
@@ -203,6 +214,14 @@ internal fun WebSuggestionsSettingsDialog(
                     placeholder = {
                         Text(text = stringResource(R.string.custom_web_search_url_placeholder))
                     },
+                    isError = isCustomWebSearchUrlError,
+                    supportingText = if (isCustomWebSearchUrlError) {
+                        {
+                            Text(text = stringResource(R.string.custom_web_url_https_error))
+                        }
+                    } else {
+                        null
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -217,6 +236,14 @@ internal fun WebSuggestionsSettingsDialog(
                     },
                     placeholder = {
                         Text(text = stringResource(R.string.custom_web_suggestions_url_placeholder))
+                    },
+                    isError = isCustomWebSuggestionsUrlError,
+                    supportingText = if (isCustomWebSuggestionsUrlError) {
+                        {
+                            Text(text = stringResource(R.string.custom_web_url_https_error))
+                        }
+                    } else {
+                        null
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -255,12 +282,13 @@ internal fun WebSuggestionsSettingsDialog(
             }
 
             TextButton(
+                enabled = !isCustomWebSearchUrlError && !isCustomWebSuggestionsUrlError,
                 onClick = {
                     onUpdateWebSuggestionsSettings(
                         currentWebSearchProviderType,
                         currentCustomWebSearchName.trim(),
-                        currentCustomWebSearchUrl.trim(),
-                        currentCustomWebSuggestionsUrl.trim(),
+                        trimmedCustomWebSearchUrl,
+                        trimmedCustomWebSuggestionsUrl,
                         currentMaxWebSuggestionResults,
                         currentWebSuggestionTimeoutMillis,
                     )

@@ -44,6 +44,7 @@
     <string name="custom_web_search_url_placeholder" formatted="false" translatable="false">https://example.com/search?q=%s</string>
     <string name="custom_web_suggestions_url">Suggestions URL</string>
     <string name="custom_web_suggestions_url_placeholder" formatted="false" translatable="false">https://example.com/suggest?q=%s</string>
+    <string name="custom_web_url_https_error">URL must start with https://</string>
     <string name="max_web_suggestion_results">Max Web Suggestions</string>
     <string name="web_suggestion_timeout">Request Timeout</string>
 </resources>

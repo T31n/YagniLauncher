@@ -72,68 +72,98 @@ class UniversalSearchUseCase @Inject constructor(
     ): Flow<UniversalSearchResult> = combine(
         getAppsAndShortcutsFlow(queryFlow = queryFlow),
         getWebSuggestionsFlow(queryFlow = queryFlow),
-    ) { appsAndShortcutsResult, searchWebSuggestionItems ->
+    ) { appsAndShortcutsResult, webSuggestionsResult ->
         UniversalSearchResult(
             query = appsAndShortcutsResult.query,
             getEblanApplicationInfosByLabel = appsAndShortcutsResult.getEblanApplicationInfosByLabel,
             searchShortcutItems = appsAndShortcutsResult.searchShortcutItems,
-            searchWebSuggestionItems = if (appsAndShortcutsResult.query.isEmpty()) {
-                emptyList()
+            searchWebSuggestionItems = if (
+                appsAndShortcutsResult.query.isNotEmpty() &&
+                webSuggestionsResult.query == appsAndShortcutsResult.query
+            ) {
+                webSuggestionsResult.searchWebSuggestionItems
             } else {
-                searchWebSuggestionItems
+                emptyList()
             },
         )
     }.flowOn(defaultDispatcher)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun getAppsAndShortcutsFlow(
         queryFlow: Flow<String>,
-    ): Flow<AppsAndShortcutsResult> = combine(
-        queryFlow,
-        getEblanApplicationInfosByLabelUseCase(queryFlow),
-        getEblanShortcutInfosUseCase(),
-        eblanApplicationInfoRepository.eblanApplicationInfosFlow,
-        userDataRepository.userDataFlow,
-    ) { query, getEblanApplicationInfosByLabel, eblanShortcutInfosGroup, eblanApplicationInfos, userData ->
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty()) {
-            return@combine AppsAndShortcutsResult(
-                query = "",
-                getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
-                    eblanApplicationInfos = emptyMap(),
-                    iconPackFilePaths = emptyMap(),
-                ),
-                searchShortcutItems = emptyList(),
-            )
-        }
+    ): Flow<AppsAndShortcutsResult> {
+        val labeledApplicationInfosByQueryFlow = queryFlow
+            .map { query -> query.trim() }
+            .distinctUntilChanged()
+            .flatMapLatest { trimmedQuery ->
+                if (trimmedQuery.isEmpty()) {
+                    flowOf(
+                        LabeledApplicationInfosByQuery(
+                            query = "",
+                            getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
+                                eblanApplicationInfos = emptyMap(),
+                                iconPackFilePaths = emptyMap(),
+                            ),
+                        ),
+                    )
+                } else {
+                    getEblanApplicationInfosByLabelUseCase(flowOf(trimmedQuery))
+                        .map { getEblanApplicationInfosByLabel ->
+                            LabeledApplicationInfosByQuery(
+                                query = trimmedQuery,
+                                getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                            )
+                        }
+                }
+            }
 
-        val searchSettings = userData.searchSettings
-        val searchShortcutItems = if (
-            searchSettings.enableAppsAndShortcuts &&
-            searchSettings.enableShortcuts &&
-            launcherAppsWrapper.hasShortcutHostPermission
-        ) {
-            getSearchShortcutItems(
+        return combine(
+            labeledApplicationInfosByQueryFlow,
+            getEblanShortcutInfosUseCase(),
+            eblanApplicationInfoRepository.eblanApplicationInfosFlow,
+            userDataRepository.userDataFlow,
+        ) { labeledApplicationInfosByQuery, eblanShortcutInfosGroup, eblanApplicationInfos, userData ->
+            val trimmedQuery = labeledApplicationInfosByQuery.query
+            val getEblanApplicationInfosByLabel =
+                labeledApplicationInfosByQuery.getEblanApplicationInfosByLabel
+
+            if (trimmedQuery.isEmpty()) {
+                return@combine AppsAndShortcutsResult(
+                    query = "",
+                    getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                    searchShortcutItems = emptyList(),
+                )
+            }
+
+            val searchSettings = userData.searchSettings
+            val searchShortcutItems = if (
+                searchSettings.enableAppsAndShortcuts &&
+                searchSettings.enableShortcuts &&
+                launcherAppsWrapper.hasShortcutHostPermission
+            ) {
+                getSearchShortcutItems(
+                    query = trimmedQuery,
+                    matchedEblanApplicationInfos = getEblanApplicationInfosByLabel.eblanApplicationInfos.values.flatten(),
+                    iconPackFilePaths = getEblanApplicationInfosByLabel.iconPackFilePaths,
+                    eblanShortcutInfosGroup = eblanShortcutInfosGroup,
+                    eblanApplicationInfos = eblanApplicationInfos,
+                )
+            } else {
+                emptyList()
+            }
+
+            AppsAndShortcutsResult(
                 query = trimmedQuery,
-                matchedEblanApplicationInfos = getEblanApplicationInfosByLabel.eblanApplicationInfos.values.flatten(),
-                iconPackFilePaths = getEblanApplicationInfosByLabel.iconPackFilePaths,
-                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                eblanApplicationInfos = eblanApplicationInfos,
+                getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                searchShortcutItems = searchShortcutItems,
             )
-        } else {
-            emptyList()
         }
-
-        AppsAndShortcutsResult(
-            query = trimmedQuery,
-            getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
-            searchShortcutItems = searchShortcutItems,
-        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun getWebSuggestionsFlow(
         queryFlow: Flow<String>,
-    ): Flow<List<SearchWebSuggestionItem>> {
+    ): Flow<WebSuggestionsResult> {
         val webSuggestionsConfigFlow = userDataRepository.userDataFlow
             .map { userData ->
                 val searchSettings = userData.searchSettings
@@ -157,24 +187,37 @@ class UniversalSearchUseCase @Inject constructor(
             trimmedQuery to webSuggestionsConfig
         }.flatMapLatest { (trimmedQuery, webSuggestionsConfig) ->
             if (trimmedQuery.isEmpty() || !webSuggestionsConfig.enableWebSuggestions) {
-                flowOf(emptyList())
+                flowOf(
+                    WebSuggestionsResult(
+                        query = trimmedQuery,
+                        searchWebSuggestionItems = emptyList(),
+                    ),
+                )
             } else {
                 flow {
                     delay(WEB_SUGGESTIONS_DEBOUNCE_MILLIS.milliseconds)
                     emit(
-                        webSuggestionRepository.getSearchWebSuggestionItems(
+                        WebSuggestionsResult(
                             query = trimmedQuery,
-                            webSearchProviderType = webSuggestionsConfig.webSearchProviderType,
-                            customWebSearchUrl = webSuggestionsConfig.customWebSearchUrl,
-                            customWebSuggestionsUrl = webSuggestionsConfig.customWebSuggestionsUrl,
-                            maxWebSuggestionResults = webSuggestionsConfig.maxWebSuggestionResults,
-                            webSuggestionTimeoutMillis = webSuggestionsConfig.webSuggestionTimeoutMillis,
+                            searchWebSuggestionItems = webSuggestionRepository.getSearchWebSuggestionItems(
+                                query = trimmedQuery,
+                                webSearchProviderType = webSuggestionsConfig.webSearchProviderType,
+                                customWebSearchUrl = webSuggestionsConfig.customWebSearchUrl,
+                                customWebSuggestionsUrl = webSuggestionsConfig.customWebSuggestionsUrl,
+                                maxWebSuggestionResults = webSuggestionsConfig.maxWebSuggestionResults,
+                                webSuggestionTimeoutMillis = webSuggestionsConfig.webSuggestionTimeoutMillis,
+                            ),
                         ),
                     )
                 }
             }
         }.onStart {
-            emit(emptyList())
+            emit(
+                WebSuggestionsResult(
+                    query = "",
+                    searchWebSuggestionItems = emptyList(),
+                ),
+            )
         }
     }
 
@@ -287,10 +330,20 @@ class UniversalSearchUseCase @Inject constructor(
         return searchShortcutItems.values.take(MAX_SHORTCUT_RESULTS)
     }
 
+    private data class LabeledApplicationInfosByQuery(
+        val query: String,
+        val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    )
+
     private data class AppsAndShortcutsResult(
         val query: String,
         val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
         val searchShortcutItems: List<SearchShortcutItem>,
+    )
+
+    private data class WebSuggestionsResult(
+        val query: String,
+        val searchWebSuggestionItems: List<SearchWebSuggestionItem>,
     )
 
     private data class WebSuggestionsConfig(

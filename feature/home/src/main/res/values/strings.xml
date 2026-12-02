@@ -29,6 +29,7 @@
     <string name="widgets">Widgets</string>
     <string name="shortcuts">Shortcuts</string>
     <string name="web_suggestions">Web Suggestions</string>
+    <string name="no_browser_found">No app found to open link</string>
     <string name="wallpaper">Wallpaper</string>
     <string name="search_widgets">Search Widgets</string>
     <string name="request_permissions">Request Permissions</string>
