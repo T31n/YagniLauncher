@@ -91,7 +91,7 @@ import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
@@ -248,7 +248,7 @@ internal fun ApplicationScreen(
         swipeY = swipeY,
         // State and Search
         selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
-        searchBarType = appDrawerSettings.searchBarType,
+        searchBarPosition = appDrawerSettings.searchBarPosition,
         showKeyboard = appDrawerSettings.showKeyboard,
         isSearchScreenActive = isSearchScreenActive,
         // Callbacks
@@ -332,7 +332,7 @@ internal fun ApplicationScreen(
                             appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
                             backgroundColor = appDrawerSettings.backgroundColor,
                             customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                            searchBarType = appDrawerSettings.searchBarType,
+                            searchBarPosition = appDrawerSettings.searchBarPosition,
                             gridItemSettings = appDrawerSettings.gridItemSettings,
                             systemTextColor = systemTextColor,
                             systemCustomTextColor = systemCustomTextColor,
@@ -393,7 +393,7 @@ internal fun ApplicationScreen(
                             appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
                             backgroundColor = appDrawerSettings.backgroundColor,
                             customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                            searchBarType = appDrawerSettings.searchBarType,
+                            searchBarPosition = appDrawerSettings.searchBarPosition,
                             gridItemSettings = appDrawerSettings.gridItemSettings,
                             drag = drag,
                             swipeY = swipeY,
@@ -424,7 +424,7 @@ internal fun ApplicationScreen(
                             end = paddingValues.calculateEndPadding(layoutDirection) + EblanSpacing.large,
                             bottom = paddingValues.calculateBottomPadding() +
                                 EblanSpacing.large +
-                                if (appDrawerSettings.searchBarType == SearchBarType.Bottom) {
+                                if (appDrawerSettings.searchBarPosition == SearchBarPosition.Bottom) {
                                     SearchBarDefaults.InputFieldHeight + EblanSpacing.small
                                 } else {
                                     0.dp
@@ -754,7 +754,7 @@ private fun ApplicationScreenEffect(
     swipeY: Float,
     // State and Search
     selectedEblanApplicationInfoTagId: Long?,
-    searchBarType: SearchBarType,
+    searchBarPosition: SearchBarPosition,
     showKeyboard: Boolean,
     isSearchScreenActive: Boolean,
     // Callbacks
@@ -774,7 +774,7 @@ private fun ApplicationScreenEffect(
     LaunchedEffect(
         key1 = isScreenDismissed,
         key2 = shouldAutoOpenSearch,
-        key3 = searchBarType,
+        key3 = searchBarPosition,
     ) {
         when {
             isScreenDismissed -> {
@@ -783,13 +783,13 @@ private fun ApplicationScreenEffect(
             }
 
             shouldAutoOpenSearch -> {
-                when (searchBarType) {
-                    SearchBarType.Top, SearchBarType.Bottom -> {
+                when (searchBarPosition) {
+                    SearchBarPosition.Top, SearchBarPosition.Bottom -> {
                         hasAutoOpenedSearch = true
                         onTapSearchBar()
                     }
 
-                    SearchBarType.None -> Unit
+                    SearchBarPosition.None -> Unit
                 }
             }
         }

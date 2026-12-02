@@ -3,8 +3,8 @@ syntax = "proto3";
 option java_package = "com.eblan.launcher.data.datastore.proto.appdrawer";
 option java_multiple_files = true;
 
-enum SearchBarTypeProto {
-  SearchBarTypeTop = 0;
-  SearchBarTypeBottom = 1;
-  SearchBarTypeNone = 2;
+enum SearchBarPositionProto {
+  SearchBarPositionTop = 0;
+  SearchBarPositionBottom = 1;
+  SearchBarPositionNone = 2;
 }

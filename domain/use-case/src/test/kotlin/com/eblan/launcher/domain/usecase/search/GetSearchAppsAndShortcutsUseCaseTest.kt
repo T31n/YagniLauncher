@@ -51,7 +51,7 @@ import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.userdata.UserData
@@ -294,7 +294,7 @@ class GetSearchAppsAndShortcutsUseCaseTest {
                 showKeyboard = false,
                 fuzzySearch = fuzzySearch,
                 blurBehind = false,
-                searchBarType = SearchBarType.Top,
+                searchBarPosition = SearchBarPosition.Top,
                 appDrawerSortBy = AppDrawerSortBy.Name,
                 appDrawerSortOrder = AppDrawerSortOrder.Ascending,
                 folderFirst = true,

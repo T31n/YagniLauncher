@@ -67,7 +67,7 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.rememberNestedScrollConnectionEffect
 import com.eblan.launcher.feature.home.model.Drag
@@ -116,7 +116,7 @@ internal fun VerticalApplicationScreen(
     appDrawerRowsHeight: Int,
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
-    searchBarType: SearchBarType,
+    searchBarPosition: SearchBarPosition,
     gridItemSettings: GridItemSettings,
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
@@ -203,7 +203,7 @@ internal fun VerticalApplicationScreen(
             ),
         )
 
-        if (searchBarType == SearchBarType.Top) {
+        if (searchBarPosition == SearchBarPosition.Top) {
             ApplicationSearchBar(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,
@@ -316,7 +316,7 @@ internal fun VerticalApplicationScreen(
             )
         }
 
-        if (searchBarType == SearchBarType.Bottom) {
+        if (searchBarPosition == SearchBarPosition.Bottom) {
             ApplicationSearchBar(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,

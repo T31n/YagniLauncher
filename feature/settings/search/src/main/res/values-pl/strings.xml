@@ -16,7 +16,6 @@
   ~
   -->
 <resources>
-    <string name="search_bar_type">Typ paska wyszukiwania</string>
     <string name="show_keyboard">Pokazuj klawiaturę</string>
     <string name="show_keyboard_when_app_drawer_opens">Otwieraj klawiaturę po otwarciu szuflady aplikacji</string>
     <string name="fuzzy_search">Wyszukiwanie rozmyte</string>

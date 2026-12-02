@@ -21,7 +21,7 @@ import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
-import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarTypeProto
+import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarPositionProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
 import com.eblan.launcher.data.datastore.proto.folder.FolderSettingsProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemeContrastPresetProto
@@ -73,7 +73,7 @@ import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
@@ -123,7 +123,7 @@ internal fun AppDrawerSettingsProto.toAppDrawerSettings(): AppDrawerSettings = A
     showKeyboard = showKeyboard,
     fuzzySearch = fuzzySearch,
     blurBehind = blurBehind,
-    searchBarType = searchBarTypeProto.toSearchBarType(),
+    searchBarPosition = searchBarPositionProto.toSearchBarPosition(),
     appDrawerSortBy = sortByProto.toAppDrawerSortBy(),
     appDrawerSortOrder = sortOrderProto.toAppDrawerSortOrder(),
     folderFirst = folderFirst,
@@ -226,7 +226,7 @@ internal fun AppDrawerSettings.toAppDrawerSettingsProto(): AppDrawerSettingsProt
     builder.showKeyboard = showKeyboard
     builder.fuzzySearch = fuzzySearch
     builder.blurBehind = blurBehind
-    builder.searchBarTypeProto = searchBarType.toSearchBarTypeProto()
+    builder.searchBarPositionProto = searchBarPosition.toSearchBarPositionProto()
     builder.sortByProto = appDrawerSortBy.toAppDrawerSortByProto()
     builder.sortOrderProto = appDrawerSortOrder.toAppDrawerSortOrderProto()
     builder.folderFirst = folderFirst
@@ -561,16 +561,16 @@ private fun AppDrawerTypeProto.toAppDrawerType(): AppDrawerType = when (this) {
     AppDrawerTypeProto.Horizontal -> AppDrawerType.Horizontal
 }
 
-private fun SearchBarType.toSearchBarTypeProto(): SearchBarTypeProto = when (this) {
-    SearchBarType.Top -> SearchBarTypeProto.SearchBarTypeTop
-    SearchBarType.Bottom -> SearchBarTypeProto.SearchBarTypeBottom
-    SearchBarType.None -> SearchBarTypeProto.SearchBarTypeNone
+private fun SearchBarPosition.toSearchBarPositionProto(): SearchBarPositionProto = when (this) {
+    SearchBarPosition.Top -> SearchBarPositionProto.SearchBarPositionTop
+    SearchBarPosition.Bottom -> SearchBarPositionProto.SearchBarPositionBottom
+    SearchBarPosition.None -> SearchBarPositionProto.SearchBarPositionNone
 }
 
-private fun SearchBarTypeProto.toSearchBarType(): SearchBarType = when (this) {
-    SearchBarTypeProto.SearchBarTypeTop, SearchBarTypeProto.UNRECOGNIZED -> SearchBarType.Top
-    SearchBarTypeProto.SearchBarTypeBottom -> SearchBarType.Bottom
-    SearchBarTypeProto.SearchBarTypeNone -> SearchBarType.None
+private fun SearchBarPositionProto.toSearchBarPosition(): SearchBarPosition = when (this) {
+    SearchBarPositionProto.SearchBarPositionTop, SearchBarPositionProto.UNRECOGNIZED -> SearchBarPosition.Top
+    SearchBarPositionProto.SearchBarPositionBottom -> SearchBarPosition.Bottom
+    SearchBarPositionProto.SearchBarPositionNone -> SearchBarPosition.None
 }
 
 private fun AppDrawerSortBy.toAppDrawerSortByProto(): AppDrawerSortByProto = when (this) {

@@ -57,7 +57,7 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.HorizontalAppDrawerGridLayout
 import com.eblan.launcher.feature.home.model.Drag
@@ -107,7 +107,7 @@ internal fun HorizontalApplicationScreen(
     appDrawerRowsHeight: Int,
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
-    searchBarType: SearchBarType,
+    searchBarPosition: SearchBarPosition,
     gridItemSettings: GridItemSettings,
     drag: Drag,
     swipeY: Float,
@@ -186,7 +186,7 @@ internal fun HorizontalApplicationScreen(
             ),
         )
 
-        if (searchBarType == SearchBarType.Top) {
+        if (searchBarPosition == SearchBarPosition.Top) {
             ApplicationSearchBar(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,
@@ -293,7 +293,7 @@ internal fun HorizontalApplicationScreen(
             )
         }
 
-        if (searchBarType == SearchBarType.Bottom) {
+        if (searchBarPosition == SearchBarPosition.Bottom) {
             ApplicationSearchBar(
                 // Layout and Transition
                 sharedTransitionScope = sharedTransitionScope,

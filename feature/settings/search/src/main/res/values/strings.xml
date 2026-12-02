@@ -16,7 +16,7 @@
   ~
   -->
 <resources>
-    <string name="search_bar_type">Search Bar Type</string>
+    <string name="search_bar_position">Search Bar Position</string>
     <string name="show_keyboard">Show Keyboard</string>
     <string name="show_keyboard_when_app_drawer_opens">Show keyboard when app drawer opens</string>
     <string name="quick_launch_on_enter">Quick launch on Enter</string>

@@ -78,7 +78,7 @@ import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
-import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.feature.settings.search.dialog.AndroidSettingsSearchDialog
@@ -304,16 +304,16 @@ private fun Success(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         SettingsDropdownItem(
-            title = stringResource(R.string.search_bar_type),
-            options = SearchBarType.entries,
-            selected = appDrawerSettings.searchBarType,
-            label = { currentSearchBarType ->
-                currentSearchBarType.getTitle()
+            title = stringResource(R.string.search_bar_position),
+            options = SearchBarPosition.entries,
+            selected = appDrawerSettings.searchBarPosition,
+            label = { currentSearchBarPosition ->
+                currentSearchBarPosition.getTitle()
             },
             shape = EblanShapes.first,
-            onSelectedChange = { currentSearchBarType ->
+            onSelectedChange = { currentSearchBarPosition ->
                 onUpdateAppDrawerSettings(
-                    appDrawerSettings.copy(searchBarType = currentSearchBarType),
+                    appDrawerSettings.copy(searchBarPosition = currentSearchBarPosition),
                 )
             },
         )
@@ -710,10 +710,10 @@ private fun SettingsTwoTargetSwitchItem(
 }
 
 @Composable
-private fun SearchBarType.getTitle(): String = when (this) {
-    SearchBarType.Top -> stringResource(uiR.string.top)
-    SearchBarType.Bottom -> stringResource(uiR.string.bottom)
-    SearchBarType.None -> stringResource(commonR.string.none)
+private fun SearchBarPosition.getTitle(): String = when (this) {
+    SearchBarPosition.Top -> stringResource(uiR.string.top)
+    SearchBarPosition.Bottom -> stringResource(uiR.string.bottom)
+    SearchBarPosition.None -> stringResource(commonR.string.none)
 }
 
 private fun hasReadContactsPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
