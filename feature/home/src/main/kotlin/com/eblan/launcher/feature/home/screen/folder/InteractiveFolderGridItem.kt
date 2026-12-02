@@ -83,6 +83,7 @@ import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -419,8 +420,10 @@ private fun InteractiveApplicationInfoGridItem(
     val launcherApps = LocalLauncherApps.current
     val androidLauncherAppsWrapper = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
@@ -473,6 +476,7 @@ private fun InteractiveApplicationInfoGridItem(
                                         statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                         // Callbacks
                                         onOpenAppDrawer = onOpenAppDrawer,
+                                        onRecordAppLaunch = currentOnRecordAppLaunch,
                                     )
 
                                     if (gridItem.doubleTap.eblanActionType == EblanActionType.OpenApp) {
@@ -492,11 +496,17 @@ private fun InteractiveApplicationInfoGridItem(
                                 )
                             },
                             onTap = {
-                                androidLauncherAppsWrapper.startMainActivity(
-                                    serialNumber = data.serialNumber,
-                                    componentName = data.componentName,
-                                    sourceBounds = sourceBounds,
-                                )
+                                if (androidLauncherAppsWrapper.startMainActivity(
+                                        serialNumber = data.serialNumber,
+                                        componentName = data.componentName,
+                                        sourceBounds = sourceBounds,
+                                    )
+                                ) {
+                                    currentOnRecordAppLaunch(
+                                        data.serialNumber,
+                                        data.componentName,
+                                    )
+                                }
 
                                 currentOnDismiss()
                             },
@@ -621,8 +631,10 @@ private fun InteractiveShortcutInfoGridItem(
     val androidLauncherAppsWrapper = LocalLauncherApps.current
     val launcherApps = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
@@ -671,6 +683,7 @@ private fun InteractiveShortcutInfoGridItem(
                                         statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                         // Callbacks
                                         onOpenAppDrawer = onOpenAppDrawer,
+                                        onRecordAppLaunch = currentOnRecordAppLaunch,
                                     )
 
                                     if (gridItem.doubleTap.eblanActionType == EblanActionType.OpenApp) {
@@ -822,8 +835,10 @@ private fun InteractiveShortcutConfigGridItem(
 ) {
     val launcherApps = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
@@ -880,6 +895,7 @@ private fun InteractiveShortcutConfigGridItem(
                                         statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                         // Callbacks
                                         onOpenAppDrawer = onOpenAppDrawer,
+                                        onRecordAppLaunch = currentOnRecordAppLaunch,
                                     )
 
                                     if (gridItem.doubleTap.eblanActionType == EblanActionType.OpenApp) {
@@ -1017,7 +1033,9 @@ private fun InteractiveNestedFolderGridItem(
 ) {
     val launcherApps = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
@@ -1055,6 +1073,7 @@ private fun InteractiveNestedFolderGridItem(
                                         statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                         // Callbacks
                                         onOpenAppDrawer = onOpenAppDrawer,
+                                        onRecordAppLaunch = currentOnRecordAppLaunch,
                                     )
                                 }
                             } else {

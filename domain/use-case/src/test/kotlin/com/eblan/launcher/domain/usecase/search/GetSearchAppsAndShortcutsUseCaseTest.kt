@@ -29,7 +29,6 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsShortcutInfo
-import com.eblan.launcher.domain.model.launcherapps.LaunchedEblanApplicationInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
@@ -67,7 +66,6 @@ import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutInfosUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -201,6 +199,63 @@ class GetSearchAppsAndShortcutsUseCaseTest {
         assertEquals(
             listOf("c't Magazin"),
             apostropheFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
+        )
+    }
+
+    @Test
+    fun `non-fuzzy search matches canonically equivalent Unicode forms while preserving accents`() = runTest(dispatcher) {
+        val apps = listOf(
+            createApp(componentName = "nfc", serialNumber = 0L, label = "Caf\u00E9"),
+            createApp(componentName = "nfd", serialNumber = 0L, label = "Cafe\u0301"),
+            createApp(componentName = "plain", serialNumber = 0L, label = "Cafe"),
+        )
+        val useCase = createUseCase(
+            apps = apps,
+            userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = false)),
+            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
+        )
+
+        val nfdQueryResult = useCase(flowOf("cafe\u0301")).first().getEblanApplicationInfosByLabel
+        assertEquals(
+            setOf("nfc", "nfd"),
+            nfdQueryResult.eblanApplicationInfos.values.flatten().map { it.componentName }.toSet(),
+        )
+
+        val nfcQueryResult = useCase(flowOf("caf\u00E9")).first().getEblanApplicationInfosByLabel
+        assertEquals(
+            setOf("nfc", "nfd"),
+            nfcQueryResult.eblanApplicationInfos.values.flatten().map { it.componentName }.toSet(),
+        )
+
+        val unaccentedQueryResult = useCase(flowOf("cafe")).first().getEblanApplicationInfosByLabel
+        assertEquals(
+            listOf("plain"),
+            unaccentedQueryResult.eblanApplicationInfos.values.flatten().map { it.componentName },
+        )
+    }
+
+    @Test
+    fun `fuzzy search returns no matches for diacritic-only query while preserving accented queries`() = runTest(dispatcher) {
+        val apps = listOf(
+            createApp(componentName = "a", serialNumber = 0L, label = "Caf\u00E9"),
+            createApp(componentName = "b", serialNumber = 0L, label = "Calculator"),
+        )
+        val useCase = createUseCase(
+            apps = apps,
+            userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = true)),
+            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
+        )
+
+        val diacriticOnlyResult = useCase(flowOf("\u0301")).first().getEblanApplicationInfosByLabel
+        assertEquals(
+            emptyMap<EblanUser, List<EblanApplicationInfo>>(),
+            diacriticOnlyResult.eblanApplicationInfos,
+        )
+
+        val accentedResult = useCase(flowOf("caf\u00E9")).first().getEblanApplicationInfosByLabel
+        assertEquals(
+            listOf("a"),
+            accentedResult.eblanApplicationInfos.values.flatten().map { it.componentName },
         )
     }
 
@@ -455,8 +510,6 @@ class GetSearchAppsAndShortcutsUseCaseTest {
         override val hasShortcutHostPermission: Boolean = false
 
         override val profileStateFlow: Flow<Int> = flowOf(0)
-
-        override val launchedEblanApplicationInfoFlow: Flow<LaunchedEblanApplicationInfo> = emptyFlow()
 
         override suspend fun getActivityListWithCacheIcons(
             iconTint: Boolean,

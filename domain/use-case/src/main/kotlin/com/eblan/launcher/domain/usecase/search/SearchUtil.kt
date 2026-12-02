@@ -39,16 +39,19 @@ internal suspend fun <T> getItemsByLabel(
     val stripSpecialCharacters = !hasSpecialCharacters(query)
 
     if (!fuzzySearch) {
+        val normalizedQuery = Normalizer.normalize(query, Normalizer.Form.NFC)
+
         return items
             .filter { currentItem ->
+                val normalizedLabel = Normalizer.normalize(getLabel(currentItem), Normalizer.Form.NFC)
                 val candidateLabel = if (stripSpecialCharacters) {
-                    getLabel(currentItem).replace(SPECIAL_CHARS_REGEX, "")
+                    normalizedLabel.replace(SPECIAL_CHARS_REGEX, "")
                 } else {
-                    getLabel(currentItem)
+                    normalizedLabel
                 }
 
                 candidateLabel.contains(
-                    other = query,
+                    other = normalizedQuery,
                     ignoreCase = true,
                 )
             }
@@ -59,6 +62,8 @@ internal suspend fun <T> getItemsByLabel(
         text = query,
         stripSpecialCharacters = stripSpecialCharacters,
     )
+    if (normalizedQuery.isEmpty()) return emptyList()
+
     val exactMatches = mutableListOf<T>()
     val fuzzyMatches = mutableListOf<Pair<T, Double>>()
 

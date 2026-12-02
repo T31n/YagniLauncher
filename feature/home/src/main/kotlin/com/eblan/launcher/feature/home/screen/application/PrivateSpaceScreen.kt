@@ -72,6 +72,7 @@ import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
 import com.eblan.launcher.feature.home.util.getGridItemTextColorFromBackgroundColor
@@ -270,11 +271,13 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
     val context = LocalContext.current
     val density = LocalDensity.current
     val launcherApps = LocalLauncherApps.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val scope = rememberCoroutineScope()
 
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     val textColor = getGridItemTextColorFromBackgroundColor(
         // Container Background Color
@@ -340,6 +343,8 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
                                 topPadding = topPadding,
                                 // Controller
                                 keyboardController = keyboardController,
+                                // Callbacks
+                                onRecordAppLaunch = currentOnRecordAppLaunch,
                             )
 
                             currentOnDismiss()

@@ -25,7 +25,6 @@ import com.eblan.launcher.domain.repository.UserDataRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import javax.inject.Inject
 
 /** Normalizes, persists, and prunes a search query in search history when enabled. */
@@ -42,7 +41,7 @@ class SaveSearchHistoryUseCase @Inject constructor(
             return@withContext
         }
 
-        val normalizedQuery = trimmedQuery.lowercase(Locale.getDefault())
+        val normalizedQuery = trimmedQuery.lowercase()
 
         searchHistoryRepository.upsertSearchHistoryItem(
             searchHistoryItem = SearchHistoryItem(

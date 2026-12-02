@@ -70,6 +70,7 @@ import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
 import com.eblan.launcher.feature.home.util.getGridItemTextColorFromBackgroundColor
 import com.eblan.launcher.feature.home.util.getHorizontalAlignment
@@ -119,6 +120,7 @@ internal fun EblanApplicationInfoItem(
     val density = LocalDensity.current
     val context = LocalContext.current
     val launcherApps = LocalLauncherApps.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val graphicsLayer = rememberGraphicsLayer()
@@ -134,6 +136,7 @@ internal fun EblanApplicationInfoItem(
 
     val currentOnLongPressApplicationInfo by rememberUpdatedState(onLongPressApplicationInfo)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     val textColor = getGridItemTextColorFromBackgroundColor(
         // Container Background Color
@@ -226,6 +229,8 @@ internal fun EblanApplicationInfoItem(
                                 topPadding = topPadding,
                                 // Controller
                                 keyboardController = keyboardController,
+                                // Callbacks
+                                onRecordAppLaunch = currentOnRecordAppLaunch,
                             )
 
                             currentOnDismiss()
@@ -350,22 +355,30 @@ internal fun handleOnTapEblanApplicationInfoItem(
     topPadding: Int,
     // Controller
     keyboardController: SoftwareKeyboardController?,
+    // Callbacks
+    onRecordAppLaunch: (serialNumber: Long, componentName: String) -> Unit,
 ) {
     val left = intOffset.x + leftPadding
     val top = intOffset.y + topPadding
 
     keyboardController?.hide()
 
-    launcherApps.startMainActivity(
-        serialNumber = serialNumber,
-        componentName = componentName,
-        sourceBounds = Rect(
-            left,
-            top,
-            left + intSize.width,
-            top + intSize.height,
-        ),
-    )
+    if (launcherApps.startMainActivity(
+            serialNumber = serialNumber,
+            componentName = componentName,
+            sourceBounds = Rect(
+                left,
+                top,
+                left + intSize.width,
+                top + intSize.height,
+            ),
+        )
+    ) {
+        onRecordAppLaunch(
+            serialNumber,
+            componentName,
+        )
+    }
 }
 
 private fun handleDragEblanApplicationInfoItem(

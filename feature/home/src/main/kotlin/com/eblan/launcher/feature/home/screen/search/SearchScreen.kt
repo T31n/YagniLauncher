@@ -137,6 +137,7 @@ import com.eblan.launcher.feature.home.screen.application.EblanApplicationInfoIt
 import com.eblan.launcher.feature.home.screen.application.FolderEblanApplicationInfoItem
 import com.eblan.launcher.feature.home.screen.application.PrivateSpaceEblanApplicationInfoItem
 import com.eblan.launcher.feature.home.screen.application.getSearchBarColors
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
@@ -219,6 +220,7 @@ internal fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val launcherApps = LocalLauncherApps.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
 
     val searchBarState = rememberSearchBarState()
     val textFieldState = rememberTextFieldState()
@@ -390,6 +392,7 @@ internal fun SearchScreen(
                                 universalSearchResult = universalSearchResult,
                                 keyboardController = keyboardController,
                                 onSaveSearchHistory = onSaveSearchHistory,
+                                onRecordAppLaunch = onRecordAppLaunch,
                             )
                         },
                         placeholder = {
@@ -461,7 +464,7 @@ internal fun SearchScreen(
                         systemTextColor = systemTextColor,
                         systemCustomTextColor = systemCustomTextColor,
                         onClearFocus = {
-                            onSaveSearchHistory(textFieldState.text.toString())
+                            onSaveSearchHistory(universalSearchResult.query)
                             focusManager.clearFocus()
                         },
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
@@ -496,7 +499,7 @@ internal fun SearchScreen(
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
                         onTapFolderApplicationInfo = { folderEntry ->
-                            onSaveSearchHistory(textFieldState.text.toString())
+                            onSaveSearchHistory(universalSearchResult.query)
                             focusManager.clearFocus()
                             keyboardController?.hide()
                             onTapFolderApplicationInfo(folderEntry)
@@ -507,7 +510,7 @@ internal fun SearchScreen(
                         searchShortcutItems = universalSearchResult.searchShortcutItems,
                         sectionHeaderColor = sectionHeaderColor,
                         onClickShortcut = { currentSearchShortcutItem, sourceBounds ->
-                            onSaveSearchHistory(textFieldState.text.toString())
+                            onSaveSearchHistory(universalSearchResult.query)
                             focusManager.clearFocus()
                             keyboardController?.hide()
                             launcherApps.startShortcut(
@@ -529,7 +532,7 @@ internal fun SearchScreen(
                                     lookupKey = currentSearchContactItem.lookupKey,
                                 )
                             ) {
-                                onSaveSearchHistory(textFieldState.text.toString())
+                                onSaveSearchHistory(universalSearchResult.query)
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
                             }
@@ -540,7 +543,7 @@ internal fun SearchScreen(
                                     phoneNumber = phoneNumber,
                                 )
                             ) {
-                                onSaveSearchHistory(textFieldState.text.toString())
+                                onSaveSearchHistory(universalSearchResult.query)
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
                             }
@@ -551,7 +554,7 @@ internal fun SearchScreen(
                                     phoneNumber = phoneNumber,
                                 )
                             ) {
-                                onSaveSearchHistory(textFieldState.text.toString())
+                                onSaveSearchHistory(universalSearchResult.query)
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
                             }
@@ -568,7 +571,7 @@ internal fun SearchScreen(
                                     mimeType = currentSearchFileItem.mimeType,
                                 )
                             ) {
-                                onSaveSearchHistory(textFieldState.text.toString())
+                                onSaveSearchHistory(universalSearchResult.query)
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
                             }
@@ -585,7 +588,7 @@ internal fun SearchScreen(
                                     requiresPackageUri = currentSearchAndroidSettingItem.requiresPackageUri,
                                 )
                             ) {
-                                onSaveSearchHistory(textFieldState.text.toString())
+                                onSaveSearchHistory(universalSearchResult.query)
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
                             }
@@ -1661,6 +1664,7 @@ private fun launchTopSearchResult(
     universalSearchResult: UniversalSearchResult,
     keyboardController: SoftwareKeyboardController?,
     onSaveSearchHistory: (String) -> Unit,
+    onRecordAppLaunch: (serialNumber: Long, componentName: String) -> Unit,
 ) {
     keyboardController?.hide()
 
@@ -1678,11 +1682,17 @@ private fun launchTopSearchResult(
         onSaveSearchHistory(trimmedQuery)
         focusManager.clearFocus()
 
-        launcherApps.startMainActivity(
-            serialNumber = topEblanApplicationInfo.serialNumber,
-            componentName = topEblanApplicationInfo.componentName,
-            sourceBounds = Rect(),
-        )
+        if (launcherApps.startMainActivity(
+                serialNumber = topEblanApplicationInfo.serialNumber,
+                componentName = topEblanApplicationInfo.componentName,
+                sourceBounds = Rect(),
+            )
+        ) {
+            onRecordAppLaunch(
+                topEblanApplicationInfo.serialNumber,
+                topEblanApplicationInfo.componentName,
+            )
+        }
 
         return
     }

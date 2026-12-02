@@ -20,7 +20,6 @@ package com.eblan.launcher.domain.platform
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsShortcutInfo
-import com.eblan.launcher.domain.model.launcherapps.LaunchedEblanApplicationInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
@@ -35,8 +34,6 @@ interface LauncherAppsWrapper {
     val hasShortcutHostPermission: Boolean
 
     val profileStateFlow: Flow<Int>
-
-    val launchedEblanApplicationInfoFlow: Flow<LaunchedEblanApplicationInfo>
 
     suspend fun getActivityListWithCacheIcons(
         iconTint: Boolean,

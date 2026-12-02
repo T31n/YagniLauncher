@@ -79,6 +79,7 @@ import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -341,8 +342,10 @@ private fun InteractiveEblanApplicationInfoItem(
 ) {
     val context = LocalContext.current
     val launcherApps = LocalLauncherApps.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     val itemAlpha = if (hasInteraction) 0f else 1f
 
@@ -377,11 +380,17 @@ private fun InteractiveEblanApplicationInfoItem(
                     pointerInput(Unit) {
                         detectTapGestures(
                             onTap = {
-                                launcherApps.startMainActivity(
-                                    serialNumber = data.serialNumber,
-                                    componentName = data.componentName,
-                                    sourceBounds = sourceBounds,
-                                )
+                                if (launcherApps.startMainActivity(
+                                        serialNumber = data.serialNumber,
+                                        componentName = data.componentName,
+                                        sourceBounds = sourceBounds,
+                                    )
+                                ) {
+                                    currentOnRecordAppLaunch(
+                                        data.serialNumber,
+                                        data.componentName,
+                                    )
+                                }
 
                                 currentOnDismiss()
                             },

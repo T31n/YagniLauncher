@@ -241,19 +241,6 @@ internal class HomeViewModel @Inject constructor(
         ),
     )
 
-    init {
-        viewModelScope.launch {
-            launcherAppsWrapper.launchedEblanApplicationInfoFlow.collect { launchedEblanApplicationInfo ->
-                if (userDataRepository.userDataFlow.first().searchSettings.enableRecentApps) {
-                    recentEblanApplicationInfoRepository.recordAppLaunch(
-                        serialNumber = launchedEblanApplicationInfo.serialNumber,
-                        componentName = launchedEblanApplicationInfo.componentName,
-                    )
-                }
-            }
-        }
-    }
-
     private val _eblanApplicationInfoTagId = MutableStateFlow<Long?>(null)
     val getEblanApplicationInfosByTag = getEblanApplicationInfosByTagUseCase(
         eblanApplicationInfoTagIdFlow = _eblanApplicationInfoTagId,
@@ -589,6 +576,20 @@ internal class HomeViewModel @Inject constructor(
     fun saveSearchHistory(query: String) {
         viewModelScope.launch {
             saveSearchHistoryUseCase(query = query)
+        }
+    }
+
+    fun recordAppLaunch(
+        serialNumber: Long,
+        componentName: String,
+    ) {
+        viewModelScope.launch {
+            if (userDataRepository.userDataFlow.first().searchSettings.enableRecentApps) {
+                recentEblanApplicationInfoRepository.recordAppLaunch(
+                    serialNumber = serialNumber,
+                    componentName = componentName,
+                )
+            }
         }
     }
 

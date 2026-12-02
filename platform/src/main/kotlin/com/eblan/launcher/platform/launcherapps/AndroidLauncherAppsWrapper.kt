@@ -32,7 +32,7 @@ interface AndroidLauncherAppsWrapper {
         serialNumber: Long,
         componentName: String,
         sourceBounds: Rect,
-    )
+    ): Boolean
 
     fun startShortcut(
         serialNumber: Long,

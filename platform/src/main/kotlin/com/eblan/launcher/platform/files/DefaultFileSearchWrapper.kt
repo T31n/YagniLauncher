@@ -119,7 +119,7 @@ internal class DefaultFileSearchWrapper @Inject constructor(
                     val contentUri = buildContentUri(
                         filesUri = filesUri,
                         id = id,
-                        searchFileType = searchFileType,
+                        mediaType = mediaType,
                     )
                     val dateModifiedSeconds = cursor.getLong(dateModifiedIndex).coerceAtLeast(0L)
 
@@ -203,13 +203,13 @@ internal class DefaultFileSearchWrapper @Inject constructor(
     private fun buildContentUri(
         filesUri: Uri,
         id: Long,
-        searchFileType: SearchFileType,
+        mediaType: Int,
     ): Uri {
-        val baseUri = when (searchFileType) {
-            SearchFileType.Image -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            SearchFileType.Video -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            SearchFileType.Audio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-            SearchFileType.Document -> filesUri
+        val baseUri = when (mediaType) {
+            MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            else -> filesUri
         }
         return ContentUris.withAppendedId(baseUri, id)
     }

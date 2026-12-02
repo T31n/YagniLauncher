@@ -25,6 +25,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Process.myUserHandle
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -45,6 +46,10 @@ import kotlin.math.roundToInt
 
 internal val DRAG_HANDLE_SIZE = 30.dp
 
+internal val LocalRecordAppLaunch = staticCompositionLocalOf<(serialNumber: Long, componentName: String) -> Unit> {
+    { _, _ -> }
+}
+
 internal fun handleEblanAction(
     // Context and Action
     context: Context,
@@ -54,13 +59,20 @@ internal fun handleEblanAction(
     statusBarManagerWrapper: AndroidStatusBarManagerWrapper,
     // Callbacks
     onOpenAppDrawer: () -> Unit,
+    onRecordAppLaunch: (serialNumber: Long, componentName: String) -> Unit,
 ) {
     when (eblanAction.eblanActionType) {
-        EblanActionType.OpenApp -> launcherApps.startMainActivity(
-            serialNumber = eblanAction.serialNumber,
-            componentName = eblanAction.componentName,
-            sourceBounds = Rect(),
-        )
+        EblanActionType.OpenApp -> if (launcherApps.startMainActivity(
+                serialNumber = eblanAction.serialNumber,
+                componentName = eblanAction.componentName,
+                sourceBounds = Rect(),
+            )
+        ) {
+            onRecordAppLaunch(
+                eblanAction.serialNumber,
+                eblanAction.componentName,
+            )
+        }
 
         EblanActionType.OpenNotificationPanel -> {
             val intent = Intent(GlobalAction.NAME).setPackage(context.packageName).putExtra(

@@ -56,6 +56,7 @@ import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.DRAG_HANDLE_SIZE
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
@@ -80,8 +81,10 @@ internal fun Modifier.swipeGestures(
     val scope = rememberCoroutineScope()
     val launcherApps = LocalLauncherApps.current
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
 
     val currentOnOpenAppDrawer by rememberUpdatedState(onOpenAppDrawer)
+    val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     return if ((
             swipeUp.eblanActionType != EblanActionType.None ||
@@ -128,6 +131,7 @@ internal fun Modifier.swipeGestures(
                                     statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                     // Callbacks
                                     onOpenAppDrawer = currentOnOpenAppDrawer,
+                                    onRecordAppLaunch = currentOnRecordAppLaunch,
                                 )
                             }
 
@@ -141,6 +145,7 @@ internal fun Modifier.swipeGestures(
                                     statusBarManagerWrapper = androidStatusBarManagerWrapper,
                                     // Callbacks
                                     onOpenAppDrawer = currentOnOpenAppDrawer,
+                                    onRecordAppLaunch = currentOnRecordAppLaunch,
                                 )
                             }
                         }

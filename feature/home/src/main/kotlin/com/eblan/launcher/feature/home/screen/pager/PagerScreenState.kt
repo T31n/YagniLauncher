@@ -67,6 +67,7 @@ import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.PageDirection
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.calculatePage
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
@@ -117,6 +118,7 @@ internal class PagerScreenState(
     private val androidWallpaperManagerWrapper: AndroidWallpaperManagerWrapper,
     private val onGetPinGridItem: (PinItemRequestType) -> Unit,
     private val onResetPinGridItem: () -> Unit,
+    private val onRecordAppLaunch: (serialNumber: Long, componentName: String) -> Unit,
 ) {
     var hasDoubleTap by mutableStateOf(false)
         private set
@@ -381,6 +383,7 @@ internal class PagerScreenState(
             statusBarManagerWrapper = androidStatusBarManagerWrapper,
             // Callbacks
             onOpenAppDrawer = ::openApplicationScreen,
+            onRecordAppLaunch = onRecordAppLaunch,
         )
 
         hasDoubleTap = false
@@ -589,6 +592,7 @@ internal class PagerScreenState(
                 statusBarManagerWrapper = androidStatusBarManagerWrapper,
                 // Callbacks
                 onOpenAppDrawer = {},
+                onRecordAppLaunch = onRecordAppLaunch,
             )
         }
 
@@ -602,6 +606,7 @@ internal class PagerScreenState(
                 statusBarManagerWrapper = androidStatusBarManagerWrapper,
                 // Callbacks
                 onOpenAppDrawer = {},
+                onRecordAppLaunch = onRecordAppLaunch,
             )
         }
 
@@ -1078,6 +1083,7 @@ internal class PagerScreenState(
             statusBarManagerWrapper = androidStatusBarManagerWrapper,
             // Callbacks
             onOpenAppDrawer = ::openApplicationScreen,
+            onRecordAppLaunch = onRecordAppLaunch,
         )
     }
 
@@ -1772,6 +1778,8 @@ internal fun rememberPagerScreenState(
 
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
 
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
+
     return remember(
         screenHeight,
         gestureSettings,
@@ -1804,6 +1812,7 @@ internal fun rememberPagerScreenState(
             androidWallpaperManagerWrapper = androidWallpaperManagerWrapper,
             onGetPinGridItem = onGetPinGridItem,
             onResetPinGridItem = onResetPinGridItem,
+            onRecordAppLaunch = onRecordAppLaunch,
         )
     }
 }

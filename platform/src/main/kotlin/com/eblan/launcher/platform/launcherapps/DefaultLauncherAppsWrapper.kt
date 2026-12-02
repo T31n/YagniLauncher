@@ -43,7 +43,6 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsShortcutInfo
-import com.eblan.launcher.domain.model.launcherapps.LaunchedEblanApplicationInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
@@ -64,8 +63,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
@@ -86,12 +83,6 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
     private val launcherApps =
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val packageManager = context.packageManager
-
-    private val _launchedEblanApplicationInfoFlow = MutableSharedFlow<LaunchedEblanApplicationInfo>(
-        extraBufferCapacity = 16,
-    )
-    override val launchedEblanApplicationInfoFlow: Flow<LaunchedEblanApplicationInfo> =
-        _launchedEblanApplicationInfoFlow.asSharedFlow()
 
     override val hasShortcutHostPermission
         get() = launcherApps.hasShortcutHostPermission()
@@ -413,10 +404,10 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         serialNumber: Long,
         componentName: String,
         sourceBounds: Rect,
-    ) {
+    ): Boolean {
         val userHandle = androidUserManagerWrapper.getUserForSerialNumber(serialNumber)
 
-        try {
+        return try {
             if (userHandle != null && isUserAvailable(userHandle)) {
                 launcherApps.startMainActivity(
                     ComponentName.unflattenFromString(componentName),
@@ -424,19 +415,19 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                     sourceBounds,
                     Bundle.EMPTY,
                 )
-                _launchedEblanApplicationInfoFlow.tryEmit(
-                    LaunchedEblanApplicationInfo(
-                        serialNumber = serialNumber,
-                        componentName = componentName,
-                    ),
-                )
+                true
+            } else {
+                false
             }
         } catch (e: ActivityNotFoundException) {
             e.printStackTrace()
+            false
         } catch (e: SecurityException) {
             e.printStackTrace()
+            false
         } catch (e: IllegalStateException) {
             e.printStackTrace()
+            false
         }
     }
 

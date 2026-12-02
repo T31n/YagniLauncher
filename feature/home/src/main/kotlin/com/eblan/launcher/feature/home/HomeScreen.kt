@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -78,6 +79,7 @@ import com.eblan.launcher.feature.home.screen.editpage.EditDockGridPageScreen
 import com.eblan.launcher.feature.home.screen.editpage.EditGridPageScreen
 import com.eblan.launcher.feature.home.screen.loading.LoadingScreen
 import com.eblan.launcher.feature.home.screen.pager.PagerScreen
+import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.ui.local.LocalWallpaperManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
@@ -119,96 +121,100 @@ internal fun HomeRoute(
     val folderEblanApplicationInfoEntries by viewModel.folderEblanApplicationInfoEntries.collectAsStateWithLifecycle()
     val moveFolderEblanApplicationInfoGridItemResult by viewModel.moveFolderEblanApplicationInfoGridItemResult.collectAsStateWithLifecycle()
 
-    HomeScreen(
-        // General State
-        homeUiState = homeUiState,
-        screen = screen,
-        isVisibleOverlay = isVisibleOverlay,
-        configureResultCode = configureResultCode,
-        modifier = modifier,
-        // Pages and Grid Data
-        pageItems = pageItems,
-        gridItemSource = gridItemSource,
-        pinGridItem = pinGridItem,
-        resizeGridItem = resizeGridItem,
-        movedGridItemResult = movedGridItemResult,
-        // Folders Data
-        folderGridItemEntries = folderGridItemEntries,
-        folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-        folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-        moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
-        // App Widgets Shortcuts and Applications Data
-        eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
-        eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-        eblanApplicationInfoTags = eblanApplicationInfoTags,
-        eblanShortcutConfigs = eblanShortcutConfigs,
-        eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-        universalSearchResult = universalSearchResult,
-        searchZeroState = searchZeroState,
-        getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
-        // Screen and Settings Callbacks
-        onUpdateScreen = viewModel::updateScreen,
-        onSettings = onSettings,
-        // Sync and Configure Callbacks
-        onStartSyncData = viewModel::startSyncData,
-        onStopSyncData = viewModel::stopSyncData,
-        onResetConfigureResultCode = onResetConfigureResultCode,
-        // Package and Shortcut Change Callbacks
-        onPackageAdded = viewModel::packageAdded,
-        onPackageChanged = viewModel::packageChanged,
-        onPackageRemoved = viewModel::packageRemove,
-        onShortcutsChanged = viewModel::shortcutsChanged,
-        // Page Editing Callbacks
-        onEditPage = viewModel::showPageCache,
-        onSaveEditPage = viewModel::saveEditPage,
-        // Application and Widget Queries Callbacks
-        onGetEblanAppWidgetProviderInfosByLabel = viewModel::getEblanAppWidgetProviderInfosByLabel,
-        onUpdateSearchQuery = viewModel::updateSearchQuery,
-        onSaveSearchHistory = viewModel::saveSearchHistory,
-        onDeleteSearchHistory = viewModel::deleteSearchHistory,
-        onGetEblanApplicationInfosByTagId = viewModel::getEblanApplicationInfosByTagId,
-        onGetEblanShortcutConfigsByLabel = viewModel::getEblanShortcutConfigsByLabel,
-        // Grid and Application Management Callbacks
-        onEditApplicationInfo = onEditApplicationInfo,
-        onResetGrid = viewModel::resetGrid,
-        onDeleteGridItem = viewModel::deleteGridItem,
-        onResetGridAfterDeleteGridItem = viewModel::resetGridAfterDeleteGridItem,
-        onEditGridItem = onEditGridItem,
-        onGetPinGridItem = viewModel::getPinGridItem,
-        onResetPinGridItem = viewModel::resetPinGridItem,
-        onMoveGridItem = viewModel::moveGridItem,
-        onCancelPendingMoveGridItem = viewModel::cancelPendingMoveGridItem,
-        onUpdateMoveGridItemResult = viewModel::updateMoveGridItemResult,
-        onUpdateGridItemsAfterMove = viewModel::updateGridItemsAfterMove,
-        onResizeGridItem = viewModel::resizeGridItem,
-        onUpdateResizeGridItem = viewModel::updateResizeGridItem,
-        onResetGridAfterResize = viewModel::resetGridAfterResize,
-        onUpdateGridItemSource = viewModel::updateGridItemSource,
-        onUpdateIsVisibleOverlay = viewModel::updateIsVisibleOverlay,
-        onUpdateShortcutConfigIntoShortcutInfoGridItem = viewModel::updateShortcutConfigIntoShortcutInfoGridItem,
-        onUpdateShortcutConfigGridItem = viewModel::updateShortcutConfigGridItem,
-        // Folder Management Callbacks
-        onMoveFolderGridItem = viewModel::moveFolderGridItem,
-        onMoveFolderGridItemOutsideFolder = viewModel::moveFolderGridItemOutsideFolder,
-        onResetGridAfterMoveFolder = viewModel::resetGridAfterMoveFolder,
-        onUpsertFolderGridItemEntry = viewModel::upsertFolderGridItemEntry,
-        onDeleteFolderEntry = viewModel::deleteFolderGridItemEntry,
-        onResetFolderGridItemEntries = viewModel::resetFolderGridItemEntries,
-        onCloseFolderGridItemEntries = viewModel::closeFolderGridItemEntries,
-        onShowFolderWhenDragging = viewModel::showFolderWhenDragging,
-        onUpsertFolderEblanApplicationInfoEntry = viewModel::upsertFolderEblanApplicationInfoEntry,
-        onDeleteFolderEblanApplicationInfoEntry = viewModel::deleteFolderEblanApplicationInfoEntry,
-        onEditFolderApplicationInfo = onEditFolderApplicationInfo,
-        onUpdateMoveFolderEblanApplicationInfoGridItemResult = viewModel::updateMoveFolderEblanApplicationInfoGridItemResult,
-        onMoveFolderEblanApplicationInfoGridItem = viewModel::moveFolderEblanApplicationInfoGridItem,
-        onResetGridAfterMoveFolderEblanApplicationInfo = viewModel::resetGridAfterMoveFolderEblanApplicationInfo,
-        onMoveFolderEblanApplicationInfoGridItemOutsideFolder = viewModel::moveFolderEblanApplicationInfoGridItemOutsideFolder,
-        onDragFolderEblanApplicationInfo = viewModel::dragFolderEblanApplicationInfoToGrid,
-        onResetFolderEblanApplicationInfoEntries = viewModel::resetFolderEblanApplicationInfoEntries,
-        onCloseFolderEblanApplicationInfoEntries = viewModel::closeFolderEblanApplicationInfoEntries,
-        onDeleteFolderEblanApplicationInfoGridItems = viewModel::deleteFolderEblanApplicationInfoGridItems,
-        onUpdateGridItemsAfterMoveNewFolder = viewModel::updateGridItemsAfterMoveNewFolder,
-    )
+    CompositionLocalProvider(
+        LocalRecordAppLaunch provides viewModel::recordAppLaunch,
+    ) {
+        HomeScreen(
+            // General State
+            homeUiState = homeUiState,
+            screen = screen,
+            isVisibleOverlay = isVisibleOverlay,
+            configureResultCode = configureResultCode,
+            modifier = modifier,
+            // Pages and Grid Data
+            pageItems = pageItems,
+            gridItemSource = gridItemSource,
+            pinGridItem = pinGridItem,
+            resizeGridItem = resizeGridItem,
+            movedGridItemResult = movedGridItemResult,
+            // Folders Data
+            folderGridItemEntries = folderGridItemEntries,
+            folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+            moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
+            // App Widgets Shortcuts and Applications Data
+            eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
+            eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+            eblanApplicationInfoTags = eblanApplicationInfoTags,
+            eblanShortcutConfigs = eblanShortcutConfigs,
+            eblanShortcutInfosGroup = eblanShortcutInfosGroup,
+            universalSearchResult = universalSearchResult,
+            searchZeroState = searchZeroState,
+            getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+            // Screen and Settings Callbacks
+            onUpdateScreen = viewModel::updateScreen,
+            onSettings = onSettings,
+            // Sync and Configure Callbacks
+            onStartSyncData = viewModel::startSyncData,
+            onStopSyncData = viewModel::stopSyncData,
+            onResetConfigureResultCode = onResetConfigureResultCode,
+            // Package and Shortcut Change Callbacks
+            onPackageAdded = viewModel::packageAdded,
+            onPackageChanged = viewModel::packageChanged,
+            onPackageRemoved = viewModel::packageRemove,
+            onShortcutsChanged = viewModel::shortcutsChanged,
+            // Page Editing Callbacks
+            onEditPage = viewModel::showPageCache,
+            onSaveEditPage = viewModel::saveEditPage,
+            // Application and Widget Queries Callbacks
+            onGetEblanAppWidgetProviderInfosByLabel = viewModel::getEblanAppWidgetProviderInfosByLabel,
+            onUpdateSearchQuery = viewModel::updateSearchQuery,
+            onSaveSearchHistory = viewModel::saveSearchHistory,
+            onDeleteSearchHistory = viewModel::deleteSearchHistory,
+            onGetEblanApplicationInfosByTagId = viewModel::getEblanApplicationInfosByTagId,
+            onGetEblanShortcutConfigsByLabel = viewModel::getEblanShortcutConfigsByLabel,
+            // Grid and Application Management Callbacks
+            onEditApplicationInfo = onEditApplicationInfo,
+            onResetGrid = viewModel::resetGrid,
+            onDeleteGridItem = viewModel::deleteGridItem,
+            onResetGridAfterDeleteGridItem = viewModel::resetGridAfterDeleteGridItem,
+            onEditGridItem = onEditGridItem,
+            onGetPinGridItem = viewModel::getPinGridItem,
+            onResetPinGridItem = viewModel::resetPinGridItem,
+            onMoveGridItem = viewModel::moveGridItem,
+            onCancelPendingMoveGridItem = viewModel::cancelPendingMoveGridItem,
+            onUpdateMoveGridItemResult = viewModel::updateMoveGridItemResult,
+            onUpdateGridItemsAfterMove = viewModel::updateGridItemsAfterMove,
+            onResizeGridItem = viewModel::resizeGridItem,
+            onUpdateResizeGridItem = viewModel::updateResizeGridItem,
+            onResetGridAfterResize = viewModel::resetGridAfterResize,
+            onUpdateGridItemSource = viewModel::updateGridItemSource,
+            onUpdateIsVisibleOverlay = viewModel::updateIsVisibleOverlay,
+            onUpdateShortcutConfigIntoShortcutInfoGridItem = viewModel::updateShortcutConfigIntoShortcutInfoGridItem,
+            onUpdateShortcutConfigGridItem = viewModel::updateShortcutConfigGridItem,
+            // Folder Management Callbacks
+            onMoveFolderGridItem = viewModel::moveFolderGridItem,
+            onMoveFolderGridItemOutsideFolder = viewModel::moveFolderGridItemOutsideFolder,
+            onResetGridAfterMoveFolder = viewModel::resetGridAfterMoveFolder,
+            onUpsertFolderGridItemEntry = viewModel::upsertFolderGridItemEntry,
+            onDeleteFolderEntry = viewModel::deleteFolderGridItemEntry,
+            onResetFolderGridItemEntries = viewModel::resetFolderGridItemEntries,
+            onCloseFolderGridItemEntries = viewModel::closeFolderGridItemEntries,
+            onShowFolderWhenDragging = viewModel::showFolderWhenDragging,
+            onUpsertFolderEblanApplicationInfoEntry = viewModel::upsertFolderEblanApplicationInfoEntry,
+            onDeleteFolderEblanApplicationInfoEntry = viewModel::deleteFolderEblanApplicationInfoEntry,
+            onEditFolderApplicationInfo = onEditFolderApplicationInfo,
+            onUpdateMoveFolderEblanApplicationInfoGridItemResult = viewModel::updateMoveFolderEblanApplicationInfoGridItemResult,
+            onMoveFolderEblanApplicationInfoGridItem = viewModel::moveFolderEblanApplicationInfoGridItem,
+            onResetGridAfterMoveFolderEblanApplicationInfo = viewModel::resetGridAfterMoveFolderEblanApplicationInfo,
+            onMoveFolderEblanApplicationInfoGridItemOutsideFolder = viewModel::moveFolderEblanApplicationInfoGridItemOutsideFolder,
+            onDragFolderEblanApplicationInfo = viewModel::dragFolderEblanApplicationInfoToGrid,
+            onResetFolderEblanApplicationInfoEntries = viewModel::resetFolderEblanApplicationInfoEntries,
+            onCloseFolderEblanApplicationInfoEntries = viewModel::closeFolderEblanApplicationInfoEntries,
+            onDeleteFolderEblanApplicationInfoGridItems = viewModel::deleteFolderEblanApplicationInfoGridItems,
+            onUpdateGridItemsAfterMoveNewFolder = viewModel::updateGridItemsAfterMoveNewFolder,
+        )
+    }
 }
 
 @Composable
