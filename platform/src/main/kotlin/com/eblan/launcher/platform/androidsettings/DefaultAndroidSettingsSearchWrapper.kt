@@ -28,7 +28,10 @@ import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.platform.AndroidSettingsSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.lang.reflect.Modifier
 import java.util.Locale
@@ -38,6 +41,8 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidSettingsSearchWrapper {
+    private val cacheMutex = Mutex()
+
     @Volatile
     private var cachedSearchAndroidSettingItems: List<CachedSearchAndroidSettingItem>? = null
 
@@ -81,55 +86,73 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
         (prefixMatches + containsMatches).take(maxAndroidSettingsResults)
     }
 
-    private fun getOrBuildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem> {
-        cachedSearchAndroidSettingItems?.let { existingItems ->
-            return existingItems
+    private suspend fun getOrBuildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem> {
+        cachedSearchAndroidSettingItems?.let { cachedSearchAndroidSettingItems ->
+            return cachedSearchAndroidSettingItems
         }
 
-        return synchronized(this) {
-            cachedSearchAndroidSettingItems?.let { existingItems ->
-                return@synchronized existingItems
+        return cacheMutex.withLock {
+            if (!currentCoroutineContext().isActive) {
+                return@withLock emptyList()
+            }
+
+            cachedSearchAndroidSettingItems?.let { cachedSearchAndroidSettingItems ->
+                return@withLock cachedSearchAndroidSettingItems
             }
 
             val resolvedItems = buildSearchAndroidSettingItems()
+                ?: return@withLock emptyList()
+
+            if (!currentCoroutineContext().isActive) {
+                return@withLock emptyList()
+            }
+
             cachedSearchAndroidSettingItems = resolvedItems
             resolvedItems
         }
     }
 
-    private fun buildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem> = try {
+    private suspend fun buildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem>? = try {
         val packageManager = context.packageManager
         val itemsByAction = LinkedHashMap<String, SearchAndroidSettingItem>()
         val seenTitles = HashSet<String>()
 
-        Settings::class.java.fields
-            .asSequence()
-            .filter { field ->
-                Modifier.isStatic(field.modifiers) &&
-                    field.type == String::class.java &&
-                    field.name in ALLOWED_FIELD_NAMES
+        for (field in Settings::class.java.fields) {
+            if (!currentCoroutineContext().isActive) {
+                return null
             }
-            .forEach { field ->
-                val action = (field.get(null) as? String)?.trim().orEmpty()
-                if (action.isEmpty() || action in itemsByAction) return@forEach
 
-                val intent = Intent(action)
-                if (!isResolvableExportedActivity(packageManager = packageManager, intent = intent)) {
-                    return@forEach
-                }
-
-                val title = formatSettingTitle(fieldName = field.name)
-                if (title.isEmpty()) return@forEach
-
-                val normalizedTitle = title.lowercase(Locale.ROOT)
-                if (!seenTitles.add(normalizedTitle)) return@forEach
-
-                itemsByAction[action] = SearchAndroidSettingItem(
-                    title = title,
-                    action = action,
-                    requiresPackageUri = false,
-                )
+            if (!Modifier.isStatic(field.modifiers) ||
+                field.type != String::class.java ||
+                field.name !in ALLOWED_FIELD_NAMES
+            ) {
+                continue
             }
+
+            val action = (field.get(null) as? String)?.trim().orEmpty()
+            if (action.isEmpty() || action in itemsByAction) continue
+
+            val intent = Intent(action)
+            if (!isResolvableExportedActivity(packageManager = packageManager, intent = intent)) {
+                continue
+            }
+
+            val title = formatSettingTitle(fieldName = field.name)
+            if (title.isEmpty()) continue
+
+            val normalizedTitle = title.lowercase(Locale.ROOT)
+            if (!seenTitles.add(normalizedTitle)) continue
+
+            itemsByAction[action] = SearchAndroidSettingItem(
+                title = title,
+                action = action,
+                requiresPackageUri = false,
+            )
+        }
+
+        if (!currentCoroutineContext().isActive) {
+            return null
+        }
 
         itemsByAction.values
             .sortedBy { currentItem ->

@@ -62,7 +62,8 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         val escapedQuery = escapeLikePattern(trimmedQuery)
         val filesUri = MediaStore.Files.getContentUri("external")
         val cancellationSignal = CancellationSignal()
-        val completionHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
+        val cancellationJob = Job(coroutineContext[Job])
+        val completionHandle = cancellationJob.invokeOnCompletion { cause ->
             if (cause != null) {
                 cancellationSignal.cancel()
             }
@@ -95,7 +96,7 @@ internal class DefaultFileSearchWrapper @Inject constructor(
                     @Suppress("DEPRECATION")
                     val dataIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
 
-                    while (isActive && cursor.moveToNext() && results.size < maxFileResults) {
+                    while (isActive && results.size < maxFileResults && cursor.moveToNext()) {
                         val id = cursor.getLong(idIndex)
                         val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
                         if (displayName.isEmpty() || displayName.startsWith(".")) continue
@@ -160,7 +161,8 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         } catch (_: IllegalStateException) {
             emptyList()
         } finally {
-            completionHandle?.dispose()
+            completionHandle.dispose()
+            cancellationJob.complete()
         }
     }
 

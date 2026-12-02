@@ -33,6 +33,7 @@ import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -61,7 +62,8 @@ internal class DefaultContactSearchWrapper @Inject constructor(
         }
 
         val cancellationSignal = CancellationSignal()
-        val completionHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
+        val cancellationJob = Job(coroutineContext[Job])
+        val completionHandle = cancellationJob.invokeOnCompletion { cause ->
             if (cause != null) {
                 cancellationSignal.cancel()
             }
@@ -76,7 +78,6 @@ internal class DefaultContactSearchWrapper @Inject constructor(
                 query = trimmedQuery,
                 maxPeopleResults = maxPeopleResults,
                 cancellationSignal = cancellationSignal,
-                isActive = { isActive },
             )
             if (!isActive || matchedContacts.isEmpty()) {
                 return@withContext emptyList()
@@ -90,7 +91,6 @@ internal class DefaultContactSearchWrapper @Inject constructor(
                 queryPrimaryPhoneNumbers(
                     contactIds = contactIdsWithPhone,
                     cancellationSignal = cancellationSignal,
-                    isActive = { isActive },
                 )
             } else {
                 emptyMap()
@@ -120,15 +120,15 @@ internal class DefaultContactSearchWrapper @Inject constructor(
         } catch (_: IllegalStateException) {
             emptyList()
         } finally {
-            completionHandle?.dispose()
+            completionHandle.dispose()
+            cancellationJob.complete()
         }
     }
 
-    private fun queryMatchingContacts(
+    private suspend fun queryMatchingContacts(
         query: String,
         maxPeopleResults: Int,
         cancellationSignal: CancellationSignal,
-        isActive: () -> Boolean,
     ): List<MatchedContact> {
         val filterUri = Uri.withAppendedPath(
             ContactsContract.Contacts.CONTENT_FILTER_URI,
@@ -153,7 +153,7 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             val hasPhoneNumberIndex =
                 cursor.getColumnIndexOrThrow(ContactsContract.Contacts.HAS_PHONE_NUMBER)
 
-            while (isActive() && cursor.moveToNext() && matchedContacts.size < maxPeopleResults) {
+            while (currentCoroutineContext().isActive && matchedContacts.size < maxPeopleResults && cursor.moveToNext()) {
                 val contactId = cursor.getLong(idIndex)
                 val lookupKey = cursor.getString(lookupKeyIndex)?.trim().orEmpty()
                 val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
@@ -175,10 +175,9 @@ internal class DefaultContactSearchWrapper @Inject constructor(
         return matchedContacts.values.toList()
     }
 
-    private fun queryPrimaryPhoneNumbers(
+    private suspend fun queryPrimaryPhoneNumbers(
         contactIds: List<Long>,
         cancellationSignal: CancellationSignal,
-        isActive: () -> Boolean,
     ): Map<Long, String> {
         val placeholders = contactIds.joinToString(separator = ",") { "?" }
         val selection = "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} IN ($placeholders)"
@@ -198,7 +197,7 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             val numberIndex =
                 cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
 
-            while (isActive() && cursor.moveToNext()) {
+            while (currentCoroutineContext().isActive && cursor.moveToNext()) {
                 val contactId = cursor.getLong(contactIdIndex)
                 if (contactId in phoneNumbersByContactId) continue
 
