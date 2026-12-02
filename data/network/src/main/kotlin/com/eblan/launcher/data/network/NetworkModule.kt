@@ -17,10 +17,13 @@
  */
 package com.eblan.launcher.data.network
 
+import com.eblan.launcher.domain.common.Dispatcher
+import com.eblan.launcher.domain.common.EblanDispatchers
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
@@ -30,4 +33,14 @@ internal object NetworkModule {
     @Provides
     @Singleton
     fun okHttpClient(): OkHttpClient = OkHttpClient()
+
+    @Provides
+    @Singleton
+    fun webSuggestionDataSource(
+        okHttpClient: OkHttpClient,
+        @Dispatcher(EblanDispatchers.IO) ioDispatcher: CoroutineDispatcher,
+    ): WebSuggestionDataSource = DefaultWebSuggestionDataSource(
+        okHttpClient = okHttpClient,
+        ioDispatcher = ioDispatcher,
+    )
 }
