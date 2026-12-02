@@ -22,6 +22,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.os.CancellationSignal
+import android.os.OperationCanceledException
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import com.eblan.launcher.domain.common.Dispatcher
@@ -29,8 +31,9 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -57,12 +60,25 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             return@withContext emptyList()
         }
 
+        val cancellationSignal = CancellationSignal()
+        val completionHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) {
+                cancellationSignal.cancel()
+            }
+        }
+
         try {
+            if (!isActive) {
+                return@withContext emptyList()
+            }
+
             val matchedContacts = queryMatchingContacts(
                 query = trimmedQuery,
                 maxPeopleResults = maxPeopleResults,
+                cancellationSignal = cancellationSignal,
+                isActive = { isActive },
             )
-            if (matchedContacts.isEmpty()) {
+            if (!isActive || matchedContacts.isEmpty()) {
                 return@withContext emptyList()
             }
 
@@ -71,9 +87,17 @@ internal class DefaultContactSearchWrapper @Inject constructor(
                 .map { matchedContact -> matchedContact.contactId }
 
             val phoneNumbersByContactId = if (contactIdsWithPhone.isNotEmpty()) {
-                queryPrimaryPhoneNumbers(contactIds = contactIdsWithPhone)
+                queryPrimaryPhoneNumbers(
+                    contactIds = contactIdsWithPhone,
+                    cancellationSignal = cancellationSignal,
+                    isActive = { isActive },
+                )
             } else {
                 emptyMap()
+            }
+
+            if (!isActive) {
+                return@withContext emptyList()
             }
 
             matchedContacts.map { matchedContact ->
@@ -85,8 +109,8 @@ internal class DefaultContactSearchWrapper @Inject constructor(
                     photoUri = matchedContact.photoUri,
                 )
             }
-        } catch (cancellationException: CancellationException) {
-            throw cancellationException
+        } catch (_: OperationCanceledException) {
+            emptyList()
         } catch (_: SecurityException) {
             emptyList()
         } catch (_: SQLiteException) {
@@ -95,12 +119,16 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             emptyList()
         } catch (_: IllegalStateException) {
             emptyList()
+        } finally {
+            completionHandle?.dispose()
         }
     }
 
     private fun queryMatchingContacts(
         query: String,
         maxPeopleResults: Int,
+        cancellationSignal: CancellationSignal,
+        isActive: () -> Boolean,
     ): List<MatchedContact> {
         val filterUri = Uri.withAppendedPath(
             ContactsContract.Contacts.CONTENT_FILTER_URI,
@@ -114,6 +142,7 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             null,
             null,
             CONTACT_SORT_ORDER,
+            cancellationSignal,
         )?.use { cursor ->
             val idIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID)
             val lookupKeyIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts.LOOKUP_KEY)
@@ -124,7 +153,7 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             val hasPhoneNumberIndex =
                 cursor.getColumnIndexOrThrow(ContactsContract.Contacts.HAS_PHONE_NUMBER)
 
-            while (cursor.moveToNext() && matchedContacts.size < maxPeopleResults) {
+            while (isActive() && cursor.moveToNext() && matchedContacts.size < maxPeopleResults) {
                 val contactId = cursor.getLong(idIndex)
                 val lookupKey = cursor.getString(lookupKeyIndex)?.trim().orEmpty()
                 val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
@@ -148,6 +177,8 @@ internal class DefaultContactSearchWrapper @Inject constructor(
 
     private fun queryPrimaryPhoneNumbers(
         contactIds: List<Long>,
+        cancellationSignal: CancellationSignal,
+        isActive: () -> Boolean,
     ): Map<Long, String> {
         val placeholders = contactIds.joinToString(separator = ",") { "?" }
         val selection = "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} IN ($placeholders)"
@@ -160,13 +191,14 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             selection,
             selectionArgs,
             PHONE_SORT_ORDER,
+            cancellationSignal,
         )?.use { cursor ->
             val contactIdIndex =
                 cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
             val numberIndex =
                 cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
 
-            while (cursor.moveToNext()) {
+            while (isActive() && cursor.moveToNext()) {
                 val contactId = cursor.getLong(contactIdIndex)
                 if (contactId in phoneNumbersByContactId) continue
 

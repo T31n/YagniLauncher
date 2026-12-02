@@ -27,8 +27,8 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.platform.AndroidSettingsSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.lang.reflect.Modifier
 import java.util.Locale
@@ -50,8 +50,12 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
             return@withContext emptyList()
         }
 
+        if (!isActive) {
+            return@withContext emptyList()
+        }
+
         val allItems = getOrBuildSearchAndroidSettingItems()
-        if (allItems.isEmpty()) {
+        if (!isActive || allItems.isEmpty()) {
             return@withContext emptyList()
         }
 
@@ -59,6 +63,10 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
         val containsMatches = mutableListOf<SearchAndroidSettingItem>()
 
         for ((searchAndroidSettingItem, normalizedTitle) in allItems) {
+            if (!isActive) {
+                return@withContext emptyList()
+            }
+
             when {
                 normalizedTitle.startsWith(prefix = normalizedQuery) -> {
                     prefixMatches += searchAndroidSettingItem
@@ -133,8 +141,6 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
                     normalizedTitle = normalizeForSearch(currentItem.title),
                 )
             }
-    } catch (cancellationException: CancellationException) {
-        throw cancellationException
     } catch (_: SecurityException) {
         emptyList()
     } catch (_: IllegalArgumentException) {

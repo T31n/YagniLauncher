@@ -24,7 +24,9 @@ import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Environment
+import android.os.OperationCanceledException
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
@@ -34,8 +36,9 @@ import com.eblan.launcher.domain.model.search.SearchFileItem
 import com.eblan.launcher.domain.model.search.SearchFileType
 import com.eblan.launcher.domain.platform.FileSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -58,86 +61,96 @@ internal class DefaultFileSearchWrapper @Inject constructor(
 
         val escapedQuery = escapeLikePattern(trimmedQuery)
         val filesUri = MediaStore.Files.getContentUri("external")
+        val cancellationSignal = CancellationSignal()
+        val completionHandle = coroutineContext[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) {
+                cancellationSignal.cancel()
+            }
+        }
 
         try {
-            val items = mutableListOf<SearchFileItem>()
+            val results = mutableListOf<SearchFileItem>()
             val selectionArgs = arrayOf("%$escapedQuery%")
 
-            contentResolver.query(
-                filesUri,
-                FILE_PROJECTION,
-                FILE_SELECTION,
-                selectionArgs,
-                FILE_SORT_ORDER,
-            )?.use { cursor ->
-                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-                val displayNameIndex =
-                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
-                val mimeTypeIndex =
-                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
-                val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
-                val dateModifiedIndex =
-                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
-                val mediaTypeIndex =
-                    cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
+            if (isActive) {
+                contentResolver.query(
+                    filesUri,
+                    FILE_PROJECTION,
+                    FILE_SELECTION,
+                    selectionArgs,
+                    FILE_SORT_ORDER,
+                    cancellationSignal,
+                )?.use { cursor ->
+                    val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                    val displayNameIndex =
+                        cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DISPLAY_NAME)
+                    val mimeTypeIndex =
+                        cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MIME_TYPE)
+                    val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.SIZE)
+                    val dateModifiedIndex =
+                        cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_MODIFIED)
+                    val mediaTypeIndex =
+                        cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
 
-                @Suppress("DEPRECATION")
-                val dataIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
+                    @Suppress("DEPRECATION")
+                    val dataIndex = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA)
 
-                while (cursor.moveToNext() && items.size < maxFileResults) {
-                    val id = cursor.getLong(idIndex)
-                    val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
-                    if (displayName.isEmpty() || displayName.startsWith(".")) continue
+                    while (isActive && cursor.moveToNext() && results.size < maxFileResults) {
+                        val id = cursor.getLong(idIndex)
+                        val displayName = cursor.getString(displayNameIndex)?.trim().orEmpty()
+                        if (displayName.isEmpty() || displayName.startsWith(".")) continue
 
-                    val dataPath = if (dataIndex >= 0) {
-                        cursor.getString(dataIndex)?.trim().orEmpty()
-                    } else {
-                        ""
+                        val dataPath = if (dataIndex >= 0) {
+                            cursor.getString(dataIndex)?.trim().orEmpty()
+                        } else {
+                            ""
+                        }
+                        if (dataPath.contains("/.")) continue
+                        if (dataPath.isNotEmpty() && File(dataPath).isDirectory) continue
+
+                        val rawMimeType = cursor.getString(mimeTypeIndex)?.trim().orEmpty()
+                        val sizeBytes = cursor.getLong(sizeIndex).coerceAtLeast(0L)
+                        val mediaType = cursor.getInt(mediaTypeIndex)
+                        if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_NONE &&
+                            rawMimeType.isEmpty() &&
+                            sizeBytes == 0L
+                        ) {
+                            continue
+                        }
+
+                        val resolvedMimeType = resolveMimeType(
+                            rawMimeType = rawMimeType,
+                            displayName = displayName,
+                            mediaType = mediaType,
+                        )
+                        val searchFileType = resolveSearchFileType(
+                            mediaType = mediaType,
+                            mimeType = resolvedMimeType,
+                        )
+                        val contentUri = buildContentUri(
+                            filesUri = filesUri,
+                            id = id,
+                            mediaType = mediaType,
+                        )
+                        val dateModifiedSeconds =
+                            cursor.getLong(dateModifiedIndex).coerceAtLeast(0L)
+
+                        results += SearchFileItem(
+                            id = id,
+                            contentUri = contentUri.toString(),
+                            displayName = displayName,
+                            mimeType = resolvedMimeType,
+                            sizeBytes = sizeBytes,
+                            dateModifiedSeconds = dateModifiedSeconds,
+                            searchFileType = searchFileType,
+                        )
                     }
-                    if (dataPath.contains("/.")) continue
-                    if (dataPath.isNotEmpty() && File(dataPath).isDirectory) continue
-
-                    val rawMimeType = cursor.getString(mimeTypeIndex)?.trim().orEmpty()
-                    val sizeBytes = cursor.getLong(sizeIndex).coerceAtLeast(0L)
-                    val mediaType = cursor.getInt(mediaTypeIndex)
-                    if (mediaType == MediaStore.Files.FileColumns.MEDIA_TYPE_NONE &&
-                        rawMimeType.isEmpty() &&
-                        sizeBytes == 0L
-                    ) {
-                        continue
-                    }
-
-                    val resolvedMimeType = resolveMimeType(
-                        rawMimeType = rawMimeType,
-                        displayName = displayName,
-                        mediaType = mediaType,
-                    )
-                    val searchFileType = resolveSearchFileType(
-                        mediaType = mediaType,
-                        mimeType = resolvedMimeType,
-                    )
-                    val contentUri = buildContentUri(
-                        filesUri = filesUri,
-                        id = id,
-                        mediaType = mediaType,
-                    )
-                    val dateModifiedSeconds = cursor.getLong(dateModifiedIndex).coerceAtLeast(0L)
-
-                    items += SearchFileItem(
-                        id = id,
-                        contentUri = contentUri.toString(),
-                        displayName = displayName,
-                        mimeType = resolvedMimeType,
-                        sizeBytes = sizeBytes,
-                        dateModifiedSeconds = dateModifiedSeconds,
-                        searchFileType = searchFileType,
-                    )
                 }
             }
 
-            items
-        } catch (cancellationException: CancellationException) {
-            throw cancellationException
+            results
+        } catch (_: OperationCanceledException) {
+            emptyList()
         } catch (_: SecurityException) {
             emptyList()
         } catch (_: SQLiteException) {
@@ -146,6 +159,8 @@ internal class DefaultFileSearchWrapper @Inject constructor(
             emptyList()
         } catch (_: IllegalStateException) {
             emptyList()
+        } finally {
+            completionHandle?.dispose()
         }
     }
 
