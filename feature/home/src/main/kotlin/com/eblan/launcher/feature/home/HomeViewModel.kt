@@ -178,6 +178,7 @@ internal class HomeViewModel @Inject constructor(
         UniversalSearchResult(
             query = searchAppsAndShortcutsResult.query,
             getEblanApplicationInfosByLabel = searchAppsAndShortcutsResult.getEblanApplicationInfosByLabel,
+            folderEblanApplicationInfos = searchAppsAndShortcutsResult.folderEblanApplicationInfos,
             searchShortcutItems = searchAppsAndShortcutsResult.searchShortcutItems,
             searchContactItems = if (isMatchingQuery) {
                 oneShotUniversalSearchResults.searchContactItems
@@ -209,6 +210,7 @@ internal class HomeViewModel @Inject constructor(
                 eblanApplicationInfos = emptyMap(),
                 iconPackFilePaths = emptyMap(),
             ),
+            folderEblanApplicationInfos = emptyList(),
             searchShortcutItems = emptyList(),
             searchContactItems = emptyList(),
             searchFileItems = emptyList(),

@@ -457,6 +457,17 @@ internal fun ApplicationScreen(
                 universalSearchResult = universalSearchResult,
                 appDrawerSettings = appDrawerSettings,
                 searchSettings = searchSettings,
+                // Folder Settings
+                folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                folderIconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
+                folderCornerRadius = folderCornerRadius,
+                folderBackgroundColor = folderBackgroundColor,
+                customFolderBackgroundColor = customFolderBackgroundColor,
+                folderBorderColor = folderBorderColor,
+                customFolderBorderColor = customFolderBorderColor,
+                folderBorderWidth = folderBorderWidth,
+                isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
+                folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                 // Gesture and State
                 isVisibleOverlay = isVisibleOverlay,
                 drag = drag,
@@ -465,9 +476,12 @@ internal fun ApplicationScreen(
                 onDismissAll = onDismiss,
                 onUpdateSearchQuery = onUpdateSearchQuery,
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                 onDragApplicationInfo = onDragApplicationInfo,
                 onLongPressApplicationInfo = onLongPressApplicationInfo,
+                onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
                 onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                onTapFolderApplicationInfo = onTapFolderApplicationInfo,
             )
         }
     }

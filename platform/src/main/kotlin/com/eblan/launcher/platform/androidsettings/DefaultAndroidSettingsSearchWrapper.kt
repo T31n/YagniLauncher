@@ -39,14 +39,14 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidSettingsSearchWrapper {
     @Volatile
-    private var cachedSearchAndroidSettingItems: List<SearchAndroidSettingItem>? = null
+    private var cachedSearchAndroidSettingItems: List<CachedSearchAndroidSettingItem>? = null
 
     override suspend fun getSearchAndroidSettingItems(
         query: String,
         maxAndroidSettingsResults: Int,
     ): List<SearchAndroidSettingItem> = withContext(ioDispatcher) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty() || maxAndroidSettingsResults <= 0) {
+        val normalizedQuery = normalizeForSearch(query)
+        if (normalizedQuery.isEmpty() || maxAndroidSettingsResults <= 0) {
             return@withContext emptyList()
         }
 
@@ -58,20 +58,14 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
         val prefixMatches = mutableListOf<SearchAndroidSettingItem>()
         val containsMatches = mutableListOf<SearchAndroidSettingItem>()
 
-        for (currentSearchAndroidSettingItem in allItems) {
+        for ((searchAndroidSettingItem, normalizedTitle) in allItems) {
             when {
-                currentSearchAndroidSettingItem.title.startsWith(
-                    prefix = trimmedQuery,
-                    ignoreCase = true,
-                ) -> {
-                    prefixMatches += currentSearchAndroidSettingItem
+                normalizedTitle.startsWith(prefix = normalizedQuery) -> {
+                    prefixMatches += searchAndroidSettingItem
                 }
 
-                currentSearchAndroidSettingItem.title.contains(
-                    other = trimmedQuery,
-                    ignoreCase = true,
-                ) -> {
-                    containsMatches += currentSearchAndroidSettingItem
+                normalizedTitle.contains(other = normalizedQuery) -> {
+                    containsMatches += searchAndroidSettingItem
                 }
             }
         }
@@ -79,7 +73,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
         (prefixMatches + containsMatches).take(maxAndroidSettingsResults)
     }
 
-    private fun getOrBuildSearchAndroidSettingItems(): List<SearchAndroidSettingItem> {
+    private fun getOrBuildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem> {
         cachedSearchAndroidSettingItems?.let { existingItems ->
             return existingItems
         }
@@ -95,7 +89,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
         }
     }
 
-    private fun buildSearchAndroidSettingItems(): List<SearchAndroidSettingItem> = try {
+    private fun buildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem> = try {
         val packageManager = context.packageManager
         val itemsByAction = LinkedHashMap<String, SearchAndroidSettingItem>()
         val seenTitles = HashSet<String>()
@@ -106,6 +100,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
                 Modifier.isStatic(field.modifiers) &&
                     field.type == String::class.java &&
                     field.name.startsWith("ACTION_") &&
+                    field.name !in EXCLUDED_FIELD_NAMES &&
                     EXCLUDED_NAME_TOKENS.none { excludedToken ->
                         field.name.contains(excludedToken)
                     }
@@ -132,9 +127,16 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
                 )
             }
 
-        itemsByAction.values.sortedBy { currentItem ->
-            currentItem.title.lowercase(Locale.ROOT)
-        }
+        itemsByAction.values
+            .sortedBy { currentItem ->
+                currentItem.title.lowercase(Locale.ROOT)
+            }
+            .map { currentItem ->
+                CachedSearchAndroidSettingItem(
+                    searchAndroidSettingItem = currentItem,
+                    normalizedTitle = normalizeForSearch(currentItem.title),
+                )
+            }
     } catch (cancellationException: CancellationException) {
         throw cancellationException
     } catch (_: SecurityException) {
@@ -178,7 +180,23 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
             }
     }
 
+    private fun normalizeForSearch(text: String): String = text
+        .lowercase(Locale.ROOT)
+        .filter { currentChar -> currentChar.isLetterOrDigit() }
+
+    private data class CachedSearchAndroidSettingItem(
+        val searchAndroidSettingItem: SearchAndroidSettingItem,
+        val normalizedTitle: String,
+    )
+
     companion object {
+        private val EXCLUDED_FIELD_NAMES = setOf(
+            "ACTION_APP_NOTIFICATION_SETTINGS",
+            "ACTION_APP_LOCALE_SETTINGS",
+            "ACTION_APP_OPEN_BY_DEFAULT_SETTINGS",
+            "ACTION_APP_USAGE_SETTINGS",
+        )
+
         private val EXCLUDED_NAME_TOKENS = listOf(
             "REQUEST",
             "PERMISSION",

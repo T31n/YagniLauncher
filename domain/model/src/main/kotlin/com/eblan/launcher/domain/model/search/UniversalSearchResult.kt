@@ -18,10 +18,12 @@
 package com.eblan.launcher.domain.model.search
 
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 
 data class UniversalSearchResult(
     val query: String,
     val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    val folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
     val searchShortcutItems: List<SearchShortcutItem>,
     val searchContactItems: List<SearchContactItem>,
     val searchFileItems: List<SearchFileItem>,

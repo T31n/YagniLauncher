@@ -15,12 +15,14 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.domain.usecase.application
+package com.eblan.launcher.domain.usecase.search
 
 import com.eblan.launcher.domain.model.application.DeleteEblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.application.SyncEblanApplicationInfo
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoWrapper
 import com.eblan.launcher.domain.model.getEblanAction
 import com.eblan.launcher.domain.model.getGridItemSettings
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
@@ -31,6 +33,7 @@ import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutQuery
+import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
@@ -57,7 +60,10 @@ import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
+import com.eblan.launcher.domain.repository.EblanShortcutInfoRepository
 import com.eblan.launcher.domain.repository.FakeUserDataRepository
+import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
+import com.eblan.launcher.domain.usecase.application.GetEblanShortcutInfosUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -68,7 +74,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-class GetEblanApplicationInfosByLabelUseCaseTest {
+class GetSearchAppsAndShortcutsUseCaseTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
@@ -83,8 +89,14 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
             jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        assertEquals(emptyMap<EblanUser, List<EblanApplicationInfo>>(), useCase(flowOf("")).first().eblanApplicationInfos)
-        assertEquals(emptyMap<EblanUser, List<EblanApplicationInfo>>(), useCase(flowOf("   ")).first().eblanApplicationInfos)
+        assertEquals(
+            emptyMap<EblanUser, List<EblanApplicationInfo>>(),
+            useCase(flowOf("")).first().getEblanApplicationInfosByLabel.eblanApplicationInfos,
+        )
+        assertEquals(
+            emptyMap<EblanUser, List<EblanApplicationInfo>>(),
+            useCase(flowOf("   ")).first().getEblanApplicationInfosByLabel.eblanApplicationInfos,
+        )
     }
 
     @Test
@@ -104,7 +116,7 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
             jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val result = useCase(flowOf("cal")).first()
+        val result = useCase(flowOf("cal")).first().getEblanApplicationInfosByLabel
 
         assertEquals(
             listOf(PERSONAL_USER, WORK_USER, PRIVATE_USER),
@@ -137,7 +149,7 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
             },
         )
 
-        val result = useCase(flowOf("cal")).first()
+        val result = useCase(flowOf("cal")).first().getEblanApplicationInfosByLabel
 
         assertEquals(
             listOf("Calculator", "Call", "Akl"),
@@ -159,13 +171,13 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
             jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        val plainNonFuzzy = useCase(flowOf("ct")).first()
+        val plainNonFuzzy = useCase(flowOf("ct")).first().getEblanApplicationInfosByLabel
         assertEquals(
             listOf("c't Magazin", "ct Magazin"),
             plainNonFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
         )
 
-        val apostropheNonFuzzy = useCase(flowOf("c't")).first()
+        val apostropheNonFuzzy = useCase(flowOf("c't")).first().getEblanApplicationInfosByLabel
         assertEquals(
             listOf("c't Magazin"),
             apostropheNonFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
@@ -177,13 +189,13 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
             ),
         )
 
-        val plainFuzzy = useCase(flowOf("ct")).first()
+        val plainFuzzy = useCase(flowOf("ct")).first().getEblanApplicationInfosByLabel
         assertEquals(
             listOf("c't Magazin", "ct Magazin"),
             plainFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
         )
 
-        val apostropheFuzzy = useCase(flowOf("c't")).first()
+        val apostropheFuzzy = useCase(flowOf("c't")).first().getEblanApplicationInfosByLabel
         assertEquals(
             listOf("c't Magazin"),
             apostropheFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
@@ -194,8 +206,13 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
         apps: List<EblanApplicationInfo>,
         userDataRepository: FakeUserDataRepository,
         jaroWinklerSimilarityWrapper: JaroWinklerSimilarityWrapper,
-    ): GetEblanApplicationInfosByLabelUseCase = GetEblanApplicationInfosByLabelUseCase(
+    ): GetSearchAppsAndShortcutsUseCase = GetSearchAppsAndShortcutsUseCase(
         eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(apps),
+        folderEblanApplicationInfoRepository = FakeFolderEblanApplicationInfoRepository(),
+        getEblanShortcutInfosUseCase = GetEblanShortcutInfosUseCase(
+            eblanShortcutInfoRepository = FakeEblanShortcutInfoRepository(),
+            defaultDispatcher = dispatcher,
+        ),
         launcherAppsWrapper = FakeLauncherAppsWrapper(),
         userDataRepository = userDataRepository,
         fileManager = FakeFileManager(),
@@ -381,6 +398,52 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
         override suspend fun updateEblanApplicationInfos(eblanApplicationInfos: List<EblanApplicationInfo>) = Unit
 
         override suspend fun upsertEblanApplicationInfos(eblanApplicationInfos: List<EblanApplicationInfo>) = Unit
+    }
+
+    private class FakeFolderEblanApplicationInfoRepository : FolderEblanApplicationInfoRepository {
+        override val folderEblanApplicationInfosFlow: Flow<List<FolderEblanApplicationInfo>> = flowOf(emptyList())
+
+        override val folderEblanApplicationInfoWrappersFlow: Flow<List<FolderEblanApplicationInfoWrapper>> = flowOf(emptyList())
+
+        override suspend fun getFolderEblanApplicationInfos(): List<FolderEblanApplicationInfo> = emptyList()
+
+        override suspend fun upsertFolderEblanApplicationInfo(folderEblanApplicationInfo: FolderEblanApplicationInfo) = Unit
+
+        override suspend fun getFolderEblanApplicationInfoById(id: String): FolderEblanApplicationInfo? = null
+
+        override suspend fun insertFolderEblanApplicationInfo(folderEblanApplicationInfo: FolderEblanApplicationInfo) = Unit
+
+        override suspend fun updateFolderEblanApplicationInfo(folderEblanApplicationInfo: FolderEblanApplicationInfo) = Unit
+
+        override suspend fun updateFolderEblanApplicationInfos(folderEblanApplicationInfos: List<FolderEblanApplicationInfo>) = Unit
+
+        override suspend fun upsertFolderEblanApplicationInfos(folderEblanApplicationInfos: List<FolderEblanApplicationInfo>) = Unit
+
+        override suspend fun deleteFolderEblanApplicationInfos(folderEblanApplicationInfos: List<FolderEblanApplicationInfo>) = Unit
+
+        override suspend fun getFolderEblanApplicationInfoWrappers(): List<FolderEblanApplicationInfoWrapper> = emptyList()
+
+        override suspend fun deleteFolderEblanApplicationInfoById(id: String) = Unit
+    }
+
+    private class FakeEblanShortcutInfoRepository : EblanShortcutInfoRepository {
+        override val eblanShortcutInfosFlow: Flow<List<EblanShortcutInfo>> = flowOf(emptyList())
+
+        override suspend fun getEblanShortcutInfos(): List<EblanShortcutInfo> = emptyList()
+
+        override suspend fun upsertEblanShortcutInfos(eblanShortcutInfos: List<EblanShortcutInfo>) = Unit
+
+        override suspend fun deleteEblanShortcutInfos(eblanShortcutInfos: List<EblanShortcutInfo>) = Unit
+
+        override suspend fun getEblanShortcutInfosByPackageName(
+            serialNumber: Long,
+            packageName: String,
+        ): List<EblanShortcutInfo> = emptyList()
+
+        override suspend fun deleteEblanShortcutInfos(
+            serialNumber: Long,
+            packageName: String,
+        ) = Unit
     }
 
     private class FakeLauncherAppsWrapper : LauncherAppsWrapper {

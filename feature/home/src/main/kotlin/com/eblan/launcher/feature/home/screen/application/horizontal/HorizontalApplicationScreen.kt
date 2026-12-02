@@ -674,6 +674,7 @@ private fun EblanApplicationInfosGrid(
                         iconPackFilePaths = iconPackFilePaths,
                         // Animation and Transition
                         sharedTransitionScope = sharedTransitionScope,
+                        parent = SharedElementKey.Parent.SwipeY,
                         animations = animations,
                         // Visibility and State
                         isVisibleOverlay = isVisibleOverlay,

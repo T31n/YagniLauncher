@@ -110,6 +110,9 @@ import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
+import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
+import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
@@ -120,6 +123,7 @@ import com.eblan.launcher.domain.model.search.SearchShortcutItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
+import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
@@ -129,6 +133,7 @@ import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SearchScreenSharedBoundsKey
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.EblanApplicationInfoItem
+import com.eblan.launcher.feature.home.screen.application.FolderEblanApplicationInfoItem
 import com.eblan.launcher.feature.home.screen.application.PrivateSpaceEblanApplicationInfoItem
 import com.eblan.launcher.feature.home.screen.application.getSearchBarColors
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
@@ -159,6 +164,17 @@ internal fun SearchScreen(
     universalSearchResult: UniversalSearchResult,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
+    // Folder Settings
+    folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
+    folderIconPackFilePaths: Map<String, String?>,
+    folderCornerRadius: Int,
+    folderBackgroundColor: BackgroundColor,
+    customFolderBackgroundColor: Int,
+    folderBorderColor: BackgroundColor,
+    customFolderBorderColor: Int,
+    folderBorderWidth: Int,
+    isVisibleFolderEblanApplicationInfos: Boolean,
+    folderEblanApplicationInfoEntries: List<FolderEntry>,
     // Gesture and State
     isVisibleOverlay: Boolean,
     drag: Drag,
@@ -167,9 +183,20 @@ internal fun SearchScreen(
     onDismissAll: () -> Unit,
     onUpdateSearchQuery: (String) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onDragFolderEblanApplicationInfo: (
+        folderId: String,
+        movingGridItem: GridItem,
+    ) -> Unit,
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
+        imageBitmap: ImageBitmap,
+        intOffset: IntOffset,
+        intSize: IntSize,
+        sharedElementKey: SharedElementKey,
+    ) -> Unit,
+    onLongPressFolderApplicationInfo: (
+        folderEblanApplicationInfo: FolderEblanApplicationInfo,
         imageBitmap: ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
@@ -180,6 +207,7 @@ internal fun SearchScreen(
         intOffset: IntOffset,
         intSize: IntSize,
     ) -> Unit,
+    onTapFolderApplicationInfo: (folderEntry: FolderEntry) -> Unit,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -437,6 +465,38 @@ internal fun SearchScreen(
                     onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
                 )
 
+                searchFolderItems(
+                    folderEblanApplicationInfos = universalSearchResult.folderEblanApplicationInfos,
+                    folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                    folderIconPackFilePaths = folderIconPackFilePaths,
+                    appDrawerSettings = appDrawerSettings,
+                    sectionHeaderColor = sectionHeaderColor,
+                    sharedTransitionScope = sharedTransitionScope,
+                    drag = drag,
+                    animations = animations,
+                    isVisibleOverlay = isVisibleOverlay,
+                    isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
+                    folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+                    isScrollInProgress = lazyGridState.isScrollInProgress,
+                    isInProgress = isInProgress,
+                    systemTextColor = systemTextColor,
+                    systemCustomTextColor = systemCustomTextColor,
+                    folderCornerRadius = folderCornerRadius,
+                    folderBackgroundColor = folderBackgroundColor,
+                    customFolderBackgroundColor = customFolderBackgroundColor,
+                    folderBorderColor = folderBorderColor,
+                    customFolderBorderColor = customFolderBorderColor,
+                    folderBorderWidth = folderBorderWidth,
+                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                    onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+                    onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
+                    onTapFolderApplicationInfo = { folderEntry ->
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        onTapFolderApplicationInfo(folderEntry)
+                    },
+                )
+
                 searchShortcutItems(
                     searchShortcutItems = universalSearchResult.searchShortcutItems,
                     sectionHeaderColor = sectionHeaderColor,
@@ -647,6 +707,103 @@ private fun LazyGridScope.searchApplicationInfoItems(
                 )
             }
         }
+    }
+}
+
+private fun LazyGridScope.searchFolderItems(
+    folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
+    folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
+    folderIconPackFilePaths: Map<String, String?>,
+    appDrawerSettings: AppDrawerSettings,
+    sectionHeaderColor: Color,
+    sharedTransitionScope: SharedTransitionScope,
+    drag: Drag,
+    animations: Boolean,
+    isVisibleOverlay: Boolean,
+    isVisibleFolderEblanApplicationInfos: Boolean,
+    folderEblanApplicationInfoEntries: List<FolderEntry>,
+    isScrollInProgress: Boolean,
+    isInProgress: Boolean,
+    systemTextColor: TextColor,
+    systemCustomTextColor: Int,
+    folderCornerRadius: Int,
+    folderBackgroundColor: BackgroundColor,
+    customFolderBackgroundColor: Int,
+    folderBorderColor: BackgroundColor,
+    customFolderBorderColor: Int,
+    folderBorderWidth: Int,
+    onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onDragFolderEblanApplicationInfo: (
+        folderId: String,
+        movingGridItem: GridItem,
+    ) -> Unit,
+    onLongPressFolderApplicationInfo: (
+        folderEblanApplicationInfo: FolderEblanApplicationInfo,
+        imageBitmap: ImageBitmap,
+        intOffset: IntOffset,
+        intSize: IntSize,
+        sharedElementKey: SharedElementKey,
+    ) -> Unit,
+    onTapFolderApplicationInfo: (folderEntry: FolderEntry) -> Unit,
+) {
+    if (folderEblanApplicationInfos.isEmpty()) return
+
+    item(
+        key = "header_folders",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(commonR.string.folders),
+            color = sectionHeaderColor,
+        )
+    }
+
+    items(
+        items = folderEblanApplicationInfos,
+        key = { currentFolderEblanApplicationInfo ->
+            "folder_${currentFolderEblanApplicationInfo.id}"
+        },
+        contentType = { "folder" },
+    ) { currentFolderEblanApplicationInfo ->
+        FolderEblanApplicationInfoItem(
+            // Core Data
+            folderEblanApplicationInfo = currentFolderEblanApplicationInfo,
+            gridItemSettings = appDrawerSettings.gridItemSettings,
+            previewFolderEblanApplicationInfoGridItems = folderEblanApplicationInfoPopups[currentFolderEblanApplicationInfo.id]?.previewFolderEblanApplicationInfoGridItems,
+            iconPackFilePaths = folderIconPackFilePaths,
+            // Animation and Transition
+            sharedTransitionScope = sharedTransitionScope,
+            parent = SharedElementKey.Parent.Search,
+            animations = animations,
+            // Visibility and State
+            isVisibleOverlay = isVisibleOverlay,
+            isVisibleFolder = isVisibleFolderEblanApplicationInfos &&
+                folderEblanApplicationInfoEntries.any { currentFolderEntry ->
+                    currentFolderEntry.id == currentFolderEblanApplicationInfo.id
+                },
+            isScrollInProgress = isScrollInProgress,
+            isSwiping = isInProgress,
+            // Styling and Appearance
+            backgroundColor = appDrawerSettings.backgroundColor,
+            customBackgroundColor = appDrawerSettings.customBackgroundColor,
+            systemTextColor = systemTextColor,
+            systemCustomTextColor = systemCustomTextColor,
+            folderCornerRadius = folderCornerRadius,
+            folderBackgroundColor = folderBackgroundColor,
+            customFolderBackgroundColor = customFolderBackgroundColor,
+            folderBorderColor = folderBorderColor,
+            customFolderBorderColor = customFolderBorderColor,
+            folderBorderWidth = folderBorderWidth,
+            // Interaction
+            drag = drag,
+            modifier = Modifier.height(appDrawerSettings.appDrawerRowsHeight.dp),
+            // Callbacks
+            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+            onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+            onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
+            onTapFolderApplicationInfo = onTapFolderApplicationInfo,
+        )
     }
 }
 
@@ -1477,5 +1634,7 @@ private fun startActivitySafely(
         errorMessageResId,
         Toast.LENGTH_SHORT,
     ).show()
+    false
+} catch (_: SecurityException) {
     false
 }
