@@ -17,8 +17,9 @@
  */
 package com.eblan.launcher.domain.model.application
 
+import com.eblan.launcher.domain.model.launcherapps.EblanUser
+
 data class GetEblanApplicationInfosByLabel(
-    val eblanApplicationInfos: List<EblanApplicationInfo>,
-    val privateSerialNumber: Long?,
+    val eblanApplicationInfos: Map<EblanUser, List<EblanApplicationInfo>>,
     val iconPackFilePaths: Map<String, String?>,
 )

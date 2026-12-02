@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.search";
+option java_multiple_files = true;
+
+message SearchSettingsProto {
+  optional bool enableAppsAndShortcuts = 1;
+  optional bool enableShortcuts = 2;
+  optional int32 maxAppResults = 3;
+  optional bool quickLaunchOnEnter = 4;
+}

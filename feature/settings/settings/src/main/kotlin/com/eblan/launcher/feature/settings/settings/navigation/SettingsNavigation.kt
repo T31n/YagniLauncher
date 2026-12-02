@@ -29,6 +29,7 @@ fun NavGraphBuilder.settingsScreen(
     onGestures: () -> Unit,
     onHome: () -> Unit,
     onFolder: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     composable<SettingsRouteData> {
         SettingsRoute(
@@ -40,6 +41,7 @@ fun NavGraphBuilder.settingsScreen(
             onGestures = onGestures,
             onHome = onHome,
             onFolder = onFolder,
+            onSearch = onSearch,
         )
     }
 }

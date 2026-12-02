@@ -52,7 +52,6 @@ import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
-import com.eblan.launcher.domain.model.userdata.SearchBarType
 import com.eblan.launcher.feature.settings.appdrawer.dialog.EditHorizontalGridDialog
 import com.eblan.launcher.feature.settings.appdrawer.dialog.EditVerticalGridDialog
 import com.eblan.launcher.feature.settings.appdrawer.dialog.HiddenEblanApplicationInfosDialog
@@ -248,24 +247,6 @@ private fun Success(
 
         SettingsDropdownItem(
             // Content
-            title = stringResource(R.string.search_bar_type),
-            options = SearchBarType.entries,
-            selected = appDrawerSettings.searchBarType,
-            label = { currentSearchBarType ->
-                currentSearchBarType.getTitle()
-            },
-            // Layout
-            shape = EblanShapes.middle,
-            // Actions
-            onSelectedChange = { currentSearchBarType ->
-                onUpdateAppDrawerSettings(
-                    appDrawerSettings.copy(searchBarType = currentSearchBarType),
-                )
-            },
-        )
-
-        SettingsDropdownItem(
-            // Content
             title = stringResource(R.string.sort_by),
             options = AppDrawerSortBy.entries,
             selected = appDrawerSettings.appDrawerSortBy,
@@ -359,52 +340,16 @@ private fun Success(
             // State
             checked = appDrawerSettings.excludeTaggedApps,
             // Appearance
-            shape = EblanShapes.middle,
-            // Callbacks
-            onCheckedChange = { currentExcludeTaggedApps ->
-                onUpdateAppDrawerSettings(
-                    appDrawerSettings.copy(
-                        excludeTaggedApps = currentExcludeTaggedApps,
-                    ),
-                )
-            },
-        )
-
-        SettingsSwitchItem(
-            // Content
-            title = stringResource(R.string.show_keyboard),
-            subtitle = stringResource(R.string.show_keyboard_when_app_drawer_opens),
-            // State
-            checked = appDrawerSettings.showKeyboard,
-            // Appearance
-            shape = EblanShapes.middle,
-            // Callbacks
-            onCheckedChange = { currentShowKeyboard ->
-                onUpdateAppDrawerSettings(
-                    appDrawerSettings.copy(
-                        showKeyboard = currentShowKeyboard,
-                    ),
-                )
-            },
-        )
-
-        SettingsSwitchItem(
-            // Content
-            title = stringResource(R.string.fuzzy_search),
-            subtitle = stringResource(R.string.find_apps_even_with_typos_or_accented_characters),
-            // State
-            checked = appDrawerSettings.fuzzySearch,
-            // Appearance
             shape = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                 EblanShapes.last
             } else {
                 EblanShapes.middle
             },
             // Callbacks
-            onCheckedChange = { currentFuzzySearch ->
+            onCheckedChange = { currentExcludeTaggedApps ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(
-                        fuzzySearch = currentFuzzySearch,
+                        excludeTaggedApps = currentExcludeTaggedApps,
                     ),
                 )
             },
@@ -549,13 +494,6 @@ private fun Success(
 private fun AppDrawerType.getTitle(): String = when (this) {
     AppDrawerType.Vertical -> stringResource(R.string.vertical)
     AppDrawerType.Horizontal -> stringResource(R.string.horizontal)
-}
-
-@Composable
-private fun SearchBarType.getTitle(): String = when (this) {
-    SearchBarType.Top -> stringResource(uiR.string.top)
-    SearchBarType.Bottom -> stringResource(uiR.string.bottom)
-    SearchBarType.None -> stringResource(commonR.string.none)
 }
 
 @Composable

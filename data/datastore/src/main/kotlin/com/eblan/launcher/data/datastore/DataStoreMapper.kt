@@ -45,6 +45,7 @@ import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalAlignmentProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
+import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.HorizontalAlignment
 import com.eblan.launcher.domain.model.grid.HorizontalArrangement
@@ -72,6 +73,7 @@ import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
 import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
 
@@ -289,6 +291,20 @@ internal fun FolderSettings.toFolderSettingsProto(): FolderSettingsProto = Folde
     builder.folderBorderColorProto = folderBorderColor.toBackgroundColorProto()
     builder.customFolderBorderColor = customFolderBorderColor
     builder.borderWidth = borderWidth
+}.build()
+
+internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSettings(
+    enableAppsAndShortcuts = enableAppsAndShortcuts,
+    enableShortcuts = enableShortcuts,
+    maxAppResults = maxAppResults,
+    quickLaunchOnEnter = quickLaunchOnEnter,
+)
+
+internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = SearchSettingsProto.newBuilder().also { builder ->
+    builder.enableAppsAndShortcuts = enableAppsAndShortcuts
+    builder.enableShortcuts = enableShortcuts
+    builder.maxAppResults = maxAppResults
+    builder.quickLaunchOnEnter = quickLaunchOnEnter
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->

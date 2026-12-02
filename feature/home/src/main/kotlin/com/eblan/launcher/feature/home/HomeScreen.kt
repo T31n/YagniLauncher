@@ -50,7 +50,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
@@ -62,6 +61,7 @@ import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
@@ -102,7 +102,7 @@ internal fun HomeRoute(
     val movedGridItemResult by viewModel.movedGridItemResult.collectAsStateWithLifecycle()
     val pageItems by viewModel.pageItems.collectAsStateWithLifecycle()
     val pinGridItem by viewModel.pinGridItem.collectAsStateWithLifecycle()
-    val getEblanApplicationInfosByLabel by viewModel.getEblanApplicationInfosByLabel.collectAsStateWithLifecycle()
+    val universalSearchResult by viewModel.universalSearchResult.collectAsStateWithLifecycle()
     val getEblanApplicationInfosByTag by viewModel.getEblanApplicationInfosByTag.collectAsStateWithLifecycle()
     val eblanShortcutConfigs by viewModel.eblanShortcutConfigs.collectAsStateWithLifecycle()
     val eblanAppWidgetProviderInfos by viewModel.eblanAppWidgetProviderInfos.collectAsStateWithLifecycle()
@@ -141,7 +141,7 @@ internal fun HomeRoute(
         eblanApplicationInfoTags = eblanApplicationInfoTags,
         eblanShortcutConfigs = eblanShortcutConfigs,
         eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-        getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+        universalSearchResult = universalSearchResult,
         getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
         // Screen and Settings Callbacks
         onUpdateScreen = viewModel::updateScreen,
@@ -160,7 +160,7 @@ internal fun HomeRoute(
         onSaveEditPage = viewModel::saveEditPage,
         // Application and Widget Queries Callbacks
         onGetEblanAppWidgetProviderInfosByLabel = viewModel::getEblanAppWidgetProviderInfosByLabel,
-        onGetEblanApplicationInfosByLabel = viewModel::getEblanApplicationInfosByLabel,
+        onUpdateSearchQuery = viewModel::updateSearchQuery,
         onGetEblanApplicationInfosByTagId = viewModel::getEblanApplicationInfosByTagId,
         onGetEblanShortcutConfigsByLabel = viewModel::getEblanShortcutConfigsByLabel,
         // Grid and Application Management Callbacks
@@ -231,7 +231,7 @@ internal fun HomeScreen(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    universalSearchResult: UniversalSearchResult,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Screen and Settings Callbacks
     onUpdateScreen: (Screen) -> Unit,
@@ -270,7 +270,7 @@ internal fun HomeScreen(
     ) -> Unit,
     // Application and Widget Queries Callbacks
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
+    onUpdateSearchQuery: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
     // Grid and Application Management Callbacks
@@ -400,7 +400,7 @@ internal fun HomeScreen(
                 eblanApplicationInfoTags = eblanApplicationInfoTags,
                 eblanShortcutConfigs = eblanShortcutConfigs,
                 eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                universalSearchResult = universalSearchResult,
                 getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                 // Folder Entries
                 folderGridItemEntries = folderGridItemEntries,
@@ -424,7 +424,7 @@ internal fun HomeScreen(
                 onEditPage = onEditPage,
                 onSaveEditPage = onSaveEditPage,
                 // Application Info Query Actions
-                onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                onUpdateSearchQuery = onUpdateSearchQuery,
                 onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                 onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
                 onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
@@ -498,7 +498,7 @@ private fun Success(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    universalSearchResult: UniversalSearchResult,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Folder Entries
     folderGridItemEntries: List<FolderEntry>,
@@ -532,7 +532,7 @@ private fun Success(
         associate: Associate,
     ) -> Unit,
     // Application Info Query Actions
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
+    onUpdateSearchQuery: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
@@ -702,6 +702,7 @@ private fun Success(
                     homeSettings = homeData.userData.homeSettings,
                     folderSettings = homeData.userData.folderSettings,
                     appDrawerSettings = homeData.userData.appDrawerSettings,
+                    searchSettings = homeData.userData.searchSettings,
                     gestureSettings = homeData.userData.gestureSettings,
                     syncData = homeData.userData.experimentalSettings.syncData,
                     lockMovement = homeData.userData.experimentalSettings.lockMovement,
@@ -724,7 +725,7 @@ private fun Success(
                     folderPopups = homeData.folderPopups,
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                     iconPackFilePaths = homeData.iconPackFilePaths,
-                    getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                    universalSearchResult = universalSearchResult,
                     getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                     // State
                     configureResultCode = configureResultCode,
@@ -788,7 +789,7 @@ private fun Success(
                     // Callbacks - Page and Widget Actions
                     onEditPage = onEditPage,
                     onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
-                    onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                    onUpdateSearchQuery = onUpdateSearchQuery,
                     onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                     onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
                     onGetPinGridItem = onGetPinGridItem,

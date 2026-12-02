@@ -19,6 +19,7 @@ package com.eblan.launcher.domain.usecase.application
 
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
+import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
@@ -47,9 +48,9 @@ class GetEblanApplicationInfosByLabelUseCase @Inject constructor(
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
     /**
-     * Searches applications across all active profiles for [labelFlow].
+     * Searches applications across all active profiles for [labelFlow], grouped by [EblanUser].
      *
-     * Returns an empty result when the trimmed query is blank.
+     * Returns an empty result when the trimmed query is blank or apps search is disabled.
      */
     operator fun invoke(
         labelFlow: Flow<String>,
@@ -60,10 +61,10 @@ class GetEblanApplicationInfosByLabelUseCase @Inject constructor(
         eblanApplicationInfoRepository.eblanApplicationInfosFlow,
     ) { label, _, userData, eblanApplicationInfos ->
         val query = label.trim()
-        if (query.isEmpty()) {
+        val searchSettings = userData.searchSettings
+        if (query.isEmpty() || !searchSettings.enableAppsAndShortcuts) {
             return@combine GetEblanApplicationInfosByLabel(
-                eblanApplicationInfos = emptyList(),
-                privateSerialNumber = null,
+                eblanApplicationInfos = emptyMap(),
                 iconPackFilePaths = emptyMap(),
             )
         }
@@ -72,7 +73,6 @@ class GetEblanApplicationInfosByLabelUseCase @Inject constructor(
         val appDrawerSettings = userData.appDrawerSettings
 
         val usersBySerialNumber = mutableMapOf<Long, EblanUser>()
-        var privateSerialNumber: Long? = null
 
         val searchableApplicationInfos = eblanApplicationInfos.filter { currentEblanApplicationInfo ->
             if (currentEblanApplicationInfo.isHidden) {
@@ -83,14 +83,8 @@ class GetEblanApplicationInfosByLabelUseCase @Inject constructor(
                 launcherAppsWrapper.getUser(currentEblanApplicationInfo.serialNumber)
             }
 
-            val isAvailableProfile = !eblanUser.isQuietModeEnabled &&
+            !eblanUser.isQuietModeEnabled &&
                 !(eblanUser.eblanUserType == EblanUserType.Private && eblanUser.isPrivateSpaceLocked)
-
-            if (isAvailableProfile && eblanUser.eblanUserType == EblanUserType.Private) {
-                privateSerialNumber = eblanUser.serialNumber
-            }
-
-            isAvailableProfile
         }
 
         val matchedApplicationInfos = getItemsByLabel(
@@ -104,7 +98,23 @@ class GetEblanApplicationInfosByLabelUseCase @Inject constructor(
                 sortBy = appDrawerSettings.appDrawerSortBy,
                 sortOrder = appDrawerSettings.appDrawerSortOrder,
             ),
-        )
+        ).take(searchSettings.maxAppResults.coerceAtLeast(1))
+
+        val groupedApplicationInfos = matchedApplicationInfos
+            .groupBy { currentEblanApplicationInfo ->
+                usersBySerialNumber.getValue(currentEblanApplicationInfo.serialNumber)
+            }
+            .entries
+            .sortedWith(
+                compareBy<Map.Entry<EblanUser, List<EblanApplicationInfo>>> { (eblanUser, _) ->
+                    eblanUser.eblanUserType.ordinal
+                }.thenBy { (eblanUser, _) ->
+                    eblanUser.serialNumber
+                },
+            )
+            .associate { (eblanUser, groupedEblanApplicationInfos) ->
+                eblanUser to groupedEblanApplicationInfos
+            }
 
         val iconPackFilePaths = getIconPackFilePaths(
             iconPackPackageName = iconPackPackageName,
@@ -116,8 +126,7 @@ class GetEblanApplicationInfosByLabelUseCase @Inject constructor(
         )
 
         GetEblanApplicationInfosByLabel(
-            eblanApplicationInfos = matchedApplicationInfos,
-            privateSerialNumber = privateSerialNumber,
+            eblanApplicationInfos = groupedApplicationInfos,
             iconPackFilePaths = iconPackFilePaths,
         )
     }.flowOn(defaultDispatcher)

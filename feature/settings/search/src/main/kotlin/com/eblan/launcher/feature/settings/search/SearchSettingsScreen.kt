@@ -1,0 +1,337 @@
+/*
+ *
+ *   Copyright 2023 Einstein Blanco
+ *
+ *   Licensed under the GNU General Public License v3.0 (the "License");
+ *   you may not use this file except in compliance with the License.
+ *   You may obtain a copy of the License at
+ *
+ *       https://www.gnu.org/licenses/gpl-3.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *   distributed under the License is distributed on an "AS IS" BASIS,
+ *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *   See the License for the specific language governing permissions and
+ *   limitations under the License.
+ *
+ */
+package com.eblan.launcher.feature.settings.search
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
+import com.eblan.launcher.designsystem.theme.EblanShapes
+import com.eblan.launcher.designsystem.theme.EblanSpacing
+import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
+import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchSettings
+import com.eblan.launcher.feature.settings.search.dialog.AppsAndShortcutsSettingsDialog
+import com.eblan.launcher.feature.settings.search.model.SearchSettingsUiState
+import com.eblan.launcher.ui.settings.SettingsCategoryText
+import com.eblan.launcher.ui.settings.SettingsDropdownItem
+import com.eblan.launcher.ui.settings.SettingsSwitchItem
+import com.eblan.launcher.common.R as commonR
+import com.eblan.launcher.ui.R as uiR
+
+@Composable
+internal fun SearchSettingsRoute(
+    modifier: Modifier = Modifier,
+    viewModel: SearchSettingsViewModel = hiltViewModel(),
+    onNavigateUp: () -> Unit,
+) {
+    val searchSettingsUiState by viewModel.searchSettingsUiState.collectAsStateWithLifecycle()
+
+    SearchSettingsScreen(
+        modifier = modifier,
+        searchSettingsUiState = searchSettingsUiState,
+        onNavigateUp = onNavigateUp,
+        onUpdateSearchSettings = viewModel::updateSearchSettings,
+        onUpdateAppDrawerSettings = viewModel::updateAppDrawerSettings,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SearchSettingsScreen(
+    modifier: Modifier = Modifier,
+    searchSettingsUiState: SearchSettingsUiState,
+    onNavigateUp: () -> Unit,
+    onUpdateSearchSettings: (SearchSettings) -> Unit,
+    onUpdateAppDrawerSettings: (AppDrawerSettings) -> Unit,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(text = stringResource(commonR.string.search))
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateUp) {
+                        Icon(
+                            imageVector = EblanLauncherIcons.ArrowBack,
+                            contentDescription = null,
+                        )
+                    }
+                },
+            )
+        },
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
+        ) {
+            if (searchSettingsUiState is SearchSettingsUiState.Success) {
+                Success(
+                    searchSettings = searchSettingsUiState.searchSettings,
+                    appDrawerSettings = searchSettingsUiState.appDrawerSettings,
+                    onUpdateSearchSettings = onUpdateSearchSettings,
+                    onUpdateAppDrawerSettings = onUpdateAppDrawerSettings,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Success(
+    modifier: Modifier = Modifier,
+    searchSettings: SearchSettings,
+    appDrawerSettings: AppDrawerSettings,
+    onUpdateSearchSettings: (SearchSettings) -> Unit,
+    onUpdateAppDrawerSettings: (AppDrawerSettings) -> Unit,
+) {
+    var showAppsAndShortcutsDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .fillMaxSize()
+            .padding(EblanSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        SettingsDropdownItem(
+            title = stringResource(R.string.search_bar_type),
+            options = SearchBarType.entries,
+            selected = appDrawerSettings.searchBarType,
+            label = { currentSearchBarType ->
+                currentSearchBarType.getTitle()
+            },
+            shape = EblanShapes.first,
+            onSelectedChange = { currentSearchBarType ->
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(searchBarType = currentSearchBarType),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            title = stringResource(R.string.show_keyboard),
+            subtitle = stringResource(R.string.show_keyboard_when_app_drawer_opens),
+            checked = appDrawerSettings.showKeyboard,
+            shape = EblanShapes.middle,
+            onCheckedChange = { currentShowKeyboard ->
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        showKeyboard = currentShowKeyboard,
+                    ),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            title = stringResource(R.string.quick_launch_on_enter),
+            subtitle = stringResource(R.string.launch_top_result_when_pressing_enter),
+            checked = searchSettings.quickLaunchOnEnter,
+            shape = EblanShapes.middle,
+            onCheckedChange = { currentQuickLaunchOnEnter ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        quickLaunchOnEnter = currentQuickLaunchOnEnter,
+                    ),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            title = stringResource(R.string.fuzzy_search),
+            subtitle = stringResource(R.string.find_apps_even_with_typos_or_accented_characters),
+            checked = appDrawerSettings.fuzzySearch,
+            shape = EblanShapes.last,
+            onCheckedChange = { currentFuzzySearch ->
+                onUpdateAppDrawerSettings(
+                    appDrawerSettings.copy(
+                        fuzzySearch = currentFuzzySearch,
+                    ),
+                )
+            },
+        )
+
+        SettingsCategoryText(text = stringResource(R.string.search_sources))
+
+        SettingsTwoTargetSwitchItem(
+            title = stringResource(R.string.apps_and_shortcuts),
+            subtitle = if (searchSettings.enableShortcuts) {
+                stringResource(R.string.apps_and_shortcuts_summary_on, searchSettings.maxAppResults)
+            } else {
+                stringResource(R.string.apps_and_shortcuts_summary_off, searchSettings.maxAppResults)
+            },
+            checked = searchSettings.enableAppsAndShortcuts,
+            shape = EblanShapes.single,
+            imageVector = EblanLauncherIcons.Apps,
+            onClick = { showAppsAndShortcutsDialog = true },
+            onCheckedChange = { currentEnableAppsAndShortcuts ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        enableAppsAndShortcuts = currentEnableAppsAndShortcuts,
+                    ),
+                )
+            },
+        )
+    }
+
+    if (showAppsAndShortcutsDialog) {
+        AppsAndShortcutsSettingsDialog(
+            enableShortcuts = searchSettings.enableShortcuts,
+            maxAppResults = searchSettings.maxAppResults,
+            onDismissRequest = { showAppsAndShortcutsDialog = false },
+            onUpdateAppsAndShortcutsSettings = { currentEnableShortcuts, currentMaxAppResults ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        enableShortcuts = currentEnableShortcuts,
+                        maxAppResults = currentMaxAppResults,
+                    ),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun SettingsTwoTargetSwitchItem(
+    // Content
+    title: String,
+    subtitle: String,
+    imageVector: ImageVector,
+    // State
+    checked: Boolean,
+    // Appearance
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onClick: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(
+                        start = EblanSpacing.large,
+                        top = EblanSpacing.large,
+                        end = EblanSpacing.medium,
+                        bottom = EblanSpacing.large,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = imageVector,
+                    contentDescription = null,
+                )
+
+                Spacer(modifier = Modifier.width(20.dp))
+
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = subtitle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            VerticalDivider(
+                modifier = Modifier.padding(vertical = EblanSpacing.medium),
+            )
+
+            Box(
+                modifier = Modifier.padding(horizontal = EblanSpacing.large),
+                contentAlignment = Alignment.Center,
+            ) {
+                Switch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    thumbContent = {
+                        Icon(
+                            imageVector = if (checked) EblanLauncherIcons.Done else EblanLauncherIcons.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBarType.getTitle(): String = when (this) {
+    SearchBarType.Top -> stringResource(uiR.string.top)
+    SearchBarType.Bottom -> stringResource(uiR.string.bottom)
+    SearchBarType.None -> stringResource(commonR.string.none)
+}

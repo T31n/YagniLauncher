@@ -48,6 +48,7 @@ import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
 import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.userdata.UserData
 import com.eblan.launcher.domain.platform.FileManager
@@ -81,8 +82,8 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
             jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
         )
 
-        assertEquals(emptyList<EblanApplicationInfo>(), useCase(flowOf("")).first().eblanApplicationInfos)
-        assertEquals(emptyList<EblanApplicationInfo>(), useCase(flowOf("   ")).first().eblanApplicationInfos)
+        assertEquals(emptyMap<EblanUser, List<EblanApplicationInfo>>(), useCase(flowOf("")).first().eblanApplicationInfos)
+        assertEquals(emptyMap<EblanUser, List<EblanApplicationInfo>>(), useCase(flowOf("   ")).first().eblanApplicationInfos)
     }
 
     @Test
@@ -105,10 +106,19 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
         val result = useCase(flowOf("cal")).first()
 
         assertEquals(
-            listOf("Calculator", "Calendar", "Private Calendar", "Work Calendar"),
-            result.eblanApplicationInfos.map { it.label },
+            listOf(PERSONAL_USER, WORK_USER, PRIVATE_USER),
+            result.eblanApplicationInfos.keys.toList(),
         )
-        assertEquals(2L, result.privateSerialNumber)
+        assertEquals(
+            mapOf(
+                PERSONAL_USER to listOf("Calculator", "Calendar"),
+                WORK_USER to listOf("Work Calendar"),
+                PRIVATE_USER to listOf("Private Calendar"),
+            ),
+            result.eblanApplicationInfos.mapValues { (_, profileApps) ->
+                profileApps.map { it.label }
+            },
+        )
     }
 
     @Test
@@ -130,7 +140,7 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
 
         assertEquals(
             listOf("Calculator", "Call", "Akl"),
-            result.eblanApplicationInfos.map { it.label },
+            result.eblanApplicationInfos.values.flatten().map { it.label },
         )
     }
 
@@ -151,13 +161,13 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
         val plainNonFuzzy = useCase(flowOf("ct")).first()
         assertEquals(
             listOf("c't Magazin", "ct Magazin"),
-            plainNonFuzzy.eblanApplicationInfos.map { it.label },
+            plainNonFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
         )
 
         val apostropheNonFuzzy = useCase(flowOf("c't")).first()
         assertEquals(
             listOf("c't Magazin"),
-            apostropheNonFuzzy.eblanApplicationInfos.map { it.label },
+            apostropheNonFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
         )
 
         userDataRepository.updateAppDrawerSettings(
@@ -169,13 +179,13 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
         val plainFuzzy = useCase(flowOf("ct")).first()
         assertEquals(
             listOf("c't Magazin", "ct Magazin"),
-            plainFuzzy.eblanApplicationInfos.map { it.label },
+            plainFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
         )
 
         val apostropheFuzzy = useCase(flowOf("c't")).first()
         assertEquals(
             listOf("c't Magazin"),
-            apostropheFuzzy.eblanApplicationInfos.map { it.label },
+            apostropheFuzzy.eblanApplicationInfos.values.flatten().map { it.label },
         )
     }
 
@@ -301,6 +311,12 @@ class GetEblanApplicationInfosByLabelUseCaseTest {
                 folderBorderColor = BackgroundColor.System,
                 customFolderBorderColor = 0,
                 borderWidth = 0,
+            ),
+            searchSettings = SearchSettings(
+                enableAppsAndShortcuts = true,
+                enableShortcuts = true,
+                maxAppResults = 10,
+                quickLaunchOnEnter = true,
             ),
         )
     }

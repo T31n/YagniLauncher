@@ -76,6 +76,7 @@ internal fun SettingsRoute(
     onGestures: () -> Unit,
     onHome: () -> Unit,
     onFolder: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     SettingsScreen(
         // Layout
@@ -88,6 +89,7 @@ internal fun SettingsRoute(
         onGestures = onGestures,
         onHome = onHome,
         onFolder = onFolder,
+        onSearch = onSearch,
     )
 }
 
@@ -104,6 +106,7 @@ internal fun SettingsScreen(
     onGestures: () -> Unit,
     onHome: () -> Unit,
     onFolder: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     val context = LocalContext.current
     val androidRoleManagerWrapper = LocalRoleManager.current
@@ -225,6 +228,17 @@ internal fun SettingsScreen(
                     shape = EblanShapes.middle,
                     // Action
                     onClick = onAppDrawer,
+                )
+
+                SettingsRowItem(
+                    // Content
+                    title = stringResource(commonR.string.search),
+                    subtitle = stringResource(R.string.apps_shortcuts_and_more),
+                    imageVector = EblanLauncherIcons.Search,
+                    // Appearance
+                    shape = EblanShapes.middle,
+                    // Action
+                    onClick = onSearch,
                 )
 
                 SettingsRowItem(

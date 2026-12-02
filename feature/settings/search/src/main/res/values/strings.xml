@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="search_bar_type">Search Bar Type</string>
+    <string name="show_keyboard">Show Keyboard</string>
+    <string name="show_keyboard_when_app_drawer_opens">Show keyboard when app drawer opens</string>
+    <string name="quick_launch_on_enter">Quick launch on Enter</string>
+    <string name="launch_top_result_when_pressing_enter">Launch the top matching result when pressing Enter</string>
+    <string name="fuzzy_search">Fuzzy Search</string>
+    <string name="find_apps_even_with_typos_or_accented_characters">Find apps even with typos or accented characters</string>
+    <string name="search_sources">Search Sources</string>
+    <string name="apps_and_shortcuts">Apps and Shortcuts</string>
+    <string name="apps_and_shortcuts_summary_on">Max %1$d apps · Shortcuts on</string>
+    <string name="apps_and_shortcuts_summary_off">Max %1$d apps · Shortcuts off</string>
+    <string name="app_shortcuts">App Shortcuts</string>
+    <string name="include_matching_app_shortcuts_in_search_results">Include matching app shortcuts in search results</string>
+    <string name="max_app_results">Max App Results</string>
+</resources>

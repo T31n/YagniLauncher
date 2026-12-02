@@ -26,6 +26,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -39,6 +40,7 @@ class UserDataStore @Inject constructor(private val dataStore: DataStore<UserDat
             generalSettings = currentUserDataProto.generalSettingsProto.toGeneralSettings(),
             experimentalSettings = currentUserDataProto.experimentalSettingsProto.toExperimentalSettings(),
             folderSettings = currentUserDataProto.folderSettingsProto.toFolderSettings(),
+            searchSettings = currentUserDataProto.searchSettingsProto.toSearchSettings(),
         )
     }
 
@@ -86,6 +88,14 @@ class UserDataStore @Inject constructor(private val dataStore: DataStore<UserDat
         dataStore.updateData { currentUserDataProto ->
             currentUserDataProto.copy {
                 folderSettingsProto = folderSettings.toFolderSettingsProto()
+            }
+        }
+    }
+
+    suspend fun updateSearchSettings(searchSettings: SearchSettings) {
+        dataStore.updateData { currentUserDataProto ->
+            currentUserDataProto.copy {
+                searchSettingsProto = searchSettings.toSearchSettingsProto()
             }
         }
     }

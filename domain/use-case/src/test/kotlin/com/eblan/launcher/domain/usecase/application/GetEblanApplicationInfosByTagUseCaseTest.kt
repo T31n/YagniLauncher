@@ -54,6 +54,7 @@ import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
 import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.userdata.UserData
 import com.eblan.launcher.domain.platform.FileManager
@@ -737,6 +738,12 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 folderBorderColor = BackgroundColor.System,
                 customFolderBorderColor = 0,
                 borderWidth = 0,
+            ),
+            searchSettings = SearchSettings(
+                enableAppsAndShortcuts = true,
+                enableShortcuts = true,
+                maxAppResults = 10,
+                quickLaunchOnEnter = true,
             ),
         )
     }

@@ -105,7 +105,6 @@ import com.eblan.launcher.domain.grid.getDockHeight
 import com.eblan.launcher.domain.grid.getPageIndicatorHeight
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
@@ -120,6 +119,7 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
@@ -131,6 +131,7 @@ import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.component.GridLayout
@@ -182,6 +183,7 @@ internal fun PagerScreen(
     homeSettings: HomeSettings,
     folderSettings: FolderSettings,
     appDrawerSettings: AppDrawerSettings,
+    searchSettings: SearchSettings,
     gestureSettings: GestureSettings,
     syncData: Boolean,
     lockMovement: Boolean,
@@ -204,7 +206,7 @@ internal fun PagerScreen(
     folderPopups: Map<String, FolderPopup>,
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     iconPackFilePaths: Map<String, String?>,
-    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    universalSearchResult: UniversalSearchResult,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // State
     configureResultCode: Int?,
@@ -340,7 +342,7 @@ internal fun PagerScreen(
         associate: Associate,
     ) -> Unit,
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
+    onUpdateSearchQuery: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
     onGetPinGridItem: (PinItemRequestType) -> Unit,
@@ -1577,15 +1579,16 @@ internal fun PagerScreen(
                     systemTextColor = textColor,
                     systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
                     // Application Data
-                    getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                    universalSearchResult = universalSearchResult,
                     appDrawerSettings = appDrawerSettings,
+                    searchSettings = searchSettings,
                     // Gesture and State
                     isVisibleOverlay = isVisibleOverlay,
                     drag = pagerScreenState.drag,
                     // Callbacks
                     onCloseSearchScreen = pagerScreenState::closeSearchScreen,
                     onDismissAll = pagerScreenState::dismissApplicationScreen,
-                    onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                    onUpdateSearchQuery = onUpdateSearchQuery,
                     onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                     onDragApplicationInfo = { currentApplicationGridItem ->
                         pagerScreenState.dragEblanApplicationInfo(

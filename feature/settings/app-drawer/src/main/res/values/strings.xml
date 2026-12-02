@@ -26,10 +26,6 @@
     <string name="exclude_tagged_apps">Exclude Tagged Apps</string>
     <string name="hide_selected_apps_from_the_app_drawer">Hide selected apps from the app drawer</string>
     <string name="hide_apps_marked_with_selected_tags">Hide apps marked with selected tags</string>
-    <string name="show_keyboard">Show Keyboard</string>
-    <string name="show_keyboard_when_app_drawer_opens">Show keyboard when app drawer opens</string>
-    <string name="fuzzy_search">Fuzzy Search</string>
-    <string name="find_apps_even_with_typos_or_accented_characters">Find apps even with typos or accented characters</string>
     <string name="blur_behind">Blur Behind</string>
     <string name="blurs_the_wallpaper_when_app_drawer_opens">Blur the wallpaper when app drawer opens</string>
     <string name="no_folders">No Folders</string>
@@ -40,7 +36,6 @@
     <string name="sort_update_and_delete_folders">Sort, update and delete folders</string>
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
-    <string name="search_bar_type">Search Bar Type</string>
     <string name="sort_by">Sort By</string>
     <string name="sort_by_name">Name</string>
     <string name="sort_by_installed">Installed</string>

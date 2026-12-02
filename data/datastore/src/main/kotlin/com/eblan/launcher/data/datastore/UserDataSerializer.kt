@@ -44,6 +44,7 @@ import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
+import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.google.protobuf.InvalidProtocolBufferException
@@ -172,6 +173,13 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         borderWidth = 0
     }.build()
 
+    private val defaultSearchSettingsProto = SearchSettingsProto.newBuilder().apply {
+        enableAppsAndShortcuts = true
+        enableShortcuts = true
+        maxAppResults = 10
+        quickLaunchOnEnter = true
+    }.build()
+
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {
         homeSettingsProto = defaultHomeSettingsProto
         appDrawerSettingsProto = defaultAppDrawerSettingsProto
@@ -179,6 +187,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         generalSettingsProto = defaultGeneralSettingsProto
         experimentalSettingsProto = defaultExperimentalSettings
         folderSettingsProto = defaultFolderSettingsProto
+        searchSettingsProto = defaultSearchSettingsProto
     }.build()
 
     override suspend fun readFrom(input: InputStream): UserDataProto = try {

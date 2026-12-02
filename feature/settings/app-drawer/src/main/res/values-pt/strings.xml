@@ -26,10 +26,6 @@
     <string name="exclude_tagged_apps">Excluir aplicativos com etiqueta</string>
     <string name="hide_selected_apps_from_the_app_drawer">Ocultar os aplicativos selecionados da gaveta de aplicativos</string>
     <string name="hide_apps_marked_with_selected_tags">Ocultar aplicativos marcados com as etiquetas selecionadas</string>
-    <string name="show_keyboard">Mostrar teclado</string>
-    <string name="show_keyboard_when_app_drawer_opens">Mostrar o teclado ao abrir a gaveta de aplicativos</string>
-    <string name="fuzzy_search">Pesquisa aproximada</string>
-    <string name="find_apps_even_with_typos_or_accented_characters">Encontre aplicativos mesmo com erros de digitação ou caracteres acentuados</string>
     <string name="blur_behind">Desfoque de fundo</string>
     <string name="blurs_the_wallpaper_when_app_drawer_opens">Desfoca o papel de parede ao abrir a gaveta de aplicativos</string>
     <string name="no_folders">Nenhuma pasta</string>
@@ -40,5 +36,4 @@
     <string name="sort_update_and_delete_folders">Ordenar, atualizar e excluir pastas</string>
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
-    <string name="search_bar_type">Tipo de barra de pesquisa</string>
 </resources>

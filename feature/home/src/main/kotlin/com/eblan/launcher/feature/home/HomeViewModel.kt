@@ -31,13 +31,13 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanAppWidgetProviderInfosByLabelUseCase
-import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByLabelUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByTagUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationTagsUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutConfigsByLabelUseCase
@@ -61,6 +61,7 @@ import com.eblan.launcher.domain.usecase.launcherapps.SyncDataUseCase
 import com.eblan.launcher.domain.usecase.page.CachePageItemsUseCase
 import com.eblan.launcher.domain.usecase.page.UpdatePageItemsUseCase
 import com.eblan.launcher.domain.usecase.pin.GetPinGridItemUseCase
+import com.eblan.launcher.domain.usecase.search.UniversalSearchUseCase
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
@@ -95,7 +96,7 @@ internal class HomeViewModel @Inject constructor(
     private val launcherAppsWrapper: LauncherAppsWrapper,
     getEblanShortcutInfosUseCase: GetEblanShortcutInfosUseCase,
     eblanAppWidgetProviderInfoRepository: EblanAppWidgetProviderInfoRepository,
-    getEblanApplicationInfosByLabelUseCase: GetEblanApplicationInfosByLabelUseCase,
+    universalSearchUseCase: UniversalSearchUseCase,
     getEblanApplicationInfosByTagUseCase: GetEblanApplicationInfosByTagUseCase,
     getEblanAppWidgetProviderInfosByLabelUseCase: GetEblanAppWidgetProviderInfosByLabelUseCase,
     getEblanShortcutConfigsByLabelUseCase: GetEblanShortcutConfigsByLabelUseCase,
@@ -155,16 +156,19 @@ internal class HomeViewModel @Inject constructor(
             initialValue = emptyMap(),
         )
 
-    private val _eblanApplicationInfoLabel = MutableStateFlow("")
-    val getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabelUseCase(
-        labelFlow = _eblanApplicationInfoLabel,
+    private val _searchQuery = MutableStateFlow("")
+    val universalSearchResult = universalSearchUseCase(
+        queryFlow = _searchQuery,
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = GetEblanApplicationInfosByLabel(
-            eblanApplicationInfos = emptyList(),
-            privateSerialNumber = null,
-            iconPackFilePaths = emptyMap(),
+        initialValue = UniversalSearchResult(
+            query = "",
+            getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
+                eblanApplicationInfos = emptyMap(),
+                iconPackFilePaths = emptyMap(),
+            ),
+            searchShortcutItems = emptyList(),
         ),
     )
 
@@ -450,9 +454,9 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    fun getEblanApplicationInfosByLabel(label: String) {
-        _eblanApplicationInfoLabel.update {
-            label
+    fun updateSearchQuery(query: String) {
+        _searchQuery.update {
+            query
         }
     }
 

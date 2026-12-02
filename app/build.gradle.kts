@@ -68,6 +68,7 @@ dependencies {
     implementation(projects.feature.settings.general)
     implementation(projects.feature.settings.gestures)
     implementation(projects.feature.settings.home)
+    implementation(projects.feature.settings.search)
     implementation(projects.feature.settings.settings)
     implementation(projects.platform)
     implementation(projects.ui)

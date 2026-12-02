@@ -50,4 +50,5 @@
     <string name="cache">Cache</string>
     <string name="add_applications">Add Applications</string>
     <string name="add_applications_to_folder">Add applications to this folder</string>
+    <string name="search">Search</string>
 </resources>
