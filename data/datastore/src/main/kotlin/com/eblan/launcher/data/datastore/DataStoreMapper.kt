@@ -309,6 +309,12 @@ internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSett
     webSuggestionTimeoutMillis = webSuggestionTimeoutMillis,
     enablePeople = enablePeople,
     maxPeopleResults = maxPeopleResults,
+    enableFiles = enableFiles,
+    enableVisualMediaFiles = enableVisualMediaFiles,
+    enableAudioFiles = enableAudioFiles,
+    maxFileResults = maxFileResults,
+    enableAndroidSettings = enableAndroidSettings,
+    maxAndroidSettingsResults = maxAndroidSettingsResults,
 )
 
 internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = SearchSettingsProto.newBuilder().also { builder ->
@@ -325,6 +331,12 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
     builder.webSuggestionTimeoutMillis = webSuggestionTimeoutMillis
     builder.enablePeople = enablePeople
     builder.maxPeopleResults = maxPeopleResults
+    builder.enableFiles = enableFiles
+    builder.enableVisualMediaFiles = enableVisualMediaFiles
+    builder.enableAudioFiles = enableAudioFiles
+    builder.maxFileResults = maxFileResults
+    builder.enableAndroidSettings = enableAndroidSettings
+    builder.maxAndroidSettingsResults = maxAndroidSettingsResults
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->

@@ -24,5 +24,7 @@ data class UniversalSearchResult(
     val getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
     val searchShortcutItems: List<SearchShortcutItem>,
     val searchContactItems: List<SearchContactItem>,
+    val searchFileItems: List<SearchFileItem>,
+    val searchAndroidSettingItems: List<SearchAndroidSettingItem>,
     val searchWebSuggestionItems: List<SearchWebSuggestionItem>,
 )

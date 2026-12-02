@@ -17,11 +17,13 @@
  */
 package com.eblan.launcher.platform.di
 
+import com.eblan.launcher.domain.platform.AndroidSettingsSearchWrapper
 import com.eblan.launcher.domain.platform.AppWidgetHostWrapper
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
 import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import com.eblan.launcher.domain.platform.ContentResolverWrapper
 import com.eblan.launcher.domain.platform.FileManager
+import com.eblan.launcher.domain.platform.FileSearchWrapper
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.IconPackManager
 import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
@@ -29,11 +31,13 @@ import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.platform.PackageManagerWrapper
 import com.eblan.launcher.platform.accessibilitymanager.AndroidAccessibilityManagerWrapper
 import com.eblan.launcher.platform.accessibilitymanager.DefaultAccessibilityManagerWrapper
+import com.eblan.launcher.platform.androidsettings.DefaultAndroidSettingsSearchWrapper
 import com.eblan.launcher.platform.colorscheme.DefaultMaterialColorSchemeResolver
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 import com.eblan.launcher.platform.contacts.DefaultContactSearchWrapper
 import com.eblan.launcher.platform.contentresolver.DefaultContentResolverWrapper
 import com.eblan.launcher.platform.filemanager.DefaultFileManager
+import com.eblan.launcher.platform.files.DefaultFileSearchWrapper
 import com.eblan.launcher.platform.iconkeygenerator.DefaultIconKeyGenerator
 import com.eblan.launcher.platform.iconpackmanager.AndroidIconPackManager
 import com.eblan.launcher.platform.iconpackmanager.DefaultIconPackManager
@@ -79,6 +83,10 @@ internal interface PlatformModule {
 
     @Binds
     @Singleton
+    fun androidSettingsSearchWrapper(impl: DefaultAndroidSettingsSearchWrapper): AndroidSettingsSearchWrapper
+
+    @Binds
+    @Singleton
     fun contactSearchWrapper(impl: DefaultContactSearchWrapper): ContactSearchWrapper
 
     @Binds
@@ -88,6 +96,10 @@ internal interface PlatformModule {
     @Binds
     @Singleton
     fun fileManager(impl: DefaultFileManager): FileManager
+
+    @Binds
+    @Singleton
+    fun fileSearchWrapper(impl: DefaultFileSearchWrapper): FileSearchWrapper
 
     @Binds
     @Singleton

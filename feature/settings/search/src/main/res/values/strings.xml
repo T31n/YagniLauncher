@@ -54,4 +54,16 @@
     <string name="contacts_permission_description">Allow contacts access to search people from the app drawer</string>
     <string name="grant_permission">Grant Permission</string>
     <string name="max_people_results">Max People Results</string>
+    <string name="files">Files</string>
+    <string name="files_summary">Max %1$d files</string>
+    <string name="media_permission_required">Media permission required</string>
+    <string name="visual_media_files">Visual Media</string>
+    <string name="visual_media_files_summary">Photos and videos</string>
+    <string name="audio_files">Audio</string>
+    <string name="audio_files_summary">Music and audio files</string>
+    <string name="permission_required">Permission required</string>
+    <string name="max_file_results">Max File Results</string>
+    <string name="android_settings">Android Settings</string>
+    <string name="android_settings_summary">Max %1$d results</string>
+    <string name="max_android_settings_results">Max Settings Results</string>
 </resources>

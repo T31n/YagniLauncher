@@ -23,6 +23,8 @@ import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
 import android.provider.ContactsContract
+import android.text.format.DateUtils
+import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -108,7 +110,10 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.model.search.SearchContactItem
+import com.eblan.launcher.domain.model.search.SearchFileItem
+import com.eblan.launcher.domain.model.search.SearchFileType
 import com.eblan.launcher.domain.model.search.SearchShortcutItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
@@ -427,16 +432,46 @@ internal fun SearchScreen(
                                                 onDismissAll()
                                             }
                                         } else {
-                                            val topSearchWebSuggestionItem = universalSearchResult.searchWebSuggestionItems
+                                            val topSearchFileItem = universalSearchResult.searchFileItems
                                                 .firstOrNull()
-                                            if (topSearchWebSuggestionItem != null &&
-                                                openWebSearchUrl(
-                                                    context = context,
-                                                    searchUrl = topSearchWebSuggestionItem.searchUrl,
-                                                )
-                                            ) {
-                                                focusManager.clearFocus()
-                                                onDismissAll()
+                                            if (topSearchFileItem != null) {
+                                                if (openFile(
+                                                        context = context,
+                                                        contentUri = topSearchFileItem.contentUri,
+                                                        mimeType = topSearchFileItem.mimeType,
+                                                    )
+                                                ) {
+                                                    focusManager.clearFocus()
+                                                    onDismissAll()
+                                                }
+                                            } else {
+                                                val topSearchAndroidSettingItem =
+                                                    universalSearchResult.searchAndroidSettingItems
+                                                        .firstOrNull()
+                                                if (topSearchAndroidSettingItem != null) {
+                                                    if (openAndroidSetting(
+                                                            context = context,
+                                                            action = topSearchAndroidSettingItem.action,
+                                                            requiresPackageUri = topSearchAndroidSettingItem.requiresPackageUri,
+                                                        )
+                                                    ) {
+                                                        focusManager.clearFocus()
+                                                        onDismissAll()
+                                                    }
+                                                } else {
+                                                    val topSearchWebSuggestionItem =
+                                                        universalSearchResult.searchWebSuggestionItems
+                                                            .firstOrNull()
+                                                    if (topSearchWebSuggestionItem != null &&
+                                                        openWebSearchUrl(
+                                                            context = context,
+                                                            searchUrl = topSearchWebSuggestionItem.searchUrl,
+                                                        )
+                                                    ) {
+                                                        focusManager.clearFocus()
+                                                        onDismissAll()
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -526,6 +561,40 @@ internal fun SearchScreen(
                         if (sendSmsToPhoneNumber(
                                 context = context,
                                 phoneNumber = phoneNumber,
+                            )
+                        ) {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onDismissAll()
+                        }
+                    },
+                )
+
+                searchFileItems(
+                    searchFileItems = universalSearchResult.searchFileItems,
+                    sectionHeaderColor = sectionHeaderColor,
+                    onClickFile = { currentSearchFileItem ->
+                        if (openFile(
+                                context = context,
+                                contentUri = currentSearchFileItem.contentUri,
+                                mimeType = currentSearchFileItem.mimeType,
+                            )
+                        ) {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            onDismissAll()
+                        }
+                    },
+                )
+
+                searchAndroidSettingItems(
+                    searchAndroidSettingItems = universalSearchResult.searchAndroidSettingItems,
+                    sectionHeaderColor = sectionHeaderColor,
+                    onClickAndroidSetting = { currentSearchAndroidSettingItem ->
+                        if (openAndroidSetting(
+                                context = context,
+                                action = currentSearchAndroidSettingItem.action,
+                                requiresPackageUri = currentSearchAndroidSettingItem.requiresPackageUri,
                             )
                         ) {
                             focusManager.clearFocus()
@@ -753,6 +822,90 @@ private fun LazyGridScope.searchContactItems(
             onClick = { onClickContact(currentSearchContactItem) },
             onCall = onCallContact,
             onMessage = onMessageContact,
+        )
+    }
+}
+
+private fun LazyGridScope.searchFileItems(
+    searchFileItems: List<SearchFileItem>,
+    sectionHeaderColor: Color,
+    onClickFile: (SearchFileItem) -> Unit,
+) {
+    if (searchFileItems.isEmpty()) return
+
+    item(
+        key = "header_files",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.files),
+            color = sectionHeaderColor,
+        )
+    }
+
+    itemsIndexed(
+        items = searchFileItems,
+        key = { _, currentSearchFileItem ->
+            "file/${currentSearchFileItem.searchFileType.name}/${currentSearchFileItem.id}"
+        },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+        contentType = { _, _ -> "file" },
+    ) { index, currentSearchFileItem ->
+        SearchFileRowItem(
+            searchFileItem = currentSearchFileItem,
+            shape = getSearchSectionItemShape(
+                index = index,
+                itemCount = searchFileItems.size,
+            ),
+            modifier = Modifier.padding(
+                start = EblanSpacing.medium,
+                end = EblanSpacing.medium,
+                bottom = 2.dp,
+            ),
+            onClick = { onClickFile(currentSearchFileItem) },
+        )
+    }
+}
+
+private fun LazyGridScope.searchAndroidSettingItems(
+    searchAndroidSettingItems: List<SearchAndroidSettingItem>,
+    sectionHeaderColor: Color,
+    onClickAndroidSetting: (SearchAndroidSettingItem) -> Unit,
+) {
+    if (searchAndroidSettingItems.isEmpty()) return
+
+    item(
+        key = "header_android_settings",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.android_settings),
+            color = sectionHeaderColor,
+        )
+    }
+
+    itemsIndexed(
+        items = searchAndroidSettingItems,
+        key = { _, currentSearchAndroidSettingItem ->
+            "android_setting/${currentSearchAndroidSettingItem.action}"
+        },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+        contentType = { _, _ -> "android_setting" },
+    ) { index, currentSearchAndroidSettingItem ->
+        SearchAndroidSettingRowItem(
+            searchAndroidSettingItem = currentSearchAndroidSettingItem,
+            shape = getSearchSectionItemShape(
+                index = index,
+                itemCount = searchAndroidSettingItems.size,
+            ),
+            modifier = Modifier.padding(
+                start = EblanSpacing.medium,
+                end = EblanSpacing.medium,
+                bottom = 2.dp,
+            ),
+            onClick = { onClickAndroidSetting(currentSearchAndroidSettingItem) },
         )
     }
 }
@@ -1018,6 +1171,152 @@ private fun SearchContactRowItem(
 }
 
 @Composable
+private fun SearchFileRowItem(
+    searchFileItem: SearchFileItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val metadata = remember(
+        key1 = searchFileItem.sizeBytes,
+        key2 = searchFileItem.dateModifiedSeconds,
+    ) {
+        buildList {
+            if (searchFileItem.sizeBytes > 0L) {
+                add(Formatter.formatShortFileSize(context, searchFileItem.sizeBytes))
+            }
+            if (searchFileItem.dateModifiedSeconds > 0L) {
+                add(
+                    DateUtils.formatDateTime(
+                        context,
+                        searchFileItem.dateModifiedSeconds * 1_000L,
+                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+                    ),
+                )
+            }
+        }.joinToString(separator = " · ")
+    }
+
+    val iconVector = when (searchFileItem.searchFileType) {
+        SearchFileType.Image -> EblanLauncherIcons.Image
+        SearchFileType.Video -> EblanLauncherIcons.VideoFile
+        SearchFileType.Audio -> EblanLauncherIcons.AudioFile
+        SearchFileType.Document -> EblanLauncherIcons.Description
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = EblanSpacing.large,
+                    vertical = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+
+                    if (searchFileItem.searchFileType == SearchFileType.Image) {
+                        AsyncImage(
+                            model = searchFileItem.contentUri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = searchFileItem.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (metadata.isNotEmpty()) {
+                    Text(
+                        text = metadata,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchAndroidSettingRowItem(
+    searchAndroidSettingItem: SearchAndroidSettingItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = EblanSpacing.large,
+                    vertical = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = EblanLauncherIcons.Settings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Text(
+                text = searchAndroidSettingItem.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
 private fun SearchWebSuggestionRowItem(
     searchWebSuggestionItem: SearchWebSuggestionItem,
     shape: Shape,
@@ -1104,6 +1403,39 @@ private fun sendSmsToPhoneNumber(
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     errorMessageResId = R.string.no_app_found,
 )
+
+private fun openFile(
+    context: Context,
+    contentUri: String,
+    mimeType: String,
+): Boolean = startActivitySafely(
+    context = context,
+    intent = Intent(Intent.ACTION_VIEW)
+        .setDataAndType(contentUri.toUri(), mimeType)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+    errorMessageResId = R.string.no_app_found,
+)
+
+private fun openAndroidSetting(
+    context: Context,
+    action: String,
+    requiresPackageUri: Boolean,
+): Boolean {
+    val intent = if (requiresPackageUri) {
+        Intent(
+            action,
+            Uri.fromParts("package", context.packageName, null),
+        )
+    } else {
+        Intent(action)
+    }
+
+    return startActivitySafely(
+        context = context,
+        intent = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        errorMessageResId = R.string.no_app_found,
+    )
+}
 
 private fun openWebSearchUrl(
     context: Context,

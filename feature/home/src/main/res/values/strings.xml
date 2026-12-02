@@ -29,6 +29,8 @@
     <string name="widgets">Widgets</string>
     <string name="shortcuts">Shortcuts</string>
     <string name="people">People</string>
+    <string name="files">Files</string>
+    <string name="android_settings">Android Settings</string>
     <string name="web_suggestions">Web Suggestions</string>
     <string name="no_browser_found">No app found to open link</string>
     <string name="no_app_found">No app found to perform this action</string>
