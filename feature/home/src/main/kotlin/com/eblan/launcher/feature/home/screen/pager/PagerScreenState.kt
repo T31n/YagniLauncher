@@ -268,6 +268,18 @@ internal class PagerScreenState(
     var showApplicationScreen by mutableStateOf(false)
         private set
 
+    var showSearchScreen by mutableStateOf(false)
+        private set
+
+    var isCloseSearchScreen by mutableStateOf(false)
+        private set
+
+    var searchBarIntOffset by mutableStateOf<IntOffset?>(null)
+        private set
+
+    var searchBarIntSize by mutableStateOf<IntSize?>(null)
+        private set
+
     var showWidgetScreen by mutableStateOf(false)
         private set
 
@@ -279,6 +291,7 @@ internal class PagerScreenState(
 
     val isAvailableSystemNavigation
         get() = applicationScreenSwipeY.value == screenHeight.toFloat() &&
+            !showSearchScreen &&
             !showWidgetScreen &&
             !showShortcutConfigScreen &&
             !showGridItemMenu &&
@@ -650,7 +663,30 @@ internal class PagerScreenState(
         }
     }
 
+    fun openSearchScreen(
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) {
+        searchBarIntOffset = intOffset
+        searchBarIntSize = intSize
+        isCloseSearchScreen = false
+        showSearchScreen = true
+    }
+
+    fun requestCloseSearchScreen() {
+        isCloseSearchScreen = true
+    }
+
+    fun closeSearchScreen() {
+        showSearchScreen = false
+        isCloseSearchScreen = false
+        searchBarIntOffset = null
+        searchBarIntSize = null
+    }
+
     fun dismissApplicationScreen() {
+        closeSearchScreen()
+
         scope.launch {
             applicationScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
@@ -1288,6 +1324,8 @@ internal class PagerScreenState(
         onResetFolderGridItemEntries()
 
         onResetFolderEblanApplicationInfoEntries()
+
+        closeSearchScreen()
 
         if (showApplicationScreen) {
             showApplicationScreen = false

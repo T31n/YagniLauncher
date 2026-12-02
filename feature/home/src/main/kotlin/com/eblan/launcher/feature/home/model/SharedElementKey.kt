@@ -26,5 +26,6 @@ internal data class SharedElementKey(
         Dock,
         SwipeY,
         Folder,
+        Search,
     }
 }

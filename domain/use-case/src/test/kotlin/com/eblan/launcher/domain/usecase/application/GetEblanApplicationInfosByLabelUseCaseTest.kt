@@ -1,0 +1,489 @@
+/*
+ *
+ *   Copyright 2023 Einstein Blanco
+ *
+ *   Licensed under the GNU General Public License v3.0 (the "License");
+ *   you may not use this file except in compliance with the License.
+ *   You may obtain a copy of the License at
+ *
+ *       https://www.gnu.org/licenses/gpl-3.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *   distributed under the License is distributed on an "AS IS" BASIS,
+ *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *   See the License for the specific language governing permissions and
+ *   limitations under the License.
+ *
+ */
+package com.eblan.launcher.domain.usecase.application
+
+import com.eblan.launcher.domain.model.application.DeleteEblanApplicationInfo
+import com.eblan.launcher.domain.model.application.EblanApplicationInfo
+import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
+import com.eblan.launcher.domain.model.application.SyncEblanApplicationInfo
+import com.eblan.launcher.domain.model.getEblanAction
+import com.eblan.launcher.domain.model.getGridItemSettings
+import com.eblan.launcher.domain.model.launcherapps.EblanUser
+import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
+import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsShortcutInfo
+import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
+import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
+import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
+import com.eblan.launcher.domain.model.launcherapps.ShortcutQuery
+import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
+import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
+import com.eblan.launcher.domain.model.userdata.AppDrawerType
+import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
+import com.eblan.launcher.domain.model.userdata.ColorSource
+import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
+import com.eblan.launcher.domain.model.userdata.FolderSettings
+import com.eblan.launcher.domain.model.userdata.GeneralSettings
+import com.eblan.launcher.domain.model.userdata.GestureSettings
+import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.PageIndicatorType
+import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
+import com.eblan.launcher.domain.model.userdata.ScreenOrientation
+import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.UserData
+import com.eblan.launcher.domain.platform.FileManager
+import com.eblan.launcher.domain.platform.IconKeyGenerator
+import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
+import com.eblan.launcher.domain.platform.LauncherAppsWrapper
+import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
+import com.eblan.launcher.domain.repository.FakeUserDataRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.io.File
+
+class GetEblanApplicationInfosByLabelUseCaseTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun `returns empty results when query is blank`() = runTest(dispatcher) {
+        val apps = listOf(
+            createApp(componentName = "a", serialNumber = 0L, label = "Alpha"),
+            createApp(componentName = "b", serialNumber = 1L, label = "Beta"),
+        )
+        val useCase = createUseCase(
+            apps = apps,
+            userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = false)),
+            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
+        )
+
+        assertEquals(emptyList<EblanApplicationInfo>(), useCase(flowOf("")).first().eblanApplicationInfos)
+        assertEquals(emptyList<EblanApplicationInfo>(), useCase(flowOf("   ")).first().eblanApplicationInfos)
+    }
+
+    @Test
+    fun `consolidates matching apps across active profiles including apps in folders while omitting hidden and quiet profiles`() = runTest(dispatcher) {
+        val apps = listOf(
+            createApp(componentName = "p1", serialNumber = 0L, label = "Calendar"),
+            createApp(componentName = "p2", serialNumber = 0L, label = "Calculator", folderId = "folder-1"),
+            createApp(componentName = "p3", serialNumber = 0L, label = "Call Hidden", isHidden = true),
+            createApp(componentName = "w1", serialNumber = 1L, label = "Work Calendar"),
+            createApp(componentName = "priv1", serialNumber = 2L, label = "Private Calendar"),
+            createApp(componentName = "wPaused", serialNumber = 3L, label = "Paused Calendar"),
+            createApp(componentName = "privLocked", serialNumber = 4L, label = "Locked Calendar"),
+        )
+        val useCase = createUseCase(
+            apps = apps,
+            userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = false)),
+            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
+        )
+
+        val result = useCase(flowOf("cal")).first()
+
+        assertEquals(
+            listOf("Calculator", "Calendar", "Private Calendar", "Work Calendar"),
+            result.eblanApplicationInfos.map { it.label },
+        )
+        assertEquals(2L, result.privateSerialNumber)
+    }
+
+    @Test
+    fun `keeps exact matches before fuzzy matches`() = runTest(dispatcher) {
+        val apps = listOf(
+            createApp(componentName = "a", serialNumber = 0L, label = "Call"),
+            createApp(componentName = "b", serialNumber = 0L, label = "Calculator"),
+            createApp(componentName = "c", serialNumber = 0L, label = "Akl"),
+        )
+        val useCase = createUseCase(
+            apps = apps,
+            userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = true)),
+            jaroWinklerSimilarityWrapper = object : JaroWinklerSimilarityWrapper {
+                override suspend fun apply(left: CharSequence, right: CharSequence): Double = if (left.toString() == "cal" && right.toString() == "akl") 0.9 else 0.0
+            },
+        )
+
+        val result = useCase(flowOf("cal")).first()
+
+        assertEquals(
+            listOf("Calculator", "Call", "Akl"),
+            result.eblanApplicationInfos.map { it.label },
+        )
+    }
+
+    @Test
+    fun `plain query matches labels with special characters while special-character query stays apostrophe sensitive`() = runTest(dispatcher) {
+        val apps = listOf(
+            createApp(componentName = "a", serialNumber = 0L, label = "c't Magazin"),
+            createApp(componentName = "b", serialNumber = 0L, label = "ct Magazin"),
+            createApp(componentName = "c", serialNumber = 0L, label = "Calculator"),
+        )
+        val userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = false))
+        val useCase = createUseCase(
+            apps = apps,
+            userDataRepository = userDataRepository,
+            jaroWinklerSimilarityWrapper = ZERO_SIMILARITY,
+        )
+
+        val plainNonFuzzy = useCase(flowOf("ct")).first()
+        assertEquals(
+            listOf("c't Magazin", "ct Magazin"),
+            plainNonFuzzy.eblanApplicationInfos.map { it.label },
+        )
+
+        val apostropheNonFuzzy = useCase(flowOf("c't")).first()
+        assertEquals(
+            listOf("c't Magazin"),
+            apostropheNonFuzzy.eblanApplicationInfos.map { it.label },
+        )
+
+        userDataRepository.updateAppDrawerSettings(
+            userDataRepository.userDataFlow.first().appDrawerSettings.copy(
+                fuzzySearch = true,
+            ),
+        )
+
+        val plainFuzzy = useCase(flowOf("ct")).first()
+        assertEquals(
+            listOf("c't Magazin", "ct Magazin"),
+            plainFuzzy.eblanApplicationInfos.map { it.label },
+        )
+
+        val apostropheFuzzy = useCase(flowOf("c't")).first()
+        assertEquals(
+            listOf("c't Magazin"),
+            apostropheFuzzy.eblanApplicationInfos.map { it.label },
+        )
+    }
+
+    private fun createUseCase(
+        apps: List<EblanApplicationInfo>,
+        userDataRepository: FakeUserDataRepository,
+        jaroWinklerSimilarityWrapper: JaroWinklerSimilarityWrapper,
+    ): GetEblanApplicationInfosByLabelUseCase = GetEblanApplicationInfosByLabelUseCase(
+        eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(apps),
+        launcherAppsWrapper = FakeLauncherAppsWrapper(),
+        userDataRepository = userDataRepository,
+        fileManager = FakeFileManager(),
+        iconKeyGenerator = FakeIconKeyGenerator(),
+        jaroWinklerSimilarityWrapper = jaroWinklerSimilarityWrapper,
+        defaultDispatcher = dispatcher,
+    )
+
+    private fun createApp(
+        componentName: String,
+        serialNumber: Long,
+        label: String,
+        customLabel: String? = null,
+        isHidden: Boolean = false,
+        folderId: String? = null,
+    ): EblanApplicationInfo = EblanApplicationInfo(
+        componentName = componentName,
+        serialNumber = serialNumber,
+        packageName = "pkg.$componentName",
+        icon = null,
+        label = label,
+        customIcon = null,
+        customLabel = customLabel,
+        isHidden = isHidden,
+        firstInstallTime = 0L,
+        lastUpdateTime = 0L,
+        flags = 0,
+        folderIndex = -1,
+        folderId = folderId,
+    )
+
+    private fun createUserData(
+        fuzzySearch: Boolean,
+    ): UserData {
+        val gridItemSettings = getGridItemSettings()
+        return UserData(
+            homeSettings = HomeSettings(
+                columns = 5,
+                rows = 5,
+                pageCount = 1,
+                infiniteScroll = false,
+                dockColumns = 5,
+                dockRows = 1,
+                initialPage = 0,
+                wallpaperScroll = false,
+                gridItemSettings = gridItemSettings,
+                screenOrientation = ScreenOrientation.System,
+                dockPageCount = 1,
+                dockInfiniteScroll = false,
+                dockInitialPage = 0,
+                addNewAppsToHomeScreen = false,
+                pageIndicatorType = PageIndicatorType.Dots,
+                dockBackgroundColor = BackgroundColor.System,
+                dockCustomBackgroundColor = 0,
+                dockPadding = 0,
+                dockTopStartCornerRadius = 0,
+                dockTopEndCornerRadius = 0,
+                dockBottomStartCornerRadius = 0,
+                dockBottomEndCornerRadius = 0,
+                addDockBottomPadding = false,
+                pagerTransitionEffect = PagerTransitionEffect.None,
+                showStatusBar = true,
+                showNavigationBar = true,
+                enableDock = true,
+                dockGridItemSettings = gridItemSettings,
+            ),
+            appDrawerSettings = AppDrawerSettings(
+                appDrawerColumns = 5,
+                appDrawerRowsHeight = 100,
+                gridItemSettings = gridItemSettings,
+                backgroundColor = BackgroundColor.System,
+                customBackgroundColor = 0,
+                appDrawerType = AppDrawerType.Vertical,
+                horizontalAppDrawerColumns = 5,
+                horizontalAppDrawerRows = 5,
+                excludeTaggedApps = false,
+                showKeyboard = false,
+                fuzzySearch = fuzzySearch,
+                blurBehind = false,
+                searchBarType = SearchBarType.Top,
+                appDrawerSortBy = AppDrawerSortBy.Name,
+                appDrawerSortOrder = AppDrawerSortOrder.Ascending,
+                folderFirst = true,
+            ),
+            gestureSettings = GestureSettings(
+                doubleTap = getEblanAction(),
+                swipeUp = getEblanAction(),
+                swipeDown = getEblanAction(),
+            ),
+            generalSettings = GeneralSettings(
+                theme = Theme.System,
+                systemBarsTheme = Theme.System,
+                colorSource = ColorSource.None,
+                customSeedColor = 0,
+                iconPackPackageName = "",
+                iconTint = false,
+                iconShape = IconShape.None,
+            ),
+            experimentalSettings = ExperimentalSettings(
+                syncData = false,
+                firstLaunch = false,
+                lockMovement = false,
+                gridItemAnimation = false,
+                cleanCache = false,
+            ),
+            folderSettings = FolderSettings(
+                folderCellWidth = 64,
+                folderCellHeight = 96,
+                maxFolderColumns = 5,
+                maxFolderRows = 4,
+                folderCornerRadius = 5,
+                folderBackgroundColor = BackgroundColor.System,
+                customFolderBackgroundColor = 0,
+                folderBorderColor = BackgroundColor.System,
+                customFolderBorderColor = 0,
+                borderWidth = 0,
+            ),
+        )
+    }
+
+    private class FakeEblanApplicationInfoRepository(
+        apps: List<EblanApplicationInfo>,
+    ) : EblanApplicationInfoRepository {
+        private val flow = MutableStateFlow(apps)
+
+        override val eblanApplicationInfosFlow: Flow<List<EblanApplicationInfo>> = flow
+
+        override suspend fun getEblanApplicationInfos(): List<EblanApplicationInfo> = flow.value
+
+        override suspend fun upsertEblanApplicationInfo(eblanApplicationInfo: EblanApplicationInfo) = Unit
+
+        override suspend fun deleteEblanApplicationInfoByPackageName(
+            serialNumber: Long,
+            packageName: String,
+        ) = Unit
+
+        override suspend fun deleteEblanApplicationInfos(eblanApplicationInfos: List<EblanApplicationInfo>) = Unit
+
+        override suspend fun upsertSyncEblanApplicationInfos(syncEblanApplicationInfos: List<SyncEblanApplicationInfo>) = Unit
+
+        override suspend fun deleteSyncEblanApplicationInfos(deleteEblanApplicationInfos: List<DeleteEblanApplicationInfo>) = Unit
+
+        override suspend fun updateEblanApplicationInfo(eblanApplicationInfo: EblanApplicationInfo) = Unit
+
+        override suspend fun getEblanApplicationInfoByComponentName(
+            serialNumber: Long,
+            componentName: String,
+        ): EblanApplicationInfo? = null
+
+        override suspend fun getEblanApplicationInfosByPackageName(
+            serialNumber: Long,
+            packageName: String,
+        ): List<EblanApplicationInfo> = emptyList()
+
+        override fun getEblanApplicationInfoTagsFlow(
+            serialNumber: Long,
+            componentName: String,
+        ): Flow<List<EblanApplicationInfoTag>> = flowOf(emptyList())
+
+        override suspend fun getEblanApplicationInfosByTagId(id: Long): List<EblanApplicationInfo> = emptyList()
+
+        override suspend fun getEblanApplicationInfosWithoutTag(): List<EblanApplicationInfo> = flow.value
+
+        override suspend fun updateEblanApplicationInfos(eblanApplicationInfos: List<EblanApplicationInfo>) = Unit
+
+        override suspend fun upsertEblanApplicationInfos(eblanApplicationInfos: List<EblanApplicationInfo>) = Unit
+    }
+
+    private class FakeLauncherAppsWrapper : LauncherAppsWrapper {
+        override val hasShortcutHostPermission: Boolean = false
+
+        override val profileStateFlow: Flow<Int> = flowOf(0)
+
+        override suspend fun getActivityListWithCacheIcons(
+            iconTint: Boolean,
+            colorSource: ColorSource,
+            customSeedColor: Int,
+            iconShape: IconShape,
+            theme: Theme,
+            colorSchemeSettings: ColorSchemeSettings,
+        ): List<LauncherAppsActivityInfo> = emptyList()
+
+        override suspend fun getFastActivityList(): List<FastLauncherAppsActivityInfo> = emptyList()
+
+        override suspend fun getActivityListWithCacheIcons(
+            serialNumber: Long,
+            packageName: String,
+            iconTint: Boolean,
+            colorSource: ColorSource,
+            customSeedColor: Int,
+            iconShape: IconShape,
+            theme: Theme,
+            colorSchemeSettings: ColorSchemeSettings,
+        ): List<LauncherAppsActivityInfo> = emptyList()
+
+        override suspend fun getFastActivityList(
+            serialNumber: Long,
+            packageName: String,
+        ): List<FastLauncherAppsActivityInfo> = emptyList()
+
+        override suspend fun getShortcutsWithCacheIcons(shortcutQuery: ShortcutQuery?): List<LauncherAppsShortcutInfo>? = null
+
+        override suspend fun getFastShortcuts(shortcutQuery: ShortcutQuery?): List<FastLauncherAppsShortcutInfo>? = null
+
+        override suspend fun getShortcutsByPackageNameWithCacheIcons(
+            serialNumber: Long,
+            packageName: String,
+        ): List<LauncherAppsShortcutInfo>? = null
+
+        override suspend fun getShortcutConfigActivityListWithCacheIcons(
+            serialNumber: Long,
+            packageName: String,
+        ): List<ShortcutConfigActivityInfo> = emptyList()
+
+        override suspend fun getUser(serialNumber: Long): EblanUser = when (serialNumber) {
+            1L -> WORK_USER
+            2L -> PRIVATE_USER
+            3L -> PAUSED_WORK_USER
+            4L -> LOCKED_PRIVATE_USER
+            else -> PERSONAL_USER
+        }
+
+        override fun pinShortcuts(
+            packageName: String,
+            shortcutIds: List<String>,
+            serialNumber: Long,
+        ) = Unit
+    }
+
+    private class FakeFileManager : FileManager {
+        override suspend fun getFilesDirectory(name: String): File = File(name)
+
+        override suspend fun updateAndGetFilePath(
+            directory: File,
+            name: String,
+            byteArray: ByteArray,
+        ): String? = null
+    }
+
+    private class FakeIconKeyGenerator : IconKeyGenerator {
+        override suspend fun getActivityIconKey(serialNumber: Long, componentName: String): String = "${serialNumber}_$componentName"
+
+        override suspend fun getShortcutIconKey(
+            serialNumber: Long,
+            packageName: String,
+            id: String,
+        ): String = "${serialNumber}_${packageName}_$id"
+
+        override suspend fun getWidgetPreviewKey(
+            serialNumber: Long,
+            componentName: String,
+        ): String = "${serialNumber}_$componentName"
+
+        override suspend fun getHashedName(name: String): String = name
+    }
+
+    companion object {
+        private val ZERO_SIMILARITY = object : JaroWinklerSimilarityWrapper {
+            override suspend fun apply(left: CharSequence, right: CharSequence): Double = 0.0
+        }
+
+        private val PERSONAL_USER = EblanUser(
+            serialNumber = 0L,
+            eblanUserType = EblanUserType.Personal,
+            isPrivateSpaceEntryPointHidden = false,
+            isPrivateSpaceLocked = false,
+            isQuietModeEnabled = false,
+        )
+
+        private val WORK_USER = EblanUser(
+            serialNumber = 1L,
+            eblanUserType = EblanUserType.Work,
+            isPrivateSpaceEntryPointHidden = false,
+            isPrivateSpaceLocked = false,
+            isQuietModeEnabled = false,
+        )
+
+        private val PRIVATE_USER = EblanUser(
+            serialNumber = 2L,
+            eblanUserType = EblanUserType.Private,
+            isPrivateSpaceEntryPointHidden = false,
+            isPrivateSpaceLocked = false,
+            isQuietModeEnabled = false,
+        )
+
+        private val PAUSED_WORK_USER = EblanUser(
+            serialNumber = 3L,
+            eblanUserType = EblanUserType.Work,
+            isPrivateSpaceEntryPointHidden = false,
+            isPrivateSpaceLocked = false,
+            isQuietModeEnabled = true,
+        )
+
+        private val LOCKED_PRIVATE_USER = EblanUser(
+            serialNumber = 4L,
+            eblanUserType = EblanUserType.Private,
+            isPrivateSpaceEntryPointHidden = false,
+            isPrivateSpaceLocked = true,
+            isQuietModeEnabled = true,
+        )
+    }
+}

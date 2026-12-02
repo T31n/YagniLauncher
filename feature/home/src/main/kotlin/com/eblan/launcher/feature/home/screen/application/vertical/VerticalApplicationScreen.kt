@@ -23,16 +23,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -41,26 +37,20 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.BottomSheetDefaults.DragHandle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -111,9 +101,7 @@ internal fun VerticalApplicationScreen(
     isPrivateQuietModeEnabled: Boolean,
     privateEblanApplicationInfos: List<EblanApplicationInfo>,
     horizontalPagerState: PagerState,
-    textFieldState: TextFieldState,
     selectedEblanApplicationInfoTagId: Long?,
-    focusRequester: FocusRequester,
     // Folder Configuration
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     folderCornerRadius: Int,
@@ -138,12 +126,18 @@ internal fun VerticalApplicationScreen(
     drag: Drag,
     swipeY: Float,
     isVisibleOverlay: Boolean,
+    isVisibleSearchScreen: Boolean,
     // Callbacks
     onDismiss: () -> Unit,
     onDragEnd: () -> Unit,
     onUpdateSelectedEblanApplicationInfoTagId: (Long?) -> Unit,
     onVerticalDrag: (Float) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onUpdateSearchBarLayoutCoordinates: (LayoutCoordinates) -> Unit,
+    onTapSearchBar: (
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -173,8 +167,6 @@ internal fun VerticalApplicationScreen(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
 
-    val searchBarState = rememberSearchBarState()
-
     val eblanUsers =
         remember(eblanApplicationInfos) {
             eblanApplicationInfos.keys.map { currentEblanUserPageKey ->
@@ -192,170 +184,153 @@ internal fun VerticalApplicationScreen(
         paddingValues.calculateTopPadding().roundToPx()
     }
 
-    val bottomPadding = paddingValues.calculateBottomPadding()
-
-    var bottomSearchBarHeight by remember { mutableStateOf(0.dp) }
-
-    val gridBottomPadding = bottomPadding + if (searchBarType == SearchBarType.Bottom) {
-        bottomSearchBarHeight
-    } else {
-        0.dp
-    }
-
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .padding(
                 start = paddingValues.calculateStartPadding(layoutDirection),
                 end = paddingValues.calculateEndPadding(layoutDirection),
+                bottom = paddingValues.calculateBottomPadding(),
             ),
     ) {
-        Column(modifier = Modifier.matchParentSize()) {
-            DragHandle(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = getApplicationScreenTextColor(
-                    // Background Colors
-                    backgroundColor = backgroundColor,
-                    customBackgroundColor = customBackgroundColor,
-                    // Text Colors
-                    systemTextColor = systemTextColor,
-                    systemCustomTextColor = systemCustomTextColor,
-                    // Defaults
-                    defaultColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            )
+        DragHandle(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            color = getApplicationScreenTextColor(
+                // Background Colors
+                backgroundColor = backgroundColor,
+                customBackgroundColor = customBackgroundColor,
+                // Text Colors
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                // Defaults
+                defaultColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        )
 
-            if (searchBarType == SearchBarType.Top) {
-                ApplicationSearchBar(
-                    // State
-                    searchBarState = searchBarState,
-                    textFieldState = textFieldState,
-                    // Focus
-                    focusRequester = focusRequester,
-                    // Appearance
-                    backgroundColor = backgroundColor,
-                    customBackgroundColor = customBackgroundColor,
-                    systemTextColor = systemTextColor,
-                    systemCustomTextColor = systemCustomTextColor,
-                )
-            }
-
-            if (eblanApplicationInfoTags.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = EblanSpacing.medium),
-                    horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                ) {
-                    items(eblanApplicationInfoTags) { currentEblanApplicationInfoTag ->
-                        TagElevatedFilterChip(
-                            // Data
-                            eblanApplicationInfoTag = currentEblanApplicationInfoTag,
-                            selectedEblanApplicationInfoTag = selectedEblanApplicationInfoTagId,
-                            // Callbacks
-                            onUpdateEblanApplicationInfoTag = onUpdateSelectedEblanApplicationInfoTagId,
-                        )
-                    }
-                }
-            }
-
-            if (eblanUsers.size > 1) {
-                EblanApplicationInfoTabRow(
-                    // Data
-                    eblanUsers = eblanUsers,
-                    eblanApplicationInfoKeys = eblanApplicationInfos.keys,
-                    // State
-                    currentPage = horizontalPagerState.currentPage,
-                    // Appearance
-                    backgroundColor = backgroundColor,
-                    customBackgroundColor = customBackgroundColor,
-                    systemTextColor = systemTextColor,
-                    systemCustomTextColor = systemCustomTextColor,
-                    // Callbacks
-                    onAnimateScrollToPage = horizontalPagerState::animateScrollToPage,
-                )
-            }
-
-            HorizontalPager(
-                modifier = Modifier.fillMaxSize(),
-                state = horizontalPagerState,
-                userScrollEnabled = !isVisibleOverlay,
-            ) { index ->
-                EblanApplicationInfosPage(
-                    // Scope and Layout
-                    sharedTransitionScope = sharedTransitionScope,
-                    leftPadding = leftPadding,
-                    topPadding = topPadding,
-                    bottomPadding = gridBottomPadding,
-                    screenHeight = screenHeight,
-                    index = index,
-                    // Animation and State
-                    isVisibleOverlay = isVisibleOverlay,
-                    swipeY = swipeY,
-                    animations = animations,
-                    isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
-                    // Settings and Data
-                    appDrawerColumns = appDrawerColumns,
-                    appDrawerRowsHeight = appDrawerRowsHeight,
-                    backgroundColor = backgroundColor,
-                    customBackgroundColor = customBackgroundColor,
-                    gridItemSettings = gridItemSettings,
-                    eblanApplicationInfos = eblanApplicationInfos,
-                    iconPackFilePaths = iconPackFilePaths,
-                    privateSerialNumber = privateSerialNumber,
-                    isPrivateSpaceVisible = isPrivateSpaceVisible,
-                    isPrivateQuietModeEnabled = isPrivateQuietModeEnabled,
-                    privateEblanApplicationInfos = privateEblanApplicationInfos,
-                    folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                    // Folder Appearance
-                    folderCornerRadius = folderCornerRadius,
-                    folderBackgroundColor = folderBackgroundColor,
-                    customFolderBackgroundColor = customFolderBackgroundColor,
-                    folderBorderColor = folderBorderColor,
-                    customFolderBorderColor = customFolderBorderColor,
-                    folderBorderWidth = folderBorderWidth,
-                    folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                    // System Colors
-                    systemTextColor = systemTextColor,
-                    systemCustomTextColor = systemCustomTextColor,
-                    // Drag and Drop State
-                    drag = drag,
-                    // Drag and Drop Callbacks
-                    onDismiss = onDismiss,
-                    onDragEnd = onDragEnd,
-                    onVerticalDrag = onVerticalDrag,
-                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
-                    onDragApplicationInfo = onDragApplicationInfo,
-                    // Long Press and Tap Callbacks
-                    onLongPressApplicationInfo = onLongPressApplicationInfo,
-                    onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
-                    onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
-                    onTapFolderApplicationInfo = onTapFolderApplicationInfo,
-                )
-            }
-        }
-
-        if (searchBarType == SearchBarType.Bottom) {
+        if (searchBarType == SearchBarType.Top) {
             ApplicationSearchBar(
                 // State
-                searchBarState = searchBarState,
-                textFieldState = textFieldState,
-                // Focus
-                focusRequester = focusRequester,
+                isVisibleOverlay = isVisibleOverlay,
+                isVisibleSearchScreen = isVisibleSearchScreen,
                 // Appearance
                 backgroundColor = backgroundColor,
                 customBackgroundColor = customBackgroundColor,
                 systemTextColor = systemTextColor,
                 systemCustomTextColor = systemCustomTextColor,
-                // Layout
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(
-                        WindowInsets.ime.union(WindowInsets(bottom = bottomPadding)),
+                // Callbacks
+                onUpdateSearchBarLayoutCoordinates = onUpdateSearchBarLayoutCoordinates,
+                onTapSearchBar = onTapSearchBar,
+            )
+        }
+
+        if (eblanApplicationInfoTags.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = EblanSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+            ) {
+                items(eblanApplicationInfoTags) { currentEblanApplicationInfoTag ->
+                    TagElevatedFilterChip(
+                        // Data
+                        eblanApplicationInfoTag = currentEblanApplicationInfoTag,
+                        selectedEblanApplicationInfoTag = selectedEblanApplicationInfoTagId,
+                        // Callbacks
+                        onUpdateEblanApplicationInfoTag = onUpdateSelectedEblanApplicationInfoTagId,
                     )
-                    .onSizeChanged { intSize ->
-                        bottomSearchBarHeight = with(density) { intSize.height.toDp() }
-                    },
+                }
+            }
+        }
+
+        if (eblanUsers.size > 1) {
+            EblanApplicationInfoTabRow(
+                // Data
+                eblanUsers = eblanUsers,
+                eblanApplicationInfoKeys = eblanApplicationInfos.keys,
+                // State
+                currentPage = horizontalPagerState.currentPage,
+                // Appearance
+                backgroundColor = backgroundColor,
+                customBackgroundColor = customBackgroundColor,
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                // Callbacks
+                onAnimateScrollToPage = horizontalPagerState::animateScrollToPage,
+            )
+        }
+
+        HorizontalPager(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            state = horizontalPagerState,
+            userScrollEnabled = !isVisibleOverlay,
+        ) { index ->
+            EblanApplicationInfosPage(
+                // Scope and Layout
+                sharedTransitionScope = sharedTransitionScope,
+                leftPadding = leftPadding,
+                topPadding = topPadding,
+                screenHeight = screenHeight,
+                index = index,
+                // Animation and State
+                isVisibleOverlay = isVisibleOverlay,
+                swipeY = swipeY,
+                animations = animations,
+                isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
+                // Settings and Data
+                appDrawerColumns = appDrawerColumns,
+                appDrawerRowsHeight = appDrawerRowsHeight,
+                backgroundColor = backgroundColor,
+                customBackgroundColor = customBackgroundColor,
+                gridItemSettings = gridItemSettings,
+                eblanApplicationInfos = eblanApplicationInfos,
+                iconPackFilePaths = iconPackFilePaths,
+                privateSerialNumber = privateSerialNumber,
+                isPrivateSpaceVisible = isPrivateSpaceVisible,
+                isPrivateQuietModeEnabled = isPrivateQuietModeEnabled,
+                privateEblanApplicationInfos = privateEblanApplicationInfos,
+                folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                // Folder Appearance
+                folderCornerRadius = folderCornerRadius,
+                folderBackgroundColor = folderBackgroundColor,
+                customFolderBackgroundColor = customFolderBackgroundColor,
+                folderBorderColor = folderBorderColor,
+                customFolderBorderColor = customFolderBorderColor,
+                folderBorderWidth = folderBorderWidth,
+                folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+                // System Colors
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                // Drag and Drop State
+                drag = drag,
+                // Drag and Drop Callbacks
+                onDismiss = onDismiss,
+                onDragEnd = onDragEnd,
+                onVerticalDrag = onVerticalDrag,
+                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+                onDragApplicationInfo = onDragApplicationInfo,
+                // Long Press and Tap Callbacks
+                onLongPressApplicationInfo = onLongPressApplicationInfo,
+                onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
+                onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                onTapFolderApplicationInfo = onTapFolderApplicationInfo,
+            )
+        }
+
+        if (searchBarType == SearchBarType.Bottom) {
+            ApplicationSearchBar(
+                // State
+                isVisibleOverlay = isVisibleOverlay,
+                isVisibleSearchScreen = isVisibleSearchScreen,
+                // Appearance
+                backgroundColor = backgroundColor,
+                customBackgroundColor = customBackgroundColor,
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                // Callbacks
+                onUpdateSearchBarLayoutCoordinates = onUpdateSearchBarLayoutCoordinates,
+                onTapSearchBar = onTapSearchBar,
             )
         }
     }
@@ -367,7 +342,6 @@ private fun EblanApplicationInfosPage(
     sharedTransitionScope: SharedTransitionScope,
     leftPadding: Int,
     topPadding: Int,
-    bottomPadding: Dp,
     screenHeight: Int,
     index: Int,
     modifier: Modifier = Modifier,
@@ -477,7 +451,6 @@ private fun EblanApplicationInfosPage(
                 sharedTransitionScope = sharedTransitionScope,
                 leftPadding = leftPadding,
                 topPadding = topPadding,
-                bottomPadding = bottomPadding,
                 screenHeight = screenHeight,
                 // State
                 swipeY = swipeY,
@@ -529,7 +502,6 @@ private fun EblanApplicationInfosGrid(
     sharedTransitionScope: SharedTransitionScope,
     leftPadding: Int,
     topPadding: Int,
-    bottomPadding: Dp,
     screenHeight: Int,
     modifier: Modifier = Modifier,
     // State
@@ -622,7 +594,6 @@ private fun EblanApplicationInfosGrid(
             columns = GridCells.Fixed(appDrawerColumns),
             state = lazyGridState,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = bottomPadding),
             userScrollEnabled = !isVisibleOverlay,
         ) {
             when (eblanUserType) {
@@ -642,6 +613,7 @@ private fun EblanApplicationInfosGrid(
                                     iconPackFilePath = iconPackFilePaths[data.eblanApplicationInfo.componentName],
                                     // Layout and UI State
                                     sharedTransitionScope = sharedTransitionScope,
+                                    parent = SharedElementKey.Parent.SwipeY,
                                     drag = drag,
                                     leftPadding = leftPadding,
                                     topPadding = topPadding,
@@ -745,6 +717,7 @@ private fun EblanApplicationInfosGrid(
                                     iconPackFilePath = iconPackFilePaths[data.eblanApplicationInfo.componentName],
                                     // Layout and UI State
                                     sharedTransitionScope = sharedTransitionScope,
+                                    parent = SharedElementKey.Parent.SwipeY,
                                     drag = drag,
                                     leftPadding = leftPadding,
                                     topPadding = topPadding,

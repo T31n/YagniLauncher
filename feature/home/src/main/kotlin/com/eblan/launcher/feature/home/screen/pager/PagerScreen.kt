@@ -100,7 +100,8 @@ import com.eblan.launcher.domain.grid.getDockHeight
 import com.eblan.launcher.domain.grid.getPageIndicatorHeight
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItemData
@@ -145,6 +146,7 @@ import com.eblan.launcher.feature.home.screen.folder.FolderGridItemPopup
 import com.eblan.launcher.feature.home.screen.folder.FolderScreen
 import com.eblan.launcher.feature.home.screen.pager.griditem.InteractiveGridItem
 import com.eblan.launcher.feature.home.screen.resize.ResizeScreen
+import com.eblan.launcher.feature.home.screen.search.SearchScreen
 import com.eblan.launcher.feature.home.screen.shortcutconfig.ShortcutConfigScreen
 import com.eblan.launcher.feature.home.screen.widget.AppWidgetScreen
 import com.eblan.launcher.feature.home.screen.widget.WidgetScreen
@@ -197,7 +199,8 @@ internal fun PagerScreen(
     folderPopups: Map<String, FolderPopup>,
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     iconPackFilePaths: Map<String, String?>,
-    getEblanApplicationInfosByLabelAndTag: GetEblanApplicationInfosByLabelAndTag,
+    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // State
     configureResultCode: Int?,
     moveGridItemResult: MoveGridItemResult?,
@@ -540,6 +543,7 @@ internal fun PagerScreen(
             isVisibleFolderGridItemMenu ||
             isResizing ||
             pagerScreenState.showApplicationScreen ||
+            pagerScreenState.showSearchScreen ||
             pagerScreenState.showWidgetScreen ||
             pagerScreenState.showShortcutConfigScreen ||
             pagerScreenState.eblanApplicationInfoGroup != null
@@ -1469,7 +1473,7 @@ internal fun PagerScreen(
                 systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
                 // Application Data
                 eblanApplicationInfoTags = eblanApplicationInfoTags,
-                getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTag,
+                getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                 appDrawerSettings = appDrawerSettings,
                 // Folder Settings
                 folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
@@ -1483,15 +1487,16 @@ internal fun PagerScreen(
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                 // Gesture and State
                 isVisibleOverlay = isVisibleOverlay,
+                isVisibleSearchScreen = pagerScreenState.showSearchScreen,
                 swipeY = pagerScreenState.applicationScreenSwipeY.value,
                 drag = pagerScreenState.drag,
                 // Actions and Callbacks
                 onDismiss = pagerScreenState::dismissApplicationScreen,
                 onDragEnd = pagerScreenState::handleOnDragEndApplicationScreen,
-                onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
                 onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                 onVerticalDrag = pagerScreenState::verticalDragApplicationScreen,
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                onTapSearchBar = pagerScreenState::openSearchScreen,
                 onDragFolderEblanApplicationInfo = { folderId, movingGridItem ->
                     pagerScreenState.dragFolderEblanApplicationInfo(
                         // Data
@@ -1544,6 +1549,68 @@ internal fun PagerScreen(
                     )
                 },
                 onTapFolderApplicationInfo = onUpsertFolderEblanApplicationInfoEntry,
+            )
+        }
+
+        val searchBarIntOffset = pagerScreenState.searchBarIntOffset
+        val searchBarIntSize = pagerScreenState.searchBarIntSize
+
+        if (pagerScreenState.showSearchScreen &&
+            searchBarIntOffset != null &&
+            searchBarIntSize != null
+        ) {
+            SearchScreen(
+                // Layout and Transition
+                sharedTransitionScope = this@SharedTransitionLayout,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+                paddingValues = paddingValues,
+                searchBarIntOffset = searchBarIntOffset,
+                searchBarIntSize = searchBarIntSize,
+                isCloseSearchScreen = pagerScreenState.isCloseSearchScreen,
+                // Visual and Animation
+                animations = gridItemAnimation,
+                systemTextColor = textColor,
+                systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
+                // Application Data
+                getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                appDrawerSettings = appDrawerSettings,
+                // Gesture and State
+                isVisibleOverlay = isVisibleOverlay,
+                drag = pagerScreenState.drag,
+                // Callbacks
+                onCloseSearchScreen = pagerScreenState::closeSearchScreen,
+                onRequestCloseSearchScreen = pagerScreenState::requestCloseSearchScreen,
+                onDismissAll = pagerScreenState::dismissApplicationScreen,
+                onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
+                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                onDragApplicationInfo = { currentApplicationGridItem ->
+                    pagerScreenState.dragEblanApplicationInfo(
+                        gridItem = currentApplicationGridItem,
+                        onUpdateGridItemSource = onUpdateGridItemSource,
+                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+                    )
+                },
+                onLongPressApplicationInfo = { eblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
+                    pagerScreenState.longPressEblanApplicationInfo(
+                        // Application Info
+                        eblanApplicationInfo = eblanApplicationInfo,
+                        // Layout Bounds
+                        imageBitmap = imageBitmap,
+                        intOffset = intOffset,
+                        intSize = intSize,
+                        newSharedElementKey = sharedElementKey,
+                        // Callbacks
+                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                    )
+                },
+                onLongPressPrivateSpaceApplicationInfoItem = { eblanApplicationInfo, intOffset, intSize ->
+                    pagerScreenState.longPressPrivateSpaceEblanApplicationInfoItem(
+                        eblanApplicationInfo = eblanApplicationInfo,
+                        intOffset = intOffset,
+                        intSize = intSize,
+                    )
+                },
             )
         }
 
@@ -1755,7 +1822,7 @@ internal fun PagerScreen(
                     folderCornerRadius = folderSettings.folderCornerRadius,
                     folderCellWidth = folderSettings.folderCellWidth,
                     folderCellHeight = folderSettings.folderCellHeight,
-                    iconPackFilePaths = getEblanApplicationInfosByLabelAndTag.iconPackFilePaths,
+                    iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
                     // Drag and Drop State
                     moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
                     drag = pagerScreenState.drag,

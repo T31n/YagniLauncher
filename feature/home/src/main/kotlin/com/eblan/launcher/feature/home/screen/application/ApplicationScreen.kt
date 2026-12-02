@@ -36,9 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
@@ -60,26 +57,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
@@ -103,13 +100,8 @@ import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.settings.produceIsDefaultLauncherState
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,7 +118,7 @@ internal fun ApplicationScreen(
     systemCustomTextColor: Int,
     // Application Data
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
-    getEblanApplicationInfosByLabelAndTag: GetEblanApplicationInfosByLabelAndTag,
+    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     appDrawerSettings: AppDrawerSettings,
     // Folder Settings
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
@@ -140,15 +132,19 @@ internal fun ApplicationScreen(
     folderEblanApplicationInfoEntries: List<FolderEntry>,
     // Gesture and State
     isVisibleOverlay: Boolean,
+    isVisibleSearchScreen: Boolean,
     swipeY: Float,
     drag: Drag,
     // Actions and Callbacks
     onDismiss: () -> Unit,
     onDragEnd: () -> Unit,
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onVerticalDrag: (Float) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onTapSearchBar: (
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -185,21 +181,19 @@ internal fun ApplicationScreen(
 
     val horizontalPagerState = rememberPagerState(
         pageCount = {
-            getEblanApplicationInfosByLabelAndTag.eblanApplicationInfos.keys.size
+            getEblanApplicationInfosByTag.eblanApplicationInfos.keys.size
         },
     )
 
-    val textFieldState = rememberTextFieldState()
-
-    val focusRequester = remember { FocusRequester() }
+    var searchBarLayoutCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     var selectedEblanApplicationInfoTagId by remember { mutableStateOf<Long?>(null) }
 
     val currentEblanUserPageKey = remember(
-        key1 = getEblanApplicationInfosByLabelAndTag,
+        key1 = getEblanApplicationInfosByTag,
         key2 = horizontalPagerState.currentPage,
     ) {
-        getEblanApplicationInfosByLabelAndTag.eblanApplicationInfos.keys.toList()
+        getEblanApplicationInfosByTag.eblanApplicationInfos.keys.toList()
             .getOrNull(horizontalPagerState.currentPage)
     }
 
@@ -237,16 +231,16 @@ internal fun ApplicationScreen(
         horizontalPagerState = horizontalPagerState,
         screenHeight = screenHeight,
         swipeY = swipeY,
-        // State and Focus
+        // State and Search
         selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
-        textFieldState = textFieldState,
         searchBarType = appDrawerSettings.searchBarType,
         showKeyboard = appDrawerSettings.showKeyboard,
-        focusRequester = focusRequester,
+        isVisibleSearchScreen = isVisibleSearchScreen,
+        searchBarLayoutCoordinates = searchBarLayoutCoordinates,
         // Callbacks
         onDismiss = onDismiss,
-        onGetEblanApplicationInfosByLabel = onGetEblanApplicationInfosByLabel,
         onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
+        onTapSearchBar = onTapSearchBar,
     )
 
     Surface(
@@ -263,7 +257,7 @@ internal fun ApplicationScreen(
                 )
             }
             .run {
-                if (!isVisibleOverlay) {
+                if (!isVisibleOverlay && !isVisibleSearchScreen) {
                     pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onVerticalDrag = { _, dragAmount ->
@@ -286,7 +280,7 @@ internal fun ApplicationScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             when (appDrawerSettings.appDrawerType) {
                 AppDrawerType.Vertical -> {
-                    val privateEblanUser = getEblanApplicationInfosByLabelAndTag.privateEblanUser
+                    val privateEblanUser = getEblanApplicationInfosByTag.privateEblanUser
                     val isPrivateSpaceVisible = privateEblanUser != null &&
                         !(
                             privateEblanUser.isPrivateSpaceEntryPointHidden &&
@@ -300,16 +294,14 @@ internal fun ApplicationScreen(
                         paddingValues = paddingValues,
                         // Application Info
                         eblanApplicationInfoTags = eblanApplicationInfoTags,
-                        eblanApplicationInfos = getEblanApplicationInfosByLabelAndTag.eblanApplicationInfos,
-                        iconPackFilePaths = getEblanApplicationInfosByLabelAndTag.iconPackFilePaths,
+                        eblanApplicationInfos = getEblanApplicationInfosByTag.eblanApplicationInfos,
+                        iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
                         privateSerialNumber = privateEblanUser?.serialNumber,
                         isPrivateSpaceVisible = isPrivateSpaceVisible,
                         isPrivateQuietModeEnabled = privateEblanUser?.isQuietModeEnabled == true,
-                        privateEblanApplicationInfos = getEblanApplicationInfosByLabelAndTag.privateEblanApplicationInfos,
+                        privateEblanApplicationInfos = getEblanApplicationInfosByTag.privateEblanApplicationInfos,
                         horizontalPagerState = horizontalPagerState,
-                        textFieldState = textFieldState,
                         selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
-                        focusRequester = focusRequester,
                         // Folder Configuration
                         folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                         folderCornerRadius = folderCornerRadius,
@@ -334,6 +326,7 @@ internal fun ApplicationScreen(
                         drag = drag,
                         swipeY = swipeY,
                         isVisibleOverlay = isVisibleOverlay,
+                        isVisibleSearchScreen = isVisibleSearchScreen,
                         // Callbacks
                         onDismiss = onDismiss,
                         onDragEnd = onDragEnd,
@@ -342,6 +335,10 @@ internal fun ApplicationScreen(
                         },
                         onVerticalDrag = onVerticalDrag,
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onUpdateSearchBarLayoutCoordinates = { currentLayoutCoordinates ->
+                            searchBarLayoutCoordinates = currentLayoutCoordinates
+                        },
+                        onTapSearchBar = onTapSearchBar,
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onDragApplicationInfo = onDragApplicationInfo,
                         onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -358,12 +355,10 @@ internal fun ApplicationScreen(
                         paddingValues = paddingValues,
                         // Application Info and Data
                         eblanApplicationInfoTags = eblanApplicationInfoTags,
-                        eblanApplicationInfos = getEblanApplicationInfosByLabelAndTag.eblanApplicationInfos,
-                        iconPackFilePaths = getEblanApplicationInfosByLabelAndTag.iconPackFilePaths,
+                        eblanApplicationInfos = getEblanApplicationInfosByTag.eblanApplicationInfos,
+                        iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
                         horizontalPagerState = horizontalPagerState,
-                        textFieldState = textFieldState,
                         selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
-                        focusRequester = focusRequester,
                         // Folder Configuration
                         folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                         folderCornerRadius = folderCornerRadius,
@@ -389,11 +384,16 @@ internal fun ApplicationScreen(
                         drag = drag,
                         swipeY = swipeY,
                         isVisibleOverlay = isVisibleOverlay,
+                        isVisibleSearchScreen = isVisibleSearchScreen,
                         onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
                             selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
                         },
                         onDismiss = onDismiss,
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onUpdateSearchBarLayoutCoordinates = { currentLayoutCoordinates ->
+                            searchBarLayoutCoordinates = currentLayoutCoordinates
+                        },
+                        onTapSearchBar = onTapSearchBar,
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onDragApplicationInfo = onDragApplicationInfo,
                         onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -684,67 +684,64 @@ private fun BlurBehindEffect(
     }
 }
 
-@OptIn(FlowPreview::class)
 @Composable
 private fun ApplicationScreenEffect(
     // Pager and Dimensions
     horizontalPagerState: PagerState,
     screenHeight: Int,
     swipeY: Float,
-    // State and Focus
+    // State and Search
     selectedEblanApplicationInfoTagId: Long?,
-    textFieldState: TextFieldState,
     searchBarType: SearchBarType,
     showKeyboard: Boolean,
-    focusRequester: FocusRequester,
+    isVisibleSearchScreen: Boolean,
+    searchBarLayoutCoordinates: LayoutCoordinates?,
     // Callbacks
     onDismiss: () -> Unit,
-    onGetEblanApplicationInfosByLabel: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
+    onTapSearchBar: (
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) -> Unit,
 ) {
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    val focusManager = LocalFocusManager.current
+    var hasAutoOpenedSearch by remember { mutableStateOf(false) }
 
     val isScreenDismissed = swipeY == screenHeight.toFloat()
-    val shouldFocusSearch = swipeY == 0f && showKeyboard
-
-    LaunchedEffect(key1 = textFieldState, key2 = searchBarType) {
-        if (searchBarType != SearchBarType.None) {
-            snapshotFlow { textFieldState.text }.debounce(500L.milliseconds).onEach { currentCharSequence ->
-                onGetEblanApplicationInfosByLabel(currentCharSequence.toString())
-            }.collect()
-        }
-    }
+    val shouldAutoOpenSearch = swipeY == 0f && showKeyboard && !hasAutoOpenedSearch
 
     LaunchedEffect(selectedEblanApplicationInfoTagId) {
         onGetEblanApplicationInfosByTagId(selectedEblanApplicationInfoTagId)
     }
 
     LaunchedEffect(
-        key1 = isScreenDismissed,
-        key2 = shouldFocusSearch,
-        key3 = searchBarType,
+        isScreenDismissed,
+        shouldAutoOpenSearch,
+        searchBarType,
+        searchBarLayoutCoordinates,
     ) {
         when {
             isScreenDismissed -> {
-                textFieldState.clearText()
-
-                onGetEblanApplicationInfosByLabel("")
-
+                hasAutoOpenedSearch = false
                 horizontalPagerState.scrollToPage(0)
-
-                focusManager.clearFocus()
-
-                keyboardController?.hide()
             }
 
-            shouldFocusSearch -> {
+            shouldAutoOpenSearch -> {
                 when (searchBarType) {
                     SearchBarType.Top, SearchBarType.Bottom -> {
-                        focusRequester.requestFocus()
-
-                        keyboardController?.show()
+                        val currentLayoutCoordinates = searchBarLayoutCoordinates
+                        if (currentLayoutCoordinates != null &&
+                            currentLayoutCoordinates.isAttached &&
+                            currentLayoutCoordinates.size != IntSize.Zero
+                        ) {
+                            withFrameNanos {}
+                            if (currentLayoutCoordinates.isAttached) {
+                                hasAutoOpenedSearch = true
+                                onTapSearchBar(
+                                    currentLayoutCoordinates.positionInRoot().round(),
+                                    currentLayoutCoordinates.size,
+                                )
+                            }
+                        }
                     }
 
                     SearchBarType.None -> Unit
@@ -755,16 +752,15 @@ private fun ApplicationScreenEffect(
 
     DisposableEffect(Unit) {
         onDispose {
-            onGetEblanApplicationInfosByLabel("")
             onGetEblanApplicationInfosByTagId(null)
         }
     }
 
-    BackHandler(enabled = swipeY < screenHeight.toFloat()) {
+    BackHandler(enabled = swipeY < screenHeight.toFloat() && !isVisibleSearchScreen) {
         onDismiss()
     }
 
-    HomeHandler(enabled = swipeY < screenHeight.toFloat()) {
+    HomeHandler(enabled = swipeY < screenHeight.toFloat() && !isVisibleSearchScreen) {
         onDismiss()
     }
 }

@@ -19,7 +19,8 @@ package com.eblan.launcher.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.Associate
@@ -36,7 +37,8 @@ import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanAppWidgetProviderInfosByLabelUseCase
-import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByLabelAndTagUseCase
+import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByLabelUseCase
+import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByTagUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationTagsUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutConfigsByLabelUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutInfosUseCase
@@ -93,7 +95,8 @@ internal class HomeViewModel @Inject constructor(
     private val launcherAppsWrapper: LauncherAppsWrapper,
     getEblanShortcutInfosUseCase: GetEblanShortcutInfosUseCase,
     eblanAppWidgetProviderInfoRepository: EblanAppWidgetProviderInfoRepository,
-    getEblanApplicationInfosByLabelAndTagUseCase: GetEblanApplicationInfosByLabelAndTagUseCase,
+    getEblanApplicationInfosByLabelUseCase: GetEblanApplicationInfosByLabelUseCase,
+    getEblanApplicationInfosByTagUseCase: GetEblanApplicationInfosByTagUseCase,
     getEblanAppWidgetProviderInfosByLabelUseCase: GetEblanAppWidgetProviderInfosByLabelUseCase,
     getEblanShortcutConfigsByLabelUseCase: GetEblanShortcutConfigsByLabelUseCase,
     private val gridRepository: GridRepository,
@@ -153,14 +156,25 @@ internal class HomeViewModel @Inject constructor(
         )
 
     private val _eblanApplicationInfoLabel = MutableStateFlow("")
-    private val _eblanApplicationInfoTagId = MutableStateFlow<Long?>(null)
-    val getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTagUseCase(
+    val getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabelUseCase(
         labelFlow = _eblanApplicationInfoLabel,
+    ).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = GetEblanApplicationInfosByLabel(
+            eblanApplicationInfos = emptyList(),
+            privateSerialNumber = null,
+            iconPackFilePaths = emptyMap(),
+        ),
+    )
+
+    private val _eblanApplicationInfoTagId = MutableStateFlow<Long?>(null)
+    val getEblanApplicationInfosByTag = getEblanApplicationInfosByTagUseCase(
         eblanApplicationInfoTagIdFlow = _eblanApplicationInfoTagId,
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = GetEblanApplicationInfosByLabelAndTag(
+        initialValue = GetEblanApplicationInfosByTag(
             eblanApplicationInfos = emptyMap(),
             privateEblanUser = null,
             privateEblanApplicationInfos = emptyList(),

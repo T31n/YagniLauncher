@@ -91,6 +91,7 @@ internal fun EblanApplicationInfoItem(
     iconPackFilePath: String?,
     // Layout and UI State
     sharedTransitionScope: SharedTransitionScope,
+    parent: SharedElementKey.Parent,
     drag: Drag,
     leftPadding: Int,
     topPadding: Int,
@@ -176,7 +177,7 @@ internal fun EblanApplicationInfoItem(
 
     val sharedElementKey = SharedElementKey(
         id = "${eblanApplicationInfo.serialNumber} ${eblanApplicationInfo.packageName} ${eblanApplicationInfo.componentName}",
-        parent = SharedElementKey.Parent.SwipeY,
+        parent = parent,
     )
 
     LaunchedEffect(

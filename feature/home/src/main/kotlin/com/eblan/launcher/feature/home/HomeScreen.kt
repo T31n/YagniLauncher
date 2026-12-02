@@ -50,7 +50,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
-import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabelAndTag
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByLabel
+import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
@@ -101,7 +102,8 @@ internal fun HomeRoute(
     val movedGridItemResult by viewModel.movedGridItemResult.collectAsStateWithLifecycle()
     val pageItems by viewModel.pageItems.collectAsStateWithLifecycle()
     val pinGridItem by viewModel.pinGridItem.collectAsStateWithLifecycle()
-    val getEblanApplicationInfos by viewModel.getEblanApplicationInfosByLabelAndTag.collectAsStateWithLifecycle()
+    val getEblanApplicationInfosByLabel by viewModel.getEblanApplicationInfosByLabel.collectAsStateWithLifecycle()
+    val getEblanApplicationInfosByTag by viewModel.getEblanApplicationInfosByTag.collectAsStateWithLifecycle()
     val eblanShortcutConfigs by viewModel.eblanShortcutConfigs.collectAsStateWithLifecycle()
     val eblanAppWidgetProviderInfos by viewModel.eblanAppWidgetProviderInfos.collectAsStateWithLifecycle()
     val eblanShortcutInfosGroup by viewModel.eblanShortcutInfosGroup.collectAsStateWithLifecycle()
@@ -139,7 +141,8 @@ internal fun HomeRoute(
         eblanApplicationInfoTags = eblanApplicationInfoTags,
         eblanShortcutConfigs = eblanShortcutConfigs,
         eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-        getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfos,
+        getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+        getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
         // Screen and Settings Callbacks
         onUpdateScreen = viewModel::updateScreen,
         onSettings = onSettings,
@@ -228,7 +231,8 @@ internal fun HomeScreen(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    getEblanApplicationInfosByLabelAndTag: GetEblanApplicationInfosByLabelAndTag,
+    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Screen and Settings Callbacks
     onUpdateScreen: (Screen) -> Unit,
     onSettings: () -> Unit,
@@ -396,7 +400,8 @@ internal fun HomeScreen(
                 eblanApplicationInfoTags = eblanApplicationInfoTags,
                 eblanShortcutConfigs = eblanShortcutConfigs,
                 eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTag,
+                getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                 // Folder Entries
                 folderGridItemEntries = folderGridItemEntries,
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
@@ -493,7 +498,8 @@ private fun Success(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    getEblanApplicationInfosByLabelAndTag: GetEblanApplicationInfosByLabelAndTag,
+    getEblanApplicationInfosByLabel: GetEblanApplicationInfosByLabel,
+    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Folder Entries
     folderGridItemEntries: List<FolderEntry>,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
@@ -718,7 +724,8 @@ private fun Success(
                     folderPopups = homeData.folderPopups,
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                     iconPackFilePaths = homeData.iconPackFilePaths,
-                    getEblanApplicationInfosByLabelAndTag = getEblanApplicationInfosByLabelAndTag,
+                    getEblanApplicationInfosByLabel = getEblanApplicationInfosByLabel,
+                    getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                     // State
                     configureResultCode = configureResultCode,
                     moveGridItemResult = movedGridItemResult,
