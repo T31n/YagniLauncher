@@ -86,6 +86,7 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
@@ -125,6 +126,7 @@ internal fun ApplicationScreen(
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
     // Folder Settings
@@ -152,6 +154,8 @@ internal fun ApplicationScreen(
     onTapSearchBar: () -> Unit,
     onCloseSearchScreen: () -> Unit,
     onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -457,6 +461,7 @@ internal fun ApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Application Data
                 universalSearchResult = universalSearchResult,
+                searchZeroState = searchZeroState,
                 appDrawerSettings = appDrawerSettings,
                 searchSettings = searchSettings,
                 // Folder Settings
@@ -477,6 +482,8 @@ internal fun ApplicationScreen(
                 onCloseSearchScreen = onCloseSearchScreen,
                 onDismissAll = onDismiss,
                 onUpdateSearchQuery = onUpdateSearchQuery,
+                onSaveSearchHistory = onSaveSearchHistory,
+                onDeleteSearchHistory = onDeleteSearchHistory,
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                 onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                 onDragApplicationInfo = onDragApplicationInfo,

@@ -35,4 +35,7 @@ data class SearchSettings(
     val maxFileResults: Int,
     val enableAndroidSettings: Boolean,
     val maxAndroidSettingsResults: Int,
+    val enableRecentApps: Boolean,
+    val enableSearchHistory: Boolean,
+    val maxSearchHistoryItems: Int,
 )

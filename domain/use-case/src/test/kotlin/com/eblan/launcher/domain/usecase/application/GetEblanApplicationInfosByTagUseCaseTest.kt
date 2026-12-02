@@ -33,6 +33,7 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsShortcutInfo
+import com.eblan.launcher.domain.model.launcherapps.LaunchedEblanApplicationInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
@@ -66,6 +67,7 @@ import com.eblan.launcher.domain.repository.FakeUserDataRepository
 import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -758,6 +760,9 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 maxFileResults = 5,
                 enableAndroidSettings = true,
                 maxAndroidSettingsResults = 5,
+                enableRecentApps = true,
+                enableSearchHistory = true,
+                maxSearchHistoryItems = 5,
             ),
         )
     }
@@ -857,6 +862,8 @@ class GetEblanApplicationInfosByTagUseCaseTest {
         override val hasShortcutHostPermission: Boolean = false
 
         override val profileStateFlow: Flow<Int> = flowOf(0)
+
+        override val launchedEblanApplicationInfoFlow: Flow<LaunchedEblanApplicationInfo> = emptyFlow()
 
         override suspend fun getActivityListWithCacheIcons(
             iconTint: Boolean,

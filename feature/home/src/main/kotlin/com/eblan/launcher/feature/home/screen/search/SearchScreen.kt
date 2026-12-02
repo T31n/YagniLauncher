@@ -113,12 +113,15 @@ import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.search.RecentSearchApplicationItem
 import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.model.search.SearchFileItem
 import com.eblan.launcher.domain.model.search.SearchFileType
+import com.eblan.launcher.domain.model.search.SearchHistoryItem
 import com.eblan.launcher.domain.model.search.SearchShortcutItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
+import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
@@ -160,6 +163,7 @@ internal fun SearchScreen(
     systemCustomTextColor: Int,
     // Application Data
     universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
     // Folder Settings
@@ -180,6 +184,8 @@ internal fun SearchScreen(
     onCloseSearchScreen: () -> Unit,
     onDismissAll: () -> Unit,
     onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
@@ -383,6 +389,7 @@ internal fun SearchScreen(
                                 quickLaunchOnEnter = searchSettings.quickLaunchOnEnter,
                                 universalSearchResult = universalSearchResult,
                                 keyboardController = keyboardController,
+                                onSaveSearchHistory = onSaveSearchHistory,
                             )
                         },
                         placeholder = {
@@ -391,6 +398,8 @@ internal fun SearchScreen(
                     )
                 },
             )
+
+            val isQueryBlank = textFieldState.text.isBlank()
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(appDrawerSettings.appDrawerColumns),
@@ -401,163 +410,359 @@ internal fun SearchScreen(
                 contentPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding()),
                 userScrollEnabled = !isVisibleOverlay && !isInProgress,
             ) {
-                searchApplicationInfoItems(
-                    getEblanApplicationInfosByLabel = universalSearchResult.getEblanApplicationInfosByLabel,
-                    appDrawerSettings = appDrawerSettings,
-                    sectionHeaderColor = sectionHeaderColor,
-                    sharedTransitionScope = sharedTransitionScope,
-                    drag = drag,
-                    leftPadding = leftPadding,
-                    topPadding = topPadding,
-                    animations = animations,
-                    isVisibleOverlay = isVisibleOverlay,
-                    isScrollInProgress = lazyGridState.isScrollInProgress,
-                    isInProgress = isInProgress,
-                    systemTextColor = systemTextColor,
-                    systemCustomTextColor = systemCustomTextColor,
-                    onClearFocus = focusManager::clearFocus,
-                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    onDragApplicationInfo = onDragApplicationInfo,
-                    onLongPressApplicationInfo = onLongPressApplicationInfo,
-                    onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
-                )
+                if (isQueryBlank) {
+                    searchRecentApplicationInfoItems(
+                        recentEblanApplicationItems = searchZeroState.recentEblanApplicationItems,
+                        iconPackFilePaths = searchZeroState.iconPackFilePaths,
+                        appDrawerSettings = appDrawerSettings,
+                        sectionHeaderColor = sectionHeaderColor,
+                        sharedTransitionScope = sharedTransitionScope,
+                        drag = drag,
+                        leftPadding = leftPadding,
+                        topPadding = topPadding,
+                        animations = animations,
+                        isVisibleOverlay = isVisibleOverlay,
+                        isScrollInProgress = lazyGridState.isScrollInProgress,
+                        isInProgress = isInProgress,
+                        systemTextColor = systemTextColor,
+                        systemCustomTextColor = systemCustomTextColor,
+                        onClearFocus = focusManager::clearFocus,
+                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onDragApplicationInfo = onDragApplicationInfo,
+                        onLongPressApplicationInfo = onLongPressApplicationInfo,
+                        onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                    )
 
-                searchFolderItems(
-                    folderEblanApplicationInfos = universalSearchResult.folderEblanApplicationInfos,
-                    folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                    folderIconPackFilePaths = folderIconPackFilePaths,
-                    appDrawerSettings = appDrawerSettings,
-                    sectionHeaderColor = sectionHeaderColor,
-                    sharedTransitionScope = sharedTransitionScope,
-                    drag = drag,
-                    animations = animations,
-                    isVisibleOverlay = isVisibleOverlay,
-                    isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
-                    folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                    isScrollInProgress = lazyGridState.isScrollInProgress,
-                    isInProgress = isInProgress,
-                    systemTextColor = systemTextColor,
-                    systemCustomTextColor = systemCustomTextColor,
-                    folderCornerRadius = folderCornerRadius,
-                    folderBackgroundColor = folderBackgroundColor,
-                    customFolderBackgroundColor = customFolderBackgroundColor,
-                    folderBorderColor = folderBorderColor,
-                    customFolderBorderColor = customFolderBorderColor,
-                    folderBorderWidth = folderBorderWidth,
-                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
-                    onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
-                    onTapFolderApplicationInfo = { folderEntry ->
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        onTapFolderApplicationInfo(folderEntry)
-                    },
-                )
-
-                searchShortcutItems(
-                    searchShortcutItems = universalSearchResult.searchShortcutItems,
-                    sectionHeaderColor = sectionHeaderColor,
-                    onClickShortcut = { currentSearchShortcutItem, sourceBounds ->
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        launcherApps.startShortcut(
-                            serialNumber = currentSearchShortcutItem.eblanShortcutInfo.serialNumber,
-                            packageName = currentSearchShortcutItem.eblanShortcutInfo.packageName,
-                            id = currentSearchShortcutItem.eblanShortcutInfo.shortcutId,
-                            sourceBounds = sourceBounds,
-                        )
-                    },
-                )
-
-                searchContactItems(
-                    searchContactItems = universalSearchResult.searchContactItems,
-                    sectionHeaderColor = sectionHeaderColor,
-                    onClickContact = { currentSearchContactItem ->
-                        if (openContact(
-                                context = context,
-                                contactId = currentSearchContactItem.contactId,
-                                lookupKey = currentSearchContactItem.lookupKey,
+                    searchHistoryItems(
+                        searchHistoryItems = searchZeroState.searchHistoryItems,
+                        sectionHeaderColor = sectionHeaderColor,
+                        onClickSearchHistoryItem = { currentSearchHistoryItem ->
+                            textFieldState.setTextAndPlaceCursorAtEnd(
+                                currentSearchHistoryItem.query,
                             )
-                        ) {
+                        },
+                        onDeleteSearchHistoryItem = { currentSearchHistoryItem ->
+                            onDeleteSearchHistory(currentSearchHistoryItem.normalizedQuery)
+                        },
+                    )
+                } else {
+                    searchApplicationInfoItems(
+                        getEblanApplicationInfosByLabel = universalSearchResult.getEblanApplicationInfosByLabel,
+                        appDrawerSettings = appDrawerSettings,
+                        sectionHeaderColor = sectionHeaderColor,
+                        sharedTransitionScope = sharedTransitionScope,
+                        drag = drag,
+                        leftPadding = leftPadding,
+                        topPadding = topPadding,
+                        animations = animations,
+                        isVisibleOverlay = isVisibleOverlay,
+                        isScrollInProgress = lazyGridState.isScrollInProgress,
+                        isInProgress = isInProgress,
+                        systemTextColor = systemTextColor,
+                        systemCustomTextColor = systemCustomTextColor,
+                        onClearFocus = {
+                            onSaveSearchHistory(textFieldState.text.toString())
+                            focusManager.clearFocus()
+                        },
+                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onDragApplicationInfo = onDragApplicationInfo,
+                        onLongPressApplicationInfo = onLongPressApplicationInfo,
+                        onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                    )
+
+                    searchFolderItems(
+                        folderEblanApplicationInfos = universalSearchResult.folderEblanApplicationInfos,
+                        folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                        folderIconPackFilePaths = folderIconPackFilePaths,
+                        appDrawerSettings = appDrawerSettings,
+                        sectionHeaderColor = sectionHeaderColor,
+                        sharedTransitionScope = sharedTransitionScope,
+                        drag = drag,
+                        animations = animations,
+                        isVisibleOverlay = isVisibleOverlay,
+                        isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
+                        folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+                        isScrollInProgress = lazyGridState.isScrollInProgress,
+                        isInProgress = isInProgress,
+                        systemTextColor = systemTextColor,
+                        systemCustomTextColor = systemCustomTextColor,
+                        folderCornerRadius = folderCornerRadius,
+                        folderBackgroundColor = folderBackgroundColor,
+                        customFolderBackgroundColor = customFolderBackgroundColor,
+                        folderBorderColor = folderBorderColor,
+                        customFolderBorderColor = customFolderBorderColor,
+                        folderBorderWidth = folderBorderWidth,
+                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+                        onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
+                        onTapFolderApplicationInfo = { folderEntry ->
+                            onSaveSearchHistory(textFieldState.text.toString())
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                        }
-                    },
-                    onCallContact = { phoneNumber ->
-                        if (dialPhoneNumber(
-                                context = context,
-                                phoneNumber = phoneNumber,
-                            )
-                        ) {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }
-                    },
-                    onMessageContact = { phoneNumber ->
-                        if (sendSmsToPhoneNumber(
-                                context = context,
-                                phoneNumber = phoneNumber,
-                            )
-                        ) {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }
-                    },
-                )
+                            onTapFolderApplicationInfo(folderEntry)
+                        },
+                    )
 
-                searchFileItems(
-                    searchFileItems = universalSearchResult.searchFileItems,
-                    sectionHeaderColor = sectionHeaderColor,
-                    onClickFile = { currentSearchFileItem ->
-                        if (openFile(
-                                context = context,
-                                contentUri = currentSearchFileItem.contentUri,
-                                mimeType = currentSearchFileItem.mimeType,
-                            )
-                        ) {
+                    searchShortcutItems(
+                        searchShortcutItems = universalSearchResult.searchShortcutItems,
+                        sectionHeaderColor = sectionHeaderColor,
+                        onClickShortcut = { currentSearchShortcutItem, sourceBounds ->
+                            onSaveSearchHistory(textFieldState.text.toString())
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                        }
-                    },
-                )
+                            launcherApps.startShortcut(
+                                serialNumber = currentSearchShortcutItem.eblanShortcutInfo.serialNumber,
+                                packageName = currentSearchShortcutItem.eblanShortcutInfo.packageName,
+                                id = currentSearchShortcutItem.eblanShortcutInfo.shortcutId,
+                                sourceBounds = sourceBounds,
+                            )
+                        },
+                    )
 
-                searchAndroidSettingItems(
-                    searchAndroidSettingItems = universalSearchResult.searchAndroidSettingItems,
-                    sectionHeaderColor = sectionHeaderColor,
-                    onClickAndroidSetting = { currentSearchAndroidSettingItem ->
-                        if (openAndroidSetting(
-                                context = context,
-                                action = currentSearchAndroidSettingItem.action,
-                                requiresPackageUri = currentSearchAndroidSettingItem.requiresPackageUri,
-                            )
-                        ) {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }
-                    },
-                )
+                    searchContactItems(
+                        searchContactItems = universalSearchResult.searchContactItems,
+                        sectionHeaderColor = sectionHeaderColor,
+                        onClickContact = { currentSearchContactItem ->
+                            if (openContact(
+                                    context = context,
+                                    contactId = currentSearchContactItem.contactId,
+                                    lookupKey = currentSearchContactItem.lookupKey,
+                                )
+                            ) {
+                                onSaveSearchHistory(textFieldState.text.toString())
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        },
+                        onCallContact = { phoneNumber ->
+                            if (dialPhoneNumber(
+                                    context = context,
+                                    phoneNumber = phoneNumber,
+                                )
+                            ) {
+                                onSaveSearchHistory(textFieldState.text.toString())
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        },
+                        onMessageContact = { phoneNumber ->
+                            if (sendSmsToPhoneNumber(
+                                    context = context,
+                                    phoneNumber = phoneNumber,
+                                )
+                            ) {
+                                onSaveSearchHistory(textFieldState.text.toString())
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        },
+                    )
 
-                searchWebSuggestionItems(
-                    searchWebSuggestionItems = universalSearchResult.searchWebSuggestionItems,
-                    sectionHeaderColor = sectionHeaderColor,
-                    onClickWebSuggestion = { currentSearchWebSuggestionItem ->
-                        if (openWebSearchUrl(
-                                context = context,
-                                searchUrl = currentSearchWebSuggestionItem.searchUrl,
+                    searchFileItems(
+                        searchFileItems = universalSearchResult.searchFileItems,
+                        sectionHeaderColor = sectionHeaderColor,
+                        onClickFile = { currentSearchFileItem ->
+                            if (openFile(
+                                    context = context,
+                                    contentUri = currentSearchFileItem.contentUri,
+                                    mimeType = currentSearchFileItem.mimeType,
+                                )
+                            ) {
+                                onSaveSearchHistory(textFieldState.text.toString())
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        },
+                    )
+
+                    searchAndroidSettingItems(
+                        searchAndroidSettingItems = universalSearchResult.searchAndroidSettingItems,
+                        sectionHeaderColor = sectionHeaderColor,
+                        onClickAndroidSetting = { currentSearchAndroidSettingItem ->
+                            if (openAndroidSetting(
+                                    context = context,
+                                    action = currentSearchAndroidSettingItem.action,
+                                    requiresPackageUri = currentSearchAndroidSettingItem.requiresPackageUri,
+                                )
+                            ) {
+                                onSaveSearchHistory(textFieldState.text.toString())
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        },
+                    )
+
+                    searchWebSuggestionItems(
+                        searchWebSuggestionItems = universalSearchResult.searchWebSuggestionItems,
+                        sectionHeaderColor = sectionHeaderColor,
+                        onClickWebSuggestion = { currentSearchWebSuggestionItem ->
+                            if (openWebSearchUrl(
+                                    context = context,
+                                    searchUrl = currentSearchWebSuggestionItem.searchUrl,
+                                )
+                            ) {
+                                onSaveSearchHistory(currentSearchWebSuggestionItem.suggestion)
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        },
+                        onInsertWebSuggestion = { currentSearchWebSuggestionItem ->
+                            textFieldState.setTextAndPlaceCursorAtEnd(
+                                currentSearchWebSuggestionItem.suggestion,
                             )
-                        ) {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }
-                    },
-                    onInsertWebSuggestion = { currentSearchWebSuggestionItem ->
-                        textFieldState.setTextAndPlaceCursorAtEnd(
-                            currentSearchWebSuggestionItem.suggestion,
-                        )
-                    },
-                )
+                        },
+                    )
+                }
             }
         }
+    }
+}
+
+private fun LazyGridScope.searchRecentApplicationInfoItems(
+    recentEblanApplicationItems: List<RecentSearchApplicationItem>,
+    iconPackFilePaths: Map<String, String?>,
+    appDrawerSettings: AppDrawerSettings,
+    sectionHeaderColor: Color,
+    sharedTransitionScope: SharedTransitionScope,
+    drag: Drag,
+    leftPadding: Int,
+    topPadding: Int,
+    animations: Boolean,
+    isVisibleOverlay: Boolean,
+    isScrollInProgress: Boolean,
+    isInProgress: Boolean,
+    systemTextColor: TextColor,
+    systemCustomTextColor: Int,
+    onClearFocus: () -> Unit,
+    onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onDragApplicationInfo: (GridItem) -> Unit,
+    onLongPressApplicationInfo: (
+        eblanApplicationInfo: EblanApplicationInfo,
+        imageBitmap: ImageBitmap,
+        intOffset: IntOffset,
+        intSize: IntSize,
+        sharedElementKey: SharedElementKey,
+    ) -> Unit,
+    onLongPressPrivateSpaceApplicationInfoItem: (
+        eblanApplicationInfo: EblanApplicationInfo,
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) -> Unit,
+) {
+    if (recentEblanApplicationItems.isEmpty()) return
+
+    item(
+        key = "header_recent_apps",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.recent_apps),
+            color = sectionHeaderColor,
+        )
+    }
+
+    items(
+        items = recentEblanApplicationItems,
+        key = { currentRecentItem ->
+            "recent_${currentRecentItem.eblanApplicationInfo.serialNumber}_${currentRecentItem.eblanApplicationInfo.componentName}"
+        },
+        contentType = { "recent_app" },
+    ) { currentRecentItem ->
+        val currentEblanApplicationInfo = currentRecentItem.eblanApplicationInfo
+        val isPrivateSpaceApp = currentRecentItem.eblanUser.eblanUserType == EblanUserType.Private
+
+        if (isPrivateSpaceApp) {
+            PrivateSpaceEblanApplicationInfoItem(
+                // Application Info
+                eblanApplicationInfo = currentEblanApplicationInfo,
+                // Settings and Styling
+                gridItemSettings = appDrawerSettings.gridItemSettings,
+                appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
+                iconPackFilePath = iconPackFilePaths[currentEblanApplicationInfo.componentName],
+                isVisibleOverlay = isVisibleOverlay,
+                backgroundColor = appDrawerSettings.backgroundColor,
+                customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                leftPadding = leftPadding,
+                topPadding = topPadding,
+                // Actions
+                onDismiss = onClearFocus,
+                onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+            )
+        } else {
+            EblanApplicationInfoItem(
+                // Application Data and Settings
+                eblanApplicationInfo = currentEblanApplicationInfo,
+                gridItemSettings = appDrawerSettings.gridItemSettings,
+                iconPackFilePath = iconPackFilePaths[currentEblanApplicationInfo.componentName],
+                // Layout and UI State
+                sharedTransitionScope = sharedTransitionScope,
+                parent = SharedElementKey.Parent.Search,
+                drag = drag,
+                leftPadding = leftPadding,
+                topPadding = topPadding,
+                animations = animations,
+                isVisibleOverlay = isVisibleOverlay,
+                isScrollInProgress = isScrollInProgress,
+                isSwiping = isInProgress,
+                backgroundColor = appDrawerSettings.backgroundColor,
+                customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                modifier = Modifier.height(appDrawerSettings.appDrawerRowsHeight.dp),
+                // Callbacks
+                onDismiss = onClearFocus,
+                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                onDragApplicationInfo = onDragApplicationInfo,
+                onLongPressApplicationInfo = onLongPressApplicationInfo,
+            )
+        }
+    }
+}
+
+private fun LazyGridScope.searchHistoryItems(
+    searchHistoryItems: List<SearchHistoryItem>,
+    sectionHeaderColor: Color,
+    onClickSearchHistoryItem: (SearchHistoryItem) -> Unit,
+    onDeleteSearchHistoryItem: (SearchHistoryItem) -> Unit,
+) {
+    if (searchHistoryItems.isEmpty()) return
+
+    item(
+        key = "header_recent_searches",
+        span = { GridItemSpan(maxLineSpan) },
+        contentType = "header",
+    ) {
+        SearchSectionHeader(
+            title = stringResource(R.string.recent_searches),
+            color = sectionHeaderColor,
+        )
+    }
+
+    itemsIndexed(
+        items = searchHistoryItems,
+        key = { _, currentSearchHistoryItem ->
+            "history_${currentSearchHistoryItem.normalizedQuery}"
+        },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+        contentType = { _, _ -> "history" },
+    ) { index, currentSearchHistoryItem ->
+        SearchHistoryRowItem(
+            searchHistoryItem = currentSearchHistoryItem,
+            shape = getSearchSectionItemShape(
+                index = index,
+                itemCount = searchHistoryItems.size,
+            ),
+            modifier = Modifier.padding(
+                start = EblanSpacing.medium,
+                end = EblanSpacing.medium,
+                bottom = 2.dp,
+            ),
+            onClick = { onClickSearchHistoryItem(currentSearchHistoryItem) },
+            onDelete = { onDeleteSearchHistoryItem(currentSearchHistoryItem) },
+        )
     }
 }
 
@@ -1396,6 +1601,57 @@ private fun SearchWebSuggestionRowItem(
     }
 }
 
+@Composable
+private fun SearchHistoryRowItem(
+    searchHistoryItem: SearchHistoryItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = EblanSpacing.large,
+                    top = EblanSpacing.small,
+                    end = EblanSpacing.small,
+                    bottom = EblanSpacing.small,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = EblanLauncherIcons.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Text(
+                text = searchHistoryItem.query,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = EblanLauncherIcons.Close,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 private fun launchTopSearchResult(
     context: Context,
     launcherApps: AndroidLauncherAppsWrapper,
@@ -1404,6 +1660,7 @@ private fun launchTopSearchResult(
     quickLaunchOnEnter: Boolean,
     universalSearchResult: UniversalSearchResult,
     keyboardController: SoftwareKeyboardController?,
+    onSaveSearchHistory: (String) -> Unit,
 ) {
     keyboardController?.hide()
 
@@ -1418,6 +1675,7 @@ private fun launchTopSearchResult(
             ?.firstOrNull()
 
     if (topEblanApplicationInfo != null) {
+        onSaveSearchHistory(trimmedQuery)
         focusManager.clearFocus()
 
         launcherApps.startMainActivity(
@@ -1434,6 +1692,7 @@ private fun launchTopSearchResult(
         ?.eblanShortcutInfo
 
     if (topEblanShortcutInfo != null) {
+        onSaveSearchHistory(trimmedQuery)
         focusManager.clearFocus()
         launcherApps.startShortcut(
             serialNumber = topEblanShortcutInfo.serialNumber,
@@ -1452,6 +1711,7 @@ private fun launchTopSearchResult(
                 lookupKey = topSearchContactItem.lookupKey,
             )
         ) {
+            onSaveSearchHistory(trimmedQuery)
             focusManager.clearFocus()
         }
         return
@@ -1465,6 +1725,7 @@ private fun launchTopSearchResult(
                 mimeType = topSearchFileItem.mimeType,
             )
         ) {
+            onSaveSearchHistory(trimmedQuery)
             focusManager.clearFocus()
         }
         return
@@ -1479,6 +1740,7 @@ private fun launchTopSearchResult(
                 requiresPackageUri = topSearchAndroidSettingItem.requiresPackageUri,
             )
         ) {
+            onSaveSearchHistory(trimmedQuery)
             focusManager.clearFocus()
         }
         return
@@ -1492,6 +1754,7 @@ private fun launchTopSearchResult(
             searchUrl = topSearchWebSuggestionItem.searchUrl,
         )
     ) {
+        onSaveSearchHistory(topSearchWebSuggestionItem.suggestion)
         focusManager.clearFocus()
     }
 }

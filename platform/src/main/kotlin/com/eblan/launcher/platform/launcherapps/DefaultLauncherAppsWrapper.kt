@@ -43,6 +43,7 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.FastLauncherAppsShortcutInfo
+import com.eblan.launcher.domain.model.launcherapps.LaunchedEblanApplicationInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
@@ -63,12 +64,16 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 internal class DefaultLauncherAppsWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val androidUserManagerWrapper: AndroidUserManagerWrapper,
@@ -81,6 +86,12 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
     private val launcherApps =
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val packageManager = context.packageManager
+
+    private val _launchedEblanApplicationInfoFlow = MutableSharedFlow<LaunchedEblanApplicationInfo>(
+        extraBufferCapacity = 16,
+    )
+    override val launchedEblanApplicationInfoFlow: Flow<LaunchedEblanApplicationInfo> =
+        _launchedEblanApplicationInfoFlow.asSharedFlow()
 
     override val hasShortcutHostPermission
         get() = launcherApps.hasShortcutHostPermission()
@@ -412,6 +423,12 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                     userHandle,
                     sourceBounds,
                     Bundle.EMPTY,
+                )
+                _launchedEblanApplicationInfoFlow.tryEmit(
+                    LaunchedEblanApplicationInfo(
+                        serialNumber = serialNumber,
+                        componentName = componentName,
+                    ),
                 )
             }
         } catch (e: ActivityNotFoundException) {

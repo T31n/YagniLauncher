@@ -29,6 +29,8 @@ import com.eblan.launcher.data.room.dao.EblanShortcutInfoDao
 import com.eblan.launcher.data.room.dao.FileReferenceDao
 import com.eblan.launcher.data.room.dao.FolderEblanApplicationInfoDao
 import com.eblan.launcher.data.room.dao.FolderGridItemDao
+import com.eblan.launcher.data.room.dao.RecentEblanApplicationInfoDao
+import com.eblan.launcher.data.room.dao.SearchHistoryDao
 import com.eblan.launcher.data.room.dao.ShortcutConfigGridItemDao
 import com.eblan.launcher.data.room.dao.ShortcutInfoGridItemDao
 import com.eblan.launcher.data.room.dao.WidgetGridItemDao
@@ -97,4 +99,12 @@ internal object DaoModule {
     @Provides
     @Singleton
     fun fileReferenceDao(eblanDatabase: EblanDatabase): FileReferenceDao = eblanDatabase.fileReferenceDao()
+
+    @Provides
+    @Singleton
+    fun searchHistoryDao(eblanDatabase: EblanDatabase): SearchHistoryDao = eblanDatabase.searchHistoryDao()
+
+    @Provides
+    @Singleton
+    fun recentEblanApplicationInfoDao(eblanDatabase: EblanDatabase): RecentEblanApplicationInfoDao = eblanDatabase.recentEblanApplicationInfoDao()
 }

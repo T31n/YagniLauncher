@@ -32,6 +32,8 @@
     <string name="files">Files</string>
     <string name="android_settings">Android Settings</string>
     <string name="web_suggestions">Web Suggestions</string>
+    <string name="recent_apps">Recent Apps</string>
+    <string name="recent_searches">Recent Searches</string>
     <string name="no_browser_found">No app found to open link</string>
     <string name="no_app_found">No app found to perform this action</string>
     <string name="wallpaper">Wallpaper</string>

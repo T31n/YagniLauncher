@@ -35,12 +35,16 @@ import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.model.search.SearchFileItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
+import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.GridRepository
+import com.eblan.launcher.domain.repository.RecentEblanApplicationInfoRepository
+import com.eblan.launcher.domain.repository.SearchHistoryRepository
+import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanAppWidgetProviderInfosByLabelUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosByTagUseCase
 import com.eblan.launcher.domain.usecase.application.GetEblanApplicationTagsUseCase
@@ -68,6 +72,8 @@ import com.eblan.launcher.domain.usecase.pin.GetPinGridItemUseCase
 import com.eblan.launcher.domain.usecase.search.GetLocalSearchResultsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchAppsAndShortcutsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchWebSuggestionItemsUseCase
+import com.eblan.launcher.domain.usecase.search.GetSearchZeroStateUseCase
+import com.eblan.launcher.domain.usecase.search.SaveSearchHistoryUseCase
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
@@ -81,6 +87,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -103,8 +110,13 @@ internal class HomeViewModel @Inject constructor(
     getEblanShortcutInfosUseCase: GetEblanShortcutInfosUseCase,
     eblanAppWidgetProviderInfoRepository: EblanAppWidgetProviderInfoRepository,
     getSearchAppsAndShortcutsUseCase: GetSearchAppsAndShortcutsUseCase,
+    getSearchZeroStateUseCase: GetSearchZeroStateUseCase,
     private val getLocalSearchResultsUseCase: GetLocalSearchResultsUseCase,
     private val getSearchWebSuggestionItemsUseCase: GetSearchWebSuggestionItemsUseCase,
+    private val saveSearchHistoryUseCase: SaveSearchHistoryUseCase,
+    private val recentEblanApplicationInfoRepository: RecentEblanApplicationInfoRepository,
+    private val searchHistoryRepository: SearchHistoryRepository,
+    private val userDataRepository: UserDataRepository,
     getEblanApplicationInfosByTagUseCase: GetEblanApplicationInfosByTagUseCase,
     getEblanAppWidgetProviderInfosByLabelUseCase: GetEblanAppWidgetProviderInfosByLabelUseCase,
     getEblanShortcutConfigsByLabelUseCase: GetEblanShortcutConfigsByLabelUseCase,
@@ -218,6 +230,29 @@ internal class HomeViewModel @Inject constructor(
             searchWebSuggestionItems = emptyList(),
         ),
     )
+
+    val searchZeroState = getSearchZeroStateUseCase().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SearchZeroState(
+            recentEblanApplicationItems = emptyList(),
+            iconPackFilePaths = emptyMap(),
+            searchHistoryItems = emptyList(),
+        ),
+    )
+
+    init {
+        viewModelScope.launch {
+            launcherAppsWrapper.launchedEblanApplicationInfoFlow.collect { launchedEblanApplicationInfo ->
+                if (userDataRepository.userDataFlow.first().searchSettings.enableRecentApps) {
+                    recentEblanApplicationInfoRepository.recordAppLaunch(
+                        serialNumber = launchedEblanApplicationInfo.serialNumber,
+                        componentName = launchedEblanApplicationInfo.componentName,
+                    )
+                }
+            }
+        }
+    }
 
     private val _eblanApplicationInfoTagId = MutableStateFlow<Long?>(null)
     val getEblanApplicationInfosByTag = getEblanApplicationInfosByTagUseCase(
@@ -548,6 +583,18 @@ internal class HomeViewModel @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    fun saveSearchHistory(query: String) {
+        viewModelScope.launch {
+            saveSearchHistoryUseCase(query = query)
+        }
+    }
+
+    fun deleteSearchHistory(normalizedQuery: String) {
+        viewModelScope.launch {
+            searchHistoryRepository.deleteSearchHistoryItem(normalizedQuery = normalizedQuery)
         }
     }
 

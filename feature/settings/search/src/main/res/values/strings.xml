@@ -63,4 +63,10 @@
     <string name="android_settings">Android Settings</string>
     <string name="android_settings_summary">Max %1$d results</string>
     <string name="max_android_settings_results">Max Settings Results</string>
+    <string name="recent_apps">Recent Apps</string>
+    <string name="show_recently_launched_apps_when_search_is_empty">Show recently launched apps when search is empty</string>
+    <string name="search_history">Search History</string>
+    <string name="search_history_summary">Max %1$d items</string>
+    <string name="max_search_history_items">Max History Items</string>
+    <string name="clear_search_history">Clear Search History</string>
 </resources>

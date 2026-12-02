@@ -61,6 +61,7 @@ import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
@@ -103,6 +104,7 @@ internal fun HomeRoute(
     val pageItems by viewModel.pageItems.collectAsStateWithLifecycle()
     val pinGridItem by viewModel.pinGridItem.collectAsStateWithLifecycle()
     val universalSearchResult by viewModel.universalSearchResult.collectAsStateWithLifecycle()
+    val searchZeroState by viewModel.searchZeroState.collectAsStateWithLifecycle()
     val getEblanApplicationInfosByTag by viewModel.getEblanApplicationInfosByTag.collectAsStateWithLifecycle()
     val eblanShortcutConfigs by viewModel.eblanShortcutConfigs.collectAsStateWithLifecycle()
     val eblanAppWidgetProviderInfos by viewModel.eblanAppWidgetProviderInfos.collectAsStateWithLifecycle()
@@ -142,6 +144,7 @@ internal fun HomeRoute(
         eblanShortcutConfigs = eblanShortcutConfigs,
         eblanShortcutInfosGroup = eblanShortcutInfosGroup,
         universalSearchResult = universalSearchResult,
+        searchZeroState = searchZeroState,
         getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
         // Screen and Settings Callbacks
         onUpdateScreen = viewModel::updateScreen,
@@ -161,6 +164,8 @@ internal fun HomeRoute(
         // Application and Widget Queries Callbacks
         onGetEblanAppWidgetProviderInfosByLabel = viewModel::getEblanAppWidgetProviderInfosByLabel,
         onUpdateSearchQuery = viewModel::updateSearchQuery,
+        onSaveSearchHistory = viewModel::saveSearchHistory,
+        onDeleteSearchHistory = viewModel::deleteSearchHistory,
         onGetEblanApplicationInfosByTagId = viewModel::getEblanApplicationInfosByTagId,
         onGetEblanShortcutConfigsByLabel = viewModel::getEblanShortcutConfigsByLabel,
         // Grid and Application Management Callbacks
@@ -232,6 +237,7 @@ internal fun HomeScreen(
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Screen and Settings Callbacks
     onUpdateScreen: (Screen) -> Unit,
@@ -271,6 +277,8 @@ internal fun HomeScreen(
     // Application and Widget Queries Callbacks
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
     // Grid and Application Management Callbacks
@@ -401,6 +409,7 @@ internal fun HomeScreen(
                 eblanShortcutConfigs = eblanShortcutConfigs,
                 eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                 universalSearchResult = universalSearchResult,
+                searchZeroState = searchZeroState,
                 getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                 // Folder Entries
                 folderGridItemEntries = folderGridItemEntries,
@@ -425,6 +434,8 @@ internal fun HomeScreen(
                 onSaveEditPage = onSaveEditPage,
                 // Application Info Query Actions
                 onUpdateSearchQuery = onUpdateSearchQuery,
+                onSaveSearchHistory = onSaveSearchHistory,
+                onDeleteSearchHistory = onDeleteSearchHistory,
                 onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                 onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
                 onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
@@ -499,6 +510,7 @@ private fun Success(
     eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // Folder Entries
     folderGridItemEntries: List<FolderEntry>,
@@ -533,6 +545,8 @@ private fun Success(
     ) -> Unit,
     // Application Info Query Actions
     onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
@@ -726,6 +740,7 @@ private fun Success(
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                     iconPackFilePaths = homeData.iconPackFilePaths,
                     universalSearchResult = universalSearchResult,
+                    searchZeroState = searchZeroState,
                     getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                     // State
                     configureResultCode = configureResultCode,
@@ -790,6 +805,8 @@ private fun Success(
                     onEditPage = onEditPage,
                     onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
                     onUpdateSearchQuery = onUpdateSearchQuery,
+                    onSaveSearchHistory = onSaveSearchHistory,
+                    onDeleteSearchHistory = onDeleteSearchHistory,
                     onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
                     onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
                     onGetPinGridItem = onGetPinGridItem,

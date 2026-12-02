@@ -30,6 +30,8 @@ import com.eblan.launcher.data.repository.impl.DefaultFolderEblanApplicationInfo
 import com.eblan.launcher.data.repository.impl.DefaultFolderGridItemRepository
 import com.eblan.launcher.data.repository.impl.DefaultFolderGridItemTransaction
 import com.eblan.launcher.data.repository.impl.DefaultGridRepository
+import com.eblan.launcher.data.repository.impl.DefaultRecentEblanApplicationInfoRepository
+import com.eblan.launcher.data.repository.impl.DefaultSearchHistoryRepository
 import com.eblan.launcher.data.repository.impl.DefaultShortcutConfigGridItemRepository
 import com.eblan.launcher.data.repository.impl.DefaultShortcutInfoGridItemRepository
 import com.eblan.launcher.data.repository.impl.DefaultUserDataRepository
@@ -48,6 +50,8 @@ import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.FolderGridItemRepository
 import com.eblan.launcher.domain.repository.FolderGridItemTransaction
 import com.eblan.launcher.domain.repository.GridRepository
+import com.eblan.launcher.domain.repository.RecentEblanApplicationInfoRepository
+import com.eblan.launcher.domain.repository.SearchHistoryRepository
 import com.eblan.launcher.domain.repository.ShortcutConfigGridItemRepository
 import com.eblan.launcher.domain.repository.ShortcutInfoGridItemRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
@@ -133,4 +137,14 @@ internal interface RepositoryModule {
     @Binds
     @Singleton
     fun webSuggestionRepository(impl: DefaultWebSuggestionRepository): WebSuggestionRepository
+
+    @Binds
+    @Singleton
+    fun searchHistoryRepository(impl: DefaultSearchHistoryRepository): SearchHistoryRepository
+
+    @Binds
+    @Singleton
+    fun recentEblanApplicationInfoRepository(
+        impl: DefaultRecentEblanApplicationInfoRepository,
+    ): RecentEblanApplicationInfoRepository
 }

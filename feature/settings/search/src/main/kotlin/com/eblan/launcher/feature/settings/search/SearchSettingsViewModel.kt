@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
+import com.eblan.launcher.domain.repository.SearchHistoryRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.feature.settings.search.model.SearchSettingsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,7 @@ import javax.inject.Inject
 @HiltViewModel
 internal class SearchSettingsViewModel @Inject constructor(
     private val userDataRepository: UserDataRepository,
+    private val searchHistoryRepository: SearchHistoryRepository,
 ) : ViewModel() {
     val searchSettingsUiState = userDataRepository.userDataFlow.map { userData ->
         SearchSettingsUiState.Success(
@@ -54,6 +56,12 @@ internal class SearchSettingsViewModel @Inject constructor(
     fun updateAppDrawerSettings(appDrawerSettings: AppDrawerSettings) {
         viewModelScope.launch {
             userDataRepository.updateAppDrawerSettings(appDrawerSettings)
+        }
+    }
+
+    fun clearSearchHistory() {
+        viewModelScope.launch {
+            searchHistoryRepository.clearSearchHistoryItems()
         }
     }
 }

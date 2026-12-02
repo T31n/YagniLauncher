@@ -192,6 +192,9 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         maxFileResults = 5
         enableAndroidSettings = true
         maxAndroidSettingsResults = 5
+        enableRecentApps = true
+        enableSearchHistory = true
+        maxSearchHistoryItems = 5
     }.build()
 
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {

@@ -85,6 +85,7 @@ import com.eblan.launcher.feature.settings.search.dialog.AndroidSettingsSearchDi
 import com.eblan.launcher.feature.settings.search.dialog.AppsAndShortcutsSettingsDialog
 import com.eblan.launcher.feature.settings.search.dialog.FilesSettingsDialog
 import com.eblan.launcher.feature.settings.search.dialog.PeopleSettingsDialog
+import com.eblan.launcher.feature.settings.search.dialog.SearchHistorySettingsDialog
 import com.eblan.launcher.feature.settings.search.dialog.WebSuggestionsSettingsDialog
 import com.eblan.launcher.feature.settings.search.dialog.getTitle
 import com.eblan.launcher.feature.settings.search.model.SearchSettingsUiState
@@ -108,6 +109,7 @@ internal fun SearchSettingsRoute(
         onNavigateUp = onNavigateUp,
         onUpdateSearchSettings = viewModel::updateSearchSettings,
         onUpdateAppDrawerSettings = viewModel::updateAppDrawerSettings,
+        onClearSearchHistory = viewModel::clearSearchHistory,
     )
 }
 
@@ -119,6 +121,7 @@ internal fun SearchSettingsScreen(
     onNavigateUp: () -> Unit,
     onUpdateSearchSettings: (SearchSettings) -> Unit,
     onUpdateAppDrawerSettings: (AppDrawerSettings) -> Unit,
+    onClearSearchHistory: () -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
@@ -149,6 +152,7 @@ internal fun SearchSettingsScreen(
                     appDrawerSettings = searchSettingsUiState.appDrawerSettings,
                     onUpdateSearchSettings = onUpdateSearchSettings,
                     onUpdateAppDrawerSettings = onUpdateAppDrawerSettings,
+                    onClearSearchHistory = onClearSearchHistory,
                 )
             }
         }
@@ -162,6 +166,7 @@ private fun Success(
     appDrawerSettings: AppDrawerSettings,
     onUpdateSearchSettings: (SearchSettings) -> Unit,
     onUpdateAppDrawerSettings: (AppDrawerSettings) -> Unit,
+    onClearSearchHistory: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -170,6 +175,7 @@ private fun Success(
     var showPeopleDialog by remember { mutableStateOf(false) }
     var showFilesDialog by remember { mutableStateOf(false) }
     var showAndroidSettingsDialog by remember { mutableStateOf(false) }
+    var showSearchHistoryDialog by remember { mutableStateOf(false) }
     var hasContactsPermission by remember {
         mutableStateOf(hasReadContactsPermission(context = context))
     }
@@ -344,11 +350,25 @@ private fun Success(
             title = stringResource(R.string.fuzzy_search),
             subtitle = stringResource(R.string.find_apps_even_with_typos_or_accented_characters),
             checked = appDrawerSettings.fuzzySearch,
-            shape = EblanShapes.last,
+            shape = EblanShapes.middle,
             onCheckedChange = { currentFuzzySearch ->
                 onUpdateAppDrawerSettings(
                     appDrawerSettings.copy(
                         fuzzySearch = currentFuzzySearch,
+                    ),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            title = stringResource(R.string.recent_apps),
+            subtitle = stringResource(R.string.show_recently_launched_apps_when_search_is_empty),
+            checked = searchSettings.enableRecentApps,
+            shape = EblanShapes.last,
+            onCheckedChange = { currentEnableRecentApps ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        enableRecentApps = currentEnableRecentApps,
                     ),
                 )
             },
@@ -460,13 +480,32 @@ private fun Success(
                 searchSettings.maxAndroidSettingsResults,
             ),
             checked = searchSettings.enableAndroidSettings,
-            shape = EblanShapes.last,
+            shape = EblanShapes.middle,
             imageVector = EblanLauncherIcons.Settings,
             onClick = { showAndroidSettingsDialog = true },
             onCheckedChange = { currentEnableAndroidSettings ->
                 onUpdateSearchSettings(
                     searchSettings.copy(
                         enableAndroidSettings = currentEnableAndroidSettings,
+                    ),
+                )
+            },
+        )
+
+        SettingsTwoTargetSwitchItem(
+            title = stringResource(R.string.search_history),
+            subtitle = stringResource(
+                R.string.search_history_summary,
+                searchSettings.maxSearchHistoryItems,
+            ),
+            checked = searchSettings.enableSearchHistory,
+            shape = EblanShapes.last,
+            imageVector = EblanLauncherIcons.History,
+            onClick = { showSearchHistoryDialog = true },
+            onCheckedChange = { currentEnableSearchHistory ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        enableSearchHistory = currentEnableSearchHistory,
                     ),
                 )
             },
@@ -564,6 +603,21 @@ private fun Success(
                 onUpdateSearchSettings(
                     searchSettings.copy(
                         maxAndroidSettingsResults = currentMaxAndroidSettingsResults,
+                    ),
+                )
+            },
+        )
+    }
+
+    if (showSearchHistoryDialog) {
+        SearchHistorySettingsDialog(
+            maxSearchHistoryItems = searchSettings.maxSearchHistoryItems,
+            onClearSearchHistory = onClearSearchHistory,
+            onDismissRequest = { showSearchHistoryDialog = false },
+            onUpdateSearchHistorySettings = { currentMaxSearchHistoryItems ->
+                onUpdateSearchSettings(
+                    searchSettings.copy(
+                        maxSearchHistoryItems = currentMaxSearchHistoryItems,
                     ),
                 )
             },

@@ -113,6 +113,7 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
@@ -200,6 +201,7 @@ internal fun PagerScreen(
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     iconPackFilePaths: Map<String, String?>,
     universalSearchResult: UniversalSearchResult,
+    searchZeroState: SearchZeroState,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
     // State
     configureResultCode: Int?,
@@ -336,6 +338,8 @@ internal fun PagerScreen(
     ) -> Unit,
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onUpdateSearchQuery: (String) -> Unit,
+    onSaveSearchHistory: (String) -> Unit,
+    onDeleteSearchHistory: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
     onGetPinGridItem: (PinItemRequestType) -> Unit,
@@ -1470,6 +1474,7 @@ internal fun PagerScreen(
                 eblanApplicationInfoTags = eblanApplicationInfoTags,
                 getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
                 universalSearchResult = universalSearchResult,
+                searchZeroState = searchZeroState,
                 appDrawerSettings = appDrawerSettings,
                 searchSettings = searchSettings,
                 // Folder Settings
@@ -1497,6 +1502,8 @@ internal fun PagerScreen(
                 onTapSearchBar = pagerScreenState::openSearchScreen,
                 onCloseSearchScreen = pagerScreenState::closeSearchScreen,
                 onUpdateSearchQuery = onUpdateSearchQuery,
+                onSaveSearchHistory = onSaveSearchHistory,
+                onDeleteSearchHistory = onDeleteSearchHistory,
                 onDragFolderEblanApplicationInfo = { folderId, movingGridItem ->
                     pagerScreenState.dragFolderEblanApplicationInfo(
                         // Data

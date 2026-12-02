@@ -24,4 +24,7 @@ message SearchSettingsProto {
   optional int32 maxFileResults = 17;
   optional bool enableAndroidSettings = 18;
   optional int32 maxAndroidSettingsResults = 19;
+  optional bool enableRecentApps = 20;
+  optional bool enableSearchHistory = 21;
+  optional int32 maxSearchHistoryItems = 22;
 }

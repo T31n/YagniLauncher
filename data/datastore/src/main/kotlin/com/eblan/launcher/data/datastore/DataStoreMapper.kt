@@ -313,6 +313,9 @@ internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSett
     maxFileResults = maxFileResults,
     enableAndroidSettings = enableAndroidSettings,
     maxAndroidSettingsResults = maxAndroidSettingsResults,
+    enableRecentApps = enableRecentApps,
+    enableSearchHistory = enableSearchHistory,
+    maxSearchHistoryItems = maxSearchHistoryItems,
 )
 
 internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = SearchSettingsProto.newBuilder().also { builder ->
@@ -333,6 +336,9 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
     builder.maxFileResults = maxFileResults
     builder.enableAndroidSettings = enableAndroidSettings
     builder.maxAndroidSettingsResults = maxAndroidSettingsResults
+    builder.enableRecentApps = enableRecentApps
+    builder.enableSearchHistory = enableSearchHistory
+    builder.maxSearchHistoryItems = maxSearchHistoryItems
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->
