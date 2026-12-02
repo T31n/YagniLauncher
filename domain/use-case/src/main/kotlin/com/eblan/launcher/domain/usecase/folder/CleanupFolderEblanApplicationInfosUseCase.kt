@@ -50,83 +50,64 @@ class CleanupFolderEblanApplicationInfosUseCase @Inject constructor(
             val folderEblanApplicationInfos =
                 folderEblanApplicationInfoRepository.getFolderEblanApplicationInfos()
 
-            val eblanApplicationInfosByFolderId = eblanApplicationInfos
-                .groupBy { currentEblanApplicationInfo -> currentEblanApplicationInfo.folderId }
-                .mapValues { (_, currentEblanApplicationInfos) -> currentEblanApplicationInfos.toMutableList() }
-                .toMutableMap()
+            val folderEblanApplicationInfoCleanupState = FolderEblanApplicationInfoCleanupState(
+                eblanApplicationInfosByFolderId = eblanApplicationInfos
+                    .groupBy { currentEblanApplicationInfo -> currentEblanApplicationInfo.folderId }
+                    .mapValues { (_, currentEblanApplicationInfos) -> currentEblanApplicationInfos.toMutableList() }
+                    .toMutableMap(),
+                folderEblanApplicationInfosByFolderId = folderEblanApplicationInfos
+                    .groupBy { currentFolderEblanApplicationInfo -> currentFolderEblanApplicationInfo.folderId }
+                    .mapValues { (_, currentFolderEblanApplicationInfos) -> currentFolderEblanApplicationInfos.toMutableList() }
+                    .toMutableMap(),
+            )
 
-            val folderEblanApplicationInfosByFolderId = folderEblanApplicationInfos
-                .groupBy { currentFolderEblanApplicationInfo -> currentFolderEblanApplicationInfo.folderId }
-                .mapValues { (_, currentFolderEblanApplicationInfos) -> currentFolderEblanApplicationInfos.toMutableList() }
-                .toMutableMap()
-
-            val eblanApplicationInfosToUpdateByKey = mutableMapOf<Pair<Long, String>, EblanApplicationInfo>()
-            val folderEblanApplicationInfosToUpdateById = mutableMapOf<String, FolderEblanApplicationInfo>()
-            val folderEblanApplicationInfoIdsToDelete = mutableSetOf<String>()
-            val visitedFolderEblanApplicationInfoIds = mutableSetOf<String>()
-
-            folderEblanApplicationInfos.forEach { folderEblanApplicationInfo ->
-                cleanupFolderEblanApplicationInfo(
-                    folderEblanApplicationInfo = folderEblanApplicationInfo,
-                    eblanApplicationInfosByFolderId = eblanApplicationInfosByFolderId,
-                    folderEblanApplicationInfosByFolderId = folderEblanApplicationInfosByFolderId,
-                    eblanApplicationInfosToUpdateByKey = eblanApplicationInfosToUpdateByKey,
-                    folderEblanApplicationInfosToUpdateById = folderEblanApplicationInfosToUpdateById,
-                    folderEblanApplicationInfoIdsToDelete = folderEblanApplicationInfoIdsToDelete,
-                    visitedFolderEblanApplicationInfoIds = visitedFolderEblanApplicationInfoIds,
+            folderEblanApplicationInfos.forEach { currentFolderEblanApplicationInfo ->
+                collapseFolderIfNeeded(
+                    folderEblanApplicationInfo = currentFolderEblanApplicationInfo,
+                    folderEblanApplicationInfoCleanupState = folderEblanApplicationInfoCleanupState,
                 )
             }
 
-            if (eblanApplicationInfosToUpdateByKey.isNotEmpty()) {
+            if (folderEblanApplicationInfoCleanupState.eblanApplicationInfosToUpdateByKey.isNotEmpty()) {
                 eblanApplicationInfoRepository.updateEblanApplicationInfos(
-                    eblanApplicationInfosToUpdateByKey.values.toList(),
+                    folderEblanApplicationInfoCleanupState.eblanApplicationInfosToUpdateByKey.values.toList(),
                 )
             }
 
-            if (folderEblanApplicationInfosToUpdateById.isNotEmpty()) {
+            if (folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosToUpdateById.isNotEmpty()) {
                 folderEblanApplicationInfoRepository.updateFolderEblanApplicationInfos(
-                    folderEblanApplicationInfosToUpdateById.values.toList(),
+                    folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosToUpdateById.values.toList(),
                 )
             }
 
-            folderEblanApplicationInfoIdsToDelete.forEach { folderEblanApplicationInfoId ->
-                folderEblanApplicationInfoRepository.deleteFolderEblanApplicationInfoById(
-                    folderEblanApplicationInfoId,
-                )
+            folderEblanApplicationInfoCleanupState.folderEblanApplicationInfoIdsToDelete.forEach { folderEblanApplicationInfoId ->
+                folderEblanApplicationInfoRepository.deleteFolderEblanApplicationInfoById(folderEblanApplicationInfoId)
             }
         }
     }
 
-    private fun cleanupFolderEblanApplicationInfo(
+    private fun collapseFolderIfNeeded(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        eblanApplicationInfosByFolderId: MutableMap<String?, MutableList<EblanApplicationInfo>>,
-        folderEblanApplicationInfosByFolderId: MutableMap<String?, MutableList<FolderEblanApplicationInfo>>,
-        eblanApplicationInfosToUpdateByKey: MutableMap<Pair<Long, String>, EblanApplicationInfo>,
-        folderEblanApplicationInfosToUpdateById: MutableMap<String, FolderEblanApplicationInfo>,
-        folderEblanApplicationInfoIdsToDelete: MutableSet<String>,
-        visitedFolderEblanApplicationInfoIds: MutableSet<String>,
+        folderEblanApplicationInfoCleanupState: FolderEblanApplicationInfoCleanupState,
     ) {
-        if (!visitedFolderEblanApplicationInfoIds.add(folderEblanApplicationInfo.id)) return
+        if (!folderEblanApplicationInfoCleanupState.visitedFolderEblanApplicationInfoIds.add(folderEblanApplicationInfo.id)) {
+            return
+        }
 
-        folderEblanApplicationInfosByFolderId[folderEblanApplicationInfo.id]
+        folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosByFolderId[folderEblanApplicationInfo.id]
             ?.toList()
             .orEmpty()
             .forEach { childFolderEblanApplicationInfo ->
-                cleanupFolderEblanApplicationInfo(
+                collapseFolderIfNeeded(
                     folderEblanApplicationInfo = childFolderEblanApplicationInfo,
-                    eblanApplicationInfosByFolderId = eblanApplicationInfosByFolderId,
-                    folderEblanApplicationInfosByFolderId = folderEblanApplicationInfosByFolderId,
-                    eblanApplicationInfosToUpdateByKey = eblanApplicationInfosToUpdateByKey,
-                    folderEblanApplicationInfosToUpdateById = folderEblanApplicationInfosToUpdateById,
-                    folderEblanApplicationInfoIdsToDelete = folderEblanApplicationInfoIdsToDelete,
-                    visitedFolderEblanApplicationInfoIds = visitedFolderEblanApplicationInfoIds,
+                    folderEblanApplicationInfoCleanupState = folderEblanApplicationInfoCleanupState,
                 )
             }
 
         val childEblanApplicationInfos =
-            eblanApplicationInfosByFolderId[folderEblanApplicationInfo.id].orEmpty()
+            folderEblanApplicationInfoCleanupState.eblanApplicationInfosByFolderId[folderEblanApplicationInfo.id].orEmpty()
         val childFolderEblanApplicationInfos =
-            folderEblanApplicationInfosByFolderId[folderEblanApplicationInfo.id].orEmpty()
+            folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosByFolderId[folderEblanApplicationInfo.id].orEmpty()
 
         if (childEblanApplicationInfos.size + childFolderEblanApplicationInfos.size > 1) return
 
@@ -134,7 +115,7 @@ class CleanupFolderEblanApplicationInfosUseCase @Inject constructor(
         val targetFolderIndex =
             if (targetFolderId == null) -1 else folderEblanApplicationInfo.folderIndex
 
-        folderEblanApplicationInfosByFolderId[targetFolderId]?.removeAll { currentFolderEblanApplicationInfo ->
+        folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosByFolderId[targetFolderId]?.removeAll { currentFolderEblanApplicationInfo ->
             currentFolderEblanApplicationInfo.id == folderEblanApplicationInfo.id
         }
 
@@ -146,9 +127,14 @@ class CleanupFolderEblanApplicationInfosUseCase @Inject constructor(
                     folderId = targetFolderId,
                 )
 
-                eblanApplicationInfosToUpdateByKey[updatedEblanApplicationInfo.serialNumber to updatedEblanApplicationInfo.componentName] =
+                val eblanApplicationInfoKey = EblanApplicationInfoKey(
+                    serialNumber = updatedEblanApplicationInfo.serialNumber,
+                    componentName = updatedEblanApplicationInfo.componentName,
+                )
+                folderEblanApplicationInfoCleanupState.eblanApplicationInfosToUpdateByKey[eblanApplicationInfoKey] =
                     updatedEblanApplicationInfo
-                eblanApplicationInfosByFolderId.getOrPut(targetFolderId) { mutableListOf() }
+                folderEblanApplicationInfoCleanupState.eblanApplicationInfosByFolderId
+                    .getOrPut(targetFolderId) { mutableListOf() }
                     .add(updatedEblanApplicationInfo)
             }
 
@@ -166,17 +152,32 @@ class CleanupFolderEblanApplicationInfosUseCase @Inject constructor(
                         folderId = targetFolderId,
                     )
 
-                    folderEblanApplicationInfosToUpdateById[updatedChildFolderEblanApplicationInfo.id] =
+                    folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosToUpdateById[updatedChildFolderEblanApplicationInfo.id] =
                         updatedChildFolderEblanApplicationInfo
-                    folderEblanApplicationInfosByFolderId.getOrPut(targetFolderId) { mutableListOf() }
+                    folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosByFolderId
+                        .getOrPut(targetFolderId) { mutableListOf() }
                         .add(updatedChildFolderEblanApplicationInfo)
                 }
             }
         }
 
-        eblanApplicationInfosByFolderId.remove(folderEblanApplicationInfo.id)
-        folderEblanApplicationInfosByFolderId.remove(folderEblanApplicationInfo.id)
-        folderEblanApplicationInfosToUpdateById.remove(folderEblanApplicationInfo.id)
-        folderEblanApplicationInfoIdsToDelete.add(folderEblanApplicationInfo.id)
+        folderEblanApplicationInfoCleanupState.eblanApplicationInfosByFolderId.remove(folderEblanApplicationInfo.id)
+        folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosByFolderId.remove(folderEblanApplicationInfo.id)
+        folderEblanApplicationInfoCleanupState.folderEblanApplicationInfosToUpdateById.remove(folderEblanApplicationInfo.id)
+        folderEblanApplicationInfoCleanupState.folderEblanApplicationInfoIdsToDelete.add(folderEblanApplicationInfo.id)
     }
+
+    private data class EblanApplicationInfoKey(
+        val serialNumber: Long,
+        val componentName: String,
+    )
+
+    private data class FolderEblanApplicationInfoCleanupState(
+        val eblanApplicationInfosByFolderId: MutableMap<String?, MutableList<EblanApplicationInfo>>,
+        val folderEblanApplicationInfosByFolderId: MutableMap<String?, MutableList<FolderEblanApplicationInfo>>,
+        val eblanApplicationInfosToUpdateByKey: MutableMap<EblanApplicationInfoKey, EblanApplicationInfo> = mutableMapOf(),
+        val folderEblanApplicationInfosToUpdateById: MutableMap<String, FolderEblanApplicationInfo> = mutableMapOf(),
+        val folderEblanApplicationInfoIdsToDelete: MutableSet<String> = mutableSetOf(),
+        val visitedFolderEblanApplicationInfoIds: MutableSet<String> = mutableSetOf(),
+    )
 }

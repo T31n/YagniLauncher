@@ -26,7 +26,6 @@ import com.eblan.launcher.domain.platform.FileSearchWrapper
 import com.eblan.launcher.domain.repository.UserDataRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -51,45 +50,43 @@ class GetLocalSearchResultsUseCase @Inject constructor(
 
         val searchSettings = userDataRepository.userDataFlow.first().searchSettings
 
-        coroutineScope {
-            val searchContactItemsDeferred = async {
-                if (searchSettings.enablePeople) {
-                    contactSearchWrapper.getSearchContactItems(
-                        query = trimmedQuery,
-                        maxPeopleResults = searchSettings.maxPeopleResults,
-                    )
-                } else {
-                    emptyList()
-                }
+        val searchContactItemsDeferred = async {
+            if (searchSettings.enablePeople) {
+                contactSearchWrapper.getSearchContactItems(
+                    query = trimmedQuery,
+                    maxPeopleResults = searchSettings.maxPeopleResults,
+                )
+            } else {
+                emptyList()
             }
-
-            val searchFileItemsDeferred = async {
-                if (searchSettings.enableFiles) {
-                    fileSearchWrapper.getSearchFileItems(
-                        query = trimmedQuery,
-                        maxFileResults = searchSettings.maxFileResults,
-                    )
-                } else {
-                    emptyList()
-                }
-            }
-
-            val searchAndroidSettingItemsDeferred = async {
-                if (searchSettings.enableAndroidSettings) {
-                    androidSettingsSearchWrapper.getSearchAndroidSettingItems(
-                        query = trimmedQuery,
-                        maxAndroidSettingsResults = searchSettings.maxAndroidSettingsResults,
-                    )
-                } else {
-                    emptyList()
-                }
-            }
-
-            LocalSearchResults(
-                searchContactItems = searchContactItemsDeferred.await(),
-                searchFileItems = searchFileItemsDeferred.await(),
-                searchAndroidSettingItems = searchAndroidSettingItemsDeferred.await(),
-            )
         }
+
+        val searchFileItemsDeferred = async {
+            if (searchSettings.enableFiles) {
+                fileSearchWrapper.getSearchFileItems(
+                    query = trimmedQuery,
+                    maxFileResults = searchSettings.maxFileResults,
+                )
+            } else {
+                emptyList()
+            }
+        }
+
+        val searchAndroidSettingItemsDeferred = async {
+            if (searchSettings.enableAndroidSettings) {
+                androidSettingsSearchWrapper.getSearchAndroidSettingItems(
+                    query = trimmedQuery,
+                    maxAndroidSettingsResults = searchSettings.maxAndroidSettingsResults,
+                )
+            } else {
+                emptyList()
+            }
+        }
+
+        LocalSearchResults(
+            searchContactItems = searchContactItemsDeferred.await(),
+            searchFileItems = searchFileItemsDeferred.await(),
+            searchAndroidSettingItems = searchAndroidSettingItemsDeferred.await(),
+        )
     }
 }

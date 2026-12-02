@@ -59,18 +59,18 @@ class DeleteFolderEblanApplicationInfoGridItemsUseCase @Inject constructor(
                         maxFolderRows = userData.folderSettings.maxFolderRows,
                     )
 
-            getRecursiveFolderGridItems(
+            collectDescendantItems(
                 folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                 folderId = folderId,
-            ).forEach { folderGridItem ->
-                when (val data = folderGridItem.data) {
+            ).forEach { currentFolderEblanApplicationInfoGridItem ->
+                when (val currentFolderEblanApplicationInfoGridItemData = currentFolderEblanApplicationInfoGridItem.data) {
                     is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
                         val eblanApplicationInfos =
                             eblanApplicationInfoRepository.getEblanApplicationInfosByPackageName(
-                                serialNumber = data.serialNumber,
-                                packageName = data.packageName,
+                                serialNumber = currentFolderEblanApplicationInfoGridItemData.serialNumber,
+                                packageName = currentFolderEblanApplicationInfoGridItemData.packageName,
                             ).filter { currentEblanApplicationInfo ->
-                                currentEblanApplicationInfo.componentName == data.componentName &&
+                                currentEblanApplicationInfo.componentName == currentFolderEblanApplicationInfoGridItemData.componentName &&
                                     currentEblanApplicationInfo.folderId != null
                             }.map { currentEblanApplicationInfo ->
                                 currentEblanApplicationInfo.copy(
@@ -86,45 +86,39 @@ class DeleteFolderEblanApplicationInfoGridItemsUseCase @Inject constructor(
                 }
             }
 
-            val deletedFolder =
+            val deletedFolderEblanApplicationInfo =
                 folderEblanApplicationInfoRepository.getFolderEblanApplicationInfoById(folderId)
 
             folderEblanApplicationInfoRepository.deleteFolderEblanApplicationInfoById(folderId)
 
-            if (deletedFolder?.folderId != null) {
+            if (deletedFolderEblanApplicationInfo?.folderId != null) {
                 cleanupFolderEblanApplicationInfosUseCase()
             }
         }
     }
 
-    /** Collects a folder and all nested descendants from the preview-folder map. */
-    private fun getRecursiveFolderGridItems(
-        folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem? = null,
+    /** Collects all nested descendants of [folderId] from the preview-folder map. */
+    private fun collectDescendantItems(
         folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
         folderId: String,
+        visitedFolderIds: MutableSet<String> = mutableSetOf(),
     ): List<FolderEblanApplicationInfoGridItem> = buildList {
-        val previewFolderEblanApplicationInfo =
+        if (!visitedFolderIds.add(folderId)) return@buildList
+
+        val folderEblanApplicationInfoPopup =
             folderEblanApplicationInfoPopups[folderId] ?: return@buildList
 
-        if (folderEblanApplicationInfoGridItem != null) {
-            add(folderEblanApplicationInfoGridItem)
-        }
+        folderEblanApplicationInfoPopup.folderEblanApplicationInfoGridItems.forEach { currentFolderEblanApplicationInfoGridItem ->
+            add(currentFolderEblanApplicationInfoGridItem)
 
-        previewFolderEblanApplicationInfo.folderEblanApplicationInfoGridItems.forEach { currentFolderEblanApplicationInfoGridItem ->
-            when (currentFolderEblanApplicationInfoGridItem.data) {
-                is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
-                    add(currentFolderEblanApplicationInfoGridItem)
-                }
-
-                is FolderEblanApplicationInfoGridItemData.Folder -> {
-                    addAll(
-                        getRecursiveFolderGridItems(
-                            folderEblanApplicationInfoGridItem = currentFolderEblanApplicationInfoGridItem,
-                            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                            folderId = currentFolderEblanApplicationInfoGridItem.id,
-                        ),
-                    )
-                }
+            if (currentFolderEblanApplicationInfoGridItem.data is FolderEblanApplicationInfoGridItemData.Folder) {
+                addAll(
+                    collectDescendantItems(
+                        folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                        folderId = currentFolderEblanApplicationInfoGridItem.id,
+                        visitedFolderIds = visitedFolderIds,
+                    ),
+                )
             }
         }
     }

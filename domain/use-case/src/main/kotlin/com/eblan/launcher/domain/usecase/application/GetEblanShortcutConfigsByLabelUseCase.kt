@@ -46,27 +46,13 @@ class GetEblanShortcutConfigsByLabelUseCase @Inject constructor(
         eblanShortcutConfigRepository.eblanShortcutConfigsFlow,
         labelFlow,
     ) { eblanShortcutConfigs, label ->
-        eblanShortcutConfigs.filter { currentEblanShortcutConfig ->
-            currentEblanShortcutConfig.applicationLabel?.contains(
-                other = label,
-                ignoreCase = true,
-            ) == true
-        }.sortedWith(
-            compareBy(
-                { currentEblanShortcutConfig -> currentEblanShortcutConfig.serialNumber },
-                { currentEblanShortcutConfig -> currentEblanShortcutConfig.applicationLabel?.lowercase() },
-            ),
-        ).groupBy { currentEblanShortcutConfig ->
-            launcherAppsWrapper.getUser(currentEblanShortcutConfig.serialNumber)
-        }.mapValues { entry ->
-            entry.value.groupBy { currentEblanShortcutConfig ->
-                EblanApplicationInfoGroup(
-                    serialNumber = currentEblanShortcutConfig.serialNumber,
-                    packageName = currentEblanShortcutConfig.packageName,
-                    icon = currentEblanShortcutConfig.applicationIcon,
-                    label = currentEblanShortcutConfig.applicationLabel,
-                )
-            }
-        }
+        eblanShortcutConfigs.filterAndGroupByUserAndApplication(
+            label = label,
+            launcherAppsWrapper = launcherAppsWrapper,
+            getSerialNumber = { currentEblanShortcutConfig -> currentEblanShortcutConfig.serialNumber },
+            getPackageName = { currentEblanShortcutConfig -> currentEblanShortcutConfig.packageName },
+            getApplicationLabel = { currentEblanShortcutConfig -> currentEblanShortcutConfig.applicationLabel },
+            getApplicationIcon = { currentEblanShortcutConfig -> currentEblanShortcutConfig.applicationIcon },
+        )
     }.flowOn(defaultDispatcher)
 }

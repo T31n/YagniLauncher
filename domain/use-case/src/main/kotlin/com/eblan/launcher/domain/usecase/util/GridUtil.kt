@@ -20,6 +20,7 @@ package com.eblan.launcher.domain.usecase.util
 import com.eblan.launcher.domain.model.folder.FolderPopup
 import com.eblan.launcher.domain.model.grid.ApplicationInfoGridItem
 import com.eblan.launcher.domain.model.grid.FolderGridItem
+import com.eblan.launcher.domain.model.grid.FolderGridItemWrapper
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItems
@@ -40,6 +41,44 @@ import kotlin.math.sqrt
 
 const val FOLDER_PREVIEW_COLUMNS = 2
 const val FOLDER_PREVIEW_ROWS = 2
+internal const val PERSONAL_USER_SERIAL_NUMBER = 0L
+
+/** Creates a default no-op launcher gesture action. */
+internal fun emptyEblanAction(): EblanAction = EblanAction(
+    eblanActionType = EblanActionType.None,
+    serialNumber = PERSONAL_USER_SERIAL_NUMBER,
+    componentName = "",
+)
+
+/** Returns the containing folder ID for folder-capable grid-item data, or `null` otherwise. */
+internal fun GridItemData.folderIdOrNull(): String? = when (this) {
+    is GridItemData.ApplicationInfo -> folderId
+    is GridItemData.Folder -> folderId
+    is GridItemData.ShortcutConfig -> folderId
+    is GridItemData.ShortcutInfo -> folderId
+    is GridItemData.Widget -> null
+}
+
+/** Returns the folder child index for folder-capable grid-item data, or `null` otherwise. */
+internal fun GridItemData.folderIndexOrNull(): Int? = when (this) {
+    is GridItemData.ApplicationInfo -> index
+    is GridItemData.Folder -> index
+    is GridItemData.ShortcutConfig -> index
+    is GridItemData.ShortcutInfo -> index
+    is GridItemData.Widget -> null
+}
+
+/** Returns a copy of folder-capable grid-item data with updated folder placement. */
+internal fun GridItemData.withFolderPlacement(
+    folderId: String?,
+    index: Int,
+): GridItemData = when (this) {
+    is GridItemData.ApplicationInfo -> copy(folderId = folderId, index = index)
+    is GridItemData.Folder -> copy(folderId = folderId, index = index)
+    is GridItemData.ShortcutConfig -> copy(folderId = folderId, index = index)
+    is GridItemData.ShortcutInfo -> copy(folderId = folderId, index = index)
+    is GridItemData.Widget -> error("Widgets cannot be placed inside folders")
+}
 
 /** Releases external resources owned by a grid item and by items nested in its folder tree. */
 internal suspend fun deleteGridItemData(
@@ -104,29 +143,33 @@ internal fun getRecursiveFolderGridItems(
     gridItem: GridItem? = null,
     folderPopupGridItems: Map<String, FolderPopup>,
     folderId: String,
+    visitedFolderIds: MutableSet<String> = mutableSetOf(),
 ): List<GridItem> = buildList {
-    val previewFolder = folderPopupGridItems[folderId] ?: return@buildList
+    if (!visitedFolderIds.add(folderId)) return@buildList
+
+    val folderPopup = folderPopupGridItems[folderId] ?: return@buildList
 
     if (gridItem != null) {
         add(gridItem)
     }
 
-    previewFolder.folderGridItems.forEach { folderGridItem ->
-        when (folderGridItem.data) {
+    folderPopup.folderGridItems.forEach { currentFolderGridItem ->
+        when (currentFolderGridItem.data) {
             is GridItemData.ApplicationInfo,
             is GridItemData.ShortcutInfo,
             is GridItemData.ShortcutConfig,
             is GridItemData.Widget,
             -> {
-                add(folderGridItem)
+                add(currentFolderGridItem)
             }
 
             is GridItemData.Folder -> {
                 addAll(
                     getRecursiveFolderGridItems(
-                        gridItem = folderGridItem,
+                        gridItem = currentFolderGridItem,
                         folderPopupGridItems = folderPopupGridItems,
-                        folderId = folderGridItem.id,
+                        folderId = currentFolderGridItem.id,
+                        visitedFolderIds = visitedFolderIds,
                     ),
                 )
             }
@@ -164,13 +207,7 @@ internal fun GridItems.toGridItems(): List<GridItem> = buildList {
 }
 
 /** Returns whether this item is not contained in another folder. */
-internal fun GridItem.isTopLevel() = when (val itemData = data) {
-    is GridItemData.ApplicationInfo -> itemData.folderId == null
-    is GridItemData.Folder -> itemData.folderId == null
-    is GridItemData.ShortcutConfig -> itemData.folderId == null
-    is GridItemData.ShortcutInfo -> itemData.folderId == null
-    is GridItemData.Widget -> true
-}
+internal fun GridItem.isTopLevel(): Boolean = data.folderIdOrNull() == null
 
 /** Selects the items displayed in the leading preview cells of a folder. */
 internal suspend fun <T> getPreviewFolderGridItems(
@@ -280,21 +317,9 @@ internal fun WidgetGridItem.asGridItem(): GridItem = GridItem(
     associate = associate,
     override = override,
     gridItemSettings = gridItemSettings,
-    doubleTap = EblanAction(
-        eblanActionType = EblanActionType.None,
-        serialNumber = 0L,
-        componentName = "",
-    ),
-    swipeUp = EblanAction(
-        eblanActionType = EblanActionType.None,
-        serialNumber = 0L,
-        componentName = "",
-    ),
-    swipeDown = EblanAction(
-        eblanActionType = EblanActionType.None,
-        serialNumber = 0L,
-        componentName = "",
-    ),
+    doubleTap = emptyEblanAction(),
+    swipeUp = emptyEblanAction(),
+    swipeDown = emptyEblanAction(),
 )
 
 /** Converts a persisted shortcut grid item to its domain representation. */
@@ -380,6 +405,103 @@ internal fun FolderGridItem.asGridItem(): GridItem = GridItem(
     swipeUp = swipeUp,
     swipeDown = swipeDown,
 )
+
+/** Builds a preview popup for each grid folder and indexes the results by folder ID. */
+internal suspend fun List<FolderGridItemWrapper>.asPreviewFolders(
+    maxFolderColumns: Int,
+    maxFolderRows: Int,
+): Map<String, FolderPopup> = associate { currentFolderGridItemWrapper ->
+    currentFolderGridItemWrapper.folderGridItem.id to
+        currentFolderGridItemWrapper.asPreviewFolder(
+            maxFolderColumns = maxFolderColumns,
+            maxFolderRows = maxFolderRows,
+        )
+}
+
+/** Builds all grid-folder previews from one complete grid-items snapshot. */
+internal suspend fun GridItems.asPreviewFolders(
+    maxFolderColumns: Int,
+    maxFolderRows: Int,
+): Map<String, FolderPopup> {
+    val applicationInfoGridItemsByFolderId = applicationInfoGridItems.groupBy { currentApplicationInfoGridItem ->
+        currentApplicationInfoGridItem.folderId
+    }
+    val shortcutInfoGridItemsByFolderId = shortcutInfoGridItems.groupBy { currentShortcutInfoGridItem ->
+        currentShortcutInfoGridItem.folderId
+    }
+    val shortcutConfigGridItemsByFolderId = shortcutConfigGridItems.groupBy { currentShortcutConfigGridItem ->
+        currentShortcutConfigGridItem.folderId
+    }
+    val folderGridItemsByFolderId = folderGridItems.groupBy { currentFolderGridItem ->
+        currentFolderGridItem.folderId
+    }
+
+    return folderGridItems.map { currentFolderGridItem ->
+        FolderGridItemWrapper(
+            folderGridItem = currentFolderGridItem,
+            applicationInfoGridItems = applicationInfoGridItemsByFolderId[currentFolderGridItem.id].orEmpty(),
+            shortcutInfoGridItems = shortcutInfoGridItemsByFolderId[currentFolderGridItem.id].orEmpty(),
+            shortcutConfigGridItems = shortcutConfigGridItemsByFolderId[currentFolderGridItem.id].orEmpty(),
+            folderGridItems = folderGridItemsByFolderId[currentFolderGridItem.id].orEmpty(),
+        )
+    }.asPreviewFolders(
+        maxFolderColumns = maxFolderColumns,
+        maxFolderRows = maxFolderRows,
+    )
+}
+
+/**
+ * Converts a folder wrapper into a popup containing ordered children, page groups, and preview
+ * items.
+ */
+private suspend fun FolderGridItemWrapper.asPreviewFolder(
+    maxFolderColumns: Int,
+    maxFolderRows: Int,
+): FolderPopup {
+    val folderGridItems = (
+        applicationInfoGridItems.map { currentApplicationInfoGridItem ->
+            currentApplicationInfoGridItem.asGridItem()
+        } + shortcutInfoGridItems.map { currentShortcutInfoGridItem ->
+            currentShortcutInfoGridItem.asGridItem()
+        } +
+            shortcutConfigGridItems.map { currentShortcutConfigGridItem ->
+                currentShortcutConfigGridItem.asGridItem()
+            } +
+            folderGridItems.map { currentFolderGridItem ->
+                currentFolderGridItem.asGridItem()
+            }
+        ).sortedBy { currentGridItem ->
+        currentGridItem.data.folderIndexOrNull() ?: error("Unsupported folder grid item")
+    }
+
+    val (columns, rows) = getGridDimension(
+        count = folderGridItems.size,
+        maxFolderColumns = maxFolderColumns,
+        maxFolderRows = maxFolderRows,
+    )
+
+    val folderGridItemsByPage = folderGridItems.getGridItemsByPage(
+        columns = columns,
+        rows = rows,
+    )
+
+    val firstPageFolderGridItems = folderGridItemsByPage.values.firstOrNull().orEmpty()
+
+    val previewFolderGridItems = getPreviewFolderGridItems(
+        columns = columns,
+        rows = rows,
+        gridItems = firstPageFolderGridItems,
+    )
+
+    return FolderPopup(
+        folderGridItem = folderGridItem,
+        previewFolderGridItems = previewFolderGridItems,
+        folderGridItems = folderGridItems,
+        folderGridItemsByPage = folderGridItemsByPage,
+        columns = columns,
+        rows = rows,
+    )
+}
 
 /** Removes a shortcut from the launcher's pinned shortcut list when permission is available. */
 private suspend fun updatePinShortcutsByPackageName(

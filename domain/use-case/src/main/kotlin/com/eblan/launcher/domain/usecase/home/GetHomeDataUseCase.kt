@@ -28,7 +28,7 @@ import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.platform.PackageManagerWrapper
 import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
-import com.eblan.launcher.domain.usecase.folder.asPreviewFolders
+import com.eblan.launcher.domain.usecase.util.asPreviewFolders
 import com.eblan.launcher.domain.usecase.util.getIconPackFilePaths
 import com.eblan.launcher.domain.usecase.util.isTopLevel
 import com.eblan.launcher.domain.usecase.util.toGridItems

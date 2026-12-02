@@ -24,6 +24,7 @@ import com.eblan.launcher.domain.model.application.AppDrawerGridItemData
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
+import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
@@ -35,6 +36,8 @@ import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
+import com.eblan.launcher.domain.usecase.util.getApplicationComparator
 import com.eblan.launcher.domain.usecase.util.getIconPackFilePaths
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -70,7 +73,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         val iconPackPackageName = userData.generalSettings.iconPackPackageName
         val appDrawerSettings = userData.appDrawerSettings
 
-        val eblanApplicationInfosByTag = getEblanApplicationInfos(
+        val eblanApplicationInfosByTag = filterAndSortApplications(
             eblanApplicationInfos = eblanApplicationInfos,
             excludeTaggedApps = appDrawerSettings.excludeTaggedApps,
             tagId = tagId,
@@ -78,7 +81,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
             sortOrder = appDrawerSettings.appDrawerSortOrder,
         )
 
-        val folderEblanApplicationInfosByTag = getFolderEblanApplicationInfos(
+        val folderEblanApplicationInfosByTag = getTopLevelSortedFolders(
             folderEblanApplicationInfos = folderEblanApplicationInfos,
             tagId = tagId,
         )
@@ -94,7 +97,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
 
         when (appDrawerSettings.appDrawerType) {
             AppDrawerType.Vertical ->
-                getVerticalEblanApplicationInfos(
+                buildVerticalDrawerLayout(
                     eblanApplicationInfos = eblanApplicationInfosByTag,
                     folderEblanApplicationInfos = folderEblanApplicationInfosByTag,
                     iconPackFilePaths = iconPackFilePaths,
@@ -104,7 +107,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
                 )
 
             AppDrawerType.Horizontal ->
-                getHorizontalEblanApplicationInfos(
+                buildHorizontalDrawerLayout(
                     horizontalAppDrawerColumns = appDrawerSettings.horizontalAppDrawerColumns,
                     horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
                     eblanApplicationInfos = eblanApplicationInfosByTag,
@@ -118,7 +121,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
     }.flowOn(defaultDispatcher)
 
     /** Groups vertical drawer contents by user and adds folders to the personal profile. */
-    private suspend fun getVerticalEblanApplicationInfos(
+    private suspend fun buildVerticalDrawerLayout(
         eblanApplicationInfos: List<EblanApplicationInfo>,
         folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
         iconPackFilePaths: Map<String, String?>,
@@ -126,73 +129,42 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         sortOrder: AppDrawerSortOrder,
         folderFirst: Boolean,
     ): GetEblanApplicationInfosByTag {
-        val groupedUsers = eblanApplicationInfos
-            .groupBy { currentEblanApplicationInfo ->
+        val eblanApplicationInfosByEblanUser = groupApplicationsByUser(
+            eblanApplicationInfos = eblanApplicationInfos,
+            folderEblanApplicationInfos = folderEblanApplicationInfos,
+        )
+
+        val privateEblanUser = eblanApplicationInfosByEblanUser.keys.firstOrNull { currentEblanUser ->
+            currentEblanUser.eblanUserType == EblanUserType.Private
+        }
+
+        val appDrawerGridItems = eblanApplicationInfosByEblanUser
+            .filterKeys { currentEblanUser -> currentEblanUser != privateEblanUser }
+            .entries
+            .associate { (eblanUser, currentEblanApplicationInfos) ->
                 EblanUserPageKey(
-                    eblanUser = launcherAppsWrapper.getUser(currentEblanApplicationInfo.serialNumber),
+                    eblanUser = eblanUser,
                     page = 0,
+                ) to buildUserAppDrawerGridItems(
+                    eblanUser = eblanUser,
+                    eblanApplicationInfos = currentEblanApplicationInfos,
+                    folderEblanApplicationInfos = folderEblanApplicationInfos,
+                    sortBy = sortBy,
+                    sortOrder = sortOrder,
+                    folderFirst = folderFirst,
                 )
-            }
-            .toSortedMap(
-                nullsLast(
-                    compareBy { currentEblanUserPageKey ->
-                        currentEblanUserPageKey.eblanUser.serialNumber
-                    },
-                ),
-            )
-
-        val groupedUsersWithFolders =
-            if (
-                folderEblanApplicationInfos.isNotEmpty() &&
-                groupedUsers.keys.none { currentEblanUserPageKey ->
-                    currentEblanUserPageKey.eblanUser.eblanUserType == EblanUserType.Personal
-                }
-            ) {
-                val personalEblanUserPageKey = EblanUserPageKey(
-                    eblanUser = launcherAppsWrapper.getUser(0L),
-                    page = 0,
-                )
-
-                groupedUsers + (personalEblanUserPageKey to emptyList())
-            } else {
-                groupedUsers
-            }
-
-        val privateEblanUserPageKey =
-            groupedUsersWithFolders.keys.firstOrNull { currentEblanUserPageKey ->
-                currentEblanUserPageKey.eblanUser.eblanUserType == EblanUserType.Private
-            }
-
-        val appDrawerGridItems = groupedUsersWithFolders
-            .filterKeys { currentEblanUserPageKey ->
-                currentEblanUserPageKey != privateEblanUserPageKey
-            }
-            .mapValues { (eblanUserPageKey, currentEblanApplicationInfos) ->
-                if (eblanUserPageKey.eblanUser.eblanUserType == EblanUserType.Personal) {
-                    buildPersonalAppDrawerGridItems(
-                        eblanApplicationInfos = currentEblanApplicationInfos,
-                        folderEblanApplicationInfos = folderEblanApplicationInfos,
-                        sortBy = sortBy,
-                        sortOrder = sortOrder,
-                        folderFirst = folderFirst,
-                    )
-                } else {
-                    currentEblanApplicationInfos.map {
-                        it.toAppDrawerGridItem()
-                    }
-                }
             }
 
         return GetEblanApplicationInfosByTag(
             eblanApplicationInfos = appDrawerGridItems,
-            privateEblanUser = privateEblanUserPageKey?.eblanUser,
-            privateEblanApplicationInfos = groupedUsers[privateEblanUserPageKey].orEmpty(),
+            privateEblanUser = privateEblanUser,
+            privateEblanApplicationInfos = privateEblanUser?.let(eblanApplicationInfosByEblanUser::get).orEmpty(),
             iconPackFilePaths = iconPackFilePaths,
         )
     }
 
     /** Groups horizontal drawer results by user and splits each user's items into pages. */
-    private suspend fun getHorizontalEblanApplicationInfos(
+    private suspend fun buildHorizontalDrawerLayout(
         horizontalAppDrawerColumns: Int,
         horizontalAppDrawerRows: Int,
         eblanApplicationInfos: List<EblanApplicationInfo>,
@@ -204,58 +176,22 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
     ): GetEblanApplicationInfosByTag {
         val pageSize = (horizontalAppDrawerColumns * horizontalAppDrawerRows).coerceAtLeast(1)
 
-        val groupedUsers = eblanApplicationInfos.groupBy { currentEblanApplicationInfo ->
-            launcherAppsWrapper.getUser(currentEblanApplicationInfo.serialNumber)
-        }.filterKeys { currentEblanUser ->
-            !(
-                currentEblanUser.eblanUserType == EblanUserType.Private &&
-                    currentEblanUser.isPrivateSpaceEntryPointHidden &&
-                    currentEblanUser.isPrivateSpaceLocked
-                )
-        }.toSortedMap(
-            nullsLast(
-                compareBy { currentEblanUser ->
-                    currentEblanUser.serialNumber
-                },
-            ),
+        val eblanApplicationInfosByEblanUser = groupApplicationsByUser(
+            eblanApplicationInfos = eblanApplicationInfos,
+            folderEblanApplicationInfos = folderEblanApplicationInfos,
+            hideLockedPrivateEntryPoint = true,
         )
 
-        val groupedUsersWithFolders =
-            if (
-                folderEblanApplicationInfos.isNotEmpty() &&
-                groupedUsers.keys.none { currentEblanUser ->
-                    currentEblanUser.eblanUserType == EblanUserType.Personal
-                }
-            ) {
-                val personalEblanUser = launcherAppsWrapper.getUser(0L)
-
-                (groupedUsers + (personalEblanUser to emptyList())).toSortedMap(
-                    nullsLast(
-                        compareBy { currentEblanUser ->
-                            currentEblanUser.serialNumber
-                        },
-                    ),
-                )
-            } else {
-                groupedUsers
-            }
-
-        val groupedAppDrawerGridItems = groupedUsersWithFolders
+        val groupedAppDrawerGridItems = eblanApplicationInfosByEblanUser
             .flatMap { (eblanUser, currentEblanApplicationInfos) ->
-                val appDrawerGridItems =
-                    if (eblanUser.eblanUserType == EblanUserType.Personal) {
-                        buildPersonalAppDrawerGridItems(
-                            eblanApplicationInfos = currentEblanApplicationInfos,
-                            folderEblanApplicationInfos = folderEblanApplicationInfos,
-                            sortBy = sortBy,
-                            sortOrder = sortOrder,
-                            folderFirst = folderFirst,
-                        )
-                    } else {
-                        currentEblanApplicationInfos.map {
-                            it.toAppDrawerGridItem()
-                        }
-                    }
+                val appDrawerGridItems = buildUserAppDrawerGridItems(
+                    eblanUser = eblanUser,
+                    eblanApplicationInfos = currentEblanApplicationInfos,
+                    folderEblanApplicationInfos = folderEblanApplicationInfos,
+                    sortBy = sortBy,
+                    sortOrder = sortOrder,
+                    folderFirst = folderFirst,
+                )
 
                 appDrawerGridItems.chunked(pageSize)
                     .mapIndexed { index, chunkedAppDrawerGridItems ->
@@ -274,6 +210,75 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         )
     }
 
+    /** Groups applications by user sorted by serial number, ensuring the personal user exists for folders. */
+    private suspend fun groupApplicationsByUser(
+        eblanApplicationInfos: List<EblanApplicationInfo>,
+        folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
+        hideLockedPrivateEntryPoint: Boolean = false,
+    ): Map<EblanUser, List<EblanApplicationInfo>> {
+        val eblanUsersBySerialNumber = mutableMapOf<Long, EblanUser>()
+        val eblanUserComparator = compareBy<EblanUser> { currentEblanUser ->
+            currentEblanUser.serialNumber
+        }
+
+        val eblanApplicationInfosByEblanUser = eblanApplicationInfos
+            .groupBy { currentEblanApplicationInfo ->
+                eblanUsersBySerialNumber.getOrPut(currentEblanApplicationInfo.serialNumber) {
+                    launcherAppsWrapper.getUser(currentEblanApplicationInfo.serialNumber)
+                }
+            }
+            .let { eblanApplicationInfosByEblanUserMap ->
+                if (hideLockedPrivateEntryPoint) {
+                    eblanApplicationInfosByEblanUserMap.filterKeys { currentEblanUser ->
+                        !(
+                            currentEblanUser.eblanUserType == EblanUserType.Private &&
+                                currentEblanUser.isPrivateSpaceEntryPointHidden &&
+                                currentEblanUser.isPrivateSpaceLocked
+                            )
+                    }
+                } else {
+                    eblanApplicationInfosByEblanUserMap
+                }
+            }
+            .toSortedMap(eblanUserComparator)
+
+        val needsPersonalProfile = folderEblanApplicationInfos.isNotEmpty() &&
+            eblanApplicationInfosByEblanUser.keys.none { currentEblanUser ->
+                currentEblanUser.eblanUserType == EblanUserType.Personal
+            }
+
+        return if (needsPersonalProfile) {
+            val personalEblanUser = eblanUsersBySerialNumber.getOrPut(PERSONAL_USER_SERIAL_NUMBER) {
+                launcherAppsWrapper.getUser(PERSONAL_USER_SERIAL_NUMBER)
+            }
+            (eblanApplicationInfosByEblanUser + (personalEblanUser to emptyList())).toSortedMap(eblanUserComparator)
+        } else {
+            eblanApplicationInfosByEblanUser
+        }
+    }
+
+    /** Builds the drawer grid items for a user, merging folders into the personal profile. */
+    private fun buildUserAppDrawerGridItems(
+        eblanUser: EblanUser,
+        eblanApplicationInfos: List<EblanApplicationInfo>,
+        folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
+        sortBy: AppDrawerSortBy,
+        sortOrder: AppDrawerSortOrder,
+        folderFirst: Boolean,
+    ): List<AppDrawerGridItem> = if (eblanUser.eblanUserType == EblanUserType.Personal) {
+        buildPersonalAppDrawerGridItems(
+            eblanApplicationInfos = eblanApplicationInfos,
+            folderEblanApplicationInfos = folderEblanApplicationInfos,
+            sortBy = sortBy,
+            sortOrder = sortOrder,
+            folderFirst = folderFirst,
+        )
+    } else {
+        eblanApplicationInfos.map { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.toAppDrawerGridItem()
+        }
+    }
+
     /**
      * Combines personal-profile folders and applications according to the folder-first and sort
      * settings.
@@ -285,34 +290,34 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         sortOrder: AppDrawerSortOrder,
         folderFirst: Boolean,
     ): List<AppDrawerGridItem> {
-        val folderGridItems = folderEblanApplicationInfos.map {
-            it.toAppDrawerGridItem()
+        val folderAppDrawerGridItems = folderEblanApplicationInfos.map { currentFolderEblanApplicationInfo ->
+            currentFolderEblanApplicationInfo.toAppDrawerGridItem()
         }
-        val applicationGridItems = eblanApplicationInfos.map {
-            it.toAppDrawerGridItem()
+        val applicationAppDrawerGridItems = eblanApplicationInfos.map { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.toAppDrawerGridItem()
         }
 
         if (folderFirst) {
-            return folderGridItems + applicationGridItems
+            return folderAppDrawerGridItems + applicationAppDrawerGridItems
         }
 
         if (sortBy != AppDrawerSortBy.Name) {
-            return applicationGridItems + folderGridItems
+            return applicationAppDrawerGridItems + folderAppDrawerGridItems
         }
 
-        val labelComparator = compareBy<AppDrawerGridItem, String>(String.CASE_INSENSITIVE_ORDER) {
-            it.getLabel()
+        val labelComparator = compareBy<AppDrawerGridItem, String>(String.CASE_INSENSITIVE_ORDER) { currentAppDrawerGridItem ->
+            currentAppDrawerGridItem.getLabel()
         }
-        val comparator = when (sortOrder) {
+        val appDrawerGridItemComparator = when (sortOrder) {
             AppDrawerSortOrder.Ascending -> labelComparator
             AppDrawerSortOrder.Descending -> labelComparator.reversed()
         }
 
-        return (applicationGridItems + folderGridItems).sortedWith(comparator)
+        return (applicationAppDrawerGridItems + folderAppDrawerGridItems).sortedWith(appDrawerGridItemComparator)
     }
 
     /** Selects eligible applications by tag, omitting hidden and folder-contained applications. */
-    private suspend fun getEblanApplicationInfos(
+    private suspend fun filterAndSortApplications(
         eblanApplicationInfos: List<EblanApplicationInfo>,
         excludeTaggedApps: Boolean,
         tagId: Long?,
@@ -340,7 +345,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
     }
 
     /** Selects top-level folders for an untagged drawer view ordered by folder index. */
-    private fun getFolderEblanApplicationInfos(
+    private fun getTopLevelSortedFolders(
         folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
         tagId: Long?,
     ): List<FolderEblanApplicationInfo> {
@@ -359,12 +364,13 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
             )
     }
 
-    private fun AppDrawerGridItem.getLabel(): String = when (val currentData = data) {
+    private fun AppDrawerGridItem.getLabel(): String = when (val currentAppDrawerGridItemData = data) {
         is AppDrawerGridItemData.ApplicationInfo ->
-            currentData.eblanApplicationInfo.customLabel ?: currentData.eblanApplicationInfo.label
+            currentAppDrawerGridItemData.eblanApplicationInfo.customLabel
+                ?: currentAppDrawerGridItemData.eblanApplicationInfo.label
 
         is AppDrawerGridItemData.Folder ->
-            currentData.folderEblanApplicationInfo.label
+            currentAppDrawerGridItemData.folderEblanApplicationInfo.label
     }
 
     private fun EblanApplicationInfo.toAppDrawerGridItem(): AppDrawerGridItem = AppDrawerGridItem(
@@ -376,42 +382,4 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         id = id,
         data = AppDrawerGridItemData.Folder(this),
     )
-}
-
-/** Builds the application comparator for the selected sort criterion and direction. */
-internal fun getApplicationComparator(
-    sortBy: AppDrawerSortBy,
-    sortOrder: AppDrawerSortOrder,
-): Comparator<EblanApplicationInfo> {
-    val labelComparator =
-        compareBy<EblanApplicationInfo, String>(String.CASE_INSENSITIVE_ORDER) {
-            it.customLabel ?: it.label
-        }
-
-    return when (sortBy) {
-        AppDrawerSortBy.Name -> when (sortOrder) {
-            AppDrawerSortOrder.Ascending -> labelComparator
-            AppDrawerSortOrder.Descending -> labelComparator.reversed()
-        }
-
-        AppDrawerSortBy.Installed -> when (sortOrder) {
-            AppDrawerSortOrder.Ascending ->
-                compareBy<EblanApplicationInfo> { it.firstInstallTime }
-                    .then(labelComparator)
-
-            AppDrawerSortOrder.Descending ->
-                compareByDescending<EblanApplicationInfo> { it.firstInstallTime }
-                    .then(labelComparator)
-        }
-
-        AppDrawerSortBy.Update -> when (sortOrder) {
-            AppDrawerSortOrder.Ascending ->
-                compareBy<EblanApplicationInfo> { it.lastUpdateTime }
-                    .then(labelComparator)
-
-            AppDrawerSortOrder.Descending ->
-                compareByDescending<EblanApplicationInfo> { it.lastUpdateTime }
-                    .then(labelComparator)
-        }
-    }
 }

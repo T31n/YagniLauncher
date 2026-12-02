@@ -20,9 +20,10 @@ package com.eblan.launcher.domain.usecase.folder
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.grid.GridItem
-import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.repository.GridRepository
+import com.eblan.launcher.domain.usecase.util.folderIdOrNull
+import com.eblan.launcher.domain.usecase.util.withFolderPlacement
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -57,51 +58,28 @@ class MoveFolderGridItemUseCase @Inject constructor(
         gridHeight: Int,
         currentPage: Int,
     ): MoveGridItemResult = withContext(defaultDispatcher) {
-        val gridItemsPerPage = columns * rows
+        val updatedFolderGridItems = folderGridItems.reorderFolderItemByDrag(
+            movingItemId = movingGridItem.id,
+            idSelector = { currentGridItem -> currentGridItem.id },
+            columns = columns,
+            rows = rows,
+            dragX = dragX,
+            dragY = dragY,
+            gridWidth = gridWidth,
+            gridHeight = gridHeight,
+            currentPage = currentPage,
+        )
 
-        val cellWidth = gridWidth / columns
-        val cellHeight = gridHeight / rows
-
-        val targetColumn = dragX / cellWidth
-        val targetRow = dragY / cellHeight
-
-        val targetIndex =
-            currentPage * gridItemsPerPage + targetRow * columns + targetColumn
-
-        val updatedFolderGridItems = folderGridItems.toMutableList()
-
-        val movingIndex =
-            updatedFolderGridItems.indexOfFirst { currentGridItem ->
-                currentGridItem.id == movingGridItem.id
-            }
-
-        if (movingIndex != -1) {
-            updatedFolderGridItems.add(
-                targetIndex.coerceIn(
-                    0,
-                    updatedFolderGridItems.size - 1,
+        val indexedFolderGridItems = updatedFolderGridItems.mapIndexed { index, currentGridItem ->
+            currentGridItem.copy(
+                data = currentGridItem.data.withFolderPlacement(
+                    folderId = currentGridItem.data.folderIdOrNull(),
+                    index = index,
                 ),
-                updatedFolderGridItems.removeAt(movingIndex),
             )
         }
 
-        val indexedGridItems = updatedFolderGridItems.mapIndexed { index, gridItem ->
-            when (val data = gridItem.data) {
-                is GridItemData.ApplicationInfo -> gridItem.copy(data = data.copy(index = index))
-
-                is GridItemData.ShortcutConfig -> gridItem.copy(data = data.copy(index = index))
-
-                is GridItemData.ShortcutInfo ->
-                    gridItem.copy(data = data.copy(index = index))
-
-                is GridItemData.Folder ->
-                    gridItem.copy(data = data.copy(index = index))
-
-                else -> error("Unsupported move Folder GridItem ")
-            }
-        }
-
-        gridRepository.upsertGridItems(indexedGridItems)
+        gridRepository.upsertGridItems(indexedFolderGridItems)
 
         MoveGridItemResult(
             isSuccess = true,

@@ -47,38 +47,43 @@ class CachePageItemsUseCase @Inject constructor(
         gridItems: List<GridItem>,
         associate: Associate,
     ): List<PageItem> = withContext(defaultDispatcher) {
-        val userData = userDataRepository.userDataFlow.first()
+        val homeSettings = userDataRepository.userDataFlow.first().homeSettings
 
-        val columns = when (associate) {
-            Associate.Grid -> userData.homeSettings.columns
-            Associate.Dock -> userData.homeSettings.dockColumns
-        }
+        val pageLayoutConfig = when (associate) {
+            Associate.Grid -> PageLayoutConfig(
+                columns = homeSettings.columns,
+                rows = homeSettings.rows,
+                pageCount = homeSettings.pageCount,
+            )
 
-        val rows = when (associate) {
-            Associate.Grid -> userData.homeSettings.rows
-            Associate.Dock -> userData.homeSettings.dockRows
-        }
-
-        val pageCount = when (associate) {
-            Associate.Grid -> userData.homeSettings.pageCount
-            Associate.Dock -> userData.homeSettings.dockPageCount
+            Associate.Dock -> PageLayoutConfig(
+                columns = homeSettings.dockColumns,
+                rows = homeSettings.dockRows,
+                pageCount = homeSettings.dockPageCount,
+            )
         }
 
         val gridItemsByPage = gridItems.filter { currentGridItem ->
             isGridItemSpanWithinBounds(
                 gridItem = currentGridItem,
-                columns = columns,
-                rows = rows,
+                columns = pageLayoutConfig.columns,
+                rows = pageLayoutConfig.rows,
             ) && currentGridItem.associate == associate
         }.groupBy { currentGridItem ->
             currentGridItem.page
         }
 
-        (0 until pageCount).map { currentPage ->
+        (0 until pageLayoutConfig.pageCount).map { currentPage ->
             PageItem(
                 id = currentPage,
                 gridItems = gridItemsByPage[currentPage].orEmpty(),
             )
         }
     }
+
+    private data class PageLayoutConfig(
+        val columns: Int,
+        val rows: Int,
+        val pageCount: Int,
+    )
 }

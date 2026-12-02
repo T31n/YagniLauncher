@@ -35,9 +35,8 @@ import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.application.GetEblanShortcutInfosUseCase
-import com.eblan.launcher.domain.usecase.application.getApplicationComparator
+import com.eblan.launcher.domain.usecase.util.getApplicationComparator
 import com.eblan.launcher.domain.usecase.util.getIconPackFilePaths
-import com.eblan.launcher.domain.usecase.util.getItemsByLabel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

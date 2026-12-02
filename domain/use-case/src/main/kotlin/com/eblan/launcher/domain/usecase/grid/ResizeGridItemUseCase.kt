@@ -75,7 +75,7 @@ class ResizeGridItemUseCase @Inject constructor(
             }
 
             if (gridItemBySpan != null) {
-                handleConflictsOfGridItemSpan(
+                resolveSpanConflict(
                     oldGridItem = oldGridItem,
                     conflictingGridItem = gridItemBySpan,
                     gridItems = gridItems,
@@ -92,7 +92,7 @@ class ResizeGridItemUseCase @Inject constructor(
     }
 
     /** Moves conflicting items away from the resized span, restoring the original item on failure. */
-    private suspend fun handleConflictsOfGridItemSpan(
+    private suspend fun resolveSpanConflict(
         oldGridItem: GridItem,
         conflictingGridItem: GridItem,
         gridItems: List<GridItem>,

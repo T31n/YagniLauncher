@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.domain.usecase.util
+package com.eblan.launcher.domain.usecase.search
 
 import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
 import java.text.Normalizer

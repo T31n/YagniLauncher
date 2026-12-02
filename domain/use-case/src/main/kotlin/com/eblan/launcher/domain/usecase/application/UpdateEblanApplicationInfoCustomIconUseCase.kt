@@ -48,18 +48,12 @@ class UpdateEblanApplicationInfoCustomIconUseCase @Inject constructor(
     suspend operator fun invoke(
         eblanApplicationInfo: EblanApplicationInfo,
         uri: String,
-    ) = withContext(ioDispatcher) {
-        val customIcon = getCustomIcon(
+    ) = updateCustomIcon(eblanApplicationInfo = eblanApplicationInfo) {
+        getCustomIcon(
             contentResolverWrapper = contentResolverWrapper,
             fileManager = fileManager,
             iconKeyGenerator = iconKeyGenerator,
             uri = uri,
-        ) ?: return@withContext
-
-        eblanApplicationInfoRepository.updateEblanApplicationInfo(
-            eblanApplicationInfo.copy(
-                customIcon = customIcon,
-            ),
         )
     }
 
@@ -74,12 +68,19 @@ class UpdateEblanApplicationInfoCustomIconUseCase @Inject constructor(
     suspend operator fun invoke(
         eblanApplicationInfo: EblanApplicationInfo,
         byteArray: ByteArray,
-    ) = withContext(ioDispatcher) {
-        val customIcon = getCustomIcon(
+    ) = updateCustomIcon(eblanApplicationInfo = eblanApplicationInfo) {
+        getCustomIcon(
             fileManager = fileManager,
             iconKeyGenerator = iconKeyGenerator,
             byteArray = byteArray,
-        ) ?: return@withContext
+        )
+    }
+
+    private suspend fun updateCustomIcon(
+        eblanApplicationInfo: EblanApplicationInfo,
+        resolveCustomIcon: suspend () -> String?,
+    ) = withContext(ioDispatcher) {
+        val customIcon = resolveCustomIcon() ?: return@withContext
 
         eblanApplicationInfoRepository.updateEblanApplicationInfo(
             eblanApplicationInfo.copy(

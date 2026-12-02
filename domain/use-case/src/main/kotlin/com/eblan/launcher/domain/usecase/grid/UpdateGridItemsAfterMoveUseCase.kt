@@ -26,8 +26,10 @@ import com.eblan.launcher.domain.repository.FolderGridItemRepository
 import com.eblan.launcher.domain.repository.GridRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.folder.CleanupFolderGridItemsUseCase
-import com.eblan.launcher.domain.usecase.folder.asPreviewFolders
+import com.eblan.launcher.domain.usecase.util.asPreviewFolders
+import com.eblan.launcher.domain.usecase.util.folderIndexOrNull
 import com.eblan.launcher.domain.usecase.util.getRecursiveFolderGridItems
+import com.eblan.launcher.domain.usecase.util.withFolderPlacement
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -59,7 +61,7 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
                 if (conflictingGridItem != null) {
                     when (conflictingGridItem.data) {
                         is GridItemData.Folder -> {
-                            val previewFolderGridItems =
+                            val folderPopupGridItems =
                                 folderGridItemRepository.getFolderGridItemWrappers()
                                     .asPreviewFolders(
                                         maxFolderColumns = userData.folderSettings.maxFolderColumns,
@@ -67,12 +69,12 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
                                     )
 
                             val folderGridItems = getRecursiveFolderGridItems(
-                                folderPopupGridItems = previewFolderGridItems,
+                                folderPopupGridItems = folderPopupGridItems,
                                 folderId = conflictingGridItem.id,
                             )
 
-                            addMovingGridItemIntoFolder(
-                                conflictingGridItemId = conflictingGridItem.id,
+                            appendItemToFolder(
+                                folderId = conflictingGridItem.id,
                                 movingGridItem = movingGridItem,
                                 folderGridItems = folderGridItems,
                             )
@@ -83,7 +85,7 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
                         is GridItemData.ShortcutInfo,
                         is GridItemData.Widget,
                         -> {
-                            createNewFolder(
+                            createFolderFromItems(
                                 conflictingGridItem = conflictingGridItem,
                                 movingGridItem = movingGridItem,
                             )
@@ -99,113 +101,46 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
     }
 
     /** Adds the moved item to an existing folder and assigns it the next child index. */
-    private suspend fun addMovingGridItemIntoFolder(
-        conflictingGridItemId: String,
+    private suspend fun appendItemToFolder(
+        folderId: String,
         movingGridItem: GridItem,
         folderGridItems: List<GridItem>,
     ) {
-        val index = folderGridItems.maxOfOrNull { currentGridItem ->
-            when (val folderData = currentGridItem.data) {
-                is GridItemData.ApplicationInfo -> folderData.index + 1
-                is GridItemData.ShortcutConfig -> folderData.index + 1
-                is GridItemData.ShortcutInfo -> folderData.index + 1
-                is GridItemData.Folder -> folderData.index + 1
-                else -> error("Unsupported addMovingGridItemIntoFolder")
-            }
+        val nextIndex = folderGridItems.maxOfOrNull { currentGridItem ->
+            val currentIndex = currentGridItem.data.folderIndexOrNull()
+                ?: error("Unsupported appendItemToFolder")
+            currentIndex + 1
         } ?: 0
 
-        val newData = when (val folderData = movingGridItem.data) {
-            is GridItemData.ApplicationInfo -> folderData.copy(
-                index = index,
-                folderId = conflictingGridItemId,
-            )
+        val updatedGridItemData = movingGridItem.data.withFolderPlacement(
+            folderId = folderId,
+            index = nextIndex,
+        )
 
-            is GridItemData.ShortcutInfo -> folderData.copy(
-                index = index,
-                folderId = conflictingGridItemId,
-            )
-
-            is GridItemData.ShortcutConfig -> folderData.copy(
-                index = index,
-                folderId = conflictingGridItemId,
-            )
-
-            is GridItemData.Folder -> folderData.copy(
-                index = index,
-                folderId = conflictingGridItemId,
-            )
-
-            else -> error("Unsupported addMovingGridItemIntoFolder")
-        }
-
-        gridRepository.updateGridItem(movingGridItem.copy(data = newData))
+        gridRepository.updateGridItem(movingGridItem.copy(data = updatedGridItemData))
     }
 
     /** Creates a new folder containing the conflicting item followed by the moved item. */
-    private suspend fun createNewFolder(
+    private suspend fun createFolderFromItems(
         conflictingGridItem: GridItem,
         movingGridItem: GridItem,
     ) {
-        val id = Uuid.random().toHexString()
+        val folderId = Uuid.random().toHexString()
 
-        val conflictingData = when (val data = conflictingGridItem.data) {
-            is GridItemData.ApplicationInfo -> {
-                data.copy(
-                    folderId = id,
-                    index = 0,
-                )
-            }
+        val conflictingGridItemData = conflictingGridItem.data.withFolderPlacement(
+            folderId = folderId,
+            index = 0,
+        )
 
-            is GridItemData.ShortcutInfo -> {
-                data.copy(
-                    folderId = id,
-                    index = 0,
-                )
-            }
-
-            is GridItemData.ShortcutConfig -> {
-                data.copy(
-                    folderId = id,
-                    index = 0,
-                )
-            }
-
-            is GridItemData.Folder -> data.copy(
-                folderId = id,
-                index = 0,
-            )
-
-            else -> error("Unsupported createNewFolder")
-        }
-
-        val movingData = when (val data = movingGridItem.data) {
-            is GridItemData.ApplicationInfo -> data.copy(
-                folderId = id,
-                index = 1,
-            )
-
-            is GridItemData.ShortcutInfo -> data.copy(
-                folderId = id,
-                index = 1,
-            )
-
-            is GridItemData.ShortcutConfig -> data.copy(
-                folderId = id,
-                index = 1,
-            )
-
-            is GridItemData.Folder -> data.copy(
-                folderId = id,
-                index = 1,
-            )
-
-            else -> error("Unsupported createNewFolder")
-        }
+        val movingGridItemData = movingGridItem.data.withFolderPlacement(
+            folderId = folderId,
+            index = 1,
+        )
 
         gridRepository.upsertGridItems(
             listOf(
                 conflictingGridItem.copy(
-                    id = id,
+                    id = folderId,
                     data = GridItemData.Folder(
                         label = "New Folder",
                         icon = null,
@@ -213,8 +148,8 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
                         folderId = null,
                     ),
                 ),
-                conflictingGridItem.copy(data = conflictingData),
-                movingGridItem.copy(data = movingData),
+                conflictingGridItem.copy(data = conflictingGridItemData),
+                movingGridItem.copy(data = movingGridItemData),
             ),
         )
     }

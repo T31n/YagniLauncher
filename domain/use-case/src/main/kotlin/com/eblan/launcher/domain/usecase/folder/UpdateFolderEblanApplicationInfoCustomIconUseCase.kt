@@ -48,18 +48,12 @@ class UpdateFolderEblanApplicationInfoCustomIconUseCase @Inject constructor(
     suspend operator fun invoke(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         uri: String,
-    ) = withContext(ioDispatcher) {
-        val icon = getCustomIcon(
+    ) = updateCustomIcon(folderEblanApplicationInfo = folderEblanApplicationInfo) {
+        getCustomIcon(
             contentResolverWrapper = contentResolverWrapper,
             fileManager = fileManager,
             iconKeyGenerator = iconKeyGenerator,
             uri = uri,
-        ) ?: return@withContext
-
-        folderEblanApplicationInfoRepository.upsertFolderEblanApplicationInfo(
-            folderEblanApplicationInfo.copy(
-                icon = icon,
-            ),
         )
     }
 
@@ -74,12 +68,19 @@ class UpdateFolderEblanApplicationInfoCustomIconUseCase @Inject constructor(
     suspend operator fun invoke(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         byteArray: ByteArray,
-    ) = withContext(ioDispatcher) {
-        val icon = getCustomIcon(
+    ) = updateCustomIcon(folderEblanApplicationInfo = folderEblanApplicationInfo) {
+        getCustomIcon(
             fileManager = fileManager,
             iconKeyGenerator = iconKeyGenerator,
             byteArray = byteArray,
-        ) ?: return@withContext
+        )
+    }
+
+    private suspend fun updateCustomIcon(
+        folderEblanApplicationInfo: FolderEblanApplicationInfo,
+        resolveIcon: suspend () -> String?,
+    ) = withContext(ioDispatcher) {
+        val icon = resolveIcon() ?: return@withContext
 
         folderEblanApplicationInfoRepository.upsertFolderEblanApplicationInfo(
             folderEblanApplicationInfo.copy(

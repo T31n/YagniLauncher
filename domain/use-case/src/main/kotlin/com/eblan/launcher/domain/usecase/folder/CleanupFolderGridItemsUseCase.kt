@@ -22,7 +22,9 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.repository.GridRepository
+import com.eblan.launcher.domain.usecase.util.folderIdOrNull
 import com.eblan.launcher.domain.usecase.util.toGridItems
+import com.eblan.launcher.domain.usecase.util.withFolderPlacement
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -40,122 +42,89 @@ class CleanupFolderGridItemsUseCase @Inject constructor(
         gridRepository.withTransaction {
             val gridItems = gridRepository.getGridItems().toGridItems()
 
-            val gridItemsByFolderId = gridItems
-                .groupBy { currentGridItem -> currentGridItem.folderIdOrNull() }
-                .mapValues { (_, currentGridItems) -> currentGridItems.toMutableList() }
-                .toMutableMap()
-
-            val gridItemsToUpsertById = mutableMapOf<String, GridItem>()
-            val gridItemsToDeleteById = mutableMapOf<String, GridItem>()
-            val visitedFolderGridItemIds = mutableSetOf<String>()
+            val folderGridItemCleanupState = FolderGridItemCleanupState(
+                gridItemsByFolderId = gridItems
+                    .groupBy { currentGridItem -> currentGridItem.data.folderIdOrNull() }
+                    .mapValues { (_, currentGridItems) -> currentGridItems.toMutableList() }
+                    .toMutableMap(),
+            )
 
             gridItems
                 .filter { currentGridItem -> currentGridItem.data is GridItemData.Folder }
                 .forEach { folderGridItem ->
-                    cleanupFolderGridItem(
+                    collapseFolderIfNeeded(
                         folderGridItem = folderGridItem,
-                        gridItemsByFolderId = gridItemsByFolderId,
-                        gridItemsToUpsertById = gridItemsToUpsertById,
-                        gridItemsToDeleteById = gridItemsToDeleteById,
-                        visitedFolderGridItemIds = visitedFolderGridItemIds,
+                        folderGridItemCleanupState = folderGridItemCleanupState,
                     )
                 }
 
-            if (gridItemsToUpsertById.isNotEmpty()) {
-                gridRepository.upsertGridItems(gridItemsToUpsertById.values.toList())
+            if (folderGridItemCleanupState.gridItemsToUpsertById.isNotEmpty()) {
+                gridRepository.upsertGridItems(folderGridItemCleanupState.gridItemsToUpsertById.values.toList())
             }
 
-            if (gridItemsToDeleteById.isNotEmpty()) {
-                gridRepository.deleteGridItems(gridItemsToDeleteById.values.toList())
+            if (folderGridItemCleanupState.gridItemsToDeleteById.isNotEmpty()) {
+                gridRepository.deleteGridItems(folderGridItemCleanupState.gridItemsToDeleteById.values.toList())
             }
         }
     }
 
-    private fun cleanupFolderGridItem(
+    private fun collapseFolderIfNeeded(
         folderGridItem: GridItem,
-        gridItemsByFolderId: MutableMap<String?, MutableList<GridItem>>,
-        gridItemsToUpsertById: MutableMap<String, GridItem>,
-        gridItemsToDeleteById: MutableMap<String, GridItem>,
-        visitedFolderGridItemIds: MutableSet<String>,
+        folderGridItemCleanupState: FolderGridItemCleanupState,
     ) {
         val folderGridItemData = folderGridItem.data as? GridItemData.Folder ?: return
-        if (!visitedFolderGridItemIds.add(folderGridItem.id)) return
+        if (!folderGridItemCleanupState.visitedFolderGridItemIds.add(folderGridItem.id)) return
 
-        gridItemsByFolderId[folderGridItem.id]
+        folderGridItemCleanupState.gridItemsByFolderId[folderGridItem.id]
             ?.toList()
             .orEmpty()
             .filter { currentGridItem -> currentGridItem.data is GridItemData.Folder }
             .forEach { childFolderGridItem ->
-                cleanupFolderGridItem(
+                collapseFolderIfNeeded(
                     folderGridItem = childFolderGridItem,
-                    gridItemsByFolderId = gridItemsByFolderId,
-                    gridItemsToUpsertById = gridItemsToUpsertById,
-                    gridItemsToDeleteById = gridItemsToDeleteById,
-                    visitedFolderGridItemIds = visitedFolderGridItemIds,
+                    folderGridItemCleanupState = folderGridItemCleanupState,
                 )
             }
 
-        val childGridItems = gridItemsByFolderId[folderGridItem.id].orEmpty()
+        val childGridItems = folderGridItemCleanupState.gridItemsByFolderId[folderGridItem.id].orEmpty()
         if (childGridItems.size > 1) return
 
-        gridItemsByFolderId[folderGridItemData.folderId]?.removeAll { currentGridItem ->
+        folderGridItemCleanupState.gridItemsByFolderId[folderGridItemData.folderId]?.removeAll { currentGridItem ->
             currentGridItem.id == folderGridItem.id
         }
 
         val singleChildGridItem = childGridItems.singleOrNull()
         if (singleChildGridItem != null && singleChildGridItem.id != folderGridItem.id) {
-            val updatedChildGridItem = singleChildGridItem.moveToFolderGridItemPosition(
+            val promotedChildGridItem = singleChildGridItem.promoteToFolderPosition(
                 folderGridItem = folderGridItem,
                 folderGridItemData = folderGridItemData,
             )
 
-            gridItemsToUpsertById[updatedChildGridItem.id] = updatedChildGridItem
-            gridItemsByFolderId.getOrPut(folderGridItemData.folderId) { mutableListOf() }
-                .add(updatedChildGridItem)
+            folderGridItemCleanupState.gridItemsToUpsertById[promotedChildGridItem.id] = promotedChildGridItem
+            folderGridItemCleanupState.gridItemsByFolderId
+                .getOrPut(folderGridItemData.folderId) { mutableListOf() }
+                .add(promotedChildGridItem)
         }
 
-        gridItemsByFolderId.remove(folderGridItem.id)
-        gridItemsToUpsertById.remove(folderGridItem.id)
-        gridItemsToDeleteById[folderGridItem.id] = folderGridItem
+        folderGridItemCleanupState.gridItemsByFolderId.remove(folderGridItem.id)
+        folderGridItemCleanupState.gridItemsToUpsertById.remove(folderGridItem.id)
+        folderGridItemCleanupState.gridItemsToDeleteById[folderGridItem.id] = folderGridItem
     }
 
-    private fun GridItem.folderIdOrNull(): String? = when (val gridItemData = data) {
-        is GridItemData.ApplicationInfo -> gridItemData.folderId
-        is GridItemData.Folder -> gridItemData.folderId
-        is GridItemData.ShortcutConfig -> gridItemData.folderId
-        is GridItemData.ShortcutInfo -> gridItemData.folderId
-        is GridItemData.Widget -> null
-    }
-
-    private fun GridItem.moveToFolderGridItemPosition(
+    private fun GridItem.promoteToFolderPosition(
         folderGridItem: GridItem,
         folderGridItemData: GridItemData.Folder,
     ): GridItem {
         val targetFolderId = folderGridItemData.folderId
         val targetGridItemIndex = if (targetFolderId == null) -1 else folderGridItemData.index
 
-        val updatedGridItemData = when (val childGridItemData = data) {
-            is GridItemData.ApplicationInfo -> childGridItemData.copy(
-                index = targetGridItemIndex,
+        val updatedGridItemData = if (data is GridItemData.Widget) {
+            data
+        } else {
+            data.withFolderPlacement(
                 folderId = targetFolderId,
-            )
-
-            is GridItemData.ShortcutConfig -> childGridItemData.copy(
                 index = targetGridItemIndex,
-                folderId = targetFolderId,
             )
-
-            is GridItemData.ShortcutInfo -> childGridItemData.copy(
-                index = targetGridItemIndex,
-                folderId = targetFolderId,
-            )
-
-            is GridItemData.Folder -> childGridItemData.copy(
-                index = targetGridItemIndex,
-                folderId = targetFolderId,
-            )
-
-            is GridItemData.Widget -> childGridItemData
         }
 
         return if (targetFolderId == null) {
@@ -180,4 +149,11 @@ class CleanupFolderGridItemsUseCase @Inject constructor(
             )
         }
     }
+
+    private data class FolderGridItemCleanupState(
+        val gridItemsByFolderId: MutableMap<String?, MutableList<GridItem>>,
+        val gridItemsToUpsertById: MutableMap<String, GridItem> = mutableMapOf(),
+        val gridItemsToDeleteById: MutableMap<String, GridItem> = mutableMapOf(),
+        val visitedFolderGridItemIds: MutableSet<String> = mutableSetOf(),
+    )
 }

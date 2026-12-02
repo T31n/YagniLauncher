@@ -23,17 +23,12 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.SyncEblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.ApplicationInfoGridItem
 import com.eblan.launcher.domain.model.grid.Associate
-import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
-import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
-import com.eblan.launcher.domain.model.userdata.ColorSource
-import com.eblan.launcher.domain.model.userdata.EblanAction
-import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
-import com.eblan.launcher.domain.model.userdata.IconShape
-import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.UserData
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
@@ -55,6 +50,8 @@ import com.eblan.launcher.domain.usecase.cache.CleanUpCacheUseCase
 import com.eblan.launcher.domain.usecase.folder.CleanupFolderEblanApplicationInfosUseCase
 import com.eblan.launcher.domain.usecase.folder.CleanupFolderGridItemsUseCase
 import com.eblan.launcher.domain.usecase.iconpack.UpdateIconPacksUseCase
+import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
+import com.eblan.launcher.domain.usecase.util.emptyEblanAction
 import com.eblan.launcher.domain.usecase.util.isTopLevel
 import com.eblan.launcher.domain.usecase.util.toGridItems
 import kotlinx.coroutines.CoroutineDispatcher
@@ -96,31 +93,13 @@ class SyncDataUseCase @Inject constructor(
         withContext(ioDispatcher) {
             val userData = userDataRepository.userDataFlow.first()
 
-            updateEblanApplicationInfos(
-                experimentalSettings = userData.experimentalSettings,
-                addNewAppsToHomeScreen = userData.homeSettings.addNewAppsToHomeScreen,
-                initialPage = userData.homeSettings.initialPage,
-                gridItemSettings = userData.homeSettings.gridItemSettings,
-                pageCount = userData.homeSettings.pageCount,
-                columns = userData.homeSettings.columns,
-                rows = userData.homeSettings.rows,
-                dockGridItemSettings = userData.homeSettings.dockGridItemSettings,
-                dockColumns = userData.homeSettings.dockColumns,
-                maxFolderColumns = userData.folderSettings.maxFolderColumns,
-                maxFolderRows = userData.folderSettings.maxFolderRows,
-                iconTint = userData.generalSettings.iconTint,
-                colorSource = userData.generalSettings.colorSource,
-                customSeedColor = userData.generalSettings.customSeedColor,
-                iconShape = userData.generalSettings.iconShape,
-                theme = userData.generalSettings.theme,
-                colorSchemeSettings = userData.generalSettings.colorSchemeSettings,
-            )
+            syncApplicationsAndShortcutConfigs(userData = userData)
 
-            updateAppWidgetProviderInfos()
+            syncWidgetProviders()
 
-            updateEblanLauncherShortcutInfos()
+            syncLauncherShortcuts()
 
-            updateEblanIconPackInfos(userData.generalSettings)
+            syncIconPacks(generalSettings = userData.generalSettings)
 
             cleanupFolderGridItemsUseCase()
 
@@ -131,11 +110,11 @@ class SyncDataUseCase @Inject constructor(
     }
 
     /** Reconciles stored icon-pack entries with installed packages and refreshes active caches. */
-    private suspend fun updateEblanIconPackInfos(generalSettings: GeneralSettings) {
-        val personalApplicationInfosByPackageName =
+    private suspend fun syncIconPacks(generalSettings: GeneralSettings) {
+        val personalEblanApplicationInfosByPackageName =
             eblanApplicationInfoRepository.getEblanApplicationInfos()
                 .filter { currentEblanApplicationInfo ->
-                    currentEblanApplicationInfo.serialNumber == 0L
+                    currentEblanApplicationInfo.serialNumber == PERSONAL_USER_SERIAL_NUMBER
                 }
                 .associateBy { currentEblanApplicationInfo ->
                     currentEblanApplicationInfo.packageName
@@ -145,7 +124,7 @@ class SyncDataUseCase @Inject constructor(
             currentCoroutineContext().ensureActive()
 
             val eblanApplicationInfo =
-                personalApplicationInfosByPackageName[currentEblanIconPackInfo.packageName]
+                personalEblanApplicationInfosByPackageName[currentEblanIconPackInfo.packageName]
 
             if (eblanApplicationInfo == null) {
                 eblanIconPackInfoRepository.deleteEblanIconPackInfo(currentEblanIconPackInfo)
@@ -153,7 +132,7 @@ class SyncDataUseCase @Inject constructor(
                 val iconFile = File(
                     fileManager.getFilesDirectory(FileManager.ICONS_DIR),
                     iconKeyGenerator.getActivityIconKey(
-                        serialNumber = 0L,
+                        serialNumber = PERSONAL_USER_SERIAL_NUMBER,
                         componentName = eblanApplicationInfo.componentName,
                     ),
                 )
@@ -161,7 +140,7 @@ class SyncDataUseCase @Inject constructor(
                 val icon = packageManagerWrapper.getApplicationIconCache(
                     packageName = eblanApplicationInfo.packageName,
                     file = iconFile,
-                    serialNumber = 0L,
+                    serialNumber = PERSONAL_USER_SERIAL_NUMBER,
                 )
 
                 eblanIconPackInfoRepository.upsertEblanIconPackInfo(
@@ -177,7 +156,7 @@ class SyncDataUseCase @Inject constructor(
         val activeIconPackPackageName = generalSettings.iconPackPackageName
 
         if (activeIconPackPackageName.isNotEmpty() &&
-            activeIconPackPackageName !in personalApplicationInfosByPackageName
+            activeIconPackPackageName !in personalEblanApplicationInfosByPackageName
         ) {
             userDataRepository.updateGeneralSettings(
                 generalSettings.copy(iconPackPackageName = ""),
@@ -190,27 +169,9 @@ class SyncDataUseCase @Inject constructor(
     }
 
     /** Synchronizes installed applications and their related shortcut-configuration records. */
-    private suspend fun updateEblanApplicationInfos(
-        experimentalSettings: ExperimentalSettings,
-        addNewAppsToHomeScreen: Boolean,
-        initialPage: Int,
-        gridItemSettings: GridItemSettings,
-        pageCount: Int,
-        columns: Int,
-        rows: Int,
-        dockGridItemSettings: GridItemSettings,
-        dockColumns: Int,
-        maxFolderColumns: Int,
-        maxFolderRows: Int,
-        iconTint: Boolean,
-        colorSource: ColorSource,
-        customSeedColor: Int,
-        iconShape: IconShape,
-        theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings,
-    ) {
+    private suspend fun syncApplicationsAndShortcutConfigs(userData: UserData) {
+        val generalSettings = userData.generalSettings
         val newEblanShortcutConfigs = mutableSetOf<EblanShortcutConfig>()
-
         val newApplicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
 
         val oldSyncEblanApplicationInfos =
@@ -220,12 +181,12 @@ class SyncDataUseCase @Inject constructor(
 
         val newSyncEblanApplicationInfos = buildList {
             launcherAppsWrapper.getActivityListWithCacheIcons(
-                iconTint = iconTint,
-                colorSource = colorSource,
-                customSeedColor = customSeedColor,
-                iconShape = iconShape,
-                theme = theme,
-                colorSchemeSettings = colorSchemeSettings,
+                iconTint = generalSettings.iconTint,
+                colorSource = generalSettings.colorSource,
+                customSeedColor = generalSettings.customSeedColor,
+                iconShape = generalSettings.iconShape,
+                theme = generalSettings.theme,
+                colorSchemeSettings = generalSettings.colorSchemeSettings,
             )
                 .forEach { launcherAppsActivityInfo ->
                     currentCoroutineContext().ensureActive()
@@ -251,23 +212,18 @@ class SyncDataUseCase @Inject constructor(
         }
 
         addNewApplicationsToHomeScreen(
-            addNewAppsToHomeScreen = addNewAppsToHomeScreen,
-            initialPage = initialPage,
-            gridItemSettings = gridItemSettings,
-            pageCount = pageCount,
-            columns = columns,
-            rows = rows,
-            firstLaunch = experimentalSettings.firstLaunch,
+            userData = userData,
             newSyncEblanApplicationInfos = newSyncEblanApplicationInfos,
             oldSyncEblanApplicationInfos = oldSyncEblanApplicationInfos,
             applicationInfoGridItems = newApplicationInfoGridItems,
-            maxFolderColumns = maxFolderColumns,
-            maxFolderRows = maxFolderRows,
         )
 
         val oldDeleteEblanApplicationInfos = oldSyncEblanApplicationInfos
             .differenceByIdentity(newSyncEblanApplicationInfos) { currentSyncEblanApplicationInfo ->
-                currentSyncEblanApplicationInfo.serialNumber to currentSyncEblanApplicationInfo.componentName
+                ComponentKey(
+                    serialNumber = currentSyncEblanApplicationInfo.serialNumber,
+                    componentName = currentSyncEblanApplicationInfo.componentName,
+                )
             }
             .map { currentSyncEblanApplicationInfo ->
                 currentSyncEblanApplicationInfo.toDeleteEblanApplicationInfo()
@@ -279,20 +235,19 @@ class SyncDataUseCase @Inject constructor(
 
         cleanupFolderEblanApplicationInfosUseCase()
 
-        updateEblanShortcutConfigs(newEblanShortcutConfigs)
+        syncShortcutConfigs(newEblanShortcutConfigs)
+
+        val updatedEblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos()
 
         updateApplicationInfoGridItems(
-            eblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos(),
+            eblanApplicationInfos = updatedEblanApplicationInfos,
             applicationInfoGridItemRepository = applicationInfoGridItemRepository,
         )
 
-        insertApplicationInfoGridItems(
-            eblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos(),
-            experimentalSettings = experimentalSettings,
-            columns = columns,
-            dockColumns = dockColumns,
-            gridItemSettings = gridItemSettings,
-            dockGridItemSettings = dockGridItemSettings,
+        seedInitialHomeAndDockItems(
+            eblanApplicationInfos = updatedEblanApplicationInfos,
+            experimentalSettings = userData.experimentalSettings,
+            homeSettings = userData.homeSettings,
         )
 
         applicationInfoGridItemRepository.insertApplicationInfoGridItems(newApplicationInfoGridItems)
@@ -300,21 +255,13 @@ class SyncDataUseCase @Inject constructor(
 
     /** Adds newly installed non-system applications to the home screen when configured to do so. */
     private suspend fun addNewApplicationsToHomeScreen(
-        addNewAppsToHomeScreen: Boolean,
-        initialPage: Int,
-        gridItemSettings: GridItemSettings,
-        pageCount: Int,
-        columns: Int,
-        rows: Int,
-        firstLaunch: Boolean,
+        userData: UserData,
         newSyncEblanApplicationInfos: List<SyncEblanApplicationInfo>,
         oldSyncEblanApplicationInfos: List<SyncEblanApplicationInfo>,
         applicationInfoGridItems: MutableList<ApplicationInfoGridItem>,
-        maxFolderColumns: Int,
-        maxFolderRows: Int,
     ) {
-        if (!addNewAppsToHomeScreen ||
-            firstLaunch ||
+        if (!userData.homeSettings.addNewAppsToHomeScreen ||
+            userData.experimentalSettings.firstLaunch ||
             oldSyncEblanApplicationInfos.isEmpty()
         ) {
             return
@@ -326,23 +273,26 @@ class SyncDataUseCase @Inject constructor(
             }
             .toMutableList()
 
-        val oldNonSystemApplications =
+        val oldNonSystemSyncEblanApplicationInfos =
             oldSyncEblanApplicationInfos.filterNot { currentSyncEblanApplicationInfo ->
                 currentCoroutineContext().ensureActive()
 
                 packageManagerWrapper.isSystem(currentSyncEblanApplicationInfo.flags)
             }
 
-        val newNonSystemApplications =
+        val newNonSystemSyncEblanApplicationInfos =
             newSyncEblanApplicationInfos.filterNot { currentSyncEblanApplicationInfo ->
                 currentCoroutineContext().ensureActive()
 
                 packageManagerWrapper.isSystem(currentSyncEblanApplicationInfo.flags)
             }
 
-        val newAddNewEblanApplicationInfos = newNonSystemApplications
-            .differenceByIdentity(oldNonSystemApplications) { currentSyncEblanApplicationInfo ->
-                currentSyncEblanApplicationInfo.serialNumber to currentSyncEblanApplicationInfo.componentName
+        val newAddNewEblanApplicationInfos = newNonSystemSyncEblanApplicationInfos
+            .differenceByIdentity(oldNonSystemSyncEblanApplicationInfos) { currentSyncEblanApplicationInfo ->
+                ComponentKey(
+                    serialNumber = currentSyncEblanApplicationInfo.serialNumber,
+                    componentName = currentSyncEblanApplicationInfo.componentName,
+                )
             }
             .map { currentSyncEblanApplicationInfo ->
                 currentSyncEblanApplicationInfo.asAddNewEblanApplicationInfo()
@@ -353,25 +303,21 @@ class SyncDataUseCase @Inject constructor(
 
             addNewApplicationToHomeScreen(
                 gridItems = gridItems,
+                serialNumber = currentAddNewEblanApplicationInfo.serialNumber,
                 componentName = currentAddNewEblanApplicationInfo.componentName,
                 packageName = currentAddNewEblanApplicationInfo.packageName,
                 icon = currentAddNewEblanApplicationInfo.icon,
                 label = currentAddNewEblanApplicationInfo.label,
-                initialPage = initialPage,
-                gridItemSettings = gridItemSettings,
-                pageCount = pageCount,
-                columns = columns,
-                rows = rows,
+                homeSettings = userData.homeSettings,
+                folderSettings = userData.folderSettings,
                 applicationInfoGridItems = applicationInfoGridItems,
                 folderGridItemRepository = folderGridItemRepository,
-                maxFolderColumns = maxFolderColumns,
-                maxFolderRows = maxFolderRows,
             )
         }
     }
 
     /** Synchronizes installed widget providers and updates their persisted grid-item metadata. */
-    private suspend fun updateAppWidgetProviderInfos() {
+    private suspend fun syncWidgetProviders() {
         if (!packageManagerWrapper.hasSystemFeatureAppWidgets) return
 
         val appWidgetManagerAppWidgetProviderInfos =
@@ -393,7 +339,10 @@ class SyncDataUseCase @Inject constructor(
         val deleteEblanAppWidgetProviderInfos =
             oldEblanAppWidgetProviderInfos
                 .differenceByIdentity(newEblanAppWidgetProviderInfos) { currentEblanAppWidgetProviderInfo ->
-                    currentEblanAppWidgetProviderInfo.serialNumber to currentEblanAppWidgetProviderInfo.componentName
+                    ComponentKey(
+                        serialNumber = currentEblanAppWidgetProviderInfo.serialNumber,
+                        componentName = currentEblanAppWidgetProviderInfo.componentName,
+                    )
                 }
 
         eblanAppWidgetProviderInfoRepository.deleteEblanAppWidgetProviderInfos(deleteEblanAppWidgetProviderInfos)
@@ -411,7 +360,7 @@ class SyncDataUseCase @Inject constructor(
     }
 
     /** Synchronizes launcher shortcuts when shortcut-host permission is available. */
-    private suspend fun updateEblanLauncherShortcutInfos() {
+    private suspend fun syncLauncherShortcuts() {
         if (!launcherAppsWrapper.hasShortcutHostPermission) return
 
         val launcherAppsShortcutInfos =
@@ -425,10 +374,10 @@ class SyncDataUseCase @Inject constructor(
 
         val deleteEblanShortcutInfos = oldEblanShortcutInfos
             .differenceByIdentity(newEblanShortcutInfos) { currentEblanShortcutInfo ->
-                Triple(
-                    currentEblanShortcutInfo.serialNumber,
-                    currentEblanShortcutInfo.shortcutId,
-                    currentEblanShortcutInfo.packageName,
+                ShortcutKey(
+                    serialNumber = currentEblanShortcutInfo.serialNumber,
+                    packageName = currentEblanShortcutInfo.packageName,
+                    shortcutId = currentEblanShortcutInfo.shortcutId,
                 )
             }
 
@@ -447,7 +396,7 @@ class SyncDataUseCase @Inject constructor(
     }
 
     /** Reconciles shortcut-configuration records and the grid items that reference them. */
-    private suspend fun updateEblanShortcutConfigs(
+    private suspend fun syncShortcutConfigs(
         newEblanShortcutConfigs: Set<EblanShortcutConfig>,
     ) {
         val oldEblanShortcutConfigs = eblanShortcutConfigRepository.getEblanShortcutConfigs()
@@ -456,7 +405,10 @@ class SyncDataUseCase @Inject constructor(
 
         val deleteEblanShortcutConfigs = oldEblanShortcutConfigs
             .differenceByIdentity(newEblanShortcutConfigs) { currentEblanShortcutConfig ->
-                currentEblanShortcutConfig.serialNumber to currentEblanShortcutConfig.componentName
+                ComponentKey(
+                    serialNumber = currentEblanShortcutConfig.serialNumber,
+                    componentName = currentEblanShortcutConfig.componentName,
+                )
             }
 
         eblanShortcutConfigRepository.deleteEblanShortcutConfigs(deleteEblanShortcutConfigs)
@@ -474,13 +426,10 @@ class SyncDataUseCase @Inject constructor(
     }
 
     /** Seeds the home grid and dock with system applications during the first launch only. */
-    private suspend fun insertApplicationInfoGridItems(
+    private suspend fun seedInitialHomeAndDockItems(
         eblanApplicationInfos: List<EblanApplicationInfo>,
         experimentalSettings: ExperimentalSettings,
-        columns: Int,
-        dockColumns: Int,
-        gridItemSettings: GridItemSettings,
-        dockGridItemSettings: GridItemSettings,
+        homeSettings: HomeSettings,
     ) {
         if (!experimentalSettings.firstLaunch) return
 
@@ -497,88 +446,85 @@ class SyncDataUseCase @Inject constructor(
             return
         }
 
-        val eblanApplicationInfosBySystem = eblanApplicationInfos.filter { currentEblanApplicationInfo ->
+        val systemEblanApplicationInfos = eblanApplicationInfos.filter { currentEblanApplicationInfo ->
             currentCoroutineContext().ensureActive()
 
             packageManagerWrapper.isSystem(currentEblanApplicationInfo.flags)
         }
 
-        val applicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
+        val initialApplicationInfoGridItems = buildList {
+            systemEblanApplicationInfos.take(homeSettings.columns)
+                .forEachIndexed { index, eblanApplicationInfo ->
+                    add(
+                        buildInitialApplicationInfoGridItem(
+                            index = index,
+                            eblanApplicationInfo = eblanApplicationInfo,
+                            columns = homeSettings.columns,
+                            associate = Associate.Grid,
+                            homeSettings = homeSettings,
+                        ),
+                    )
+                }
 
-        /** Creates a default grid record for one application at the specified grid position. */
-        fun insertApplicationInfoGridItem(
-            index: Int,
-            eblanApplicationInfo: EblanApplicationInfo,
-            columns: Int,
-            associate: Associate,
-        ) {
-            val startColumn = index % columns
-
-            val startRow = index / columns
-
-            val eblanAction = EblanAction(
-                eblanActionType = EblanActionType.None,
-                serialNumber = 0L,
-                componentName = "",
-            )
-
-            applicationInfoGridItems.add(
-                ApplicationInfoGridItem(
-                    id = Uuid.random().toHexString(),
-                    page = 0,
-                    startColumn = startColumn,
-                    startRow = startRow,
-                    columnSpan = 1,
-                    rowSpan = 1,
-                    associate = associate,
-                    componentName = eblanApplicationInfo.componentName,
-                    packageName = eblanApplicationInfo.packageName,
-                    icon = eblanApplicationInfo.icon,
-                    label = eblanApplicationInfo.label,
-                    override = false,
-                    serialNumber = eblanApplicationInfo.serialNumber,
-                    customIcon = null,
-                    customLabel = null,
-                    gridItemSettings = when (associate) {
-                        Associate.Dock -> dockGridItemSettings
-                        Associate.Grid -> gridItemSettings
-                    },
-                    doubleTap = eblanAction,
-                    swipeUp = eblanAction,
-                    swipeDown = eblanAction,
-                    index = -1,
-                    folderId = null,
-                ),
-            )
+            systemEblanApplicationInfos.drop(homeSettings.columns)
+                .take(homeSettings.dockColumns)
+                .forEachIndexed { index, eblanApplicationInfo ->
+                    add(
+                        buildInitialApplicationInfoGridItem(
+                            index = index,
+                            eblanApplicationInfo = eblanApplicationInfo,
+                            columns = homeSettings.dockColumns,
+                            associate = Associate.Dock,
+                            homeSettings = homeSettings,
+                        ),
+                    )
+                }
         }
 
-        eblanApplicationInfosBySystem.take(columns)
-            .forEachIndexed { index, launcherAppsActivityInfo ->
-                insertApplicationInfoGridItem(
-                    index = index,
-                    eblanApplicationInfo = launcherAppsActivityInfo,
-                    columns = columns,
-                    associate = Associate.Grid,
-                )
-            }
-
-        eblanApplicationInfosBySystem.drop(columns)
-            .take(dockColumns)
-            .forEachIndexed { index, launcherAppsActivityInfo ->
-                insertApplicationInfoGridItem(
-                    index = index,
-                    eblanApplicationInfo = launcherAppsActivityInfo,
-                    columns = dockColumns,
-                    associate = Associate.Dock,
-                )
-            }
-
-        applicationInfoGridItemRepository.insertApplicationInfoGridItems(applicationInfoGridItems)
+        applicationInfoGridItemRepository.insertApplicationInfoGridItems(initialApplicationInfoGridItems)
 
         userDataRepository.updateExperimentalSettings(
             experimentalSettings.copy(
                 firstLaunch = false,
             ),
+        )
+    }
+
+    /** Creates a default grid record for one application at the specified grid position. */
+    private fun buildInitialApplicationInfoGridItem(
+        index: Int,
+        eblanApplicationInfo: EblanApplicationInfo,
+        columns: Int,
+        associate: Associate,
+        homeSettings: HomeSettings,
+    ): ApplicationInfoGridItem {
+        val emptyEblanAction = emptyEblanAction()
+
+        return ApplicationInfoGridItem(
+            id = Uuid.random().toHexString(),
+            page = 0,
+            startColumn = index % columns,
+            startRow = index / columns,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = associate,
+            componentName = eblanApplicationInfo.componentName,
+            packageName = eblanApplicationInfo.packageName,
+            icon = eblanApplicationInfo.icon,
+            label = eblanApplicationInfo.label,
+            override = false,
+            serialNumber = eblanApplicationInfo.serialNumber,
+            customIcon = null,
+            customLabel = null,
+            gridItemSettings = when (associate) {
+                Associate.Dock -> homeSettings.dockGridItemSettings
+                Associate.Grid -> homeSettings.gridItemSettings
+            },
+            doubleTap = emptyEblanAction,
+            swipeUp = emptyEblanAction,
+            swipeDown = emptyEblanAction,
+            index = -1,
+            folderId = null,
         )
     }
 }

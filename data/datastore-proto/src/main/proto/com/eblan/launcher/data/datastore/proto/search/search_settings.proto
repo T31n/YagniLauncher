@@ -20,7 +20,6 @@ message SearchSettingsProto {
   optional bool enablePeople = 12;
   optional int32 maxPeopleResults = 13;
   optional bool enableFiles = 14;
-  reserved 15, 16;
   optional int32 maxFileResults = 17;
   optional bool enableAndroidSettings = 18;
   optional int32 maxAndroidSettingsResults = 19;
