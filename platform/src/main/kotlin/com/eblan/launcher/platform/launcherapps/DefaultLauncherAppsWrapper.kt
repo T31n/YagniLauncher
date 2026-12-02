@@ -60,7 +60,6 @@ import com.eblan.launcher.platform.usermanager.AndroidUserManagerWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -143,51 +142,55 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         colorSchemeSettings: ColorSchemeSettings,
     ): List<LauncherAppsActivityInfo> = withContext(ioDispatcher) {
         launcherApps.profiles.filterNot { currentUserHandle ->
-            currentCoroutineContext().ensureActive()
+            ensureActive()
 
             isPrivateSpaceEntryPointHidden(currentUserHandle)
         }.flatMap { userHandle ->
-            currentCoroutineContext().ensureActive()
+            ensureActive()
 
-            try {
-                launcherApps.getActivityList(null, userHandle).map { currentLauncherActivityInfo ->
-                    currentCoroutineContext().ensureActive()
-
-                    currentLauncherActivityInfo.toLauncherAppsActivityInfo(
-                        iconTint = iconTint,
-                        colorSource = colorSource,
-                        customSeedColor = customSeedColor,
-                        iconShape = iconShape,
-                        theme = theme,
-                        colorSchemeSettings = colorSchemeSettings,
-                    )
-                }
+            val activityList = try {
+                launcherApps.getActivityList(null, userHandle)
             } catch (_: IllegalStateException) {
                 emptyList()
             } catch (_: SecurityException) {
                 emptyList()
+            }
+
+            activityList.map { currentLauncherActivityInfo ->
+                ensureActive()
+
+                currentLauncherActivityInfo.toLauncherAppsActivityInfo(
+                    iconTint = iconTint,
+                    colorSource = colorSource,
+                    customSeedColor = customSeedColor,
+                    iconShape = iconShape,
+                    theme = theme,
+                    colorSchemeSettings = colorSchemeSettings,
+                )
             }
         }
     }
 
     override suspend fun getFastActivityList(): List<FastLauncherAppsActivityInfo> = withContext(ioDispatcher) {
         launcherApps.profiles.filterNot { currentUserHandle ->
-            currentCoroutineContext().ensureActive()
+            ensureActive()
 
             isPrivateSpaceEntryPointHidden(currentUserHandle)
         }.flatMap { userHandle ->
-            currentCoroutineContext().ensureActive()
+            ensureActive()
 
-            try {
-                launcherApps.getActivityList(null, userHandle).map { currentLauncherActivityInfo ->
-                    currentCoroutineContext().ensureActive()
-
-                    currentLauncherActivityInfo.toFastLauncherAppsActivityInfo()
-                }
+            val activityList = try {
+                launcherApps.getActivityList(null, userHandle)
             } catch (_: IllegalStateException) {
                 emptyList()
             } catch (_: SecurityException) {
                 emptyList()
+            }
+
+            activityList.map { currentLauncherActivityInfo ->
+                ensureActive()
+
+                currentLauncherActivityInfo.toFastLauncherAppsActivityInfo()
             }
         }
     }
@@ -205,23 +208,25 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         val userHandle = androidUserManagerWrapper.getUserForSerialNumber(serialNumber)
 
         if (userHandle != null && isUserAvailable(userHandle)) {
-            try {
-                launcherApps.getActivityList(packageName, userHandle).map { currentLauncherActivityInfo ->
-                    currentCoroutineContext().ensureActive()
-
-                    currentLauncherActivityInfo.toLauncherAppsActivityInfo(
-                        iconTint = iconTint,
-                        colorSource = colorSource,
-                        customSeedColor = customSeedColor,
-                        iconShape = iconShape,
-                        theme = theme,
-                        colorSchemeSettings = colorSchemeSettings,
-                    )
-                }
+            val activityList = try {
+                launcherApps.getActivityList(packageName, userHandle)
             } catch (_: IllegalStateException) {
                 emptyList()
             } catch (_: SecurityException) {
                 emptyList()
+            }
+
+            activityList.map { currentLauncherActivityInfo ->
+                ensureActive()
+
+                currentLauncherActivityInfo.toLauncherAppsActivityInfo(
+                    iconTint = iconTint,
+                    colorSource = colorSource,
+                    customSeedColor = customSeedColor,
+                    iconShape = iconShape,
+                    theme = theme,
+                    colorSchemeSettings = colorSchemeSettings,
+                )
             }
         } else {
             emptyList()
@@ -235,16 +240,18 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         val userHandle = androidUserManagerWrapper.getUserForSerialNumber(serialNumber)
 
         if (userHandle != null && isUserAvailable(userHandle)) {
-            try {
-                launcherApps.getActivityList(packageName, userHandle).map { currentLauncherActivityInfo ->
-                    currentCoroutineContext().ensureActive()
-
-                    currentLauncherActivityInfo.toFastLauncherAppsActivityInfo()
-                }
+            val activityList = try {
+                launcherApps.getActivityList(packageName, userHandle)
             } catch (_: IllegalStateException) {
                 emptyList()
             } catch (_: SecurityException) {
                 emptyList()
+            }
+
+            activityList.map { currentLauncherActivityInfo ->
+                ensureActive()
+
+                currentLauncherActivityInfo.toFastLauncherAppsActivityInfo()
             }
         } else {
             emptyList()
@@ -272,22 +279,24 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
             }
 
             launcherApps.profiles.filter { currentUserHandle ->
-                currentCoroutineContext().ensureActive()
+                ensureActive()
 
                 isUserAvailable(currentUserHandle)
             }.flatMap { userHandle ->
-                currentCoroutineContext().ensureActive()
+                ensureActive()
 
-                try {
-                    launcherApps.getShortcuts(shortcutQuery, userHandle)?.map { currentShortcutInfo ->
-                        currentCoroutineContext().ensureActive()
-
-                        currentShortcutInfo.toLauncherAppsShortcutInfo()
-                    }.orEmpty()
+                val shortcuts = try {
+                    launcherApps.getShortcuts(shortcutQuery, userHandle).orEmpty()
                 } catch (_: IllegalStateException) {
                     emptyList()
                 } catch (_: SecurityException) {
                     emptyList()
+                }
+
+                shortcuts.map { currentShortcutInfo ->
+                    ensureActive()
+
+                    currentShortcutInfo.toLauncherAppsShortcutInfo()
                 }
             }
         } else {
@@ -316,22 +325,24 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
             }
 
             launcherApps.profiles.filter { currentUserHandle ->
-                currentCoroutineContext().ensureActive()
+                ensureActive()
 
                 isUserAvailable(currentUserHandle)
             }.flatMap { userHandle ->
-                currentCoroutineContext().ensureActive()
+                ensureActive()
 
-                try {
-                    launcherApps.getShortcuts(shortcutQuery, userHandle)?.map { currentShortcutInfo ->
-                        currentCoroutineContext().ensureActive()
-
-                        currentShortcutInfo.toFastLauncherAppsShortcutInfo()
-                    }.orEmpty()
+                val shortcuts = try {
+                    launcherApps.getShortcuts(shortcutQuery, userHandle).orEmpty()
                 } catch (_: IllegalStateException) {
                     emptyList()
                 } catch (_: SecurityException) {
                     emptyList()
+                }
+
+                shortcuts.map { currentShortcutInfo ->
+                    ensureActive()
+
+                    currentShortcutInfo.toFastLauncherAppsShortcutInfo()
                 }
             }
         } else {
@@ -354,16 +365,18 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                 )
             }
 
-            try {
-                launcherApps.getShortcuts(shortcutQuery, userHandle)?.map { currentShortcutInfo ->
-                    currentCoroutineContext().ensureActive()
-
-                    currentShortcutInfo.toLauncherAppsShortcutInfo()
-                }
+            val shortcuts = try {
+                launcherApps.getShortcuts(shortcutQuery, userHandle)
             } catch (_: IllegalStateException) {
                 null
             } catch (_: SecurityException) {
                 null
+            }
+
+            shortcuts?.map { currentShortcutInfo ->
+                ensureActive()
+
+                currentShortcutInfo.toLauncherAppsShortcutInfo()
             }
         } else {
             null
@@ -377,23 +390,24 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         val userHandle = androidUserManagerWrapper.getUserForSerialNumber(serialNumber)
 
         if (userHandle != null && isUserAvailable(userHandle)) {
-            try {
+            val shortcutConfigActivityList = try {
                 launcherApps.getShortcutConfigActivityList(packageName, userHandle)
-                    .map { currentLauncherActivityInfo ->
-                        currentCoroutineContext().ensureActive()
-
-                        currentLauncherActivityInfo.toLauncherAppsActivityInfo(
-                            iconTint = false,
-                            colorSource = ColorSource.None,
-                            customSeedColor = 0,
-                            iconShape = IconShape.None,
-                            theme = Theme.System,
-                        )
-                    }
             } catch (_: IllegalStateException) {
                 emptyList()
             } catch (_: SecurityException) {
                 emptyList()
+            }
+
+            shortcutConfigActivityList.map { currentLauncherActivityInfo ->
+                ensureActive()
+
+                currentLauncherActivityInfo.toLauncherAppsActivityInfo(
+                    iconTint = false,
+                    colorSource = ColorSource.None,
+                    customSeedColor = 0,
+                    iconShape = IconShape.None,
+                    theme = Theme.System,
+                )
             }
         } else {
             emptyList()
@@ -489,15 +503,16 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         density: Int,
     ): ByteArray? = withContext(ioDispatcher) {
         if (shortcutInfo != null) {
-            try {
+            val drawable = try {
                 launcherApps.getShortcutBadgedIconDrawable(shortcutInfo, density)
-                    ?.let { drawable ->
-                        imageSerializer.createByteArray(drawable)
-                    }
             } catch (_: IllegalStateException) {
                 null
             } catch (_: SecurityException) {
                 null
+            }
+
+            drawable?.let { currentDrawable ->
+                imageSerializer.createByteArray(currentDrawable)
             }
         } else {
             null
