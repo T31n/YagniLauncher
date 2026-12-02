@@ -22,7 +22,6 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.ApplicationInfoGridItem
 import com.eblan.launcher.domain.model.grid.Associate
-import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.userdata.UserData
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
@@ -81,18 +80,6 @@ class AddPackageUseCase @Inject constructor(
             val userData = userDataRepository.userDataFlow.first()
             val generalSettings = userData.generalSettings
 
-            val newApplicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
-
-            val homeGridItems = if (userData.homeSettings.addNewAppsToHomeScreen) {
-                gridRepository.getGridItems().toGridItems()
-                    .filter { currentGridItem ->
-                        currentGridItem.isTopLevel() && currentGridItem.associate == Associate.Grid
-                    }
-                    .toMutableList()
-            } else {
-                null
-            }
-
             val launcherAppsActivityInfos = launcherAppsWrapper.getActivityListWithCacheIcons(
                 serialNumber = serialNumber,
                 packageName = packageName,
@@ -102,14 +89,27 @@ class AddPackageUseCase @Inject constructor(
                 iconShape = generalSettings.iconShape,
                 theme = generalSettings.theme,
                 colorSchemeSettings = generalSettings.colorSchemeSettings,
-            ).onEach { currentLauncherAppsActivityInfo ->
-                importApplicationActivity(
-                    launcherAppsActivityInfo = currentLauncherAppsActivityInfo,
-                    userData = userData,
-                    homeGridItems = homeGridItems,
-                    applicationInfoGridItems = newApplicationInfoGridItems,
-                )
-            }
+            )
+
+            eblanApplicationInfoRepository.upsertEblanApplicationInfos(
+                launcherAppsActivityInfos.map { currentLauncherAppsActivityInfo ->
+                    EblanApplicationInfo(
+                        componentName = currentLauncherAppsActivityInfo.componentName,
+                        serialNumber = currentLauncherAppsActivityInfo.serialNumber,
+                        packageName = currentLauncherAppsActivityInfo.packageName,
+                        icon = currentLauncherAppsActivityInfo.activityIcon,
+                        label = currentLauncherAppsActivityInfo.activityLabel,
+                        customIcon = null,
+                        customLabel = null,
+                        isHidden = false,
+                        firstInstallTime = currentLauncherAppsActivityInfo.firstInstallTime,
+                        lastUpdateTime = currentLauncherAppsActivityInfo.lastUpdateTime,
+                        flags = currentLauncherAppsActivityInfo.flags,
+                        folderIndex = -1,
+                        folderId = null,
+                    )
+                },
+            )
 
             addEblanAppWidgetProviderInfos(
                 serialNumber = serialNumber,
@@ -126,7 +126,12 @@ class AddPackageUseCase @Inject constructor(
                 packageName = packageName,
             )
 
-            applicationInfoGridItemRepository.insertApplicationInfoGridItems(newApplicationInfoGridItems)
+            if (userData.homeSettings.addNewAppsToHomeScreen && launcherAppsActivityInfos.isNotEmpty()) {
+                addNewApplicationsToHomeScreen(
+                    launcherAppsActivityInfos = launcherAppsActivityInfos,
+                    userData = userData,
+                )
+            }
 
             cacheIconPackFilesForComponents(
                 iconPackPackageName = generalSettings.iconPackPackageName,
@@ -141,45 +146,40 @@ class AddPackageUseCase @Inject constructor(
         }
     }
 
-    /** Stores an activity and queues a home-screen item when that setting is enabled. */
-    private suspend fun importApplicationActivity(
-        launcherAppsActivityInfo: LauncherAppsActivityInfo,
+    /** Places newly installed activities onto the home-screen grid atomically. */
+    private suspend fun addNewApplicationsToHomeScreen(
+        launcherAppsActivityInfos: List<LauncherAppsActivityInfo>,
         userData: UserData,
-        homeGridItems: MutableList<GridItem>?,
-        applicationInfoGridItems: MutableList<ApplicationInfoGridItem>,
     ) {
-        eblanApplicationInfoRepository.upsertEblanApplicationInfo(
-            EblanApplicationInfo(
-                componentName = launcherAppsActivityInfo.componentName,
-                serialNumber = launcherAppsActivityInfo.serialNumber,
-                packageName = launcherAppsActivityInfo.packageName,
-                icon = launcherAppsActivityInfo.activityIcon,
-                label = launcherAppsActivityInfo.activityLabel,
-                customIcon = null,
-                customLabel = null,
-                isHidden = false,
-                firstInstallTime = launcherAppsActivityInfo.firstInstallTime,
-                lastUpdateTime = launcherAppsActivityInfo.lastUpdateTime,
-                flags = launcherAppsActivityInfo.flags,
-                folderIndex = -1,
-                folderId = null,
-            ),
-        )
+        gridRepository.withTransaction {
+            val homeGridItems = gridRepository.getGridItems().toGridItems()
+                .filter { currentGridItem ->
+                    currentGridItem.isTopLevel() && currentGridItem.associate == Associate.Grid
+                }
+                .toMutableList()
+            val newApplicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
 
-        if (homeGridItems == null) return
+            launcherAppsActivityInfos.forEach { currentLauncherAppsActivityInfo ->
+                addNewApplicationToHomeScreen(
+                    gridItems = homeGridItems,
+                    serialNumber = currentLauncherAppsActivityInfo.serialNumber,
+                    componentName = currentLauncherAppsActivityInfo.componentName,
+                    packageName = currentLauncherAppsActivityInfo.packageName,
+                    icon = currentLauncherAppsActivityInfo.activityIcon,
+                    label = currentLauncherAppsActivityInfo.activityLabel,
+                    homeSettings = userData.homeSettings,
+                    folderSettings = userData.folderSettings,
+                    applicationInfoGridItems = newApplicationInfoGridItems,
+                    folderGridItemRepository = folderGridItemRepository,
+                )
+            }
 
-        addNewApplicationToHomeScreen(
-            gridItems = homeGridItems,
-            serialNumber = launcherAppsActivityInfo.serialNumber,
-            componentName = launcherAppsActivityInfo.componentName,
-            packageName = launcherAppsActivityInfo.packageName,
-            icon = launcherAppsActivityInfo.activityIcon,
-            label = launcherAppsActivityInfo.activityLabel,
-            homeSettings = userData.homeSettings,
-            folderSettings = userData.folderSettings,
-            applicationInfoGridItems = applicationInfoGridItems,
-            folderGridItemRepository = folderGridItemRepository,
-        )
+            if (newApplicationInfoGridItems.isNotEmpty()) {
+                applicationInfoGridItemRepository.insertApplicationInfoGridItems(
+                    newApplicationInfoGridItems,
+                )
+            }
+        }
     }
 
     /** Imports widget-provider metadata and caches the provider's associated icons. */
