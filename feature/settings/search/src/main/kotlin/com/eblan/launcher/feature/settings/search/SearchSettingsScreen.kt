@@ -520,11 +520,10 @@ private fun SearchBarType.getTitle(): String = when (this) {
     SearchBarType.None -> stringResource(commonR.string.none)
 }
 
-private fun hasReadContactsPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.READ_CONTACTS,
-    ) == PackageManager.PERMISSION_GRANTED
+private fun hasReadContactsPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
+    context,
+    Manifest.permission.READ_CONTACTS,
+) == PackageManager.PERMISSION_GRANTED
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
