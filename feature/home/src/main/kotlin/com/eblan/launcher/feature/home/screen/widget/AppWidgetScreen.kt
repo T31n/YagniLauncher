@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import coil3.compose.AsyncImage
 import com.eblan.launcher.designsystem.theme.EblanSpacing
+import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
@@ -86,9 +87,8 @@ import kotlin.uuid.Uuid
 @Composable
 internal fun AppWidgetScreen(
     // Data
-    eblanAppWidgetProviderInfos: List<EblanAppWidgetProviderInfo>,
-    icon: String?,
-    label: String?,
+    eblanApplicationInfoGroup: EblanApplicationInfoGroup?,
+    eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
     // Grid
     columns: Int,
     rows: Int,
@@ -113,6 +113,13 @@ internal fun AppWidgetScreen(
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
+    requireNotNull(eblanApplicationInfoGroup)
+
+    val eblanAppWidgetProviderInfos =
+        eblanAppWidgetProviderInfosGroup[eblanApplicationInfoGroup.packageName].orEmpty()
+    val icon = eblanApplicationInfoGroup.icon
+    val label = eblanApplicationInfoGroup.label
+
     val layoutDirection = LocalLayoutDirection.current
 
     val focusManager = LocalFocusManager.current

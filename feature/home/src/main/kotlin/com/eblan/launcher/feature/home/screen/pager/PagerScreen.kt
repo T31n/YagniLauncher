@@ -34,13 +34,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
@@ -108,7 +103,6 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
-import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItemData
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.folder.FolderPopup
@@ -152,7 +146,6 @@ import com.eblan.launcher.feature.home.screen.folder.FolderGridItemPopup
 import com.eblan.launcher.feature.home.screen.folder.FolderScreen
 import com.eblan.launcher.feature.home.screen.pager.griditem.InteractiveGridItem
 import com.eblan.launcher.feature.home.screen.resize.ResizeScreen
-import com.eblan.launcher.feature.home.screen.search.SearchScreen
 import com.eblan.launcher.feature.home.screen.shortcutconfig.ShortcutConfigScreen
 import com.eblan.launcher.feature.home.screen.widget.AppWidgetScreen
 import com.eblan.launcher.feature.home.screen.widget.WidgetScreen
@@ -556,6 +549,21 @@ internal fun PagerScreen(
             pagerScreenState.eblanApplicationInfoGroup != null
 
     val statusBarNotifications by produceStatusBarNotificationsState()
+
+    val isVisibleEblanApplicationInfoMenu =
+        pagerScreenState.showEblanApplicationInfoMenu &&
+            pagerScreenState.selectedEblanApplicationInfo != null &&
+            hasMenuGeometry
+
+    val isVisiblePrivateEblanApplicationInfoMenu =
+        pagerScreenState.showPrivateEblanApplicationInfoMenu &&
+            pagerScreenState.selectedEblanApplicationInfo != null &&
+            hasMenuGeometry
+
+    val isVisibleFolderEblanApplicationInfoMenu =
+        pagerScreenState.showFolderEblanApplicationInfoMenu &&
+            pagerScreenState.selectedFolderEblanApplicationInfo != null &&
+            hasMenuGeometry
 
     val isVisibleFolderEblanApplicationInfoGridItemMenu =
         pagerScreenState.selectedFolderEblanApplicationInfoGridItem != null &&
@@ -1262,9 +1270,6 @@ internal fun PagerScreen(
         }
 
         if (isVisibleGridItemMenu) {
-            val gridItemAppInfoData =
-                pagerScreenState.selectedGridItem?.data as? GridItemData.ApplicationInfo
-
             GridItemPopup(
                 // Grid Item Details
                 gridItem = pagerScreenState.selectedGridItem,
@@ -1278,15 +1283,8 @@ internal fun PagerScreen(
                 isVisibleOverlay = isVisibleOverlay,
                 paddingValues = paddingValues,
                 // Shortcut and Widget Data
-                hasAppWidgets = !eblanAppWidgetProviderInfosGroup[gridItemAppInfoData?.packageName].isNullOrEmpty(),
-                eblanShortcutInfosByPackageName = gridItemAppInfoData?.let { data ->
-                    eblanShortcutInfosGroup[
-                        EblanShortcutInfoByGroup(
-                            serialNumber = data.serialNumber,
-                            packageName = data.packageName,
-                        ),
-                    ]
-                },
+                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 // Callbacks
                 onDeleteGridItem = onDeleteGridItem,
@@ -1413,9 +1411,6 @@ internal fun PagerScreen(
         }
 
         if (isVisibleFolderGridItemMenu) {
-            val folderGridItemAppInfoData =
-                pagerScreenState.selectedGridItem?.data as? GridItemData.ApplicationInfo
-
             FolderGridItemPopup(
                 // Grid Item
                 gridItemSettings = homeSettings.gridItemSettings,
@@ -1429,15 +1424,8 @@ internal fun PagerScreen(
                 popupIntSize = pagerScreenState.menuIntSize,
                 paddingValues = paddingValues,
                 // Widget and Shortcut Data
-                hasAppWidgets = !eblanAppWidgetProviderInfosGroup[folderGridItemAppInfoData?.packageName].isNullOrEmpty(),
-                eblanShortcutInfosByPackageName = folderGridItemAppInfoData?.let { data ->
-                    eblanShortcutInfosGroup[
-                        EblanShortcutInfoByGroup(
-                            serialNumber = data.serialNumber,
-                            packageName = data.packageName,
-                        ),
-                    ]
-                },
+                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                 // Actions
                 onDeleteGridItem = onDeleteGridItem,
                 onDismissRequest = pagerScreenState::dismissFolderGridItemMenu,
@@ -1481,7 +1469,9 @@ internal fun PagerScreen(
                 // Application Data
                 eblanApplicationInfoTags = eblanApplicationInfoTags,
                 getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+                universalSearchResult = universalSearchResult,
                 appDrawerSettings = appDrawerSettings,
+                searchSettings = searchSettings,
                 // Folder Settings
                 folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                 folderCornerRadius = folderSettings.folderCornerRadius,
@@ -1496,6 +1486,7 @@ internal fun PagerScreen(
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = pagerScreenState.showSearchScreen,
                 swipeY = pagerScreenState.applicationScreenSwipeY.value,
+                swipeYTargetValue = pagerScreenState.applicationScreenSwipeY.targetValue,
                 drag = pagerScreenState.drag,
                 // Actions and Callbacks
                 onDismiss = pagerScreenState::dismissApplicationScreen,
@@ -1504,6 +1495,8 @@ internal fun PagerScreen(
                 onVerticalDrag = pagerScreenState::verticalDragApplicationScreen,
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                 onTapSearchBar = pagerScreenState::openSearchScreen,
+                onCloseSearchScreen = pagerScreenState::closeSearchScreen,
+                onUpdateSearchQuery = onUpdateSearchQuery,
                 onDragFolderEblanApplicationInfo = { folderId, movingGridItem ->
                     pagerScreenState.dragFolderEblanApplicationInfo(
                         // Data
@@ -1559,85 +1552,12 @@ internal fun PagerScreen(
             )
         }
 
-        if (pagerScreenState.showApplicationScreen) {
-            val isSearchSharedBoundsEnabled =
-                animations && pagerScreenState.applicationScreenSwipeY.targetValue == 0f
-
-            AnimatedVisibility(
-                visible = pagerScreenState.showSearchScreen,
-                enter = if (isSearchSharedBoundsEnabled) fadeIn() else EnterTransition.None,
-                exit = if (isSearchSharedBoundsEnabled) fadeOut() else ExitTransition.None,
-            ) {
-                SearchScreen(
-                    // Layout and Transition
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    animatedVisibilityScope = this@AnimatedVisibility,
-                    paddingValues = paddingValues,
-                    // Visual and Animation
-                    animations = animations,
-                    sharedBoundsEnabled = isSearchSharedBoundsEnabled,
-                    systemTextColor = textColor,
-                    systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                    // Application Data
-                    universalSearchResult = universalSearchResult,
-                    appDrawerSettings = appDrawerSettings,
-                    searchSettings = searchSettings,
-                    // Gesture and State
-                    isVisibleOverlay = isVisibleOverlay,
-                    drag = pagerScreenState.drag,
-                    // Callbacks
-                    onCloseSearchScreen = pagerScreenState::closeSearchScreen,
-                    onDismissAll = pagerScreenState::dismissApplicationScreen,
-                    onUpdateSearchQuery = onUpdateSearchQuery,
-                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    onDragApplicationInfo = { currentApplicationGridItem ->
-                        pagerScreenState.dragEblanApplicationInfo(
-                            gridItem = currentApplicationGridItem,
-                            onUpdateGridItemSource = onUpdateGridItemSource,
-                            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                        )
-                    },
-                    onLongPressApplicationInfo = { eblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
-                        pagerScreenState.longPressEblanApplicationInfo(
-                            // Application Info
-                            eblanApplicationInfo = eblanApplicationInfo,
-                            // Layout Bounds
-                            imageBitmap = imageBitmap,
-                            intOffset = intOffset,
-                            intSize = intSize,
-                            newSharedElementKey = sharedElementKey,
-                            // Callbacks
-                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        )
-                    },
-                    onLongPressPrivateSpaceApplicationInfoItem = { eblanApplicationInfo, intOffset, intSize ->
-                        pagerScreenState.longPressPrivateSpaceEblanApplicationInfoItem(
-                            eblanApplicationInfo = eblanApplicationInfo,
-                            intOffset = intOffset,
-                            intSize = intSize,
-                        )
-                    },
-                )
-            }
-        }
-
-        val selectedEblanApplicationInfo = pagerScreenState.selectedEblanApplicationInfo
-
-        if (pagerScreenState.showEblanApplicationInfoMenu &&
-            selectedEblanApplicationInfo != null &&
-            pagerScreenState.menuIntOffset != null &&
-            pagerScreenState.menuIntSize != null
-        ) {
+        if (isVisibleEblanApplicationInfoMenu) {
             ApplicationInfoPopup(
                 // Application Data
-                eblanApplicationInfo = selectedEblanApplicationInfo,
-                hasAppWidgets = !eblanAppWidgetProviderInfosGroup[selectedEblanApplicationInfo.packageName].isNullOrEmpty(),
-                eblanShortcutInfosByPackageName = eblanShortcutInfosGroup[
-                    EblanShortcutInfoByGroup(
-                        serialNumber = selectedEblanApplicationInfo.serialNumber,
-                        packageName = selectedEblanApplicationInfo.packageName,
-                    ),
-                ],
+                eblanApplicationInfo = pagerScreenState.selectedEblanApplicationInfo,
+                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                 // Settings and State
                 gridItemSettings = appDrawerSettings.gridItemSettings,
                 hasShortcutHostPermission = hasShortcutHostPermission,
@@ -1669,20 +1589,11 @@ internal fun PagerScreen(
             )
         }
 
-        if (pagerScreenState.showPrivateEblanApplicationInfoMenu &&
-            selectedEblanApplicationInfo != null &&
-            pagerScreenState.menuIntOffset != null &&
-            pagerScreenState.menuIntSize != null
-        ) {
+        if (isVisiblePrivateEblanApplicationInfoMenu) {
             PrivateApplicationInfoPopup(
                 // Application Info
-                eblanApplicationInfo = selectedEblanApplicationInfo,
-                eblanShortcutInfosByPackageName = eblanShortcutInfosGroup[
-                    EblanShortcutInfoByGroup(
-                        serialNumber = selectedEblanApplicationInfo.serialNumber,
-                        packageName = selectedEblanApplicationInfo.packageName,
-                    ),
-                ],
+                eblanApplicationInfo = pagerScreenState.selectedEblanApplicationInfo,
+                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 // Popup Layout
                 popupIntOffset = pagerScreenState.menuIntOffset,
@@ -1882,12 +1793,10 @@ internal fun PagerScreen(
             }
         }
 
-        val selectedFolderEblanApplicationInfo = pagerScreenState.selectedFolderEblanApplicationInfo
-
-        if (pagerScreenState.showFolderEblanApplicationInfoMenu && selectedFolderEblanApplicationInfo != null) {
+        if (isVisibleFolderEblanApplicationInfoMenu) {
             FolderApplicationInfoPopup(
                 // Application Info
-                folderEblanApplicationInfoId = selectedFolderEblanApplicationInfo.id,
+                folderEblanApplicationInfoId = pagerScreenState.selectedFolderEblanApplicationInfo?.id,
                 isCloseFolderEblanApplicationInfoMenu = pagerScreenState.isCloseFolderEblanApplicationInfoMenu,
                 // Layout and Positioning
                 paddingValues = paddingValues,
@@ -1901,24 +1810,11 @@ internal fun PagerScreen(
         }
 
         if (isVisibleFolderEblanApplicationInfoGridItemMenu) {
-            val selectedFolderEblanApplicationInfoGridItem =
-                pagerScreenState.selectedFolderEblanApplicationInfoGridItem
-            val folderAppInfoData =
-                selectedFolderEblanApplicationInfoGridItem?.data as? FolderEblanApplicationInfoGridItemData.ApplicationInfo
-
             FolderApplicationInfoGridItemPopup(
                 // Folder Data
-                folderEblanApplicationInfoGridItemId = selectedFolderEblanApplicationInfoGridItem?.id,
-                folderEblanApplicationInfoGridItemData = selectedFolderEblanApplicationInfoGridItem?.data,
-                hasAppWidgets = !eblanAppWidgetProviderInfosGroup[folderAppInfoData?.packageName].isNullOrEmpty(),
-                eblanShortcutInfosByPackageName = folderAppInfoData?.let { data ->
-                    eblanShortcutInfosGroup[
-                        EblanShortcutInfoByGroup(
-                            serialNumber = data.serialNumber,
-                            packageName = data.packageName,
-                        ),
-                    ]
-                },
+                folderEblanApplicationInfoGridItem = pagerScreenState.selectedFolderEblanApplicationInfoGridItem,
+                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                 gridItemSettings = appDrawerSettings.gridItemSettings,
                 // Popup Configuration
                 popupIntOffset = pagerScreenState.menuIntOffset,
@@ -1957,14 +1853,11 @@ internal fun PagerScreen(
             )
         }
 
-        val selectedEblanApplicationInfoGroup = pagerScreenState.eblanApplicationInfoGroup
-
-        if (selectedEblanApplicationInfoGroup != null) {
+        if (pagerScreenState.eblanApplicationInfoGroup != null) {
             AppWidgetScreen(
                 // Data
-                eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfosGroup[selectedEblanApplicationInfoGroup.packageName].orEmpty(),
-                icon = selectedEblanApplicationInfoGroup.icon,
-                label = selectedEblanApplicationInfoGroup.label,
+                eblanApplicationInfoGroup = pagerScreenState.eblanApplicationInfoGroup,
+                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
                 // Grid
                 columns = homeSettings.columns,
                 rows = homeSettings.rows,

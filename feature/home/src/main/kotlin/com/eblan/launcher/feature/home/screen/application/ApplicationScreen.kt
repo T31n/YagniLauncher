@@ -22,7 +22,13 @@ import android.os.UserHandle
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,10 +86,12 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.SearchBarType
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.HomeHandler
@@ -92,6 +100,7 @@ import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.horizontal.HorizontalApplicationScreen
 import com.eblan.launcher.feature.home.screen.application.vertical.VerticalApplicationScreen
+import com.eblan.launcher.feature.home.screen.search.SearchScreen
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.ui.local.LocalUserManager
@@ -115,7 +124,9 @@ internal fun ApplicationScreen(
     // Application Data
     eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
     getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
+    universalSearchResult: UniversalSearchResult,
     appDrawerSettings: AppDrawerSettings,
+    searchSettings: SearchSettings,
     // Folder Settings
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     folderCornerRadius: Int,
@@ -130,6 +141,7 @@ internal fun ApplicationScreen(
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
     swipeY: Float,
+    swipeYTargetValue: Float,
     drag: Drag,
     // Actions and Callbacks
     onDismiss: () -> Unit,
@@ -138,6 +150,8 @@ internal fun ApplicationScreen(
     onVerticalDrag: (Float) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onTapSearchBar: () -> Unit,
+    onCloseSearchScreen: () -> Unit,
+    onUpdateSearchQuery: (String) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -167,6 +181,12 @@ internal fun ApplicationScreen(
     val layoutDirection = LocalLayoutDirection.current
 
     val scope = rememberCoroutineScope()
+
+    val searchTransitionState = remember { MutableTransitionState(false) }
+    searchTransitionState.targetState = isVisibleSearchScreen
+    val isSearchScreenActive =
+        searchTransitionState.currentState || searchTransitionState.targetState
+    val isSearchSharedBoundsEnabled = animations && swipeYTargetValue == 0f
 
     val userManager = LocalUserManager.current
 
@@ -226,193 +246,228 @@ internal fun ApplicationScreen(
         selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
         searchBarType = appDrawerSettings.searchBarType,
         showKeyboard = appDrawerSettings.showKeyboard,
-        isVisibleSearchScreen = isVisibleSearchScreen,
+        isSearchScreenActive = isSearchScreenActive,
         // Callbacks
         onDismiss = onDismiss,
         onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
         onTapSearchBar = onTapSearchBar,
     )
 
-    Surface(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = paddingValues.calculateTopPadding())
-            .graphicsLayer {
-                translationY = swipeY
-                this.alpha = alpha
-                clip = true
-                shape = RoundedCornerShape(
-                    topStart = 20.dp,
-                    topEnd = 20.dp,
-                )
-            }
-            .run {
-                if (!isVisibleOverlay && !isVisibleSearchScreen) {
-                    pointerInput(Unit) {
-                        detectVerticalDragGestures(
-                            onVerticalDrag = { _, dragAmount ->
-                                onVerticalDrag(dragAmount)
-                            },
-                            onDragEnd = onDragEnd,
-                            onDragCancel = onDragEnd,
-                        )
-                    }
-                } else {
-                    this
-                }
-            },
-        color = getBackgroundColor(
-            backgroundColor = appDrawerSettings.backgroundColor,
-            customBackgroundColor = appDrawerSettings.customBackgroundColor,
-            defaultColor = MaterialTheme.colorScheme.surface,
-        ),
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            when (appDrawerSettings.appDrawerType) {
-                AppDrawerType.Vertical -> {
-                    val privateEblanUser = getEblanApplicationInfosByTag.privateEblanUser
-                    val isPrivateSpaceVisible = privateEblanUser != null &&
-                        !(
-                            privateEblanUser.isPrivateSpaceEntryPointHidden &&
-                                privateEblanUser.isPrivateSpaceLocked
-                            )
-
-                    VerticalApplicationScreen(
-                        // Layout and Transition
-                        sharedTransitionScope = sharedTransitionScope,
-                        screenHeight = screenHeight,
-                        paddingValues = paddingValues,
-                        // Application Info
-                        eblanApplicationInfoTags = eblanApplicationInfoTags,
-                        eblanApplicationInfos = getEblanApplicationInfosByTag.eblanApplicationInfos,
-                        iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
-                        privateSerialNumber = privateEblanUser?.serialNumber,
-                        isPrivateSpaceVisible = isPrivateSpaceVisible,
-                        isPrivateQuietModeEnabled = privateEblanUser?.isQuietModeEnabled == true,
-                        privateEblanApplicationInfos = getEblanApplicationInfosByTag.privateEblanApplicationInfos,
-                        horizontalPagerState = horizontalPagerState,
-                        selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
-                        // Folder Configuration
-                        folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                        folderCornerRadius = folderCornerRadius,
-                        folderBackgroundColor = folderBackgroundColor,
-                        customFolderBackgroundColor = customFolderBackgroundColor,
-                        folderBorderColor = folderBorderColor,
-                        customFolderBorderColor = customFolderBorderColor,
-                        folderBorderWidth = folderBorderWidth,
-                        isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
-                        folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                        // System and Appearance
-                        appDrawerColumns = appDrawerSettings.appDrawerColumns,
-                        appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
-                        backgroundColor = appDrawerSettings.backgroundColor,
-                        customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                        searchBarType = appDrawerSettings.searchBarType,
-                        gridItemSettings = appDrawerSettings.gridItemSettings,
-                        systemTextColor = systemTextColor,
-                        systemCustomTextColor = systemCustomTextColor,
-                        animations = animations,
-                        // Gesture and Interaction State
-                        drag = drag,
-                        swipeY = swipeY,
-                        isVisibleOverlay = isVisibleOverlay,
-                        isVisibleSearchScreen = isVisibleSearchScreen,
-                        // Callbacks
-                        onDismiss = onDismiss,
-                        onDragEnd = onDragEnd,
-                        onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
-                            selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
-                        },
-                        onVerticalDrag = onVerticalDrag,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onTapSearchBar = onTapSearchBar,
-                        onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
-                        onDragApplicationInfo = onDragApplicationInfo,
-                        onLongPressApplicationInfo = onLongPressApplicationInfo,
-                        onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
-                        onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
-                        onTapFolderApplicationInfo = onTapFolderApplicationInfo,
+    Box(modifier = modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = paddingValues.calculateTopPadding())
+                .graphicsLayer {
+                    translationY = swipeY
+                    this.alpha = alpha
+                    clip = true
+                    shape = RoundedCornerShape(
+                        topStart = 20.dp,
+                        topEnd = 20.dp,
                     )
                 }
-
-                AppDrawerType.Horizontal -> {
-                    HorizontalApplicationScreen(
-                        // Layout and Transition
-                        sharedTransitionScope = sharedTransitionScope,
-                        paddingValues = paddingValues,
-                        // Application Info and Data
-                        eblanApplicationInfoTags = eblanApplicationInfoTags,
-                        eblanApplicationInfos = getEblanApplicationInfosByTag.eblanApplicationInfos,
-                        iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
-                        horizontalPagerState = horizontalPagerState,
-                        selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
-                        // Folder Configuration
-                        folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                        folderCornerRadius = folderCornerRadius,
-                        folderBackgroundColor = folderBackgroundColor,
-                        customFolderBackgroundColor = customFolderBackgroundColor,
-                        folderBorderColor = folderBorderColor,
-                        customFolderBorderColor = customFolderBorderColor,
-                        folderBorderWidth = folderBorderWidth,
-                        isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
-                        folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                        // Theme and Appearance
-                        systemTextColor = systemTextColor,
-                        systemCustomTextColor = systemCustomTextColor,
-                        // Settings and Interaction
-                        animations = animations,
-                        horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
-                        horizontalAppDrawerColumns = appDrawerSettings.horizontalAppDrawerColumns,
-                        appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
-                        backgroundColor = appDrawerSettings.backgroundColor,
-                        customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                        searchBarType = appDrawerSettings.searchBarType,
-                        gridItemSettings = appDrawerSettings.gridItemSettings,
-                        drag = drag,
-                        swipeY = swipeY,
-                        isVisibleOverlay = isVisibleOverlay,
-                        isVisibleSearchScreen = isVisibleSearchScreen,
-                        onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
-                            selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
-                        },
-                        onDismiss = onDismiss,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onTapSearchBar = onTapSearchBar,
-                        onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
-                        onDragApplicationInfo = onDragApplicationInfo,
-                        onLongPressApplicationInfo = onLongPressApplicationInfo,
-                        onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
-                        onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
-                        onTapFolderApplicationInfo = onTapFolderApplicationInfo,
-                    )
-                }
-            }
-
-            ApplicationFloatingActionButton(
-                canPauseWorkProfile = canPauseWorkProfile,
-                isQuietModeEnabled = isQuietModeEnabled,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = paddingValues.calculateEndPadding(layoutDirection) + EblanSpacing.large,
-                        bottom = paddingValues.calculateBottomPadding() +
-                            EblanSpacing.large +
-                            if (appDrawerSettings.searchBarType == SearchBarType.Bottom) {
-                                SearchBarDefaults.InputFieldHeight + EblanSpacing.small
-                            } else {
-                                0.dp
-                            },
-                    ),
-                onPauseWorkProfile = {
-                    if (currentUserHandle != null) {
-                        scope.launch {
-                            userManager.requestQuietModeEnabled(
-                                enableQuiteMode = true,
-                                userHandle = currentUserHandle,
+                .run {
+                    if (!isVisibleOverlay && !isSearchScreenActive) {
+                        pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onVerticalDrag = { _, dragAmount ->
+                                    onVerticalDrag(dragAmount)
+                                },
+                                onDragEnd = onDragEnd,
+                                onDragCancel = onDragEnd,
                             )
                         }
+                    } else {
+                        this
                     }
                 },
+            color = getBackgroundColor(
+                backgroundColor = appDrawerSettings.backgroundColor,
+                customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                defaultColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                when (appDrawerSettings.appDrawerType) {
+                    AppDrawerType.Vertical -> {
+                        val privateEblanUser = getEblanApplicationInfosByTag.privateEblanUser
+                        val isPrivateSpaceVisible = privateEblanUser != null &&
+                            !(
+                                privateEblanUser.isPrivateSpaceEntryPointHidden &&
+                                    privateEblanUser.isPrivateSpaceLocked
+                                )
+
+                        VerticalApplicationScreen(
+                            // Layout and Transition
+                            sharedTransitionScope = sharedTransitionScope,
+                            screenHeight = screenHeight,
+                            paddingValues = paddingValues,
+                            // Application Info
+                            eblanApplicationInfoTags = eblanApplicationInfoTags,
+                            eblanApplicationInfos = getEblanApplicationInfosByTag.eblanApplicationInfos,
+                            iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
+                            privateSerialNumber = privateEblanUser?.serialNumber,
+                            isPrivateSpaceVisible = isPrivateSpaceVisible,
+                            isPrivateQuietModeEnabled = privateEblanUser?.isQuietModeEnabled == true,
+                            privateEblanApplicationInfos = getEblanApplicationInfosByTag.privateEblanApplicationInfos,
+                            horizontalPagerState = horizontalPagerState,
+                            selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
+                            // Folder Configuration
+                            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                            folderCornerRadius = folderCornerRadius,
+                            folderBackgroundColor = folderBackgroundColor,
+                            customFolderBackgroundColor = customFolderBackgroundColor,
+                            folderBorderColor = folderBorderColor,
+                            customFolderBorderColor = customFolderBorderColor,
+                            folderBorderWidth = folderBorderWidth,
+                            isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
+                            folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+                            // System and Appearance
+                            appDrawerColumns = appDrawerSettings.appDrawerColumns,
+                            appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
+                            backgroundColor = appDrawerSettings.backgroundColor,
+                            customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                            searchBarType = appDrawerSettings.searchBarType,
+                            gridItemSettings = appDrawerSettings.gridItemSettings,
+                            systemTextColor = systemTextColor,
+                            systemCustomTextColor = systemCustomTextColor,
+                            animations = animations,
+                            // Gesture and Interaction State
+                            drag = drag,
+                            swipeY = swipeY,
+                            isVisibleOverlay = isVisibleOverlay,
+                            isVisibleSearchScreen = isVisibleSearchScreen,
+                            // Callbacks
+                            onDismiss = onDismiss,
+                            onDragEnd = onDragEnd,
+                            onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
+                                selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
+                            },
+                            onVerticalDrag = onVerticalDrag,
+                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                            onTapSearchBar = onTapSearchBar,
+                            onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+                            onDragApplicationInfo = onDragApplicationInfo,
+                            onLongPressApplicationInfo = onLongPressApplicationInfo,
+                            onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
+                            onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                            onTapFolderApplicationInfo = onTapFolderApplicationInfo,
+                        )
+                    }
+
+                    AppDrawerType.Horizontal -> {
+                        HorizontalApplicationScreen(
+                            // Layout and Transition
+                            sharedTransitionScope = sharedTransitionScope,
+                            paddingValues = paddingValues,
+                            // Application Info and Data
+                            eblanApplicationInfoTags = eblanApplicationInfoTags,
+                            eblanApplicationInfos = getEblanApplicationInfosByTag.eblanApplicationInfos,
+                            iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
+                            horizontalPagerState = horizontalPagerState,
+                            selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
+                            // Folder Configuration
+                            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                            folderCornerRadius = folderCornerRadius,
+                            folderBackgroundColor = folderBackgroundColor,
+                            customFolderBackgroundColor = customFolderBackgroundColor,
+                            folderBorderColor = folderBorderColor,
+                            customFolderBorderColor = customFolderBorderColor,
+                            folderBorderWidth = folderBorderWidth,
+                            isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
+                            folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+                            // Theme and Appearance
+                            systemTextColor = systemTextColor,
+                            systemCustomTextColor = systemCustomTextColor,
+                            // Settings and Interaction
+                            animations = animations,
+                            horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
+                            horizontalAppDrawerColumns = appDrawerSettings.horizontalAppDrawerColumns,
+                            appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
+                            backgroundColor = appDrawerSettings.backgroundColor,
+                            customBackgroundColor = appDrawerSettings.customBackgroundColor,
+                            searchBarType = appDrawerSettings.searchBarType,
+                            gridItemSettings = appDrawerSettings.gridItemSettings,
+                            drag = drag,
+                            swipeY = swipeY,
+                            isVisibleOverlay = isVisibleOverlay,
+                            isVisibleSearchScreen = isVisibleSearchScreen,
+                            onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
+                                selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
+                            },
+                            onDismiss = onDismiss,
+                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                            onTapSearchBar = onTapSearchBar,
+                            onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+                            onDragApplicationInfo = onDragApplicationInfo,
+                            onLongPressApplicationInfo = onLongPressApplicationInfo,
+                            onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
+                            onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+                            onTapFolderApplicationInfo = onTapFolderApplicationInfo,
+                        )
+                    }
+                }
+
+                ApplicationFloatingActionButton(
+                    canPauseWorkProfile = canPauseWorkProfile,
+                    isQuietModeEnabled = isQuietModeEnabled,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(
+                            end = paddingValues.calculateEndPadding(layoutDirection) + EblanSpacing.large,
+                            bottom = paddingValues.calculateBottomPadding() +
+                                EblanSpacing.large +
+                                if (appDrawerSettings.searchBarType == SearchBarType.Bottom) {
+                                    SearchBarDefaults.InputFieldHeight + EblanSpacing.small
+                                } else {
+                                    0.dp
+                                },
+                        ),
+                    onPauseWorkProfile = {
+                        if (currentUserHandle != null) {
+                            scope.launch {
+                                userManager.requestQuietModeEnabled(
+                                    enableQuiteMode = true,
+                                    userHandle = currentUserHandle,
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visibleState = searchTransitionState,
+            enter = if (isSearchSharedBoundsEnabled) fadeIn() else EnterTransition.None,
+            exit = if (isSearchSharedBoundsEnabled) fadeOut() else ExitTransition.None,
+        ) {
+            SearchScreen(
+                // Layout and Transition
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = this@AnimatedVisibility,
+                paddingValues = paddingValues,
+                // Visual and Animation
+                animations = animations,
+                sharedBoundsEnabled = isSearchSharedBoundsEnabled,
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                // Application Data
+                universalSearchResult = universalSearchResult,
+                appDrawerSettings = appDrawerSettings,
+                searchSettings = searchSettings,
+                // Gesture and State
+                isVisibleOverlay = isVisibleOverlay,
+                drag = drag,
+                // Callbacks
+                onCloseSearchScreen = onCloseSearchScreen,
+                onDismissAll = onDismiss,
+                onUpdateSearchQuery = onUpdateSearchQuery,
+                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                onDragApplicationInfo = onDragApplicationInfo,
+                onLongPressApplicationInfo = onLongPressApplicationInfo,
+                onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
             )
         }
     }
@@ -678,7 +733,7 @@ private fun ApplicationScreenEffect(
     selectedEblanApplicationInfoTagId: Long?,
     searchBarType: SearchBarType,
     showKeyboard: Boolean,
-    isVisibleSearchScreen: Boolean,
+    isSearchScreenActive: Boolean,
     // Callbacks
     onDismiss: () -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
@@ -723,11 +778,11 @@ private fun ApplicationScreenEffect(
         }
     }
 
-    BackHandler(enabled = swipeY < screenHeight.toFloat() && !isVisibleSearchScreen) {
+    BackHandler(enabled = swipeY < screenHeight.toFloat() && !isSearchScreenActive) {
         onDismiss()
     }
 
-    HomeHandler(enabled = swipeY < screenHeight.toFloat() && !isVisibleSearchScreen) {
+    HomeHandler(enabled = swipeY < screenHeight.toFloat() && !isSearchScreenActive) {
         onDismiss()
     }
 }

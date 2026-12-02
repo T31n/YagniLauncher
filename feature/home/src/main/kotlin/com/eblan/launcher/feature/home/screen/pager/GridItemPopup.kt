@@ -57,6 +57,8 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
+import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.popup
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -75,8 +77,8 @@ internal fun GridItemPopup(
     paddingValues: PaddingValues,
     modifier: Modifier = Modifier,
     // Shortcut and Widget Data
-    hasAppWidgets: Boolean,
-    eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
+    eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
+    eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     hasShortcutHostPermission: Boolean,
     // Callbacks
     onDeleteGridItem: (GridItem) -> Unit,
@@ -97,6 +99,18 @@ internal fun GridItemPopup(
     requireNotNull(popupIntOffset)
 
     requireNotNull(popupIntSize)
+
+    val gridItemAppInfoData = gridItem.data as? GridItemData.ApplicationInfo
+    val hasAppWidgets =
+        !eblanAppWidgetProviderInfosGroup[gridItemAppInfoData?.packageName].isNullOrEmpty()
+    val eblanShortcutInfosByPackageName = gridItemAppInfoData?.let { data ->
+        eblanShortcutInfosGroup[
+            EblanShortcutInfoByGroup(
+                serialNumber = data.serialNumber,
+                packageName = data.packageName,
+            ),
+        ]
+    }
 
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current

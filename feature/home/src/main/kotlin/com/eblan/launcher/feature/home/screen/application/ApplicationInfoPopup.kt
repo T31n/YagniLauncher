@@ -57,6 +57,8 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
+import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.popup
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -71,8 +73,8 @@ import com.eblan.launcher.ui.local.LocalUserManager
 internal fun ApplicationInfoPopup(
     // Application Data
     eblanApplicationInfo: EblanApplicationInfo?,
-    hasAppWidgets: Boolean,
-    eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
+    eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
+    eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     // Settings and State
     gridItemSettings: GridItemSettings,
     hasShortcutHostPermission: Boolean,
@@ -102,6 +104,15 @@ internal fun ApplicationInfoPopup(
     requireNotNull(eblanApplicationInfo)
     requireNotNull(popupIntOffset)
     requireNotNull(popupIntSize)
+
+    val hasAppWidgets =
+        !eblanAppWidgetProviderInfosGroup[eblanApplicationInfo.packageName].isNullOrEmpty()
+    val eblanShortcutInfosByPackageName = eblanShortcutInfosGroup[
+        EblanShortcutInfoByGroup(
+            serialNumber = eblanApplicationInfo.serialNumber,
+            packageName = eblanApplicationInfo.packageName,
+        ),
+    ]
 
     val launcherApps = LocalLauncherApps.current
     val packageManager = LocalPackageManager.current
@@ -265,7 +276,7 @@ internal fun ApplicationInfoPopup(
 internal fun PrivateApplicationInfoPopup(
     // Application Info
     eblanApplicationInfo: EblanApplicationInfo?,
-    eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
+    eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     hasShortcutHostPermission: Boolean,
     // Popup Layout
     popupIntOffset: IntOffset?,
@@ -284,6 +295,13 @@ internal fun PrivateApplicationInfoPopup(
     requireNotNull(eblanApplicationInfo)
     requireNotNull(popupIntOffset)
     requireNotNull(popupIntSize)
+
+    val eblanShortcutInfosByPackageName = eblanShortcutInfosGroup[
+        EblanShortcutInfoByGroup(
+            serialNumber = eblanApplicationInfo.serialNumber,
+            packageName = eblanApplicationInfo.packageName,
+        ),
+    ]
 
     val launcherApps = LocalLauncherApps.current
     val packageManager = LocalPackageManager.current

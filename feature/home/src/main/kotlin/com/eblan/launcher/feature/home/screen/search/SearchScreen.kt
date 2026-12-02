@@ -258,13 +258,15 @@ internal fun SearchScreen(
         }
     }
 
-    BackHandler(enabled = !isInProgress) {
-        focusManager.clearFocus()
-        keyboardController?.hide()
-        onCloseSearchScreen()
+    BackHandler {
+        if (transition.targetState == EnterExitState.Visible) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+            onCloseSearchScreen()
+        }
     }
 
-    HomeHandler(enabled = !isInProgress) {
+    HomeHandler {
         focusManager.clearFocus()
         keyboardController?.hide()
         onDismissAll()
@@ -332,7 +334,7 @@ internal fun SearchScreen(
                         leadingIcon = {
                             IconButton(
                                 onClick = {
-                                    if (!isInProgress) {
+                                    if (transition.targetState == EnterExitState.Visible) {
                                         focusManager.clearFocus()
                                         keyboardController?.hide()
                                         onCloseSearchScreen()
