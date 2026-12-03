@@ -31,17 +31,14 @@ import com.eblan.launcher.domain.usecase.folder.AddApplicationInfosToFolderGridI
 import com.eblan.launcher.domain.usecase.grid.DeleteGridItemCustomIconUseCase
 import com.eblan.launcher.domain.usecase.grid.GetGridItemByIdUseCase
 import com.eblan.launcher.domain.usecase.grid.UpdateGridItemCustomIconUseCase
-import com.eblan.launcher.domain.usecase.iconpack.GetIconPackComponentsUseCase
 import com.eblan.launcher.feature.editgriditem.model.EditGridItemUiState
 import com.eblan.launcher.feature.editgriditem.navigation.EditGridItemRouteData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -55,7 +52,6 @@ internal class EditGridItemViewModel @Inject constructor(
     private val deleteGridItemCustomIconUseCase: DeleteGridItemCustomIconUseCase,
     private val getGridItemByIdUseCase: GetGridItemByIdUseCase,
     private val addApplicationInfosToFolderGridItemUseCase: AddApplicationInfosToFolderGridItemUseCase,
-    getIconPackComponentsUseCase: GetIconPackComponentsUseCase,
 ) : ViewModel() {
     private val editGridItemRouteData = savedStateHandle.toRoute<EditGridItemRouteData>()
 
@@ -83,18 +79,6 @@ internal class EditGridItemViewModel @Inject constructor(
         initialValue = emptyList(),
     )
 
-    private val _iconPackPackageName = MutableStateFlow<String?>(null)
-    private val _iconPackComponentQuery = MutableStateFlow("")
-
-    val iconPackInfoComponents = getIconPackComponentsUseCase(
-        packageNameFlow = _iconPackPackageName,
-        queryFlow = _iconPackComponentQuery,
-    ).stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList(),
-    )
-
     fun updateGridItem(gridItem: GridItem) {
         viewModelScope.launch {
             gridRepository.updateGridItem(gridItem)
@@ -109,20 +93,6 @@ internal class EditGridItemViewModel @Inject constructor(
 
             getGridItem()
         }
-    }
-
-    fun updateIconPackPackageName(packageName: String) {
-        _iconPackComponentQuery.update { "" }
-        _iconPackPackageName.update { packageName }
-    }
-
-    fun resetIconPackPackageName() {
-        _iconPackPackageName.update { null }
-        _iconPackComponentQuery.update { "" }
-    }
-
-    fun searchIconPackInfoComponent(component: String) {
-        _iconPackComponentQuery.update { component }
     }
 
     fun updateGridItemCustomIcon(

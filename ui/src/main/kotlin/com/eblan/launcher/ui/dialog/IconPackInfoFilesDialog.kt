@@ -17,7 +17,7 @@
  */
 package com.eblan.launcher.ui.dialog
 
-import android.graphics.drawable.Drawable
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,17 +37,34 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import coil3.ImageLoader
+import coil3.asImage
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.decode.DataSource
+import coil3.fetch.FetchResult
+import coil3.fetch.Fetcher
+import coil3.fetch.ImageFetchResult
+import coil3.key.Keyer
+import coil3.request.ImageRequest
+import coil3.request.Options
+import coil3.size.Size
+import coil3.size.pxOrElse
 import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -57,13 +73,12 @@ import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.platform.iconpackmanager.AndroidIconPackManager
 import com.eblan.launcher.ui.local.LocalIconPackManager
-import com.eblan.launcher.ui.local.LocalImageSerializer
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import com.eblan.launcher.common.R as commonR
 
@@ -71,7 +86,6 @@ import com.eblan.launcher.common.R as commonR
 @Composable
 fun IconPackInfoFilesDialog(
     // Icon Information
-    iconPackComponents: List<IconPackComponent>,
     iconPackPackageName: String?,
     iconPackInfoLabel: String?,
     iconTint: Boolean,
@@ -85,23 +99,69 @@ fun IconPackInfoFilesDialog(
     // Callbacks
     onDismissRequest: () -> Unit,
     onUpdateIcon: (ByteArray) -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
 ) {
     if (iconPackPackageName == null || iconPackInfoLabel == null) return
-    val scope = rememberCoroutineScope()
 
-    val imageSerializer = LocalImageSerializer.current
+    val platformContext = LocalPlatformContext.current
 
     val iconPackManager = LocalIconPackManager.current
+
+    val iconSizePx = with(LocalDensity.current) { 48.dp.roundToPx() }
+
+    val scope = rememberCoroutineScope()
 
     val searchBarState = rememberSearchBarState()
 
     val textFieldState = rememberTextFieldState()
 
+    var query by remember { mutableStateOf("") }
+
+    val imageLoader = remember(platformContext, iconPackManager) {
+        ImageLoader.Builder(platformContext)
+            .components {
+                add(IconPackDrawableKeyer())
+                add(IconPackDrawableFetcher.Factory(iconPackManager))
+            }
+            .build()
+    }
+
+    DisposableEffect(imageLoader) {
+        onDispose {
+            imageLoader.shutdown()
+        }
+    }
+
+    val iconPackComponents by produceIconPackComponentsState(
+        packageName = iconPackPackageName,
+    )
+
     LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text }.debounce(500L.milliseconds).onEach { text ->
-            onSearchIconPackInfoComponent(text.toString())
-        }.collect()
+        snapshotFlow { textFieldState.text.toString() }
+            .debounce(500L.milliseconds)
+            .collect { text ->
+                query = text
+            }
+    }
+
+    val filteredIconPackComponents = remember(
+        key1 = iconPackComponents,
+        key2 = query,
+    ) {
+        iconPackComponents?.let { currentIconPackComponents ->
+            if (query.isEmpty()) {
+                currentIconPackComponents
+            } else {
+                currentIconPackComponents.filter { currentIconPackComponent ->
+                    currentIconPackComponent.componentName.contains(
+                        other = query,
+                        ignoreCase = true,
+                    ) || currentIconPackComponent.drawableName.contains(
+                        other = query,
+                        ignoreCase = true,
+                    )
+                }
+            }
+        } ?: emptyList()
     }
 
     EblanDialog(
@@ -136,84 +196,63 @@ fun IconPackInfoFilesDialog(
             },
         )
 
-        when {
-            iconPackComponents.isEmpty() -> {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(EblanSpacing.medium),
-                )
-            }
-
-            else -> {
-                LazyVerticalGrid(
-                    modifier = Modifier.weight(
-                        weight = 1f,
-                        fill = false,
-                    ),
-                    columns = GridCells.Fixed(5),
-                ) {
-                    items(
-                        items = iconPackComponents,
-                        key = { currentIconPackComponent -> currentIconPackComponent.drawableName },
-                    ) { iconPackInfoComponent ->
-
-                        var drawable by remember(
-                            iconPackInfoComponent,
-                            iconTint,
-                            colorSource,
-                            customSeedColor,
-                            iconShape,
-                            theme,
-                            colorSchemeSettings,
-                        ) {
-                            mutableStateOf<Drawable?>(null)
-                        }
-
-                        LaunchedEffect(
-                            iconPackInfoComponent,
-                            iconTint,
-                            colorSource,
-                            customSeedColor,
-                            iconShape,
-                            theme,
-                            colorSchemeSettings,
-                        ) {
-                            drawable = iconPackManager.loadDrawableFromIconPack(
+        LazyVerticalGrid(
+            modifier = Modifier.weight(
+                weight = 1f,
+                fill = false,
+            ),
+            columns = GridCells.Fixed(5),
+        ) {
+            items(
+                items = filteredIconPackComponents,
+                key = { currentIconPackComponent -> currentIconPackComponent.drawableName },
+            ) { currentIconPackComponent ->
+                AsyncImage(
+                    model = ImageRequest.Builder(platformContext)
+                        .data(
+                            IconPackDrawableRequest(
                                 packageName = iconPackPackageName,
-                                drawableName = iconPackInfoComponent.drawableName,
+                                drawableName = currentIconPackComponent.drawableName,
                                 iconTint = iconTint,
                                 colorSource = colorSource,
                                 customSeedColor = customSeedColor,
                                 iconShape = iconShape,
                                 theme = theme,
                                 colorSchemeSettings = colorSchemeSettings,
-                            )
-                        }
-
-                        AsyncImage(
-                            model = drawable,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clickable(enabled = drawable != null) {
-                                    val currentDrawable = drawable ?: return@clickable
-
-                                    scope.launch {
-                                        val icon = imageSerializer.createByteArray(
-                                            drawable = currentDrawable,
-                                        )
-
-                                        if (icon != null) {
-                                            onUpdateIcon(icon)
-                                            onDismissRequest()
-                                        }
-                                    }
-                                }
-                                .padding(EblanSpacing.extraSmall),
+                            ),
                         )
-                    }
-                }
+                        .size(
+                            Size(
+                                width = iconSizePx,
+                                height = iconSizePx,
+                            ),
+                        )
+                        .build(),
+                    contentDescription = null,
+                    imageLoader = imageLoader,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable {
+                            scope.launch {
+                                val icon = iconPackManager.loadIconByteArray(
+                                    packageName = iconPackPackageName,
+                                    drawableName = currentIconPackComponent.drawableName,
+                                    iconTint = iconTint,
+                                    colorSource = colorSource,
+                                    customSeedColor = customSeedColor,
+                                    iconShape = iconShape,
+                                    theme = theme,
+                                    colorSchemeSettings = colorSchemeSettings,
+                                )
+
+                                if (icon != null) {
+                                    onUpdateIcon(icon)
+                                    onDismissRequest()
+                                }
+                            }
+                        }
+                        .padding(EblanSpacing.extraSmall),
+                )
             }
         }
 
@@ -227,5 +266,133 @@ fun IconPackInfoFilesDialog(
                 Text(text = stringResource(commonR.string.cancel))
             }
         }
+    }
+}
+
+@Composable
+private fun produceIconPackComponentsState(
+    packageName: String,
+): State<List<IconPackComponent>?> {
+    val iconPackManager = LocalIconPackManager.current
+
+    return produceState(
+        initialValue = null,
+        iconPackManager,
+        packageName,
+    ) {
+        value = iconPackManager.getIconPackComponents(packageName = packageName)
+            .distinctBy { currentIconPackComponent ->
+                currentIconPackComponent.drawableName
+            }
+    }
+}
+
+private data class IconPackDrawableRequest(
+    val packageName: String,
+    val drawableName: String,
+    val iconTint: Boolean,
+    val colorSource: ColorSource,
+    val customSeedColor: Int,
+    val iconShape: IconShape,
+    val theme: Theme,
+    val colorSchemeSettings: ColorSchemeSettings,
+)
+
+private class IconPackDrawableKeyer : Keyer<IconPackDrawableRequest> {
+    override fun key(
+        data: IconPackDrawableRequest,
+        options: Options,
+    ): String = buildString {
+        append(data.packageName)
+        append(':')
+        append(data.drawableName)
+        append(':')
+        append(data.iconTint)
+        append(':')
+        append(data.colorSource)
+        append(':')
+        append(data.customSeedColor)
+        append(':')
+        append(data.iconShape)
+        append(':')
+        append(data.theme)
+        append(':')
+        append(data.colorSchemeSettings)
+        append(':')
+        append(options.size)
+    }
+}
+
+private class IconPackDrawableFetcher(
+    private val data: IconPackDrawableRequest,
+    private val options: Options,
+    private val iconPackManager: AndroidIconPackManager,
+) : Fetcher {
+    override suspend fun fetch(): FetchResult? {
+        val drawable = iconPackManager.loadDrawableFromIconPack(
+            packageName = data.packageName,
+            drawableName = data.drawableName,
+            iconTint = data.iconTint,
+            colorSource = data.colorSource,
+            customSeedColor = data.customSeedColor,
+            iconShape = data.iconShape,
+            theme = data.theme,
+            colorSchemeSettings = data.colorSchemeSettings,
+        ) ?: return null
+
+        val targetWidth = options.size.width.pxOrElse { DEFAULT_ICON_SIZE_PX }
+        val targetHeight = options.size.height.pxOrElse { DEFAULT_ICON_SIZE_PX }
+
+        val intrinsicWidth = drawable.intrinsicWidth
+        val intrinsicHeight = drawable.intrinsicHeight
+
+        val (width, height) = if (intrinsicWidth > 0 && intrinsicHeight > 0) {
+            val scale = minOf(
+                targetWidth.toFloat() / intrinsicWidth,
+                targetHeight.toFloat() / intrinsicHeight,
+                1f,
+            )
+
+            (intrinsicWidth * scale).roundToInt().coerceAtLeast(1) to
+                (intrinsicHeight * scale).roundToInt().coerceAtLeast(1)
+        } else {
+            targetWidth to targetHeight
+        }
+
+        val image = if (drawable is BitmapDrawable &&
+            drawable.bitmap.width <= targetWidth &&
+            drawable.bitmap.height <= targetHeight
+        ) {
+            drawable.asImage()
+        } else {
+            drawable.toBitmap(
+                width = width,
+                height = height,
+            ).asImage()
+        }
+
+        return ImageFetchResult(
+            image = image,
+            isSampled = false,
+            dataSource = DataSource.DISK,
+        )
+    }
+
+    class Factory(
+        private val iconPackManager: AndroidIconPackManager,
+    ) : Fetcher.Factory<IconPackDrawableRequest> {
+        override fun create(
+            data: IconPackDrawableRequest,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Fetcher = IconPackDrawableFetcher(
+            data = data,
+            options = options,
+            iconPackManager = iconPackManager,
+        )
+    }
+
+    private companion object {
+        const val DEFAULT_ICON_SIZE_PX = 192
     }
 }

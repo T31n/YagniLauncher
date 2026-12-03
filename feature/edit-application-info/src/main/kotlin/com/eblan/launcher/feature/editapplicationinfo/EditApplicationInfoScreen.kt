@@ -60,7 +60,6 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfoTagUi
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItemData
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
-import com.eblan.launcher.domain.model.iconpackinfo.IconPackComponent
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
@@ -86,7 +85,6 @@ internal fun EditApplicationInfoRoute(
     onNavigateUp: () -> Unit,
 ) {
     val editApplicationInfoUiState by viewModel.editApplicationInfoUiState.collectAsStateWithLifecycle()
-    val iconPackInfoComponents by viewModel.iconPackInfoComponents.collectAsStateWithLifecycle()
     val eblanApplicationInfoTagsUi by viewModel.eblanApplicationInfoTagsUi.collectAsStateWithLifecycle()
     val folderEblanApplicationInfos by viewModel.folderEblanApplicationInfos.collectAsStateWithLifecycle()
     val folderEblanApplicationInfoPopups by viewModel.folderEblanApplicationInfoPopups.collectAsStateWithLifecycle()
@@ -99,7 +97,6 @@ internal fun EditApplicationInfoRoute(
         folderEblanApplicationInfos = folderEblanApplicationInfos,
         topLevelFolderEblanApplicationInfos = topLevelFolderEblanApplicationInfos,
         folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-        iconPackComponents = iconPackInfoComponents,
         // Modifier
         modifier = modifier,
         // Callbacks
@@ -112,9 +109,6 @@ internal fun EditApplicationInfoRoute(
         onAddEblanApplicationInfoTag = viewModel::addEblanApplicationInfoTag,
         onUpdateEblanApplicationInfoTag = viewModel::updateEblanApplicationInfoTag,
         onDeleteEblanApplicationInfoTag = viewModel::deleteEblanApplicationInfoTag,
-        onSearchIconPackInfoComponent = viewModel::searchIconPackInfoComponent,
-        onUpdateIconPackPackageName = viewModel::updateIconPackPackageName,
-        onResetIconPackPackageName = viewModel::resetIconPackPackageName,
         onAddFolderEblanApplicationInfo = viewModel::addFolderEblanApplicationInfo,
     )
 }
@@ -128,7 +122,6 @@ internal fun EditApplicationInfoScreen(
     folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
     topLevelFolderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
-    iconPackComponents: List<IconPackComponent>,
     // Modifier
     modifier: Modifier = Modifier,
     // Callbacks
@@ -147,9 +140,6 @@ internal fun EditApplicationInfoScreen(
     onAddEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
     onUpdateEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
     onDeleteEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
-    onResetIconPackPackageName: () -> Unit,
     onAddFolderEblanApplicationInfo: (FolderEblanApplicationInfo) -> Unit,
 ) {
     if (editApplicationInfoUiState is EditApplicationInfoUiState.Success && editApplicationInfoUiState.eblanApplicationInfo != null) {
@@ -193,18 +183,13 @@ internal fun EditApplicationInfoScreen(
                     iconShape = editApplicationInfoUiState.generalSettings.iconShape,
                     theme = editApplicationInfoUiState.generalSettings.theme,
                     colorSchemeSettings = editApplicationInfoUiState.generalSettings.colorSchemeSettings,
-                    // Icon Pack
-                    iconPackComponents = iconPackComponents,
                     // Callbacks
                     onAddEblanApplicationInfoCrossRef = onAddEblanApplicationInfoCrossRef,
                     onAddEblanApplicationInfoTag = onAddEblanApplicationInfoTag,
                     onDeleteEblanApplicationInfoCrossRef = onDeleteEblanApplicationInfoCrossRef,
                     onDeleteEblanApplicationInfoTag = onDeleteEblanApplicationInfoTag,
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
                     onUpdateEblanApplicationInfo = onUpdateEblanApplicationInfo,
                     onUpdateEblanApplicationInfoTag = onUpdateEblanApplicationInfoTag,
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
                     onUpdateEblanApplicationInfoCustomIcon = onUpdateEblanApplicationInfoCustomIcon,
                     onUpdateEblanApplicationInfoCustomIconByteArray = onUpdateEblanApplicationInfoCustomIconByteArray,
                     onAddFolderEblanApplicationInfo = onAddFolderEblanApplicationInfo,
@@ -228,8 +213,6 @@ private fun Success(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    // Icon Pack
-    iconPackComponents: List<IconPackComponent>,
     // Modifier
     modifier: Modifier = Modifier,
     // Callbacks
@@ -237,11 +220,8 @@ private fun Success(
     onAddEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
     onDeleteEblanApplicationInfoCrossRef: (Long) -> Unit,
     onDeleteEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
     onUpdateEblanApplicationInfo: (EblanApplicationInfo) -> Unit,
     onUpdateEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onUpdateEblanApplicationInfoCustomIcon: (
         eblanApplicationInfo: EblanApplicationInfo,
         uri: String,
@@ -299,7 +279,6 @@ private fun Success(
                 iconPackPackageName = packageName
                 iconPackInfoLabel = label
                 showCustomIconDialog = true
-                onUpdateIconPackPackageName(packageName)
             },
             onUpdateUri = { currentIconUri ->
                 onUpdateEblanApplicationInfoCustomIcon(eblanApplicationInfo, currentIconUri)
@@ -351,7 +330,6 @@ private fun Success(
     if (showCustomIconDialog) {
         IconPackInfoFilesDialog(
             // Icon Information
-            iconPackComponents = iconPackComponents,
             iconPackPackageName = iconPackPackageName,
             iconPackInfoLabel = iconPackInfoLabel,
             iconTint = iconTint,
@@ -362,8 +340,6 @@ private fun Success(
             colorSchemeSettings = colorSchemeSettings,
             // Callbacks
             onDismissRequest = {
-                onResetIconPackPackageName()
-
                 showCustomIconDialog = false
             },
             onUpdateIcon = { currentIconByteArray ->
@@ -372,7 +348,6 @@ private fun Success(
                     currentIconByteArray,
                 )
             },
-            onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
         )
     }
 

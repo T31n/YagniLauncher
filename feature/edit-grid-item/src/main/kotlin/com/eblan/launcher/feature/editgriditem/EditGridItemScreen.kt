@@ -48,7 +48,6 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
-import com.eblan.launcher.domain.model.iconpackinfo.IconPackComponent
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
@@ -73,22 +72,17 @@ internal fun EditGridItemRoute(
     onNavigateUp: () -> Unit,
 ) {
     val editUiState by viewModel.editGridItemUiState.collectAsStateWithLifecycle()
-    val iconPackInfoComponents by viewModel.iconPackInfoComponents.collectAsStateWithLifecycle()
     val eblanApplicationInfos by viewModel.eblanApplicationInfos.collectAsStateWithLifecycle()
 
     EditGridItemScreen(
         // State and Data
         editGridItemUiState = editUiState,
         eblanApplicationInfos = eblanApplicationInfos,
-        iconPackComponents = iconPackInfoComponents,
         modifier = modifier,
         // Actions
         onNavigateUp = onNavigateUp,
-        onResetIconPackPackageName = viewModel::resetIconPackPackageName,
         onResetGridItemCustomIcon = viewModel::resetGridItemCustomIcon,
-        onSearchIconPackInfoComponent = viewModel::searchIconPackInfoComponent,
         onUpdateGridItem = viewModel::updateGridItem,
-        onUpdateIconPackPackageName = viewModel::updateIconPackPackageName,
         onUpdateGridItemCustomIcon = viewModel::updateGridItemCustomIcon,
         onUpdateGridItemCustomIconByteArray = viewModel::updateGridItemCustomIconByteArray,
         onAddApplicationInfosToFolder = viewModel::addApplicationInfosToFolder,
@@ -101,15 +95,11 @@ internal fun EditGridItemScreen(
     // State and Data
     editGridItemUiState: EditGridItemUiState,
     eblanApplicationInfos: List<EblanApplicationInfo>,
-    iconPackComponents: List<IconPackComponent>,
     modifier: Modifier = Modifier,
     // Actions
     onNavigateUp: () -> Unit,
-    onResetIconPackPackageName: () -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
     onUpdateGridItem: (GridItem) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
         uri: String,
@@ -166,12 +156,8 @@ internal fun EditGridItemScreen(
                     iconShape = editGridItemUiState.generalSettings.iconShape,
                     theme = editGridItemUiState.generalSettings.theme,
                     colorSchemeSettings = editGridItemUiState.generalSettings.colorSchemeSettings,
-                    iconPackComponents = iconPackComponents,
                     // Actions
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackComponent = onSearchIconPackInfoComponent,
                     onUpdateGridItem = onUpdateGridItem,
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
                     onResetGridItemCustomIcon = onResetGridItemCustomIcon,
                     onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
                     onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -193,14 +179,10 @@ private fun Success(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    iconPackComponents: List<IconPackComponent>,
     // Modifier
     modifier: Modifier = Modifier,
     // Actions
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackComponent: (String) -> Unit,
     onUpdateGridItem: (GridItem) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
@@ -236,14 +218,9 @@ private fun Success(
                     iconShape = iconShape,
                     theme = theme,
                     colorSchemeSettings = colorSchemeSettings,
-                    // Icon Packs
-                    iconPackComponents = iconPackComponents,
                     // Callbacks
                     onUpdateGridItem = onUpdateGridItem,
                     onResetGridItemCustomIcon = onResetGridItemCustomIcon,
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackComponent = onSearchIconPackComponent,
                     onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
                     onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
                 )
@@ -261,14 +238,9 @@ private fun Success(
                     iconShape = iconShape,
                     theme = theme,
                     colorSchemeSettings = colorSchemeSettings,
-                    // Icon Packs
-                    iconPackComponents = iconPackComponents,
                     // Actions
                     onUpdateGridItem = onUpdateGridItem,
                     onResetGridItemCustomIcon = onResetGridItemCustomIcon,
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackInfoComponent = onSearchIconPackComponent,
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
                     onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
                     onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
                     onAddApplicationInfosToFolder = onAddApplicationInfosToFolder,
@@ -286,13 +258,8 @@ private fun Success(
                     iconShape = iconShape,
                     theme = theme,
                     colorSchemeSettings = colorSchemeSettings,
-                    // Icon Packs
-                    iconPackComponents = iconPackComponents,
                     // Actions
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackInfoComponent = onSearchIconPackComponent,
                     onUpdateGridItem = onUpdateGridItem,
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
                     onResetGridItemCustomIcon = onResetGridItemCustomIcon,
                     onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
                     onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -310,13 +277,8 @@ private fun Success(
                     iconShape = iconShape,
                     theme = theme,
                     colorSchemeSettings = colorSchemeSettings,
-                    // Icon Packs
-                    iconPackComponents = iconPackComponents,
                     // Actions
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackInfoComponent = onSearchIconPackComponent,
                     onUpdateGridItem = onUpdateGridItem,
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
                     onResetGridItemCustomIcon = onResetGridItemCustomIcon,
                     onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
                     onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -373,16 +335,11 @@ private fun EditApplicationInfo(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    // Icon Packs
-    iconPackComponents: List<IconPackComponent>,
     // Modifier
     modifier: Modifier = Modifier,
     // Callbacks
     onUpdateGridItem: (GridItem) -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackComponent: (String) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
         uri: String,
@@ -403,11 +360,7 @@ private fun EditApplicationInfo(
         iconShape = iconShape,
         theme = theme,
         colorSchemeSettings = colorSchemeSettings,
-        iconPackComponents = iconPackComponents,
         modifier = modifier,
-        onResetIconPackPackageName = onResetIconPackPackageName,
-        onSearchIconPackInfoComponent = onSearchIconPackComponent,
-        onUpdateIconPackPackageName = onUpdateIconPackPackageName,
         onResetGridItemCustomIcon = onResetGridItemCustomIcon,
         onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
         onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -462,14 +415,9 @@ private fun EditFolder(
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
     modifier: Modifier = Modifier,
-    // Icon Packs
-    iconPackComponents: List<IconPackComponent>,
     // Actions
     onUpdateGridItem: (GridItem) -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
         uri: String,
@@ -497,11 +445,7 @@ private fun EditFolder(
         iconShape = iconShape,
         theme = theme,
         colorSchemeSettings = colorSchemeSettings,
-        iconPackComponents = iconPackComponents,
         modifier = modifier,
-        onResetIconPackPackageName = onResetIconPackPackageName,
-        onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
-        onUpdateIconPackPackageName = onUpdateIconPackPackageName,
         onResetGridItemCustomIcon = onResetGridItemCustomIcon,
         onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
         onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -588,15 +532,10 @@ private fun EditShortcutInfo(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    // Icon Packs
-    iconPackComponents: List<IconPackComponent>,
     // Layout
     modifier: Modifier = Modifier,
     // Actions
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
     onUpdateGridItem: (GridItem) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
@@ -618,11 +557,7 @@ private fun EditShortcutInfo(
         iconShape = iconShape,
         theme = theme,
         colorSchemeSettings = colorSchemeSettings,
-        iconPackComponents = iconPackComponents,
         modifier = modifier,
-        onResetIconPackPackageName = onResetIconPackPackageName,
-        onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
-        onUpdateIconPackPackageName = onUpdateIconPackPackageName,
         onResetGridItemCustomIcon = onResetGridItemCustomIcon,
         onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
         onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -675,15 +610,10 @@ private fun EditShortcutConfig(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    // Icon Packs
-    iconPackComponents: List<IconPackComponent>,
     // Modifier
     modifier: Modifier = Modifier,
     // Actions
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
     onUpdateGridItem: (GridItem) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
@@ -705,11 +635,7 @@ private fun EditShortcutConfig(
         iconShape = iconShape,
         theme = theme,
         colorSchemeSettings = colorSchemeSettings,
-        iconPackComponents = iconPackComponents,
         modifier = modifier,
-        onResetIconPackPackageName = onResetIconPackPackageName,
-        onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
-        onUpdateIconPackPackageName = onUpdateIconPackPackageName,
         onResetGridItemCustomIcon = onResetGridItemCustomIcon,
         onUpdateGridItemCustomIcon = onUpdateGridItemCustomIcon,
         onUpdateGridItemCustomIconByteArray = onUpdateGridItemCustomIconByteArray,
@@ -761,11 +687,7 @@ private fun EditCustomIcon(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    iconPackComponents: List<IconPackComponent>,
     modifier: Modifier = Modifier,
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onResetGridItemCustomIcon: (GridItem) -> Unit,
     onUpdateGridItemCustomIcon: (
         gridItem: GridItem,
@@ -789,8 +711,6 @@ private fun EditCustomIcon(
             iconPackPackageName = packageName
             iconPackLabel = label
             showCustomIconDialog = true
-
-            onUpdateIconPackPackageName(packageName)
         },
         onUpdateUri = { currentIconUri ->
             onUpdateGridItemCustomIcon(gridItem, currentIconUri)
@@ -803,7 +723,6 @@ private fun EditCustomIcon(
     if (showCustomIconDialog) {
         IconPackInfoFilesDialog(
             // Icon Information
-            iconPackComponents = iconPackComponents,
             iconPackPackageName = iconPackPackageName,
             iconPackInfoLabel = iconPackLabel,
             iconTint = iconTint,
@@ -814,8 +733,6 @@ private fun EditCustomIcon(
             colorSchemeSettings = colorSchemeSettings,
             // Callbacks
             onDismissRequest = {
-                onResetIconPackPackageName()
-
                 showCustomIconDialog = false
             },
             onUpdateIcon = { currentIconByteArray ->
@@ -824,7 +741,6 @@ private fun EditCustomIcon(
                     currentIconByteArray,
                 )
             },
-            onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
         )
     }
 }

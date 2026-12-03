@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.content.res.XmlResourceParser
 import android.graphics.drawable.Drawable
 import androidx.core.content.res.ResourcesCompat
@@ -111,51 +112,23 @@ internal class DefaultIconPackManager @Inject constructor(
         theme: Theme,
         colorSchemeSettings: ColorSchemeSettings,
     ): String? = withContext(ioDispatcher) {
-        val packageContext = try {
-            getThemedPackageContext(
-                packageName = packageName,
-                theme = theme,
-            )
-        } catch (_: PackageManager.NameNotFoundException) {
-            return@withContext null
-        }
+        val transformedDrawable = loadDrawableFromIconPack(
+            packageName = packageName,
+            drawableName = drawableName,
+            iconTint = iconTint,
+            colorSource = colorSource,
+            customSeedColor = customSeedColor,
+            iconShape = iconShape,
+            theme = theme,
+            colorSchemeSettings = colorSchemeSettings,
+        ) ?: return@withContext null
 
-        val resources = packageContext.resources
+        imageSerializer.createDrawablePath(
+            drawable = transformedDrawable,
+            file = file,
+        )
 
-        val resId = resources.getIdentifier(drawableName, "drawable", packageName)
-
-        if (resId != 0) {
-            val drawable = ResourcesCompat.getDrawable(
-                resources,
-                resId,
-                packageContext.theme,
-            ) ?: return@withContext null
-
-            val transformedDrawable = if (iconTint) {
-                imageSerializer.getTintedAndShapedDrawable(
-                    drawable = drawable,
-                    colorSource = colorSource,
-                    customSeedColor = customSeedColor,
-                    theme = theme,
-                    iconShape = iconShape,
-                    colorSchemeSettings = colorSchemeSettings,
-                )
-            } else {
-                imageSerializer.getShapedDrawable(
-                    drawable = drawable,
-                    iconShape = iconShape,
-                )
-            } ?: return@withContext null
-
-            imageSerializer.createDrawablePath(
-                drawable = transformedDrawable,
-                file = file,
-            )
-
-            file.absolutePath
-        } else {
-            null
-        }
+        file.absolutePath
     }
 
     override suspend fun loadDrawableFromIconPack(
@@ -181,31 +154,57 @@ internal class DefaultIconPackManager @Inject constructor(
 
         val resId = resources.getIdentifier(drawableName, "drawable", packageName)
 
-        if (resId != 0) {
-            val drawable = ResourcesCompat.getDrawable(
+        if (resId == 0) return@withContext null
+
+        val drawable = try {
+            ResourcesCompat.getDrawable(
                 resources,
                 resId,
                 packageContext.theme,
-            ) ?: return@withContext null
-
-            if (iconTint) {
-                imageSerializer.getTintedAndShapedDrawable(
-                    drawable = drawable,
-                    colorSource = colorSource,
-                    customSeedColor = customSeedColor,
-                    theme = theme,
-                    iconShape = iconShape,
-                    colorSchemeSettings = colorSchemeSettings,
-                )
-            } else {
-                imageSerializer.getShapedDrawable(
-                    drawable = drawable,
-                    iconShape = iconShape,
-                )
-            }
-        } else {
+            )
+        } catch (_: Resources.NotFoundException) {
             null
+        } ?: return@withContext null
+
+        if (iconTint) {
+            imageSerializer.getTintedAndShapedDrawable(
+                drawable = drawable,
+                colorSource = colorSource,
+                customSeedColor = customSeedColor,
+                theme = theme,
+                iconShape = iconShape,
+                colorSchemeSettings = colorSchemeSettings,
+            )
+        } else {
+            imageSerializer.getShapedDrawable(
+                drawable = drawable,
+                iconShape = iconShape,
+            )
         }
+    }
+
+    override suspend fun loadIconByteArray(
+        packageName: String,
+        drawableName: String,
+        iconTint: Boolean,
+        colorSource: ColorSource,
+        customSeedColor: Int,
+        iconShape: IconShape,
+        theme: Theme,
+        colorSchemeSettings: ColorSchemeSettings,
+    ): ByteArray? = withContext(ioDispatcher) {
+        val transformedDrawable = loadDrawableFromIconPack(
+            packageName = packageName,
+            drawableName = drawableName,
+            iconTint = iconTint,
+            colorSource = colorSource,
+            customSeedColor = customSeedColor,
+            iconShape = iconShape,
+            theme = theme,
+            colorSchemeSettings = colorSchemeSettings,
+        ) ?: return@withContext null
+
+        imageSerializer.createByteArray(transformedDrawable)
     }
 
     private fun getThemedPackageContext(

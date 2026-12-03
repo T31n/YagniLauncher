@@ -54,7 +54,6 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItemData
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
-import com.eblan.launcher.domain.model.iconpackinfo.IconPackComponent
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
@@ -76,7 +75,6 @@ internal fun EditFolderApplicationInfoRoute(
     onNavigateUp: () -> Unit,
 ) {
     val editFolderApplicationInfoUiState by viewModel.editFolderApplicationInfoUiState.collectAsStateWithLifecycle()
-    val iconPackInfoComponents by viewModel.iconPackInfoComponents.collectAsStateWithLifecycle()
     val folderEblanApplicationInfos by viewModel.folderEblanApplicationInfos.collectAsStateWithLifecycle()
     val folderEblanApplicationInfoPopups by viewModel.folderEblanApplicationInfoPopups.collectAsStateWithLifecycle()
     val eblanApplicationInfos by viewModel.eblanApplicationInfos.collectAsStateWithLifecycle()
@@ -86,18 +84,14 @@ internal fun EditFolderApplicationInfoRoute(
         editFolderApplicationInfoUiState = editFolderApplicationInfoUiState,
         // Data
         eblanApplicationInfos = eblanApplicationInfos,
-        iconPackComponents = iconPackInfoComponents,
         folderEblanApplicationInfos = folderEblanApplicationInfos,
         folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
         // Layout
         modifier = modifier,
         // Actions
         onNavigateUp = onNavigateUp,
-        onUpdateIconPackPackageName = viewModel::updateIconPackPackageName,
         onUpdateFolderEblanApplicationInfoCustomIcon = viewModel::updateFolderEblanApplicationInfoCustomIcon,
         onUpdateFolderEblanApplicationInfoCustomIconByteArray = viewModel::updateFolderEblanApplicationInfoCustomIconByteArray,
-        onResetIconPackPackageName = viewModel::resetIconPackPackageName,
-        onSearchIconPackInfoComponent = viewModel::searchIconPackInfoComponent,
         onUpdateFolderEblanApplicationInfo = viewModel::updateFolderEblanApplicationInfo,
         onAddFolderEblanApplicationInfo = viewModel::addFolderEblanApplicationInfo,
         onAddEblanApplicationInfosToFolder = viewModel::addEblanApplicationInfosToFolder,
@@ -111,14 +105,12 @@ internal fun EditFolderApplicationInfoScreen(
     editFolderApplicationInfoUiState: EditFolderApplicationInfoUiState,
     // Data
     eblanApplicationInfos: List<EblanApplicationInfo>,
-    iconPackComponents: List<IconPackComponent>,
     folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     // Layout
     modifier: Modifier = Modifier,
     // Actions
     onNavigateUp: () -> Unit,
-    onUpdateIconPackPackageName: (String) -> Unit,
     onUpdateFolderEblanApplicationInfoCustomIcon: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         uri: String,
@@ -127,8 +119,6 @@ internal fun EditFolderApplicationInfoScreen(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         byteArray: ByteArray,
     ) -> Unit,
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
     onUpdateFolderEblanApplicationInfo: (FolderEblanApplicationInfo) -> Unit,
     onAddFolderEblanApplicationInfo: (FolderEblanApplicationInfo) -> Unit,
     onAddEblanApplicationInfosToFolder: (
@@ -177,14 +167,9 @@ internal fun EditFolderApplicationInfoScreen(
                     iconShape = editFolderApplicationInfoUiState.generalSettings.iconShape,
                     theme = editFolderApplicationInfoUiState.generalSettings.theme,
                     colorSchemeSettings = editFolderApplicationInfoUiState.generalSettings.colorSchemeSettings,
-                    // Icon Packs
-                    iconPackComponents = iconPackComponents,
                     // Callbacks
-                    onUpdateIconPackPackageName = onUpdateIconPackPackageName,
                     onUpdateFolderEblanApplicationInfoCustomIcon = onUpdateFolderEblanApplicationInfoCustomIcon,
                     onUpdateFolderEblanApplicationInfoCustomIconByteArray = onUpdateFolderEblanApplicationInfoCustomIconByteArray,
-                    onResetIconPackPackageName = onResetIconPackPackageName,
-                    onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
                     onUpdateFolderEblanApplicationInfo = onUpdateFolderEblanApplicationInfo,
                     onAddFolderEblanApplicationInfo = onAddFolderEblanApplicationInfo,
                     onAddEblanApplicationInfosToFolder = onAddEblanApplicationInfosToFolder,
@@ -208,12 +193,9 @@ private fun Success(
     iconShape: IconShape,
     theme: Theme,
     colorSchemeSettings: ColorSchemeSettings,
-    // Icon Packs
-    iconPackComponents: List<IconPackComponent>,
     // Modifier
     modifier: Modifier = Modifier,
     // Callbacks
-    onUpdateIconPackPackageName: (String) -> Unit,
     onUpdateFolderEblanApplicationInfoCustomIcon: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         uri: String,
@@ -222,8 +204,6 @@ private fun Success(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         byteArray: ByteArray,
     ) -> Unit,
-    onResetIconPackPackageName: () -> Unit,
-    onSearchIconPackInfoComponent: (String) -> Unit,
     onUpdateFolderEblanApplicationInfo: (FolderEblanApplicationInfo) -> Unit,
     onAddFolderEblanApplicationInfo: (FolderEblanApplicationInfo) -> Unit,
     onAddEblanApplicationInfosToFolder: (
@@ -265,8 +245,6 @@ private fun Success(
                 iconPackPackageName = packageName
                 iconPackInfoLabel = label
                 showCustomIconDialog = true
-
-                onUpdateIconPackPackageName(packageName)
             },
             onUpdateUri = { currentIconUri ->
                 onUpdateFolderEblanApplicationInfoCustomIcon(
@@ -308,7 +286,6 @@ private fun Success(
         if (showCustomIconDialog) {
             IconPackInfoFilesDialog(
                 // Icon Information
-                iconPackComponents = iconPackComponents,
                 iconPackPackageName = iconPackPackageName,
                 iconPackInfoLabel = iconPackInfoLabel,
                 iconTint = iconTint,
@@ -319,8 +296,6 @@ private fun Success(
                 colorSchemeSettings = colorSchemeSettings,
                 // Callbacks
                 onDismissRequest = {
-                    onResetIconPackPackageName()
-
                     showCustomIconDialog = false
                 },
                 onUpdateIcon = { currentIconByteArray ->
@@ -329,7 +304,6 @@ private fun Success(
                         currentIconByteArray,
                     )
                 },
-                onSearchIconPackInfoComponent = onSearchIconPackInfoComponent,
             )
         }
 

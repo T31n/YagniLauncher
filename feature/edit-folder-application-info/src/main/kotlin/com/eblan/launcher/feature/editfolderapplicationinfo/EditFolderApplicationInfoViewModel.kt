@@ -29,18 +29,15 @@ import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosUse
 import com.eblan.launcher.domain.usecase.folder.AddEblanApplicationInfosToFolderUseCase
 import com.eblan.launcher.domain.usecase.folder.GetFolderEblanApplicationInfoPopupsUseCase
 import com.eblan.launcher.domain.usecase.folder.UpdateFolderEblanApplicationInfoCustomIconUseCase
-import com.eblan.launcher.domain.usecase.iconpack.GetIconPackComponentsUseCase
 import com.eblan.launcher.feature.editfolderapplicationinfo.model.EditFolderApplicationInfoUiState
 import com.eblan.launcher.feature.editfolderapplicationinfo.navigation.EditFolderApplicationInfoRouteData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -53,7 +50,6 @@ internal class EditFolderApplicationInfoViewModel @Inject constructor(
     private val addEblanApplicationInfosToFolderUseCase: AddEblanApplicationInfosToFolderUseCase,
     getEblanApplicationInfosUseCase: GetEblanApplicationInfosUseCase,
     getFolderEblanApplicationInfoPopupsUseCase: GetFolderEblanApplicationInfoPopupsUseCase,
-    getIconPackComponentsUseCase: GetIconPackComponentsUseCase,
 ) : ViewModel() {
     private val editFolderApplicationInfoRouteData =
         savedStateHandle.toRoute<EditFolderApplicationInfoRouteData>()
@@ -73,18 +69,6 @@ internal class EditFolderApplicationInfoViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = EditFolderApplicationInfoUiState.Loading,
-    )
-
-    private val _iconPackPackageName = MutableStateFlow<String?>(null)
-    private val _iconPackComponentQuery = MutableStateFlow("")
-
-    val iconPackInfoComponents = getIconPackComponentsUseCase(
-        packageNameFlow = _iconPackPackageName,
-        queryFlow = _iconPackComponentQuery,
-    ).stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList(),
     )
 
     val folderEblanApplicationInfos =
@@ -112,20 +96,6 @@ internal class EditFolderApplicationInfoViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
     )
-
-    fun updateIconPackPackageName(packageName: String) {
-        _iconPackComponentQuery.update { "" }
-        _iconPackPackageName.update { packageName }
-    }
-
-    fun resetIconPackPackageName() {
-        _iconPackPackageName.update { null }
-        _iconPackComponentQuery.update { "" }
-    }
-
-    fun searchIconPackInfoComponent(component: String) {
-        _iconPackComponentQuery.update { component }
-    }
 
     fun updateFolderEblanApplicationInfoCustomIcon(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,

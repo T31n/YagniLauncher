@@ -18,12 +18,15 @@
 package com.eblan.launcher.platform.iconpackmanager
 
 import android.graphics.drawable.Drawable
+import com.eblan.launcher.domain.model.iconpackinfo.IconPackComponent
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
 
 interface AndroidIconPackManager {
+    suspend fun getIconPackComponents(packageName: String): List<IconPackComponent>
+
     suspend fun loadDrawableFromIconPack(
         packageName: String,
         drawableName: String,
@@ -34,4 +37,15 @@ interface AndroidIconPackManager {
         theme: Theme,
         colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
     ): Drawable?
+
+    suspend fun loadIconByteArray(
+        packageName: String,
+        drawableName: String,
+        iconTint: Boolean,
+        colorSource: ColorSource,
+        customSeedColor: Int,
+        iconShape: IconShape,
+        theme: Theme,
+        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+    ): ByteArray?
 }

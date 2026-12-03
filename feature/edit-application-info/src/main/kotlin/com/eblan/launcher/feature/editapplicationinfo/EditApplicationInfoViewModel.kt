@@ -34,17 +34,14 @@ import com.eblan.launcher.domain.usecase.application.GetEblanApplicationInfosTag
 import com.eblan.launcher.domain.usecase.application.UpdateEblanApplicationInfoCustomIconUseCase
 import com.eblan.launcher.domain.usecase.folder.GetFolderEblanApplicationInfoPopupsUseCase
 import com.eblan.launcher.domain.usecase.folder.GetTopLevelFolderEblanApplicationInfosUseCase
-import com.eblan.launcher.domain.usecase.iconpack.GetIconPackComponentsUseCase
 import com.eblan.launcher.feature.editapplicationinfo.model.EditApplicationInfoUiState
 import com.eblan.launcher.feature.editapplicationinfo.navigation.EditApplicationInfoRouteData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -60,7 +57,6 @@ internal class EditApplicationInfoViewModel @Inject constructor(
     userDataRepository: UserDataRepository,
     getFolderEblanApplicationInfoPopupsUseCase: GetFolderEblanApplicationInfoPopupsUseCase,
     getTopLevelFolderEblanApplicationInfosUseCase: GetTopLevelFolderEblanApplicationInfosUseCase,
-    getIconPackComponentsUseCase: GetIconPackComponentsUseCase,
 ) : ViewModel() {
     private val editApplicationInfoRouteData =
         savedStateHandle.toRoute<EditApplicationInfoRouteData>()
@@ -80,18 +76,6 @@ internal class EditApplicationInfoViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = EditApplicationInfoUiState.Loading,
-    )
-
-    private val _iconPackPackageName = MutableStateFlow<String?>(null)
-    private val _iconPackComponentQuery = MutableStateFlow("")
-
-    val iconPackInfoComponents = getIconPackComponentsUseCase(
-        packageNameFlow = _iconPackPackageName,
-        queryFlow = _iconPackComponentQuery,
-    ).stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList(),
     )
 
     val eblanApplicationInfoTagsUi = getEblanApplicationInfosTagsUiUseCase(
@@ -130,20 +114,6 @@ internal class EditApplicationInfoViewModel @Inject constructor(
 
             getApplicationInfo()
         }
-    }
-
-    fun updateIconPackPackageName(packageName: String) {
-        _iconPackComponentQuery.update { "" }
-        _iconPackPackageName.update { packageName }
-    }
-
-    fun resetIconPackPackageName() {
-        _iconPackPackageName.update { null }
-        _iconPackComponentQuery.update { "" }
-    }
-
-    fun searchIconPackInfoComponent(component: String) {
-        _iconPackComponentQuery.update { component }
     }
 
     fun addEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag) {
