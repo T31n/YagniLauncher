@@ -38,13 +38,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
@@ -52,7 +50,6 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.model.SearchScreenSharedBoundsKey
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
-import com.eblan.launcher.common.R as commonR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,13 +143,6 @@ internal fun ApplicationSearchBar(
                         imageVector = EblanLauncherIcons.Search,
                         contentDescription = null,
                         tint = contentColor,
-                    )
-
-                    Text(
-                        text = stringResource(commonR.string.search),
-                        color = contentColor.copy(alpha = 0.6f),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
                     )
                 }
             }

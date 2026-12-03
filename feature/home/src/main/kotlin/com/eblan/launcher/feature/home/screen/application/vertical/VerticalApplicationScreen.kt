@@ -180,13 +180,26 @@ internal fun VerticalApplicationScreen(
         paddingValues.calculateTopPadding().roundToPx()
     }
 
+    val contentPadding = PaddingValues(
+        bottom = when (searchBarPosition) {
+            SearchBarPosition.Top, SearchBarPosition.None -> {
+                paddingValues.calculateBottomPadding()
+            }
+
+            SearchBarPosition.Bottom -> 0.dp
+        },
+    )
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(
                 start = paddingValues.calculateStartPadding(layoutDirection),
                 end = paddingValues.calculateEndPadding(layoutDirection),
-                bottom = paddingValues.calculateBottomPadding(),
+                bottom = when (searchBarPosition) {
+                    SearchBarPosition.Top, SearchBarPosition.None -> 0.dp
+                    SearchBarPosition.Bottom -> paddingValues.calculateBottomPadding()
+                },
             ),
     ) {
         DragHandle(
@@ -268,6 +281,7 @@ internal fun VerticalApplicationScreen(
                 sharedTransitionScope = sharedTransitionScope,
                 leftPadding = leftPadding,
                 topPadding = topPadding,
+                contentPadding = contentPadding,
                 screenHeight = screenHeight,
                 index = index,
                 // Animation and State
@@ -342,6 +356,7 @@ private fun EblanApplicationInfosPage(
     sharedTransitionScope: SharedTransitionScope,
     leftPadding: Int,
     topPadding: Int,
+    contentPadding: PaddingValues,
     screenHeight: Int,
     index: Int,
     modifier: Modifier = Modifier,
@@ -451,6 +466,7 @@ private fun EblanApplicationInfosPage(
                 sharedTransitionScope = sharedTransitionScope,
                 leftPadding = leftPadding,
                 topPadding = topPadding,
+                contentPadding = contentPadding,
                 screenHeight = screenHeight,
                 // State
                 swipeY = swipeY,
@@ -502,6 +518,7 @@ private fun EblanApplicationInfosGrid(
     sharedTransitionScope: SharedTransitionScope,
     leftPadding: Int,
     topPadding: Int,
+    contentPadding: PaddingValues,
     screenHeight: Int,
     modifier: Modifier = Modifier,
     // State
@@ -594,6 +611,7 @@ private fun EblanApplicationInfosGrid(
             columns = GridCells.Fixed(appDrawerColumns),
             state = lazyGridState,
             modifier = Modifier.weight(1f),
+            contentPadding = contentPadding,
             userScrollEnabled = !isVisibleOverlay,
         ) {
             when (eblanUserType) {
