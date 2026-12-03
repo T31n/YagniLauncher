@@ -42,12 +42,17 @@
   const $ = (id) => document.getElementById(id);
 
   const els = {
+    topProgress: $("topProgress"),
     repoBadge: $("repoBadge"),
     currentStateText: $("currentStateText"),
     refreshBtn: $("refreshBtn"),
+    refreshLabel: $("refreshLabel"),
     toggleSettingsBtn: $("toggleSettingsBtn"),
     globalBanner: $("globalBanner"),
     settingsCard: $("settingsCard"),
+    versionCard: $("versionCard"),
+    commitsCard: $("commitsCard"),
+    runsCard: $("runsCard"),
     ghToken: $("ghToken"),
     toggleTokenVis: $("toggleTokenVis"),
     aiProviderSelect: $("aiProviderSelect"),
@@ -258,11 +263,49 @@
       .join("");
   }
 
+  function renderSkeletons() {
+    els.commitList.innerHTML = [70, 50, 80, 60]
+      .map((w) => `<div class="skeleton-row"><span class="skeleton skeleton-sha"></span><span class="skeleton w-${w}"></span></div>`)
+      .join("");
+    els.runsList.innerHTML = [60, 50, 35]
+      .map((w) => `<div class="skeleton-run"><span class="skeleton w-${w}"></span><span class="skeleton skeleton-badge"></span></div>`)
+      .join("");
+  }
+
+  function setLoadingState(loading, isInitial) {
+    els.topProgress.classList.toggle("active", loading);
+    els.refreshBtn.disabled = loading;
+    els.refreshBtn.classList.toggle("is-loading", loading);
+    els.refreshLabel.textContent = loading ? (isInitial ? "Syncing…" : "Refreshing…") : "Refresh";
+
+    [els.versionCard, els.commitsCard, els.runsCard].forEach((card) => {
+      card.setAttribute("aria-busy", String(loading));
+    });
+
+    if (isInitial) {
+      els.versionNameInput.disabled = loading;
+      els.versionCodeInput.disabled = loading;
+      els.addUserCommitsBtn.disabled = loading;
+      els.addAllCommitsBtn.disabled = loading;
+      document.querySelectorAll(".bump-btn, .channel-btn").forEach((btn) => {
+        btn.disabled = loading;
+      });
+      if (loading) {
+        renderSkeletons();
+        els.currentStateText.innerHTML =
+          `<span class="spinner" aria-hidden="true"></span><span>Syncing ${escapeHtml(state.repo)} (${escapeHtml(state.branch)})…</span>`;
+      }
+    } else {
+      els.commitList.classList.toggle("is-refreshing", loading);
+      els.runsList.classList.toggle("is-refreshing", loading);
+    }
+  }
+
   async function loadRepoState() {
+    const isInitial = state.currentCode === null;
     els.repoBadge.textContent = state.repo;
     els.actionsLink.href = `https://github.com/${state.repo}/actions/workflows/Release.yml`;
-    els.currentStateText.textContent = "Loading current version and commits from GitHub…";
-    els.refreshBtn.disabled = true;
+    setLoadingState(true, isInitial);
 
     try {
       const snapshot = await api.loadRepoSnapshot({
@@ -277,9 +320,13 @@
       state.lastTag = snapshot.lastTag;
       state.commits = snapshot.commits;
 
-      els.currentStateText.textContent =
-        `Current: ${state.currentName} (${state.currentCode}) on ${state.branch}` +
-        (state.lastTag ? ` • Latest tag: ${state.lastTag}` : "");
+      els.versionNameInput.placeholder = "1.1.9-alpha";
+      els.versionCodeInput.placeholder = String(state.currentCode + 1);
+      els.currentStateText.innerHTML =
+        `<span class="status-dot" aria-hidden="true"></span>` +
+        `<span>Current: <strong>${escapeHtml(state.currentName)}</strong> (${escapeHtml(state.currentCode)}) on <code>${escapeHtml(state.branch)}</code>` +
+        (state.lastTag ? ` · Latest tag: <code>${escapeHtml(state.lastTag)}</code>` : "") +
+        `</span>`;
 
       els.versionCodeInput.value = String(state.currentCode + 1);
       applyPresetButtons();
@@ -295,10 +342,19 @@
         hideBanner();
       }
     } catch (err) {
-      els.currentStateText.textContent = "Failed to load repository state.";
-      showBanner(`Error loading repo state: <strong>${escapeHtml(err.message)}</strong>`, "danger");
+      els.currentStateText.innerHTML =
+        `<span class="status-dot danger" aria-hidden="true"></span><span>Couldn't sync repository state.</span>`;
+      if (isInitial) {
+        els.commitList.innerHTML =
+          `<div class="commit-item empty">Failed to load commits. Check your network or token and try refreshing.</div>`;
+        els.runsList.innerHTML = `<div class="hint">Failed to load recent workflow runs.</div>`;
+      }
+      showBanner(
+        `Error loading repo state: <strong>${escapeHtml(err.message)}</strong> — click <strong>↻ Refresh</strong> to retry.`,
+        "danger"
+      );
     } finally {
-      els.refreshBtn.disabled = false;
+      setLoadingState(false, isInitial);
     }
   }
 

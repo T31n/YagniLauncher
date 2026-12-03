@@ -10,6 +10,9 @@
   <script defer src="./app.js"></script>
 </head>
 <body>
+  <div id="topProgress" class="top-progress active" aria-hidden="true">
+    <div class="top-progress-bar"></div>
+  </div>
   <div class="container">
     <header>
       <div class="title-group">
@@ -17,10 +20,16 @@
           YagniLauncher Release Console
           <span id="repoBadge" class="badge">T31n/YagniLauncher</span>
         </h1>
-        <p id="currentStateText">Loading current version and commits from GitHub…</p>
+        <p id="currentStateText" class="status-line">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Syncing with GitHub…</span>
+        </p>
       </div>
       <div class="row">
-        <button id="refreshBtn" type="button">↻ Refresh</button>
+        <button id="refreshBtn" type="button" class="is-loading" disabled>
+          <span class="refresh-icon" aria-hidden="true">↻</span>
+          <span id="refreshLabel">Syncing…</span>
+        </button>
         <button id="toggleSettingsBtn" type="button">⚙ Token &amp; Settings</button>
       </div>
     </header>
@@ -100,7 +109,7 @@
     </section>
 
     <!-- Version Card -->
-    <section class="card">
+    <section id="versionCard" class="card" aria-busy="true">
       <div class="card-header">
         <h2>1. Version</h2>
         <div class="row">
@@ -111,47 +120,53 @@
 
       <div class="row mb-sm">
         <span class="preset-group-label">Bump:</span>
-        <button type="button" class="pill bump-btn" data-bump="patch">Patch</button>
-        <button type="button" class="pill bump-btn" data-bump="minor">Minor</button>
-        <button type="button" class="pill bump-btn" data-bump="major">Major</button>
+        <button type="button" class="pill bump-btn" data-bump="patch" disabled>Patch</button>
+        <button type="button" class="pill bump-btn" data-bump="minor" disabled>Minor</button>
+        <button type="button" class="pill bump-btn" data-bump="major" disabled>Major</button>
         <span class="preset-group-label spaced">Channel:</span>
-        <button type="button" class="pill channel-btn" data-channel="keep">Keep</button>
-        <button type="button" class="pill channel-btn" data-channel="alpha">alpha</button>
-        <button type="button" class="pill channel-btn" data-channel="beta">beta</button>
-        <button type="button" class="pill channel-btn" data-channel="rc">rc</button>
-        <button type="button" class="pill channel-btn" data-channel="stable">Stable</button>
+        <button type="button" class="pill channel-btn" data-channel="keep" disabled>Keep</button>
+        <button type="button" class="pill channel-btn" data-channel="alpha" disabled>alpha</button>
+        <button type="button" class="pill channel-btn" data-channel="beta" disabled>beta</button>
+        <button type="button" class="pill channel-btn" data-channel="rc" disabled>rc</button>
+        <button type="button" class="pill channel-btn" data-channel="stable" disabled>Stable</button>
       </div>
 
       <div class="grid-2">
         <div>
           <label for="versionNameInput">versionName</label>
-          <input id="versionNameInput" type="text" class="mono" placeholder="1.1.9-alpha" />
-          <div id="versionNameHint" class="hint">Format: X.Y.Z or X.Y.Z-suffix</div>
+          <input id="versionNameInput" type="text" class="mono" placeholder="Loading…" disabled />
+          <div id="versionNameHint" class="hint">Fetching current versionName…</div>
         </div>
         <div>
           <label for="versionCodeInput">versionCode</label>
-          <input id="versionCodeInput" type="number" class="mono" min="1" step="1" placeholder="119" />
-          <div id="versionCodeHint" class="hint">Must be strictly greater than current versionCode</div>
+          <input id="versionCodeInput" type="number" class="mono" min="1" step="1" placeholder="…" disabled />
+          <div id="versionCodeHint" class="hint">Fetching current versionCode…</div>
         </div>
       </div>
 
       <details>
         <summary>Preview <code>app/build.gradle.kts</code> diff</summary>
-        <div id="gradleDiffBox" class="diff-box">Loading…</div>
+        <div id="gradleDiffBox" class="diff-box">
+          <div class="skeleton w-60"></div>
+          <div class="skeleton w-50 mt-sm"></div>
+        </div>
       </details>
     </section>
 
     <!-- Commits Card -->
-    <section class="card">
+    <section id="commitsCard" class="card" aria-busy="true">
       <div class="card-header">
-        <h2>2. Commits since <code id="lastTagLabel">latest tag</code> <span id="commitCountBadge" class="badge">0</span></h2>
+        <h2>2. Commits since <code id="lastTagLabel">latest tag</code> <span id="commitCountBadge" class="badge">—</span></h2>
         <div class="row">
-          <button id="addUserCommitsBtn" type="button" title="Append commits excluding chore/ci/refactor/build/test/docs">+ Add user-facing</button>
-          <button id="addAllCommitsBtn" type="button">+ Add all</button>
+          <button id="addUserCommitsBtn" type="button" title="Append commits excluding chore/ci/refactor/build/test/docs" disabled>+ Add user-facing</button>
+          <button id="addAllCommitsBtn" type="button" disabled>+ Add all</button>
         </div>
       </div>
       <div id="commitList" class="commit-list">
-        <div class="commit-item empty">Loading commits…</div>
+        <div class="skeleton-row"><span class="skeleton skeleton-sha"></span><span class="skeleton w-70"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-sha"></span><span class="skeleton w-50"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-sha"></span><span class="skeleton w-80"></span></div>
+        <div class="skeleton-row"><span class="skeleton skeleton-sha"></span><span class="skeleton w-60"></span></div>
       </div>
       <div class="hint">Click any commit to append it to the changelog below.</div>
     </section>
@@ -193,13 +208,15 @@
     </section>
 
     <!-- Recent Runs -->
-    <section class="card">
+    <section id="runsCard" class="card" aria-busy="true">
       <div class="card-header">
         <h2>Recent Release Workflow Runs</h2>
         <a id="actionsLink" class="link-subtle" href="https://github.com/T31n/YagniLauncher/actions/workflows/Release.yml" target="_blank" rel="noopener">Open in GitHub Actions ↗</a>
       </div>
       <div id="runsList" class="runs-list">
-        <div class="hint">Loading recent workflow runs…</div>
+        <div class="skeleton-run"><span class="skeleton w-60"></span><span class="skeleton skeleton-badge"></span></div>
+        <div class="skeleton-run"><span class="skeleton w-50"></span><span class="skeleton skeleton-badge"></span></div>
+        <div class="skeleton-run"><span class="skeleton w-35"></span><span class="skeleton skeleton-badge"></span></div>
       </div>
     </section>
   </div>
