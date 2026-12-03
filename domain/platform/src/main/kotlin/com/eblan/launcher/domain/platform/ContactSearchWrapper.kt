@@ -20,6 +20,8 @@ package com.eblan.launcher.domain.platform
 import com.eblan.launcher.domain.model.search.SearchContactItem
 
 interface ContactSearchWrapper {
+    val hasReadContactsPermission: Boolean
+
     suspend fun getSearchContactItems(
         query: String,
         maxPeopleResults: Int,

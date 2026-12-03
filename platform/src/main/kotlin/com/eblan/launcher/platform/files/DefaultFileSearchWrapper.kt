@@ -50,16 +50,21 @@ internal class DefaultFileSearchWrapper @Inject constructor(
 ) : FileSearchWrapper {
     private val contentResolver = context.contentResolver
 
+    override val hasAllFilesAccessPermission: Boolean
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+
     override suspend fun getSearchFileItems(
         query: String,
         maxFileResults: Int,
     ): List<SearchFileItem> = withContext(ioDispatcher) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty() || maxFileResults <= 0 || !hasAllFilesAccessPermission()) {
-            return@withContext emptyList()
-        }
-
-        val escapedQuery = escapeLikePattern(trimmedQuery)
+        val escapedQuery = escapeLikePattern(query)
         val filesUri = MediaStore.Files.getContentUri("external")
         val cancellationSignal = CancellationSignal()
         val cancellationJob = Job(coroutineContext[Job])
@@ -164,15 +169,6 @@ internal class DefaultFileSearchWrapper @Inject constructor(
             completionHandle.dispose()
             cancellationJob.complete()
         }
-    }
-
-    private fun hasAllFilesAccessPermission(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        Environment.isExternalStorageManager()
-    } else {
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun resolveMimeType(

@@ -20,8 +20,5 @@ package com.eblan.launcher.domain.platform
 import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 
 interface AndroidSettingsSearchWrapper {
-    suspend fun getSearchAndroidSettingItems(
-        query: String,
-        maxAndroidSettingsResults: Int,
-    ): List<SearchAndroidSettingItem>
+    suspend fun getSearchAndroidSettingItems(): List<SearchAndroidSettingItem>
 }

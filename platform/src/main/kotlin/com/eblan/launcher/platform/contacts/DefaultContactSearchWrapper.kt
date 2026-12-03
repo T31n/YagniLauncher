@@ -44,23 +44,16 @@ internal class DefaultContactSearchWrapper @Inject constructor(
 ) : ContactSearchWrapper {
     private val contentResolver = context.contentResolver
 
+    override val hasReadContactsPermission: Boolean
+        get() = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_CONTACTS,
+        ) == PackageManager.PERMISSION_GRANTED
+
     override suspend fun getSearchContactItems(
         query: String,
         maxPeopleResults: Int,
     ): List<SearchContactItem> = withContext(ioDispatcher) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty() || maxPeopleResults <= 0) {
-            return@withContext emptyList()
-        }
-
-        if (ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.READ_CONTACTS,
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return@withContext emptyList()
-        }
-
         val cancellationSignal = CancellationSignal()
         val cancellationJob = Job(coroutineContext[Job])
         val completionHandle = cancellationJob.invokeOnCompletion { cause ->
@@ -75,7 +68,7 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             }
 
             val matchedContacts = queryMatchingContacts(
-                query = trimmedQuery,
+                query = query,
                 maxPeopleResults = maxPeopleResults,
                 cancellationSignal = cancellationSignal,
             )

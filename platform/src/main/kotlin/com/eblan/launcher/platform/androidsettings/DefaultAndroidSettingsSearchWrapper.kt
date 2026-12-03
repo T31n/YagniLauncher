@@ -28,8 +28,6 @@ import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.platform.AndroidSettingsSearchWrapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -44,84 +42,25 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     private val cacheMutex = Mutex()
 
     @Volatile
-    private var cachedSearchAndroidSettingItems: List<CachedSearchAndroidSettingItem>? = null
+    private var cachedSearchAndroidSettingItems: List<SearchAndroidSettingItem>? = null
 
-    override suspend fun getSearchAndroidSettingItems(
-        query: String,
-        maxAndroidSettingsResults: Int,
-    ): List<SearchAndroidSettingItem> = withContext(ioDispatcher) {
-        val normalizedQuery = normalizeForSearch(query)
-        if (normalizedQuery.isEmpty() || maxAndroidSettingsResults <= 0) {
-            return@withContext emptyList()
-        }
-
-        if (!isActive) {
-            return@withContext emptyList()
-        }
-
-        val allItems = getOrBuildSearchAndroidSettingItems()
-        if (!isActive || allItems.isEmpty()) {
-            return@withContext emptyList()
-        }
-
-        val prefixMatches = mutableListOf<SearchAndroidSettingItem>()
-        val containsMatches = mutableListOf<SearchAndroidSettingItem>()
-
-        for ((searchAndroidSettingItem, normalizedTitle) in allItems) {
-            if (!isActive) {
-                return@withContext emptyList()
-            }
-
-            when {
-                normalizedTitle.startsWith(prefix = normalizedQuery) -> {
-                    prefixMatches += searchAndroidSettingItem
+    override suspend fun getSearchAndroidSettingItems(): List<SearchAndroidSettingItem> = cachedSearchAndroidSettingItems ?: withContext(ioDispatcher) {
+        cacheMutex.withLock {
+            cachedSearchAndroidSettingItems
+                ?: buildSearchAndroidSettingItems().also { currentSearchAndroidSettingItems ->
+                    if (currentSearchAndroidSettingItems.isNotEmpty()) {
+                        cachedSearchAndroidSettingItems = currentSearchAndroidSettingItems
+                    }
                 }
-
-                normalizedTitle.contains(other = normalizedQuery) -> {
-                    containsMatches += searchAndroidSettingItem
-                }
-            }
-        }
-
-        (prefixMatches + containsMatches).take(maxAndroidSettingsResults)
-    }
-
-    private suspend fun getOrBuildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem> {
-        cachedSearchAndroidSettingItems?.let { cachedSearchAndroidSettingItems ->
-            return cachedSearchAndroidSettingItems
-        }
-
-        return cacheMutex.withLock {
-            if (!currentCoroutineContext().isActive) {
-                return@withLock emptyList()
-            }
-
-            cachedSearchAndroidSettingItems?.let { cachedSearchAndroidSettingItems ->
-                return@withLock cachedSearchAndroidSettingItems
-            }
-
-            val resolvedItems = buildSearchAndroidSettingItems()
-                ?: return@withLock emptyList()
-
-            if (!currentCoroutineContext().isActive) {
-                return@withLock emptyList()
-            }
-
-            cachedSearchAndroidSettingItems = resolvedItems
-            resolvedItems
         }
     }
 
-    private suspend fun buildSearchAndroidSettingItems(): List<CachedSearchAndroidSettingItem>? = try {
+    private fun buildSearchAndroidSettingItems(): List<SearchAndroidSettingItem> = try {
         val packageManager = context.packageManager
         val itemsByAction = LinkedHashMap<String, SearchAndroidSettingItem>()
         val seenTitles = HashSet<String>()
 
         for (field in Settings::class.java.fields) {
-            if (!currentCoroutineContext().isActive) {
-                return null
-            }
-
             if (!Modifier.isStatic(field.modifiers) ||
                 field.type != String::class.java ||
                 field.name !in ALLOWED_FIELD_NAMES
@@ -150,19 +89,9 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
             )
         }
 
-        if (!currentCoroutineContext().isActive) {
-            return null
-        }
-
         itemsByAction.values
             .sortedBy { currentItem ->
                 currentItem.title.lowercase(Locale.ROOT)
-            }
-            .map { currentItem ->
-                CachedSearchAndroidSettingItem(
-                    searchAndroidSettingItem = currentItem,
-                    normalizedTitle = normalizeForSearch(currentItem.title),
-                )
             }
     } catch (_: SecurityException) {
         emptyList()
@@ -204,15 +133,6 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
                     .replaceFirstChar { firstChar -> firstChar.titlecase(Locale.ROOT) }
             }
     }
-
-    private fun normalizeForSearch(text: String): String = text
-        .lowercase(Locale.ROOT)
-        .filter { currentChar -> currentChar.isLetterOrDigit() }
-
-    private data class CachedSearchAndroidSettingItem(
-        val searchAndroidSettingItem: SearchAndroidSettingItem,
-        val normalizedTitle: String,
-    )
 
     companion object {
         private val ALLOWED_FIELD_NAMES = setOf(

@@ -20,14 +20,17 @@ package com.eblan.launcher.domain.usecase.search
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.search.LocalSearchResults
+import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.platform.AndroidSettingsSearchWrapper
 import com.eblan.launcher.domain.platform.ContactSearchWrapper
 import com.eblan.launcher.domain.platform.FileSearchWrapper
 import com.eblan.launcher.domain.repository.UserDataRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import javax.inject.Inject
 
 /** One-shot search for on-device contacts, media files, and Android settings. */
@@ -51,7 +54,10 @@ class GetLocalSearchResultsUseCase @Inject constructor(
         val searchSettings = userDataRepository.userDataFlow.first().searchSettings
 
         val searchContactItemsDeferred = async {
-            if (searchSettings.enablePeople) {
+            if (searchSettings.enablePeople &&
+                searchSettings.maxPeopleResults > 0 &&
+                contactSearchWrapper.hasReadContactsPermission
+            ) {
                 contactSearchWrapper.getSearchContactItems(
                     query = trimmedQuery,
                     maxPeopleResults = searchSettings.maxPeopleResults,
@@ -62,7 +68,10 @@ class GetLocalSearchResultsUseCase @Inject constructor(
         }
 
         val searchFileItemsDeferred = async {
-            if (searchSettings.enableFiles) {
+            if (searchSettings.enableFiles &&
+                searchSettings.maxFileResults > 0 &&
+                fileSearchWrapper.hasAllFilesAccessPermission
+            ) {
                 fileSearchWrapper.getSearchFileItems(
                     query = trimmedQuery,
                     maxFileResults = searchSettings.maxFileResults,
@@ -73,11 +82,31 @@ class GetLocalSearchResultsUseCase @Inject constructor(
         }
 
         val searchAndroidSettingItemsDeferred = async {
-            if (searchSettings.enableAndroidSettings) {
-                androidSettingsSearchWrapper.getSearchAndroidSettingItems(
-                    query = trimmedQuery,
-                    maxAndroidSettingsResults = searchSettings.maxAndroidSettingsResults,
-                )
+            val normalizedQuery = normalizeForSearch(trimmedQuery)
+            if (searchSettings.enableAndroidSettings &&
+                searchSettings.maxAndroidSettingsResults > 0 &&
+                normalizedQuery.isNotEmpty()
+            ) {
+                val allItems = androidSettingsSearchWrapper.getSearchAndroidSettingItems()
+                val prefixMatches = mutableListOf<SearchAndroidSettingItem>()
+                val containsMatches = mutableListOf<SearchAndroidSettingItem>()
+
+                for (searchAndroidSettingItem in allItems) {
+                    ensureActive()
+
+                    val normalizedTitle = normalizeForSearch(searchAndroidSettingItem.title)
+                    when {
+                        normalizedTitle.startsWith(prefix = normalizedQuery) -> {
+                            prefixMatches += searchAndroidSettingItem
+                        }
+
+                        normalizedTitle.contains(other = normalizedQuery) -> {
+                            containsMatches += searchAndroidSettingItem
+                        }
+                    }
+                }
+
+                (prefixMatches + containsMatches).take(searchSettings.maxAndroidSettingsResults)
             } else {
                 emptyList()
             }
@@ -89,4 +118,8 @@ class GetLocalSearchResultsUseCase @Inject constructor(
             searchAndroidSettingItems = searchAndroidSettingItemsDeferred.await(),
         )
     }
+
+    private fun normalizeForSearch(text: String): String = text
+        .lowercase(Locale.ROOT)
+        .filter { currentChar -> currentChar.isLetterOrDigit() }
 }

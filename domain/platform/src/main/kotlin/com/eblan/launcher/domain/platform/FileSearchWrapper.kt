@@ -20,6 +20,8 @@ package com.eblan.launcher.domain.platform
 import com.eblan.launcher.domain.model.search.SearchFileItem
 
 interface FileSearchWrapper {
+    val hasAllFilesAccessPermission: Boolean
+
     suspend fun getSearchFileItems(
         query: String,
         maxFileResults: Int,
