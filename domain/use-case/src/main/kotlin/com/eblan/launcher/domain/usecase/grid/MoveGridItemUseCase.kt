@@ -62,6 +62,14 @@ class MoveGridItemUseCase @Inject constructor(
         gridWidth: Int,
         gridHeight: Int,
     ): MoveGridItemResult {
+        require(columns > 0) { "columns must be greater than 0" }
+        require(rows > 0) { "rows must be greater than 0" }
+        require(gridWidth >= columns) { "gridWidth must be at least columns" }
+        require(gridHeight >= rows) { "gridHeight must be at least rows" }
+        require(movingGridItem.columnSpan > 0 && movingGridItem.rowSpan > 0) {
+            "movingGridItem span must be greater than 0"
+        }
+
         return withContext(defaultDispatcher) {
             gridRepository.withTransaction {
                 val gridItemsByPage = gridRepository.getGridItems().toGridItems().filter { currentGridItem ->

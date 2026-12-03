@@ -56,44 +56,52 @@ class MoveFolderEblanApplicationInfoGridItemUseCase @Inject constructor(
         gridWidth: Int,
         gridHeight: Int,
         currentPage: Int,
-    ): MoveFolderEblanApplicationInfoGridItemResult = withContext(defaultDispatcher) {
-        val updatedFolderEblanApplicationInfoGridItems =
-            folderEblanApplicationInfoGridItems.reorderFolderItemByDrag(
-                movingItemId = folderEblanApplicationInfoGridItem.id,
-                idSelector = { currentFolderEblanApplicationInfoGridItem ->
-                    currentFolderEblanApplicationInfoGridItem.id
-                },
-                columns = columns,
-                rows = rows,
-                dragX = dragX,
-                dragY = dragY,
-                gridWidth = gridWidth,
-                gridHeight = gridHeight,
-                currentPage = currentPage,
-            )
+    ): MoveFolderEblanApplicationInfoGridItemResult {
+        require(columns > 0) { "columns must be greater than 0" }
+        require(rows > 0) { "rows must be greater than 0" }
+        require(gridWidth >= columns) { "gridWidth must be at least columns" }
+        require(gridHeight >= rows) { "gridHeight must be at least rows" }
+        require(currentPage >= 0) { "currentPage must be non-negative" }
 
-        val indexedFolderEblanApplicationInfoGridItems =
-            updatedFolderEblanApplicationInfoGridItems.mapIndexed { index, currentFolderEblanApplicationInfoGridItem ->
-                when (val currentFolderEblanApplicationInfoGridItemData = currentFolderEblanApplicationInfoGridItem.data) {
-                    is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
-                        currentFolderEblanApplicationInfoGridItem.copy(
-                            data = currentFolderEblanApplicationInfoGridItemData.copy(folderIndex = index),
-                        )
-                    }
+        return withContext(defaultDispatcher) {
+            val updatedFolderEblanApplicationInfoGridItems =
+                folderEblanApplicationInfoGridItems.reorderFolderItemByDrag(
+                    movingItemId = folderEblanApplicationInfoGridItem.id,
+                    idSelector = { currentFolderEblanApplicationInfoGridItem ->
+                        currentFolderEblanApplicationInfoGridItem.id
+                    },
+                    columns = columns,
+                    rows = rows,
+                    dragX = dragX,
+                    dragY = dragY,
+                    gridWidth = gridWidth,
+                    gridHeight = gridHeight,
+                    currentPage = currentPage,
+                )
 
-                    is FolderEblanApplicationInfoGridItemData.Folder -> {
-                        currentFolderEblanApplicationInfoGridItem.copy(
-                            data = currentFolderEblanApplicationInfoGridItemData.copy(folderIndex = index),
-                        )
+            val indexedFolderEblanApplicationInfoGridItems =
+                updatedFolderEblanApplicationInfoGridItems.mapIndexed { index, currentFolderEblanApplicationInfoGridItem ->
+                    when (val currentFolderEblanApplicationInfoGridItemData = currentFolderEblanApplicationInfoGridItem.data) {
+                        is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
+                            currentFolderEblanApplicationInfoGridItem.copy(
+                                data = currentFolderEblanApplicationInfoGridItemData.copy(folderIndex = index),
+                            )
+                        }
+
+                        is FolderEblanApplicationInfoGridItemData.Folder -> {
+                            currentFolderEblanApplicationInfoGridItem.copy(
+                                data = currentFolderEblanApplicationInfoGridItemData.copy(folderIndex = index),
+                            )
+                        }
                     }
                 }
-            }
 
-        folderGridItemTransaction.upsertFolderGridItemsTransaction(indexedFolderEblanApplicationInfoGridItems)
+            folderGridItemTransaction.upsertFolderGridItemsTransaction(indexedFolderEblanApplicationInfoGridItems)
 
-        MoveFolderEblanApplicationInfoGridItemResult(
-            isSuccess = true,
-            folderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem,
-        )
+            MoveFolderEblanApplicationInfoGridItemResult(
+                isSuccess = true,
+                folderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem,
+            )
+        }
     }
 }

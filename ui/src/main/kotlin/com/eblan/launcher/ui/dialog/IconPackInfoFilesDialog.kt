@@ -77,6 +77,7 @@ import com.eblan.launcher.platform.iconpackmanager.AndroidIconPackManager
 import com.eblan.launcher.ui.local.LocalIconPackManager
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -136,7 +137,8 @@ fun IconPackInfoFilesDialog(
     )
 
     LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
+        snapshotFlow { textFieldState.text.toString().trim() }
+            .distinctUntilChanged()
             .debounce(500L.milliseconds)
             .collect { text ->
                 query = text

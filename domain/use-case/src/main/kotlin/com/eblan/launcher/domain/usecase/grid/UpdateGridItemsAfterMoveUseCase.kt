@@ -50,6 +50,11 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
      * @param moveGridItemResult The result returned by the grid-item move operation.
      */
     suspend operator fun invoke(moveGridItemResult: MoveGridItemResult) {
+        require(moveGridItemResult.isSuccess) { "moveGridItemResult must be successful" }
+        require(moveGridItemResult.conflictingGridItem?.id != moveGridItemResult.movingGridItem.id) {
+            "conflictingGridItem must not have the same id as movingGridItem"
+        }
+
         withContext(defaultDispatcher) {
             val userData = userDataRepository.userDataFlow.first()
 

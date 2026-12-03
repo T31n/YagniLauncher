@@ -145,6 +145,7 @@ import com.eblan.launcher.ui.local.LocalLauncherApps
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlin.math.roundToInt
 import com.eblan.launcher.common.R as commonR
@@ -276,9 +277,10 @@ internal fun SearchScreen(
     }
 
     LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
+        snapshotFlow { textFieldState.text.toString().trim() }
+            .distinctUntilChanged()
             .debounce { currentQuery ->
-                if (currentQuery.isBlank()) 0L else 50L
+                if (currentQuery.isEmpty()) 0L else 50L
             }
             .onEach(onUpdateSearchQuery)
             .collect()

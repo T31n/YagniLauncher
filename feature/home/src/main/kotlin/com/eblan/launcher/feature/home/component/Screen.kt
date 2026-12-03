@@ -30,6 +30,7 @@ import com.eblan.launcher.feature.home.model.Drag
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -52,10 +53,11 @@ internal fun ScreenEffect(
     val isScreenDismissed = swipeY == screenHeight.toFloat()
 
     LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text }.debounce(500L.milliseconds)
-            .onEach { currentCharSequence ->
-                onGetLabel(currentCharSequence.toString())
-            }.collect()
+        snapshotFlow { textFieldState.text.toString().trim() }
+            .distinctUntilChanged()
+            .debounce(500L.milliseconds)
+            .onEach(onGetLabel)
+            .collect()
     }
 
     LaunchedEffect(isScreenDismissed) {

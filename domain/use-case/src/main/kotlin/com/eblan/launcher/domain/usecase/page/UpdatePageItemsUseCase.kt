@@ -62,6 +62,14 @@ class UpdatePageItemsUseCase @Inject constructor(
         pageItemsToDelete: List<PageItem>,
         associate: Associate,
     ) {
+        require(pageItems.isNotEmpty()) { "pageItems must not be empty" }
+        require(pageItems.any { currentPageItem -> currentPageItem.id == id }) {
+            "Initial page id $id must exist in pageItems"
+        }
+        require(pageItems.distinctBy { currentPageItem -> currentPageItem.id }.size == pageItems.size) {
+            "pageItems must have unique ids"
+        }
+
         withContext(defaultDispatcher) {
             val userData = userDataRepository.userDataFlow.first()
 

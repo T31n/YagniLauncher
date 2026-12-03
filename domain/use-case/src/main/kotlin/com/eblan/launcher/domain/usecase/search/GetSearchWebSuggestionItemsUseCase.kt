@@ -33,24 +33,23 @@ class GetSearchWebSuggestionItemsUseCase @Inject constructor(
     private val userDataRepository: UserDataRepository,
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(query: String): List<SearchWebSuggestionItem> = withContext(defaultDispatcher) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty()) {
-            return@withContext emptyList()
-        }
+    suspend operator fun invoke(query: String): List<SearchWebSuggestionItem> {
+        require(query.isNotBlank()) { "Query must not be blank" }
 
-        val searchSettings = userDataRepository.userDataFlow.first().searchSettings
-        if (!searchSettings.enableWebSuggestions) {
-            return@withContext emptyList()
-        }
+        return withContext(defaultDispatcher) {
+            val searchSettings = userDataRepository.userDataFlow.first().searchSettings
+            if (!searchSettings.enableWebSuggestions) {
+                return@withContext emptyList()
+            }
 
-        webSuggestionRepository.getSearchWebSuggestionItems(
-            query = trimmedQuery,
-            webSearchProviderType = searchSettings.webSearchProviderType,
-            customWebSearchUrl = searchSettings.customWebSearchUrl,
-            customWebSuggestionsUrl = searchSettings.customWebSuggestionsUrl,
-            maxWebSuggestionResults = searchSettings.maxWebSuggestionResults,
-            webSuggestionTimeoutMillis = searchSettings.webSuggestionTimeoutMillis,
-        )
+            webSuggestionRepository.getSearchWebSuggestionItems(
+                query = query,
+                webSearchProviderType = searchSettings.webSearchProviderType,
+                customWebSearchUrl = searchSettings.customWebSearchUrl,
+                customWebSuggestionsUrl = searchSettings.customWebSuggestionsUrl,
+                maxWebSuggestionResults = searchSettings.maxWebSuggestionResults,
+                webSuggestionTimeoutMillis = searchSettings.webSuggestionTimeoutMillis,
+            )
+        }
     }
 }

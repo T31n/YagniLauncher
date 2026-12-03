@@ -177,15 +177,15 @@ internal class HomeViewModel @Inject constructor(
         )
 
     private val _searchQuery = MutableStateFlow("")
-    private val _oneShotUniversalSearchResults = MutableStateFlow(
-        emptyOneShotUniversalSearchResults(query = ""),
+    private val _localUniversalSearchResults = MutableStateFlow(
+        emptyLocalUniversalSearchResults(query = ""),
     )
     val universalSearchResult = combine(
         getSearchAppsAndShortcutsUseCase(queryFlow = _searchQuery),
-        _oneShotUniversalSearchResults,
-    ) { searchAppsAndShortcutsResult, oneShotUniversalSearchResults ->
+        _localUniversalSearchResults,
+    ) { searchAppsAndShortcutsResult, localUniversalSearchResults ->
         val isMatchingQuery = searchAppsAndShortcutsResult.query.isNotEmpty() &&
-            oneShotUniversalSearchResults.query == searchAppsAndShortcutsResult.query
+            localUniversalSearchResults.query == searchAppsAndShortcutsResult.query
 
         UniversalSearchResult(
             query = searchAppsAndShortcutsResult.query,
@@ -193,22 +193,22 @@ internal class HomeViewModel @Inject constructor(
             folderEblanApplicationInfos = searchAppsAndShortcutsResult.folderEblanApplicationInfos,
             searchShortcutItems = searchAppsAndShortcutsResult.searchShortcutItems,
             searchContactItems = if (isMatchingQuery) {
-                oneShotUniversalSearchResults.searchContactItems
+                localUniversalSearchResults.searchContactItems
             } else {
                 emptyList()
             },
             searchFileItems = if (isMatchingQuery) {
-                oneShotUniversalSearchResults.searchFileItems
+                localUniversalSearchResults.searchFileItems
             } else {
                 emptyList()
             },
             searchAndroidSettingItems = if (isMatchingQuery) {
-                oneShotUniversalSearchResults.searchAndroidSettingItems
+                localUniversalSearchResults.searchAndroidSettingItems
             } else {
                 emptyList()
             },
             searchWebSuggestionItems = if (isMatchingQuery) {
-                oneShotUniversalSearchResults.searchWebSuggestionItems
+                localUniversalSearchResults.searchWebSuggestionItems
             } else {
                 emptyList()
             },
@@ -278,7 +278,7 @@ internal class HomeViewModel @Inject constructor(
     )
 
     private var syncDataJob: Job? = null
-    private var oneShotSearchJob: Job? = null
+    private var localSearchJob: Job? = null
     private var packageRemovedJob: Job? = null
     private var packageAddedJob: Job? = null
     private var packageChangedJob: Job? = null
@@ -525,26 +525,25 @@ internal class HomeViewModel @Inject constructor(
     }
 
     fun updateSearchQuery(query: String) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery == _searchQuery.value) {
+        if (query == _searchQuery.value) {
             return
         }
 
-        _searchQuery.update { trimmedQuery }
-        oneShotSearchJob?.cancel()
-        _oneShotUniversalSearchResults.update {
-            emptyOneShotUniversalSearchResults(query = trimmedQuery)
+        _searchQuery.update { query }
+        localSearchJob?.cancel()
+        _localUniversalSearchResults.update {
+            emptyLocalUniversalSearchResults(query = query)
         }
 
-        if (trimmedQuery.isEmpty()) {
+        if (query.isEmpty()) {
             return
         }
 
-        oneShotSearchJob = viewModelScope.launch {
+        localSearchJob = viewModelScope.launch {
             launch {
-                val localSearchResults = getLocalSearchResultsUseCase(query = trimmedQuery)
-                _oneShotUniversalSearchResults.update { currentResults ->
-                    if (currentResults.query == trimmedQuery) {
+                val localSearchResults = getLocalSearchResultsUseCase(query = query)
+                _localUniversalSearchResults.update { currentResults ->
+                    if (currentResults.query == query) {
                         currentResults.copy(
                             searchContactItems = localSearchResults.searchContactItems,
                             searchFileItems = localSearchResults.searchFileItems,
@@ -559,9 +558,9 @@ internal class HomeViewModel @Inject constructor(
             launch {
                 delay(WEB_SUGGESTIONS_DEBOUNCE_MILLIS.milliseconds)
                 val searchWebSuggestionItems =
-                    getSearchWebSuggestionItemsUseCase(query = trimmedQuery)
-                _oneShotUniversalSearchResults.update { currentResults ->
-                    if (currentResults.query == trimmedQuery) {
+                    getSearchWebSuggestionItemsUseCase(query = query)
+                _localUniversalSearchResults.update { currentResults ->
+                    if (currentResults.query == query) {
                         currentResults.copy(
                             searchWebSuggestionItems = searchWebSuggestionItems,
                         )
@@ -1161,9 +1160,9 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun emptyOneShotUniversalSearchResults(
+    private fun emptyLocalUniversalSearchResults(
         query: String,
-    ): OneShotUniversalSearchResults = OneShotUniversalSearchResults(
+    ): LocalUniversalSearchResults = LocalUniversalSearchResults(
         query = query,
         searchContactItems = emptyList(),
         searchFileItems = emptyList(),
@@ -1171,7 +1170,7 @@ internal class HomeViewModel @Inject constructor(
         searchWebSuggestionItems = emptyList(),
     )
 
-    private data class OneShotUniversalSearchResults(
+    private data class LocalUniversalSearchResults(
         val query: String,
         val searchContactItems: List<SearchContactItem>,
         val searchFileItems: List<SearchFileItem>,

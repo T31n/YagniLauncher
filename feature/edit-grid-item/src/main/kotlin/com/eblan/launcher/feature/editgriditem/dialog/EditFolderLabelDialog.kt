@@ -89,8 +89,9 @@ internal fun EditFolderLabelDialog(
 
             TextButton(
                 onClick = {
-                    if (value.isNotBlank()) {
-                        onUpdateLabel(value)
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
+                        onUpdateLabel(trimmedValue)
 
                         onDismissRequest()
                     } else {

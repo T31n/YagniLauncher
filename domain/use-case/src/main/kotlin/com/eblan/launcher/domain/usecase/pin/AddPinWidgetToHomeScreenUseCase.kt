@@ -95,155 +95,163 @@ class AddPinWidgetToHomeScreenUseCase @Inject constructor(
         rootHeight: Int,
         density: Float,
         preview: ByteArray?,
-    ): GridItem? = withContext(ioDispatcher) {
-        val homeSettings = userDataRepository.userDataFlow.first().homeSettings
+    ): GridItem? {
+        require(componentName.isNotBlank()) { "componentName must not be blank" }
+        require(packageName.isNotBlank()) { "packageName must not be blank" }
+        require(rootWidth > 0) { "rootWidth must be greater than 0" }
+        require(rootHeight > 0) { "rootHeight must be greater than 0" }
+        require(density > 0f) { "density must be greater than 0" }
 
-        val columns = homeSettings.columns
+        return withContext(ioDispatcher) {
+            val homeSettings = userDataRepository.userDataFlow.first().homeSettings
 
-        val rows = homeSettings.rows
+            val columns = homeSettings.columns
 
-        val pageCount = homeSettings.pageCount
+            val rows = homeSettings.rows
 
-        val initialPage = homeSettings.initialPage
+            val pageCount = homeSettings.pageCount
 
-        val pageIndicatorHeight =
-            (getPageIndicatorHeight(homeSettings.pageIndicatorType) * density.coerceAtLeast(0f))
-                .roundToInt()
+            val initialPage = homeSettings.initialPage
 
-        val availableHeight = (rootHeight - pageIndicatorHeight).coerceAtLeast(0)
+            val pageIndicatorHeight =
+                (getPageIndicatorHeight(homeSettings.pageIndicatorType) * density.coerceAtLeast(0f))
+                    .roundToInt()
 
-        val dockHeight = getDockHeight(
-            enableDock = homeSettings.enableDock,
-            rows = rows,
-            dockRows = homeSettings.dockRows,
-            availableHeight = availableHeight,
-        )
+            val availableHeight = (rootHeight - pageIndicatorHeight).coerceAtLeast(0)
 
-        val eblanApplicationInfoIcon =
-            launcherAppsWrapper.getFastActivityList(
-                serialNumber = serialNumber,
-                packageName = packageName,
-            ).firstOrNull()?.componentName?.let { currentComponentName ->
-                val directory = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
-
-                val file = File(
-                    directory,
-                    iconKeyGenerator.getActivityIconKey(
-                        serialNumber = serialNumber,
-                        componentName = currentComponentName,
-                    ),
-                )
-
-                file.absolutePath
-            }
-
-        val gridHeight = availableHeight - dockHeight
-
-        val cellWidth = rootWidth / columns
-
-        val cellHeight = gridHeight / rows
-
-        val (checkedColumnSpan, checkedRowSpan) = getWidgetGridItemSpan(
-            cellHeight = cellHeight,
-            cellWidth = cellWidth,
-            minHeight = minHeight,
-            minWidth = minWidth,
-            targetCellHeight = targetCellHeight,
-            targetCellWidth = targetCellWidth,
-        )
-
-        val (checkedMinWidth, checkedMinHeight) = getWidgetGridItemSize(
-            columns = columns,
-            rows = rows,
-            gridWidth = rootWidth,
-            gridHeight = gridHeight,
-            minWidth = minWidth,
-            minHeight = minHeight,
-            targetCellWidth = targetCellWidth,
-            targetCellHeight = targetCellHeight,
-        )
-
-        val data = GridItemData.Widget(
-            appWidgetId = 0,
-            componentName = componentName,
-            packageName = packageName,
-            serialNumber = serialNumber,
-            configure = configure,
-            minWidth = checkedMinWidth,
-            minHeight = checkedMinHeight,
-            resizeMode = resizeMode,
-            minResizeWidth = minResizeWidth,
-            minResizeHeight = minResizeHeight,
-            maxResizeWidth = maxResizeWidth,
-            maxResizeHeight = maxResizeHeight,
-            targetCellHeight = targetCellHeight,
-            targetCellWidth = targetCellWidth,
-            preview = null,
-            label = packageManagerWrapper.getApplicationLabel(
-                packageName = packageName,
-                serialNumber = serialNumber,
-            ),
-            icon = eblanApplicationInfoIcon,
-        )
-
-        val eblanAction = EblanAction(
-            eblanActionType = EblanActionType.None,
-            serialNumber = 0L,
-            componentName = "",
-        )
-
-        val gridItem = GridItem(
-            id = Uuid.random().toHexString(),
-            page = initialPage,
-            startColumn = 0,
-            startRow = 0,
-            columnSpan = checkedColumnSpan,
-            rowSpan = checkedRowSpan,
-            data = data,
-            associate = Associate.Grid,
-            override = false,
-            gridItemSettings = homeSettings.gridItemSettings,
-            doubleTap = eblanAction,
-            swipeUp = eblanAction,
-            swipeDown = eblanAction,
-        )
-
-        val previewPath = preview?.let { byteArray ->
-            val directory = fileManager.getFilesDirectory(FileManager.WIDGETS_DIR)
-
-            fileManager.updateAndGetFilePath(
-                directory = directory,
-                name = iconKeyGenerator.getWidgetPreviewKey(
-                    serialNumber = serialNumber,
-                    componentName = componentName,
-                ),
-                byteArray = byteArray,
+            val dockHeight = getDockHeight(
+                enableDock = homeSettings.enableDock,
+                rows = rows,
+                dockRows = homeSettings.dockRows,
+                availableHeight = availableHeight,
             )
-        }
 
-        gridRepository.withTransaction {
-            val gridItems = gridRepository.getGridItems().toGridItems().filter { currentGridItem ->
-                currentGridItem.isTopLevel() && currentGridItem.associate == Associate.Grid
-            }
+            val eblanApplicationInfoIcon =
+                launcherAppsWrapper.getFastActivityList(
+                    serialNumber = serialNumber,
+                    packageName = packageName,
+                ).firstOrNull()?.componentName?.let { currentComponentName ->
+                    val directory = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
 
-            val newGridItem = findAvailableRegionByPage(
-                gridItems = gridItems,
-                gridItem = gridItem,
-                pageCount = pageCount,
+                    val file = File(
+                        directory,
+                        iconKeyGenerator.getActivityIconKey(
+                            serialNumber = serialNumber,
+                            componentName = currentComponentName,
+                        ),
+                    )
+
+                    file.absolutePath
+                }
+
+            val gridHeight = availableHeight - dockHeight
+
+            val cellWidth = rootWidth / columns
+
+            val cellHeight = gridHeight / rows
+
+            val (checkedColumnSpan, checkedRowSpan) = getWidgetGridItemSpan(
+                cellHeight = cellHeight,
+                cellWidth = cellWidth,
+                minHeight = minHeight,
+                minWidth = minWidth,
+                targetCellHeight = targetCellHeight,
+                targetCellWidth = targetCellWidth,
+            )
+
+            val (checkedMinWidth, checkedMinHeight) = getWidgetGridItemSize(
                 columns = columns,
                 rows = rows,
+                gridWidth = rootWidth,
+                gridHeight = gridHeight,
+                minWidth = minWidth,
+                minHeight = minHeight,
+                targetCellWidth = targetCellWidth,
+                targetCellHeight = targetCellHeight,
             )
 
-            if (newGridItem != null) {
-                val updatedGridItem = newGridItem.copy(
-                    data = data.copy(preview = previewPath),
+            val data = GridItemData.Widget(
+                appWidgetId = 0,
+                componentName = componentName,
+                packageName = packageName,
+                serialNumber = serialNumber,
+                configure = configure,
+                minWidth = checkedMinWidth,
+                minHeight = checkedMinHeight,
+                resizeMode = resizeMode,
+                minResizeWidth = minResizeWidth,
+                minResizeHeight = minResizeHeight,
+                maxResizeWidth = maxResizeWidth,
+                maxResizeHeight = maxResizeHeight,
+                targetCellHeight = targetCellHeight,
+                targetCellWidth = targetCellWidth,
+                preview = null,
+                label = packageManagerWrapper.getApplicationLabel(
+                    packageName = packageName,
+                    serialNumber = serialNumber,
+                ),
+                icon = eblanApplicationInfoIcon,
+            )
+
+            val eblanAction = EblanAction(
+                eblanActionType = EblanActionType.None,
+                serialNumber = 0L,
+                componentName = "",
+            )
+
+            val gridItem = GridItem(
+                id = Uuid.random().toHexString(),
+                page = initialPage,
+                startColumn = 0,
+                startRow = 0,
+                columnSpan = checkedColumnSpan,
+                rowSpan = checkedRowSpan,
+                data = data,
+                associate = Associate.Grid,
+                override = false,
+                gridItemSettings = homeSettings.gridItemSettings,
+                doubleTap = eblanAction,
+                swipeUp = eblanAction,
+                swipeDown = eblanAction,
+            )
+
+            val previewPath = preview?.let { byteArray ->
+                val directory = fileManager.getFilesDirectory(FileManager.WIDGETS_DIR)
+
+                fileManager.updateAndGetFilePath(
+                    directory = directory,
+                    name = iconKeyGenerator.getWidgetPreviewKey(
+                        serialNumber = serialNumber,
+                        componentName = componentName,
+                    ),
+                    byteArray = byteArray,
+                )
+            }
+
+            gridRepository.withTransaction {
+                val gridItems = gridRepository.getGridItems().toGridItems().filter { currentGridItem ->
+                    currentGridItem.isTopLevel() && currentGridItem.associate == Associate.Grid
+                }
+
+                val newGridItem = findAvailableRegionByPage(
+                    gridItems = gridItems,
+                    gridItem = gridItem,
+                    pageCount = pageCount,
+                    columns = columns,
+                    rows = rows,
                 )
 
-                gridRepository.insertGridItem(updatedGridItem)
+                if (newGridItem != null) {
+                    val updatedGridItem = newGridItem.copy(
+                        data = data.copy(preview = previewPath),
+                    )
 
-                updatedGridItem
-            } else {
-                null
+                    gridRepository.insertGridItem(updatedGridItem)
+
+                    updatedGridItem
+                } else {
+                    null
+                }
             }
         }
     }

@@ -98,12 +98,13 @@ fun AddFolderDialog(
 
             TextButton(
                 onClick = {
-                    if (value.isNotBlank()) {
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
                         onAddFolderEblanApplicationInfo(
                             FolderEblanApplicationInfo(
                                 id = Uuid.random().toHexString(),
                                 icon = null,
-                                label = value,
+                                label = trimmedValue,
                                 index = maxIndex + 1,
                                 folderIndex = -1,
                                 folderId = null,

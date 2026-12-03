@@ -113,10 +113,11 @@ fun EditCustomLabelDialog(
 
             TextButton(
                 onClick = {
-                    isErrorCustomLabel = currentCustomLabel.isBlank()
+                    val trimmedCustomLabel = currentCustomLabel.trim()
+                    isErrorCustomLabel = trimmedCustomLabel.isEmpty()
 
-                    if (currentCustomLabel.isNotBlank()) {
-                        onUpdateCustomLabel(currentCustomLabel)
+                    if (trimmedCustomLabel.isNotEmpty()) {
+                        onUpdateCustomLabel(trimmedCustomLabel)
 
                         onDismissRequest()
                     }

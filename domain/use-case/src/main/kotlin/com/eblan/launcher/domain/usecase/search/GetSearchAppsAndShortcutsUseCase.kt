@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /** Reactive search stream for profile-grouped applications, app drawer folders, and launcher shortcuts. */
@@ -64,10 +63,9 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
     operator fun invoke(
         queryFlow: Flow<String>,
     ): Flow<SearchAppsAndShortcutsResult> = queryFlow
-        .map { query -> query.trim() }
         .distinctUntilChanged()
-        .flatMapLatest { trimmedQuery ->
-            if (trimmedQuery.isEmpty()) {
+        .flatMapLatest { query ->
+            if (query.isEmpty()) {
                 flowOf(emptyResult(query = ""))
             } else {
                 combine(
@@ -79,7 +77,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
                 ) { _, userData, eblanApplicationInfos, folderEblanApplicationInfos, eblanShortcutInfosGroup ->
                     val searchSettings = userData.searchSettings
                     if (!searchSettings.enableAppsAndShortcuts) {
-                        return@combine emptyResult(query = trimmedQuery)
+                        return@combine emptyResult(query = query)
                     }
 
                     val appDrawerSettings = userData.appDrawerSettings
@@ -102,7 +100,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
                     val matchedEblanApplicationInfos = getItemsByLabel(
                         items = searchableEblanApplicationInfos,
                         fuzzySearch = appDrawerSettings.fuzzySearch,
-                        query = trimmedQuery,
+                        query = query,
                         jaroWinklerSimilarityWrapper = jaroWinklerSimilarityWrapper,
                         getLabel = { currentEblanApplicationInfo ->
                             currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label
@@ -132,7 +130,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
                     val matchedFolderEblanApplicationInfos = getItemsByLabel(
                         items = folderEblanApplicationInfos,
                         fuzzySearch = appDrawerSettings.fuzzySearch,
-                        query = trimmedQuery,
+                        query = query,
                         jaroWinklerSimilarityWrapper = jaroWinklerSimilarityWrapper,
                         getLabel = { currentFolderEblanApplicationInfo ->
                             currentFolderEblanApplicationInfo.label
@@ -147,7 +145,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
                         launcherAppsWrapper.hasShortcutHostPermission
                     ) {
                         getMatchedShortcuts(
-                            query = trimmedQuery,
+                            query = query,
                             matchedEblanApplicationInfos = matchedEblanApplicationInfos,
                             searchableEblanApplicationInfos = searchableEblanApplicationInfos,
                             eblanShortcutInfosGroup = eblanShortcutInfosGroup,
@@ -182,7 +180,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
                     }
 
                     SearchAppsAndShortcutsResult(
-                        query = trimmedQuery,
+                        query = query,
                         getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
                             eblanApplicationInfos = groupedEblanApplicationInfos,
                             iconPackFilePaths = iconPackFilePaths,

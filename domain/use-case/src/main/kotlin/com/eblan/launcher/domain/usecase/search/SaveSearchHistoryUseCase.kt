@@ -33,25 +33,26 @@ class SaveSearchHistoryUseCase @Inject constructor(
     private val userDataRepository: UserDataRepository,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(query: String) = withContext(ioDispatcher) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty()) return@withContext
+    suspend operator fun invoke(query: String) {
+        require(query.isNotBlank()) { "Query must not be blank" }
 
-        if (!userDataRepository.userDataFlow.first().searchSettings.enableSearchHistory) {
-            return@withContext
+        withContext(ioDispatcher) {
+            if (!userDataRepository.userDataFlow.first().searchSettings.enableSearchHistory) {
+                return@withContext
+            }
+
+            val normalizedQuery = query.lowercase()
+
+            searchHistoryRepository.upsertSearchHistoryItem(
+                searchHistoryItem = SearchHistoryItem(
+                    normalizedQuery = normalizedQuery,
+                    query = query,
+                    timestamp = System.currentTimeMillis(),
+                ),
+            )
+
+            searchHistoryRepository.pruneSearchHistoryItems(limit = MAX_STORED_HISTORY_ITEMS)
         }
-
-        val normalizedQuery = trimmedQuery.lowercase()
-
-        searchHistoryRepository.upsertSearchHistoryItem(
-            searchHistoryItem = SearchHistoryItem(
-                normalizedQuery = normalizedQuery,
-                query = trimmedQuery,
-                timestamp = System.currentTimeMillis(),
-            ),
-        )
-
-        searchHistoryRepository.pruneSearchHistoryItems(limit = MAX_STORED_HISTORY_ITEMS)
     }
 
     companion object {

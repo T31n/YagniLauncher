@@ -104,10 +104,11 @@ internal fun AddTagDialog(
 
             TextButton(
                 onClick = {
-                    if (value.isNotBlank()) {
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
                         onAddEblanApplicationInfoTag(
                             EblanApplicationInfoTag(
-                                name = value,
+                                name = trimmedValue,
                                 index = maxIndex + 1,
                             ),
                         )
@@ -206,11 +207,12 @@ internal fun UpdateTagDialog(
 
             TextButton(
                 onClick = {
-                    if (value.isNotBlank()) {
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
                         onUpdateEblanApplicationInfoTag(
                             EblanApplicationInfoTag(
                                 id = id,
-                                name = value,
+                                name = trimmedValue,
                                 index = index,
                             ),
                         )

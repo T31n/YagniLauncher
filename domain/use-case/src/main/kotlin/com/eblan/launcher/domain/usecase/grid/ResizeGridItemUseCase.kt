@@ -47,46 +47,63 @@ class ResizeGridItemUseCase @Inject constructor(
         resizingGridItem: GridItem,
         columns: Int,
         rows: Int,
-    ): GridItem = withContext(defaultDispatcher) {
-        gridRepository.withTransaction {
-            val gridItems =
-                gridRepository.getGridItems().toGridItems().filter { currentGridItem ->
-                    currentGridItem.isTopLevel() &&
-                        currentGridItem.page == resizingGridItem.page &&
-                        currentGridItem.associate == resizingGridItem.associate
-                }.toMutableList()
+    ): GridItem {
+        require(columns > 0) { "columns must be greater than 0" }
+        require(rows > 0) { "rows must be greater than 0" }
+        require(resizingGridItem.columnSpan > 0 && resizingGridItem.rowSpan > 0) {
+            "resizingGridItem span must be greater than 0"
+        }
+        require(resizingGridItem.startColumn >= 0 && resizingGridItem.startRow >= 0) {
+            "resizingGridItem start position must be non-negative"
+        }
+        require(resizingGridItem.startColumn + resizingGridItem.columnSpan <= columns) {
+            "resizingGridItem exceeds grid columns"
+        }
+        require(resizingGridItem.startRow + resizingGridItem.rowSpan <= rows) {
+            "resizingGridItem exceeds grid rows"
+        }
 
-            val index =
-                gridItems.indexOfFirst { currentGridItem ->
-                    currentGridItem.id == resizingGridItem.id
+        return withContext(defaultDispatcher) {
+            gridRepository.withTransaction {
+                val gridItems =
+                    gridRepository.getGridItems().toGridItems().filter { currentGridItem ->
+                        currentGridItem.isTopLevel() &&
+                            currentGridItem.page == resizingGridItem.page &&
+                            currentGridItem.associate == resizingGridItem.associate
+                    }.toMutableList()
+
+                val index =
+                    gridItems.indexOfFirst { currentGridItem ->
+                        currentGridItem.id == resizingGridItem.id
+                    }
+
+                if (index == -1) return@withTransaction resizingGridItem
+
+                val oldGridItem = gridItems[index]
+
+                gridItems[index] = resizingGridItem
+
+                val gridItemBySpan = gridItems.find { currentGridItem ->
+                    currentGridItem.id != resizingGridItem.id && rectanglesOverlap(
+                        moving = resizingGridItem,
+                        other = currentGridItem,
+                    )
                 }
 
-            if (index == -1) return@withTransaction resizingGridItem
+                if (gridItemBySpan != null) {
+                    resolveSpanConflict(
+                        oldGridItem = oldGridItem,
+                        conflictingGridItem = gridItemBySpan,
+                        gridItems = gridItems,
+                        resizingGridItem = resizingGridItem,
+                        columns = columns,
+                        rows = rows,
+                    )
+                } else {
+                    gridRepository.upsertGridItems(gridItems)
 
-            val oldGridItem = gridItems[index]
-
-            gridItems[index] = resizingGridItem
-
-            val gridItemBySpan = gridItems.find { currentGridItem ->
-                currentGridItem.id != resizingGridItem.id && rectanglesOverlap(
-                    moving = resizingGridItem,
-                    other = currentGridItem,
-                )
-            }
-
-            if (gridItemBySpan != null) {
-                resolveSpanConflict(
-                    oldGridItem = oldGridItem,
-                    conflictingGridItem = gridItemBySpan,
-                    gridItems = gridItems,
-                    resizingGridItem = resizingGridItem,
-                    columns = columns,
-                    rows = rows,
-                )
-            } else {
-                gridRepository.upsertGridItems(gridItems)
-
-                resizingGridItem
+                    resizingGridItem
+                }
             }
         }
     }

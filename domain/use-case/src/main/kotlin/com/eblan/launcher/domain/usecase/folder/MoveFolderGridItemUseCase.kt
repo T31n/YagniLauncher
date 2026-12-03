@@ -57,34 +57,42 @@ class MoveFolderGridItemUseCase @Inject constructor(
         gridWidth: Int,
         gridHeight: Int,
         currentPage: Int,
-    ): MoveGridItemResult = withContext(defaultDispatcher) {
-        val updatedFolderGridItems = folderGridItems.reorderFolderItemByDrag(
-            movingItemId = movingGridItem.id,
-            idSelector = { currentGridItem -> currentGridItem.id },
-            columns = columns,
-            rows = rows,
-            dragX = dragX,
-            dragY = dragY,
-            gridWidth = gridWidth,
-            gridHeight = gridHeight,
-            currentPage = currentPage,
-        )
+    ): MoveGridItemResult {
+        require(columns > 0) { "columns must be greater than 0" }
+        require(rows > 0) { "rows must be greater than 0" }
+        require(gridWidth >= columns) { "gridWidth must be at least columns" }
+        require(gridHeight >= rows) { "gridHeight must be at least rows" }
+        require(currentPage >= 0) { "currentPage must be non-negative" }
 
-        val indexedFolderGridItems = updatedFolderGridItems.mapIndexed { index, currentGridItem ->
-            currentGridItem.copy(
-                data = currentGridItem.data.withFolderPlacement(
-                    folderId = currentGridItem.data.folderIdOrNull(),
-                    index = index,
-                ),
+        return withContext(defaultDispatcher) {
+            val updatedFolderGridItems = folderGridItems.reorderFolderItemByDrag(
+                movingItemId = movingGridItem.id,
+                idSelector = { currentGridItem -> currentGridItem.id },
+                columns = columns,
+                rows = rows,
+                dragX = dragX,
+                dragY = dragY,
+                gridWidth = gridWidth,
+                gridHeight = gridHeight,
+                currentPage = currentPage,
+            )
+
+            val indexedFolderGridItems = updatedFolderGridItems.mapIndexed { index, currentGridItem ->
+                currentGridItem.copy(
+                    data = currentGridItem.data.withFolderPlacement(
+                        folderId = currentGridItem.data.folderIdOrNull(),
+                        index = index,
+                    ),
+                )
+            }
+
+            gridRepository.upsertGridItems(indexedFolderGridItems)
+
+            MoveGridItemResult(
+                isSuccess = true,
+                movingGridItem = movingGridItem,
+                conflictingGridItem = null,
             )
         }
-
-        gridRepository.upsertGridItems(indexedFolderGridItems)
-
-        MoveGridItemResult(
-            isSuccess = true,
-            movingGridItem = movingGridItem,
-            conflictingGridItem = null,
-        )
     }
 }

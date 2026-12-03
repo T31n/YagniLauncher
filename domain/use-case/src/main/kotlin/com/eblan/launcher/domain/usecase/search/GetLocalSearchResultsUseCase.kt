@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
 
-/** One-shot search for on-device contacts, media files, and Android settings. */
+/** Local search for on-device contacts, media files, and Android settings. */
 class GetLocalSearchResultsUseCase @Inject constructor(
     private val contactSearchWrapper: ContactSearchWrapper,
     private val fileSearchWrapper: FileSearchWrapper,
@@ -41,82 +41,77 @@ class GetLocalSearchResultsUseCase @Inject constructor(
     private val userDataRepository: UserDataRepository,
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(query: String): LocalSearchResults = withContext(defaultDispatcher) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty()) {
-            return@withContext LocalSearchResults(
-                searchContactItems = emptyList(),
-                searchFileItems = emptyList(),
-                searchAndroidSettingItems = emptyList(),
-            )
-        }
+    suspend operator fun invoke(query: String): LocalSearchResults {
+        require(query.isNotBlank()) { "Query must not be blank" }
 
-        val searchSettings = userDataRepository.userDataFlow.first().searchSettings
+        return withContext(defaultDispatcher) {
+            val searchSettings = userDataRepository.userDataFlow.first().searchSettings
 
-        val searchContactItemsDeferred = async {
-            if (searchSettings.enablePeople &&
-                searchSettings.maxPeopleResults > 0 &&
-                contactSearchWrapper.hasReadContactsPermission
-            ) {
-                contactSearchWrapper.getSearchContactItems(
-                    query = trimmedQuery,
-                    maxPeopleResults = searchSettings.maxPeopleResults,
-                )
-            } else {
-                emptyList()
+            val searchContactItemsDeferred = async {
+                if (searchSettings.enablePeople &&
+                    searchSettings.maxPeopleResults > 0 &&
+                    contactSearchWrapper.hasReadContactsPermission
+                ) {
+                    contactSearchWrapper.getSearchContactItems(
+                        query = query,
+                        maxPeopleResults = searchSettings.maxPeopleResults,
+                    )
+                } else {
+                    emptyList()
+                }
             }
-        }
 
-        val searchFileItemsDeferred = async {
-            if (searchSettings.enableFiles &&
-                searchSettings.maxFileResults > 0 &&
-                fileSearchWrapper.hasAllFilesAccessPermission
-            ) {
-                fileSearchWrapper.getSearchFileItems(
-                    query = trimmedQuery,
-                    maxFileResults = searchSettings.maxFileResults,
-                )
-            } else {
-                emptyList()
+            val searchFileItemsDeferred = async {
+                if (searchSettings.enableFiles &&
+                    searchSettings.maxFileResults > 0 &&
+                    fileSearchWrapper.hasAllFilesAccessPermission
+                ) {
+                    fileSearchWrapper.getSearchFileItems(
+                        query = query,
+                        maxFileResults = searchSettings.maxFileResults,
+                    )
+                } else {
+                    emptyList()
+                }
             }
-        }
 
-        val searchAndroidSettingItemsDeferred = async {
-            val normalizedQuery = normalizeForSearch(trimmedQuery)
-            if (searchSettings.enableAndroidSettings &&
-                searchSettings.maxAndroidSettingsResults > 0 &&
-                normalizedQuery.isNotEmpty()
-            ) {
-                val allItems = androidSettingsSearchWrapper.getSearchAndroidSettingItems()
-                val prefixMatches = mutableListOf<SearchAndroidSettingItem>()
-                val containsMatches = mutableListOf<SearchAndroidSettingItem>()
+            val searchAndroidSettingItemsDeferred = async {
+                val normalizedQuery = normalizeForSearch(query)
+                if (searchSettings.enableAndroidSettings &&
+                    searchSettings.maxAndroidSettingsResults > 0 &&
+                    normalizedQuery.isNotEmpty()
+                ) {
+                    val allItems = androidSettingsSearchWrapper.getSearchAndroidSettingItems()
+                    val prefixMatches = mutableListOf<SearchAndroidSettingItem>()
+                    val containsMatches = mutableListOf<SearchAndroidSettingItem>()
 
-                for (searchAndroidSettingItem in allItems) {
-                    ensureActive()
+                    for (searchAndroidSettingItem in allItems) {
+                        ensureActive()
 
-                    val normalizedTitle = normalizeForSearch(searchAndroidSettingItem.title)
-                    when {
-                        normalizedTitle.startsWith(prefix = normalizedQuery) -> {
-                            prefixMatches += searchAndroidSettingItem
-                        }
+                        val normalizedTitle = normalizeForSearch(searchAndroidSettingItem.title)
+                        when {
+                            normalizedTitle.startsWith(prefix = normalizedQuery) -> {
+                                prefixMatches += searchAndroidSettingItem
+                            }
 
-                        normalizedTitle.contains(other = normalizedQuery) -> {
-                            containsMatches += searchAndroidSettingItem
+                            normalizedTitle.contains(other = normalizedQuery) -> {
+                                containsMatches += searchAndroidSettingItem
+                            }
                         }
                     }
+
+                    (prefixMatches + containsMatches).take(searchSettings.maxAndroidSettingsResults)
+                } else {
+                    emptyList()
                 }
-
-                (prefixMatches + containsMatches).take(searchSettings.maxAndroidSettingsResults)
-            } else {
-                emptyList()
             }
-        }
 
-        LocalSearchResults(
-            searchContactItems = searchContactItemsDeferred.await(),
-            searchFileItems = searchFileItemsDeferred.await(),
-            searchAndroidSettingItems = searchAndroidSettingItemsDeferred.await(),
-        )
+            LocalSearchResults(
+                searchContactItems = searchContactItemsDeferred.await(),
+                searchFileItems = searchFileItemsDeferred.await(),
+                searchAndroidSettingItems = searchAndroidSettingItemsDeferred.await(),
+            )
+        }
     }
 
     private fun normalizeForSearch(text: String): String = text
