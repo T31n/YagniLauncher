@@ -1,0 +1,2 @@
+- Added Universal Search (#1161)
+- Improved icon pack loading and local search filtering
