@@ -59,6 +59,7 @@ jobs:
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           INPUT_CHANGELOG: ${{ inputs.changelog }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: python3 scripts/prepare_release.py
 
       - name: Make Gradle wrapper executable
@@ -141,18 +142,14 @@ jobs:
       - name: Commit and push release tag
         if: github.event_name == 'workflow_dispatch' && steps.release.outputs.dry_run != 'true'
         env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ steps.release.outputs.version_name }}
           VERSION_CODE: ${{ steps.release.outputs.version_code }}
           TAG: ${{ steps.release.outputs.tag }}
           CHANGELOG_PATH: ${{ steps.release.outputs.changelog_path }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/build.gradle.kts "${CHANGELOG_PATH}"
-          git commit -m "Bump version to ${VERSION_NAME} (${VERSION_CODE}) and add changelog"
-          git tag -a "${TAG}" -m "Release ${TAG}"
-          git push --atomic origin "HEAD:refs/heads/${DEFAULT_BRANCH}" "refs/tags/${TAG}"
+        run: python3 scripts/commit_release.py
 
   publish_release:
     name: "Publish GitHub Release"

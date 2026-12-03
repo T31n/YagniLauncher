@@ -361,7 +361,7 @@
       ? state.commits.map((c) => `- ${c.subject}`).join("\n")
       : "(no commits listed)";
     return [
-      `Write a concise, user-facing Fastlane Android changelog for YagniLauncher ${versionName} based on these commits since ${state.lastTag || "the previous release"}.`,
+      `Write a concise, user-facing Fastlane Android changelog for Yagni Launcher ${versionName} based on these commits since ${state.lastTag || "the previous release"}.`,
       "",
       "Rules:",
       "- Plain text bullets starting with '- ' (no Markdown headings, no bold, no intro/outro text).",

@@ -197,7 +197,7 @@
       headers.Authorization = `Bearer ${apiKey}`;
     }
     if (provider === "openrouter") {
-      headers["X-Title"] = "YagniLauncher Release Console";
+      headers["X-Title"] = "Yagni Launcher Release Console";
     }
 
     const res = await fetch(endpoint, {

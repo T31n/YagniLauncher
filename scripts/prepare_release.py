@@ -74,6 +74,12 @@ def handle_workflow_dispatch(gradle_text: str, current_code: int, default_branch
     raw_changelog = os.environ.get("INPUT_CHANGELOG", "")
     dry_run = os.environ.get("INPUT_DRY_RUN", "false").lower() == "true"
 
+    if not dry_run and not os.environ.get("RELEASE_TOKEN", "").strip():
+        sys.exit(
+            "❌ Missing repository secret RELEASE_TOKEN. Add a fine-grained PAT with "
+            "Contents (Read and write) on this repo under Settings → Secrets and variables → Actions."
+        )
+
     if not NAME_RE.match(version_name):
         sys.exit(f"❌ Invalid version_name '{version_name}'. Expected e.g. 1.1.9 or 1.1.9-alpha")
     if not CODE_RE.match(version_code_str):
