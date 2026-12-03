@@ -135,6 +135,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           prerelease: true
-          generate_release_notes: true
+          body_path: fastlane/metadata/android/en-US/changelogs/${{ steps.version.outputs.version_code }}.txt
           files: |
             app/build/outputs/apk/release/YagniLauncher-${{ github.ref_name }}.apk
