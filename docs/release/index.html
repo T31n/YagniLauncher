@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YagniLauncher — Release Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="./version.js"></script>
+  <script defer src="./api.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          YagniLauncher Release Console
+          <span id="repoBadge" class="badge">T31n/YagniLauncher</span>
+        </h1>
+        <p id="currentStateText">Loading current version and commits from GitHub…</p>
+      </div>
+      <div class="row">
+        <button id="refreshBtn" type="button">↻ Refresh</button>
+        <button id="toggleSettingsBtn" type="button">⚙ Token &amp; Settings</button>
+      </div>
+    </header>
+
+    <div id="globalBanner" class="status-banner hidden"></div>
+
+    <!-- Settings / Token Panel -->
+    <section id="settingsCard" class="card hidden">
+      <div class="card-header">
+        <h2>Connection &amp; Token Settings</h2>
+        <span class="hint no-margin">Stored only in this browser's localStorage</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="ghToken">GitHub Fine-Grained PAT</label>
+          <div class="row nowrap">
+            <input id="ghToken" type="password" class="mono" placeholder="github_pat_..." autocomplete="off" />
+            <button id="toggleTokenVis" type="button" title="Show/hide token">👁</button>
+          </div>
+          <div class="hint">
+            Required permissions on <code>T31n/YagniLauncher</code>:
+            <strong>Actions (Read &amp; write)</strong> and <strong>Contents (Read-only)</strong>.
+          </div>
+        </div>
+        <div>
+          <label for="geminiKey">
+            Gemini API Key <span class="field-label-optional">(optional, for AI draft)</span>
+          </label>
+          <input id="geminiKey" type="password" class="mono" placeholder="AIza..." autocomplete="off" />
+          <div class="hint">
+            Only needed for the in-page <strong>Draft with AI</strong> button. You can always use <strong>Copy AI Prompt</strong> without a key.
+          </div>
+        </div>
+      </div>
+      <div class="grid-2 mt-sm">
+        <div>
+          <label for="repoInput">Repository</label>
+          <input id="repoInput" type="text" class="mono" value="T31n/YagniLauncher" />
+        </div>
+        <div>
+          <label for="branchInput">Default Branch</label>
+          <input id="branchInput" type="text" class="mono" value="master" />
+        </div>
+      </div>
+      <div class="row-between mt-md">
+        <button id="clearTokensBtn" type="button" class="danger-outline">Clear Saved Keys</button>
+        <button id="saveSettingsBtn" type="button" class="primary">Save &amp; Reload</button>
+      </div>
+    </section>
+
+    <!-- Version Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2>1. Version</h2>
+        <div class="row">
+          <span id="tagPreviewBadge" class="badge">Tag: —</span>
+          <span id="channelPreviewBadge" class="badge">—</span>
+        </div>
+      </div>
+
+      <div class="row mb-sm">
+        <span class="preset-group-label">Bump:</span>
+        <button type="button" class="pill bump-btn" data-bump="patch">Patch</button>
+        <button type="button" class="pill bump-btn" data-bump="minor">Minor</button>
+        <button type="button" class="pill bump-btn" data-bump="major">Major</button>
+        <span class="preset-group-label spaced">Channel:</span>
+        <button type="button" class="pill channel-btn" data-channel="keep">Keep</button>
+        <button type="button" class="pill channel-btn" data-channel="alpha">alpha</button>
+        <button type="button" class="pill channel-btn" data-channel="beta">beta</button>
+        <button type="button" class="pill channel-btn" data-channel="rc">rc</button>
+        <button type="button" class="pill channel-btn" data-channel="stable">Stable</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="versionNameInput">versionName</label>
+          <input id="versionNameInput" type="text" class="mono" placeholder="1.1.9-alpha" />
+          <div id="versionNameHint" class="hint">Format: X.Y.Z or X.Y.Z-suffix</div>
+        </div>
+        <div>
+          <label for="versionCodeInput">versionCode</label>
+          <input id="versionCodeInput" type="number" class="mono" min="1" step="1" placeholder="119" />
+          <div id="versionCodeHint" class="hint">Must be strictly greater than current versionCode</div>
+        </div>
+      </div>
+
+      <details>
+        <summary>Preview <code>app/build.gradle.kts</code> diff</summary>
+        <div id="gradleDiffBox" class="diff-box">Loading…</div>
+      </details>
+    </section>
+
+    <!-- Commits Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2>2. Commits since <code id="lastTagLabel">latest tag</code> <span id="commitCountBadge" class="badge">0</span></h2>
+        <div class="row">
+          <button id="addUserCommitsBtn" type="button" title="Append commits excluding chore/ci/refactor/build/test/docs">+ Add user-facing</button>
+          <button id="addAllCommitsBtn" type="button">+ Add all</button>
+        </div>
+      </div>
+      <div id="commitList" class="commit-list">
+        <div class="commit-item empty">Loading commits…</div>
+      </div>
+      <div class="hint">Click any commit to append it to the changelog below.</div>
+    </section>
+
+    <!-- Changelog Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2>3. Fastlane Changelog</h2>
+        <div class="row">
+          <button id="aiDraftBtn" type="button">✨ Draft with AI</button>
+          <button id="copyPromptBtn" type="button">📋 Copy AI Prompt</button>
+          <button id="clearChangelogBtn" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="row-between mb-xs">
+        <label for="changelogInput" class="inline-label">
+          <code id="changelogPathLabel" class="path-code">fastlane/metadata/android/en-US/changelogs/—.txt</code>
+        </label>
+        <span id="charCountLabel" class="hint no-margin">0 / 500 chars</span>
+      </div>
+      <textarea id="changelogInput" class="mono" placeholder="- Describe user-facing changes&#10;- One bullet per line"></textarea>
+      <div id="changelogHint" class="hint">This exact text becomes both the Fastlane changelog file and the GitHub Release notes.</div>
+    </section>
+
+    <!-- Action Bar -->
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <strong>Trigger GitHub Actions Release</strong>
+          <div class="hint">
+            Builds &amp; signs APK first; commits, tags, and publishes only if build &amp; verification pass.
+          </div>
+        </div>
+        <div class="row">
+          <button id="dryRunBtn" type="button">🔎 Dry Run</button>
+          <button id="publishBtn" type="button" class="primary">🚀 Publish Release</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Runs -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Recent Release Workflow Runs</h2>
+        <a id="actionsLink" class="link-subtle" href="https://github.com/T31n/YagniLauncher/actions/workflows/Release.yml" target="_blank" rel="noopener">Open in GitHub Actions ↗</a>
+      </div>
+      <div id="runsList" class="runs-list">
+        <div class="hint">Loading recent workflow runs…</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Dialog -->
+  <dialog id="confirmDialog">
+    <h3 id="confirmTitle">Confirm Release</h3>
+    <div id="confirmMeta" class="hint confirm-meta"></div>
+    <pre id="confirmChangelog" class="preview-pre"></pre>
+    <div class="row-between">
+      <button id="confirmCancelBtn" type="button">Cancel</button>
+      <button id="confirmSubmitBtn" type="button" class="primary">Confirm &amp; Dispatch</button>
+    </div>
+  </dialog>
+</body>
+</html>

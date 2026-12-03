@@ -4,6 +4,28 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name without leading v (e.g. 1.1.9-alpha or 1.2.0)'
+        type: string
+        required: true
+      version_code:
+        description: 'Integer versionCode (e.g. 119)'
+        type: string
+        required: true
+      changelog:
+        description: 'Fastlane changelog content'
+        type: string
+        required: true
+      dry_run:
+        description: 'Preview only without building, committing, tagging, or publishing'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ inputs.dry_run && format('release-dry-run-{0}', github.run_id) || 'release' }}
+  cancel-in-progress: false
 
 jobs:
   build_release_apk:
@@ -15,106 +37,76 @@ jobs:
     permissions:
       contents: write
 
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+      changelog_path: ${{ steps.release.outputs.changelog_path }}
+      dry_run: ${{ steps.release.outputs.dry_run }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # Full history so the tag commit can be compared with the default branch tip
+          # Full history so the tag/branch state and commits can be validated
           fetch-depth: 0
 
+      - name: Prepare and validate release
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_CHANGELOG: ${{ inputs.changelog }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: python3 scripts/prepare_release.py
+
       - name: Make Gradle wrapper executable
+        if: steps.release.outputs.dry_run != 'true'
         run: chmod +x ./gradlew
 
       - name: Validate Gradle wrapper
+        if: steps.release.outputs.dry_run != 'true'
         uses: gradle/actions/wrapper-validation@v3
 
       - name: Apply CI Gradle properties
+        if: steps.release.outputs.dry_run != 'true'
         run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
 
       - name: Set up JDK 17
+        if: steps.release.outputs.dry_run != 'true'
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: 17
 
       - name: Set up Gradle
+        if: steps.release.outputs.dry_run != 'true'
         uses: gradle/actions/setup-gradle@v5
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: Set up Android SDK
+        if: steps.release.outputs.dry_run != 'true'
         uses: android-actions/setup-android@v4
 
       - name: Accept SDK licenses
+        if: steps.release.outputs.dry_run != 'true'
         run: yes | sdkmanager --licenses || true
 
-      - name: Read version from build.gradle.kts
-        id: version
-        run: |
-          VERSION_NAME=$(sed -n 's/.*versionName *= *"\(.*\)".*/\1/p' app/build.gradle.kts)
-          VERSION_CODE=$(sed -n 's/.*versionCode *= *\([0-9]\+\).*/\1/p' app/build.gradle.kts)  
-          
-          if [ -z "${VERSION_NAME}" ] || [ -z "${VERSION_CODE}" ]; then
-            echo "❌ Could not read versionName/versionCode from app/build.gradle.kts"
-            exit 1
-          fi
-
-          echo "version_name=${VERSION_NAME}" >> $GITHUB_OUTPUT
-          echo "version_code=${VERSION_CODE}" >> $GITHUB_OUTPUT
-
-      - name: Validate tag
-        env:
-          VERSION_NAME: ${{ steps.version.outputs.version_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          # Tag format: v<major>.<minor>.<patch> with an optional -suffix, e.g. v1.1.1 or v1.0.9-alpha
-          if [[ ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "❌ Tag '${GITHUB_REF_NAME}' must look like v1.1.1 (optionally with a -suffix)"
-            exit 1
-          fi
-
-          CLEAN_TAG="${GITHUB_REF_NAME#v}"
-          if [ "${CLEAN_TAG}" != "${VERSION_NAME}" ]; then
-            echo "❌ Tag does not match versionName in build.gradle.kts"
-            echo "Tag: ${CLEAN_TAG}"
-            echo "Version Name: ${VERSION_NAME}"
-            exit 1
-          fi
-
-          git fetch --no-tags origin "${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
-          TAG_SHA=$(git rev-parse "${GITHUB_SHA}^{commit}")
-          BRANCH_SHA=$(git rev-parse "origin/${DEFAULT_BRANCH}")
-          if [ "${TAG_SHA}" != "${BRANCH_SHA}" ]; then
-            echo "❌ Tag must point to the latest commit of ${DEFAULT_BRANCH}"
-            echo "Tag commit: ${TAG_SHA}"
-            echo "${DEFAULT_BRANCH} tip: ${BRANCH_SHA}"
-            exit 1
-          fi
-
-          echo "✅ ${GITHUB_REF_NAME} matches versionName and points to the latest ${DEFAULT_BRANCH} commit"
-
-      - name: Check changelog exists
-        env:
-          VERSION_CODE: ${{ steps.version.outputs.version_code }}
-        run: |
-          FILE_PATH="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
-          
-          if [ ! -f "$FILE_PATH" ]; then
-           echo "❌ Missing file for versionCode: $FILE_PATH"
-           exit 1
-          fi
-           echo "✅ Found metadata file: $FILE_PATH"
-
       - name: Build release APK
+        if: steps.release.outputs.dry_run != 'true'
         run: ./gradlew :app:assembleRelease
 
       - name: Upload mapping file
+        if: steps.release.outputs.dry_run != 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: mapping-${{ github.ref_name }}
+          name: mapping-${{ steps.release.outputs.tag }}
           path: app/build/outputs/mapping/release/mapping.txt
 
       - name: Sign release APK
+        if: steps.release.outputs.dry_run != 'true'
         uses: r0adkll/sign-android-release@v1
         id: sign_release_apk
         with:
@@ -126,15 +118,65 @@ jobs:
         env:
           BUILD_TOOLS_VERSION: "34.0.0"
 
-      - name: Rename signed APK
+      - name: Rename and verify signed APK
+        if: steps.release.outputs.dry_run != 'true'
+        env:
+          SIGNED_APK: ${{ steps.sign_release_apk.outputs.signedReleaseFile }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          mv ${{steps.sign_release_apk.outputs.signedReleaseFile}} app/build/outputs/apk/release/YagniLauncher-${{ github.ref_name }}.apk
+          TARGET_APK="app/build/outputs/apk/release/YagniLauncher-${TAG}.apk"
+          mv "${SIGNED_APK}" "${TARGET_APK}"
+          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose "${TARGET_APK}"
+
+      - name: Upload release assets
+        if: steps.release.outputs.dry_run != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-assets-${{ steps.release.outputs.tag }}
+          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/release/YagniLauncher-${{ steps.release.outputs.tag }}.apk
+            ${{ steps.release.outputs.changelog_path }}
+
+      - name: Commit and push release tag
+        if: github.event_name == 'workflow_dispatch' && steps.release.outputs.dry_run != 'true'
+        env:
+          VERSION_NAME: ${{ steps.release.outputs.version_name }}
+          VERSION_CODE: ${{ steps.release.outputs.version_code }}
+          TAG: ${{ steps.release.outputs.tag }}
+          CHANGELOG_PATH: ${{ steps.release.outputs.changelog_path }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts "${CHANGELOG_PATH}"
+          git commit -m "Bump version to ${VERSION_NAME} (${VERSION_CODE}) and add changelog"
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push --atomic origin "HEAD:refs/heads/${DEFAULT_BRANCH}" "refs/tags/${TAG}"
+
+  publish_release:
+    name: "Publish GitHub Release"
+    needs: build_release_apk
+    if: ${{ needs.build_release_apk.result == 'success' && needs.build_release_apk.outputs.dry_run != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v8
+        with:
+          name: release-assets-${{ needs.build_release_apk.outputs.tag }}
 
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          prerelease: true
-          body_path: fastlane/metadata/android/en-US/changelogs/${{ steps.version.outputs.version_code }}.txt
+          tag_name: ${{ needs.build_release_apk.outputs.tag }}
+          name: ${{ needs.build_release_apk.outputs.tag }}
+          prerelease: ${{ needs.build_release_apk.outputs.prerelease == 'true' }}
+          body_path: ${{ needs.build_release_apk.outputs.changelog_path }}
+          fail_on_unmatched_files: true
           files: |
-            app/build/outputs/apk/release/YagniLauncher-${{ github.ref_name }}.apk
+            app/build/outputs/apk/release/YagniLauncher-${{ needs.build_release_apk.outputs.tag }}.apk
