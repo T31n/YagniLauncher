@@ -42,14 +42,14 @@
   const $ = (id) => document.getElementById(id);
 
   const els = {
-    topProgress: $("topProgress"),
     repoBadge: $("repoBadge"),
     currentStateText: $("currentStateText"),
     refreshBtn: $("refreshBtn"),
     refreshLabel: $("refreshLabel"),
-    toggleSettingsBtn: $("toggleSettingsBtn"),
     globalBanner: $("globalBanner"),
     settingsCard: $("settingsCard"),
+    settingsAuthBadge: $("settingsAuthBadge"),
+    settingsAiBadge: $("settingsAiBadge"),
     versionCard: $("versionCard"),
     commitsCard: $("commitsCard"),
     runsCard: $("runsCard"),
@@ -273,12 +273,12 @@
   }
 
   function setLoadingState(loading, isInitial) {
-    els.topProgress.classList.toggle("active", loading);
     els.refreshBtn.disabled = loading;
     els.refreshBtn.classList.toggle("is-loading", loading);
     els.refreshLabel.textContent = loading ? (isInitial ? "Syncing…" : "Refreshing…") : "Refresh";
 
     [els.versionCard, els.commitsCard, els.runsCard].forEach((card) => {
+      card.classList.toggle("is-loading", loading);
       card.setAttribute("aria-busy", String(loading));
     });
 
@@ -295,9 +295,6 @@
         els.currentStateText.innerHTML =
           `<span class="spinner" aria-hidden="true"></span><span>Syncing ${escapeHtml(state.repo)} (${escapeHtml(state.branch)})…</span>`;
       }
-    } else {
-      els.commitList.classList.toggle("is-refreshing", loading);
-      els.runsList.classList.toggle("is-refreshing", loading);
     }
   }
 
@@ -335,7 +332,7 @@
 
       if (!state.token) {
         showBanner(
-          `Connected in read-only mode. Open <strong>⚙ Token &amp; Settings</strong> and paste a fine-grained GitHub PAT to trigger releases.`,
+          `Connected in read-only mode. Expand <strong>⚙ Token &amp; Settings</strong> above and paste a fine-grained GitHub PAT to trigger releases.`,
           "warn"
         );
       } else {
@@ -376,19 +373,44 @@
     ].join("\n");
   }
 
+  function openSettings() {
+    els.settingsCard.open = true;
+    els.settingsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function updateSettingsSummary() {
+    if (state.token) {
+      els.settingsAuthBadge.textContent = "PAT saved";
+      els.settingsAuthBadge.className = "badge success";
+    } else {
+      els.settingsAuthBadge.textContent = "Read-only";
+      els.settingsAuthBadge.className = "badge warn";
+    }
+
+    const providerCfg = api.AI_PROVIDERS[state.aiProvider] || api.AI_PROVIDERS.gemini;
+    const aiReady = state.aiProvider === "custom" ? Boolean(state.aiBaseUrl) : Boolean(state.aiKey);
+    if (aiReady) {
+      els.settingsAiBadge.textContent = `AI: ${providerCfg.label}`;
+      els.settingsAiBadge.className = "badge success";
+    } else {
+      els.settingsAiBadge.textContent = "AI: Off";
+      els.settingsAiBadge.className = "badge";
+    }
+  }
+
   async function handleAiDraft() {
     const providerCfg = api.AI_PROVIDERS[state.aiProvider] || api.AI_PROVIDERS.gemini;
     if (providerCfg.keyRequired && !state.aiKey) {
-      els.settingsCard.classList.remove("hidden");
+      openSettings();
       showBanner(
-        `Add an API key for <strong>${escapeHtml(providerCfg.label)}</strong> in Settings to use in-page AI drafting, or click <strong>📋 Copy AI Prompt</strong> to use any AI tool without a key.`,
+        `Add an API key for <strong>${escapeHtml(providerCfg.label)}</strong> in <strong>⚙ Token &amp; Settings</strong> to use in-page AI drafting, or click <strong>📋 Copy AI Prompt</strong> to use any AI tool without a key.`,
         "warn"
       );
       return;
     }
     if (state.aiProvider === "custom" && !state.aiBaseUrl) {
-      els.settingsCard.classList.remove("hidden");
-      showBanner("Enter a Custom Chat Completions Endpoint URL in Settings first.", "warn");
+      openSettings();
+      showBanner("Enter a Custom Chat Completions Endpoint URL in <strong>⚙ Token &amp; Settings</strong> first.", "warn");
       return;
     }
     if (!state.commits.length) {
@@ -419,7 +441,7 @@
 
   function openConfirm(dryRun) {
     if (!state.token) {
-      els.settingsCard.classList.remove("hidden");
+      openSettings();
       showBanner("Please save your GitHub PAT in <strong>⚙ Token &amp; Settings</strong> first.", "warn");
       return;
     }
@@ -550,10 +572,7 @@
     els.repoInput.value = state.repo;
     els.branchInput.value = state.branch;
     syncAiProviderFields(false);
-
-    els.toggleSettingsBtn.addEventListener("click", () => {
-      els.settingsCard.classList.toggle("hidden");
-    });
+    updateSettingsSummary();
 
     els.toggleTokenVis.addEventListener("click", () => {
       els.ghToken.type = els.ghToken.type === "password" ? "text" : "password";
@@ -587,7 +606,8 @@
       localStorage.setItem(STORAGE_KEYS.repo, state.repo);
       localStorage.setItem(STORAGE_KEYS.branch, state.branch);
 
-      els.settingsCard.classList.add("hidden");
+      updateSettingsSummary();
+      els.settingsCard.open = false;
       loadRepoState();
     });
 
@@ -599,6 +619,7 @@
       localStorage.removeItem(STORAGE_KEYS.token);
       localStorage.removeItem(STORAGE_KEYS.aiKey);
       localStorage.removeItem(STORAGE_KEYS.legacyGeminiKey);
+      updateSettingsSummary();
       showBanner("Saved API tokens cleared from this browser.", "warn");
     });
 

@@ -316,6 +316,61 @@ details summary {
   user-select: none;
 }
 
+.collapsible-card {
+  margin-top: 0;
+  padding: 0;
+}
+
+.collapsible-header {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  border-radius: var(--radius);
+  transition: background 0.12s ease;
+}
+
+.collapsible-header::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible-header:hover {
+  background: var(--surface-2);
+}
+
+.collapsible-card[open] > .collapsible-header {
+  border-bottom: 1px solid var(--border);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.collapsible-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.collapsible-chevron {
+  display: inline-block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.collapsible-card[open] .collapsible-chevron {
+  transform: rotate(90deg);
+}
+
+.collapsible-body {
+  padding: 14px 16px 16px;
+}
+
 .diff-box {
   margin-top: 10px;
   background: var(--bg);
@@ -511,32 +566,25 @@ dialog h3 {
   display: none !important;
 }
 
-/* Loading UX: top progress bar, inline spinner, and shimmer skeletons */
-.top-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  z-index: 1000;
+/* Loading UX: card shimmer, inline status indicators, and skeleton rows */
+.card.is-loading {
+  position: relative;
   overflow: hidden;
-  background: transparent;
+}
+
+.card.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.top-progress.active {
-  opacity: 1;
-  background: rgba(9, 105, 218, 0.14);
-}
-
-.top-progress-bar {
-  width: 40%;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 999px;
-  animation: progress-slide 1.15s ease-in-out infinite;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(140, 149, 159, 0.14) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: card-shimmer 1.35s ease-in-out infinite;
 }
 
 .status-line {
@@ -634,11 +682,6 @@ button.is-loading .refresh-icon {
 .w-70 { width: 70%; }
 .w-80 { width: 80%; }
 
-.is-refreshing {
-  opacity: 0.6;
-  transition: opacity 0.15s ease;
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -654,17 +697,17 @@ button.is-loading .refresh-icon {
   }
 }
 
-@keyframes progress-slide {
+@keyframes card-shimmer {
   0% {
     transform: translateX(-100%);
   }
   100% {
-    transform: translateX(350%);
+    transform: translateX(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .top-progress-bar,
+  .card.is-loading::after,
   .spinner,
   button.is-loading .refresh-icon,
   .skeleton {

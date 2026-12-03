@@ -10,9 +10,6 @@
   <script defer src="./app.js"></script>
 </head>
 <body>
-  <div id="topProgress" class="top-progress active" aria-hidden="true">
-    <div class="top-progress-bar"></div>
-  </div>
   <div class="container">
     <header>
       <div class="title-group">
@@ -30,86 +27,94 @@
           <span class="refresh-icon" aria-hidden="true">↻</span>
           <span id="refreshLabel">Syncing…</span>
         </button>
-        <button id="toggleSettingsBtn" type="button">⚙ Token &amp; Settings</button>
       </div>
     </header>
 
     <div id="globalBanner" class="status-banner hidden"></div>
 
-    <!-- Settings / Token Panel -->
-    <section id="settingsCard" class="card hidden">
-      <div class="card-header">
-        <h2>Connection &amp; Token Settings</h2>
-        <span class="hint no-margin">Stored only in this browser's localStorage</span>
-      </div>
-      <div class="grid-2">
-        <div>
-          <label for="ghToken">GitHub Fine-Grained PAT</label>
-          <div class="row nowrap">
-            <input id="ghToken" type="password" class="mono" placeholder="github_pat_..." autocomplete="off" />
-            <button id="toggleTokenVis" type="button" title="Show/hide token">👁</button>
+    <!-- Collapsible Token & Settings Section -->
+    <details id="settingsCard" class="card collapsible-card">
+      <summary class="collapsible-header">
+        <span class="collapsible-title">
+          <span class="collapsible-chevron" aria-hidden="true">▸</span>
+          <span>⚙ Token &amp; Settings</span>
+        </span>
+        <span class="row">
+          <span id="settingsAuthBadge" class="badge warn">Read-only</span>
+          <span id="settingsAiBadge" class="badge">AI: Off</span>
+        </span>
+      </summary>
+      <div class="collapsible-body">
+        <div class="hint no-margin mb-sm">Stored only in this browser's localStorage — never uploaded or committed.</div>
+        <div class="grid-2">
+          <div>
+            <label for="ghToken">GitHub Fine-Grained PAT</label>
+            <div class="row nowrap">
+              <input id="ghToken" type="password" class="mono" placeholder="github_pat_..." autocomplete="off" />
+              <button id="toggleTokenVis" type="button" title="Show/hide token">👁</button>
+            </div>
+            <div class="hint">
+              Required permissions on <code>T31n/YagniLauncher</code>:
+              <strong>Actions (Read &amp; write)</strong> and <strong>Contents (Read-only)</strong>.
+            </div>
           </div>
-          <div class="hint">
-            Required permissions on <code>T31n/YagniLauncher</code>:
-            <strong>Actions (Read &amp; write)</strong> and <strong>Contents (Read-only)</strong>.
+          <div>
+            <label for="aiProviderSelect">
+              AI Provider <span class="field-label-optional">(optional, for AI draft)</span>
+            </label>
+            <select id="aiProviderSelect">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="groq">Groq</option>
+              <option value="custom">Custom (OpenAI-compatible)</option>
+            </select>
+            <div class="hint">
+              Only needed for <strong>Draft with AI</strong>. <strong>Copy AI Prompt</strong> works with any AI without a key.
+            </div>
           </div>
         </div>
-        <div>
-          <label for="aiProviderSelect">
-            AI Provider <span class="field-label-optional">(optional, for AI draft)</span>
-          </label>
-          <select id="aiProviderSelect">
-            <option value="gemini">Google Gemini</option>
-            <option value="openai">OpenAI</option>
-            <option value="openrouter">OpenRouter</option>
-            <option value="groq">Groq</option>
-            <option value="custom">Custom (OpenAI-compatible)</option>
-          </select>
-          <div class="hint">
-            Only needed for <strong>Draft with AI</strong>. <strong>Copy AI Prompt</strong> works with any AI without a key.
+        <div class="grid-2 mt-sm">
+          <div>
+            <label for="aiApiKey">
+              AI API Key <span class="field-label-optional">(optional)</span>
+            </label>
+            <div class="row nowrap">
+              <input id="aiApiKey" type="password" class="mono" placeholder="AIza..." autocomplete="off" />
+              <button id="toggleAiKeyVis" type="button" title="Show/hide API key">👁</button>
+            </div>
+            <div id="aiKeyHint" class="hint">Saved locally in this browser only.</div>
+          </div>
+          <div>
+            <label for="aiModelInput">AI Model</label>
+            <input id="aiModelInput" type="text" class="mono" placeholder="gemini-2.5-flash" />
+            <div class="hint">Pre-filled with a fast default for the selected provider.</div>
           </div>
         </div>
-      </div>
-      <div class="grid-2 mt-sm">
-        <div>
-          <label for="aiApiKey">
-            AI API Key <span class="field-label-optional">(optional)</span>
-          </label>
-          <div class="row nowrap">
-            <input id="aiApiKey" type="password" class="mono" placeholder="AIza..." autocomplete="off" />
-            <button id="toggleAiKeyVis" type="button" title="Show/hide API key">👁</button>
+        <div id="customEndpointRow" class="mt-sm hidden">
+          <label for="aiBaseUrlInput">Custom Chat Completions Endpoint URL</label>
+          <input id="aiBaseUrlInput" type="text" class="mono" placeholder="https://example.com/v1/chat/completions" />
+          <div class="hint">Any CORS-enabled OpenAI-compatible <code>/v1/chat/completions</code> endpoint.</div>
+        </div>
+        <div class="grid-2 mt-sm">
+          <div>
+            <label for="repoInput">Repository</label>
+            <input id="repoInput" type="text" class="mono" value="T31n/YagniLauncher" />
           </div>
-          <div id="aiKeyHint" class="hint">Saved locally in this browser only.</div>
+          <div>
+            <label for="branchInput">Default Branch</label>
+            <input id="branchInput" type="text" class="mono" value="master" />
+          </div>
         </div>
-        <div>
-          <label for="aiModelInput">AI Model</label>
-          <input id="aiModelInput" type="text" class="mono" placeholder="gemini-2.5-flash" />
-          <div class="hint">Pre-filled with a fast default for the selected provider.</div>
-        </div>
-      </div>
-      <div id="customEndpointRow" class="mt-sm hidden">
-        <label for="aiBaseUrlInput">Custom Chat Completions Endpoint URL</label>
-        <input id="aiBaseUrlInput" type="text" class="mono" placeholder="https://example.com/v1/chat/completions" />
-        <div class="hint">Any CORS-enabled OpenAI-compatible <code>/v1/chat/completions</code> endpoint.</div>
-      </div>
-      <div class="grid-2 mt-sm">
-        <div>
-          <label for="repoInput">Repository</label>
-          <input id="repoInput" type="text" class="mono" value="T31n/YagniLauncher" />
-        </div>
-        <div>
-          <label for="branchInput">Default Branch</label>
-          <input id="branchInput" type="text" class="mono" value="master" />
+        <div class="row-between mt-md">
+          <button id="clearTokensBtn" type="button" class="danger-outline">Clear Saved Keys</button>
+          <button id="saveSettingsBtn" type="button" class="primary">Save &amp; Reload</button>
         </div>
       </div>
-      <div class="row-between mt-md">
-        <button id="clearTokensBtn" type="button" class="danger-outline">Clear Saved Keys</button>
-        <button id="saveSettingsBtn" type="button" class="primary">Save &amp; Reload</button>
-      </div>
-    </section>
+    </details>
 
     <!-- Version Card -->
-    <section id="versionCard" class="card" aria-busy="true">
+    <section id="versionCard" class="card is-loading" aria-busy="true">
       <div class="card-header">
         <h2>1. Version</h2>
         <div class="row">
@@ -154,7 +159,7 @@
     </section>
 
     <!-- Commits Card -->
-    <section id="commitsCard" class="card" aria-busy="true">
+    <section id="commitsCard" class="card is-loading" aria-busy="true">
       <div class="card-header">
         <h2>2. Commits since <code id="lastTagLabel">latest tag</code> <span id="commitCountBadge" class="badge">—</span></h2>
         <div class="row">
@@ -208,7 +213,7 @@
     </section>
 
     <!-- Recent Runs -->
-    <section id="runsCard" class="card" aria-busy="true">
+    <section id="runsCard" class="card is-loading" aria-busy="true">
       <div class="card-header">
         <h2>Recent Release Workflow Runs</h2>
         <a id="actionsLink" class="link-subtle" href="https://github.com/T31n/YagniLauncher/actions/workflows/Release.yml" target="_blank" rel="noopener">Open in GitHub Actions ↗</a>
