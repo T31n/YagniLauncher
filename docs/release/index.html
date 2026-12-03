@@ -46,14 +46,42 @@
           </div>
         </div>
         <div>
-          <label for="geminiKey">
-            Gemini API Key <span class="field-label-optional">(optional, for AI draft)</span>
+          <label for="aiProviderSelect">
+            AI Provider <span class="field-label-optional">(optional, for AI draft)</span>
           </label>
-          <input id="geminiKey" type="password" class="mono" placeholder="AIza..." autocomplete="off" />
+          <select id="aiProviderSelect">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option>
+            <option value="custom">Custom (OpenAI-compatible)</option>
+          </select>
           <div class="hint">
-            Only needed for the in-page <strong>Draft with AI</strong> button. You can always use <strong>Copy AI Prompt</strong> without a key.
+            Only needed for <strong>Draft with AI</strong>. <strong>Copy AI Prompt</strong> works with any AI without a key.
           </div>
         </div>
+      </div>
+      <div class="grid-2 mt-sm">
+        <div>
+          <label for="aiApiKey">
+            AI API Key <span class="field-label-optional">(optional)</span>
+          </label>
+          <div class="row nowrap">
+            <input id="aiApiKey" type="password" class="mono" placeholder="AIza..." autocomplete="off" />
+            <button id="toggleAiKeyVis" type="button" title="Show/hide API key">👁</button>
+          </div>
+          <div id="aiKeyHint" class="hint">Saved locally in this browser only.</div>
+        </div>
+        <div>
+          <label for="aiModelInput">AI Model</label>
+          <input id="aiModelInput" type="text" class="mono" placeholder="gemini-2.5-flash" />
+          <div class="hint">Pre-filled with a fast default for the selected provider.</div>
+        </div>
+      </div>
+      <div id="customEndpointRow" class="mt-sm hidden">
+        <label for="aiBaseUrlInput">Custom Chat Completions Endpoint URL</label>
+        <input id="aiBaseUrlInput" type="text" class="mono" placeholder="https://example.com/v1/chat/completions" />
+        <div class="hint">Any CORS-enabled OpenAI-compatible <code>/v1/chat/completions</code> endpoint.</div>
       </div>
       <div class="grid-2 mt-sm">
         <div>

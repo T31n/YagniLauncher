@@ -113,36 +113,119 @@
     return (res && res.workflow_runs) || [];
   }
 
-  async function draftChangelogWithGemini({ apiKey, prompt }) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      }
-    );
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
-    }
-    const text =
-      data.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || "")
-        .join("")
-        .trim() || "";
-    if (!text) {
-      throw new Error("Empty response from Gemini");
-    }
+  const AI_PROVIDERS = {
+    gemini: {
+      label: "Google Gemini",
+      defaultModel: "gemini-2.5-flash",
+      keyPlaceholder: "AIza...",
+      keyRequired: true,
+    },
+    openai: {
+      label: "OpenAI",
+      endpoint: "https://api.openai.com/v1/chat/completions",
+      defaultModel: "gpt-4o-mini",
+      keyPlaceholder: "sk-...",
+      keyRequired: true,
+    },
+    openrouter: {
+      label: "OpenRouter",
+      endpoint: "https://openrouter.ai/api/v1/chat/completions",
+      defaultModel: "google/gemini-2.5-flash",
+      keyPlaceholder: "sk-or-...",
+      keyRequired: true,
+    },
+    groq: {
+      label: "Groq",
+      endpoint: "https://api.groq.com/openai/v1/chat/completions",
+      defaultModel: "llama-3.3-70b-versatile",
+      keyPlaceholder: "gsk_...",
+      keyRequired: true,
+    },
+    custom: {
+      label: "Custom (OpenAI-compatible)",
+      endpoint: "",
+      defaultModel: "gpt-4o-mini",
+      keyPlaceholder: "Optional bearer token...",
+      keyRequired: false,
+    },
+  };
+
+  function stripCodeFences(text) {
     return text.replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "").trim();
   }
 
+  async function draftChangelogWithAi({ provider, apiKey, model, customUrl, prompt }) {
+    const config = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+    const chosenModel = (model || config.defaultModel || "").trim();
+    if (!chosenModel) {
+      throw new Error("AI model name cannot be empty");
+    }
+
+    if (provider === "gemini") {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
+      }
+      const text =
+        data.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || "")
+          .join("")
+          .trim() || "";
+      if (!text) {
+        throw new Error("Empty response from Gemini");
+      }
+      return stripCodeFences(text);
+    }
+
+    const endpoint = provider === "custom" ? (customUrl || "").trim() : config.endpoint;
+    if (!/^https?:\/\//i.test(endpoint)) {
+      throw new Error("Enter a valid http(s) endpoint URL for the custom AI provider");
+    }
+
+    const headers = { "Content-Type": "application/json" };
+    if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+    if (provider === "openrouter") {
+      headers["X-Title"] = "YagniLauncher Release Console";
+    }
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: chosenModel,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.3,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error((data.error && data.error.message) || data.message || `HTTP ${res.status}`);
+    }
+    const content = data.choices?.[0]?.message?.content;
+    const text = typeof content === "string" ? content.trim() : "";
+    if (!text) {
+      throw new Error(`Empty response from ${config.label}`);
+    }
+    return stripCodeFences(text);
+  }
+
   ns.api = {
+    AI_PROVIDERS,
     loadRepoSnapshot,
     dispatchRelease,
     fetchDispatchRuns,
-    draftChangelogWithGemini,
+    draftChangelogWithAi,
   };
 })();

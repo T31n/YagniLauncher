@@ -3,16 +3,31 @@
 
   const STORAGE_KEYS = {
     token: "yagni_release_gh_token",
-    geminiKey: "yagni_release_gemini_key",
+    aiProvider: "yagni_release_ai_provider",
+    aiKey: "yagni_release_ai_key",
+    legacyGeminiKey: "yagni_release_gemini_key",
+    aiModel: "yagni_release_ai_model",
+    aiBaseUrl: "yagni_release_ai_base_url",
     repo: "yagni_release_repo",
     branch: "yagni_release_branch",
   };
+
+  const savedProvider = localStorage.getItem(STORAGE_KEYS.aiProvider) || "gemini";
+  const initialProvider = api.AI_PROVIDERS[savedProvider] ? savedProvider : "gemini";
 
   const state = {
     repo: localStorage.getItem(STORAGE_KEYS.repo) || "T31n/YagniLauncher",
     branch: localStorage.getItem(STORAGE_KEYS.branch) || "master",
     token: localStorage.getItem(STORAGE_KEYS.token) || "",
-    geminiKey: localStorage.getItem(STORAGE_KEYS.geminiKey) || "",
+    aiProvider: initialProvider,
+    aiKey:
+      localStorage.getItem(STORAGE_KEYS.aiKey) ||
+      localStorage.getItem(STORAGE_KEYS.legacyGeminiKey) ||
+      "",
+    aiModel:
+      localStorage.getItem(STORAGE_KEYS.aiModel) ||
+      api.AI_PROVIDERS[initialProvider].defaultModel,
+    aiBaseUrl: localStorage.getItem(STORAGE_KEYS.aiBaseUrl) || "",
     currentName: null,
     currentCode: null,
     lastTag: null,
@@ -35,7 +50,12 @@
     settingsCard: $("settingsCard"),
     ghToken: $("ghToken"),
     toggleTokenVis: $("toggleTokenVis"),
-    geminiKey: $("geminiKey"),
+    aiProviderSelect: $("aiProviderSelect"),
+    aiApiKey: $("aiApiKey"),
+    toggleAiKeyVis: $("toggleAiKeyVis"),
+    aiModelInput: $("aiModelInput"),
+    customEndpointRow: $("customEndpointRow"),
+    aiBaseUrlInput: $("aiBaseUrlInput"),
     repoInput: $("repoInput"),
     branchInput: $("branchInput"),
     clearTokensBtn: $("clearTokensBtn"),
@@ -301,12 +321,18 @@
   }
 
   async function handleAiDraft() {
-    if (!state.geminiKey) {
+    const providerCfg = api.AI_PROVIDERS[state.aiProvider] || api.AI_PROVIDERS.gemini;
+    if (providerCfg.keyRequired && !state.aiKey) {
       els.settingsCard.classList.remove("hidden");
       showBanner(
-        `Add a free <strong>Gemini API key</strong> in Settings to use in-page AI drafting, or click <strong>📋 Copy AI Prompt</strong> to use any AI tool without a key.`,
+        `Add an API key for <strong>${escapeHtml(providerCfg.label)}</strong> in Settings to use in-page AI drafting, or click <strong>📋 Copy AI Prompt</strong> to use any AI tool without a key.`,
         "warn"
       );
+      return;
+    }
+    if (state.aiProvider === "custom" && !state.aiBaseUrl) {
+      els.settingsCard.classList.remove("hidden");
+      showBanner("Enter a Custom Chat Completions Endpoint URL in Settings first.", "warn");
       return;
     }
     if (!state.commits.length) {
@@ -317,13 +343,16 @@
     els.aiDraftBtn.disabled = true;
     els.aiDraftBtn.textContent = "✨ Drafting…";
     try {
-      const drafted = await api.draftChangelogWithGemini({
-        apiKey: state.geminiKey,
+      const drafted = await api.draftChangelogWithAi({
+        provider: state.aiProvider,
+        apiKey: state.aiKey,
+        model: state.aiModel,
+        customUrl: state.aiBaseUrl,
         prompt: buildAiPrompt(),
       });
       els.changelogInput.value = drafted;
       updatePreview();
-      showBanner("Drafted changelog with Gemini — review and edit before releasing.", "success");
+      showBanner(`Drafted changelog with ${escapeHtml(providerCfg.label)} — review and edit before releasing.`, "success");
     } catch (err) {
       showBanner(`AI draft failed: <strong>${escapeHtml(err.message)}</strong>`, "danger");
     } finally {
@@ -445,11 +474,26 @@
     state.pollTimer = setInterval(poll, 6000);
   }
 
+  function syncAiProviderFields(resetModel = false) {
+    const provider = els.aiProviderSelect.value;
+    const cfg = api.AI_PROVIDERS[provider] || api.AI_PROVIDERS.gemini;
+    els.aiApiKey.placeholder = cfg.keyPlaceholder;
+    els.aiModelInput.placeholder = cfg.defaultModel;
+    if (resetModel || !els.aiModelInput.value.trim()) {
+      els.aiModelInput.value = cfg.defaultModel;
+    }
+    els.customEndpointRow.classList.toggle("hidden", provider !== "custom");
+  }
+
   function init() {
     els.ghToken.value = state.token;
-    els.geminiKey.value = state.geminiKey;
+    els.aiProviderSelect.value = state.aiProvider;
+    els.aiApiKey.value = state.aiKey;
+    els.aiModelInput.value = state.aiModel;
+    els.aiBaseUrlInput.value = state.aiBaseUrl;
     els.repoInput.value = state.repo;
     els.branchInput.value = state.branch;
+    syncAiProviderFields(false);
 
     els.toggleSettingsBtn.addEventListener("click", () => {
       els.settingsCard.classList.toggle("hidden");
@@ -459,14 +503,31 @@
       els.ghToken.type = els.ghToken.type === "password" ? "text" : "password";
     });
 
+    els.toggleAiKeyVis.addEventListener("click", () => {
+      els.aiApiKey.type = els.aiApiKey.type === "password" ? "text" : "password";
+    });
+
+    els.aiProviderSelect.addEventListener("change", () => {
+      syncAiProviderFields(true);
+    });
+
     els.saveSettingsBtn.addEventListener("click", () => {
       state.token = els.ghToken.value.trim();
-      state.geminiKey = els.geminiKey.value.trim();
+      state.aiProvider = els.aiProviderSelect.value;
+      state.aiKey = els.aiApiKey.value.trim();
+      state.aiModel =
+        els.aiModelInput.value.trim() ||
+        (api.AI_PROVIDERS[state.aiProvider] || api.AI_PROVIDERS.gemini).defaultModel;
+      state.aiBaseUrl = els.aiBaseUrlInput.value.trim();
       state.repo = els.repoInput.value.trim() || "T31n/YagniLauncher";
       state.branch = els.branchInput.value.trim() || "master";
 
       localStorage.setItem(STORAGE_KEYS.token, state.token);
-      localStorage.setItem(STORAGE_KEYS.geminiKey, state.geminiKey);
+      localStorage.setItem(STORAGE_KEYS.aiProvider, state.aiProvider);
+      localStorage.setItem(STORAGE_KEYS.aiKey, state.aiKey);
+      localStorage.removeItem(STORAGE_KEYS.legacyGeminiKey);
+      localStorage.setItem(STORAGE_KEYS.aiModel, state.aiModel);
+      localStorage.setItem(STORAGE_KEYS.aiBaseUrl, state.aiBaseUrl);
       localStorage.setItem(STORAGE_KEYS.repo, state.repo);
       localStorage.setItem(STORAGE_KEYS.branch, state.branch);
 
@@ -476,11 +537,12 @@
 
     els.clearTokensBtn.addEventListener("click", () => {
       state.token = "";
-      state.geminiKey = "";
+      state.aiKey = "";
       els.ghToken.value = "";
-      els.geminiKey.value = "";
+      els.aiApiKey.value = "";
       localStorage.removeItem(STORAGE_KEYS.token);
-      localStorage.removeItem(STORAGE_KEYS.geminiKey);
+      localStorage.removeItem(STORAGE_KEYS.aiKey);
+      localStorage.removeItem(STORAGE_KEYS.legacyGeminiKey);
       showBanner("Saved API tokens cleared from this browser.", "warn");
     });
 

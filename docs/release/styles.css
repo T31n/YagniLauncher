@@ -159,6 +159,7 @@ label {
 input[type="text"],
 input[type="password"],
 input[type="number"],
+select,
 textarea {
   width: 100%;
   padding: 9px 11px;
@@ -183,6 +184,7 @@ textarea {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
