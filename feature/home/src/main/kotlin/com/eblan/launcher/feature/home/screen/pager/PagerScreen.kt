@@ -35,7 +35,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
@@ -51,9 +50,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -76,7 +73,6 @@ import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -84,10 +80,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
@@ -101,7 +93,6 @@ import com.eblan.launcher.domain.grid.getPageIndicatorHeight
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
-import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
@@ -137,19 +128,7 @@ import com.eblan.launcher.feature.home.component.pagerTransitionEffect
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.SharedElementKey
-import com.eblan.launcher.feature.home.screen.application.ApplicationInfoPopup
-import com.eblan.launcher.feature.home.screen.application.ApplicationScreen
-import com.eblan.launcher.feature.home.screen.application.PrivateApplicationInfoPopup
-import com.eblan.launcher.feature.home.screen.application.folder.FolderApplicationInfoGridItemPopup
-import com.eblan.launcher.feature.home.screen.application.folder.FolderApplicationInfoPopup
-import com.eblan.launcher.feature.home.screen.application.folder.FolderApplicationScreen
-import com.eblan.launcher.feature.home.screen.folder.FolderGridItemPopup
-import com.eblan.launcher.feature.home.screen.folder.FolderScreen
 import com.eblan.launcher.feature.home.screen.pager.griditem.InteractiveGridItem
-import com.eblan.launcher.feature.home.screen.resize.ResizeScreen
-import com.eblan.launcher.feature.home.screen.shortcutconfig.ShortcutConfigScreen
-import com.eblan.launcher.feature.home.screen.widget.AppWidgetScreen
-import com.eblan.launcher.feature.home.screen.widget.WidgetScreen
 import com.eblan.launcher.feature.home.util.calculatePage
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getTextColor
@@ -553,26 +532,6 @@ internal fun PagerScreen(
             pagerScreenState.eblanApplicationInfoGroup != null
 
     val statusBarNotifications by produceStatusBarNotificationsState()
-
-    val isVisibleEblanApplicationInfoMenu =
-        pagerScreenState.showEblanApplicationInfoMenu &&
-            pagerScreenState.selectedEblanApplicationInfo != null &&
-            hasMenuGeometry
-
-    val isVisiblePrivateEblanApplicationInfoMenu =
-        pagerScreenState.showPrivateEblanApplicationInfoMenu &&
-            pagerScreenState.selectedEblanApplicationInfo != null &&
-            hasMenuGeometry
-
-    val isVisibleFolderEblanApplicationInfoMenu =
-        pagerScreenState.showFolderEblanApplicationInfoMenu &&
-            pagerScreenState.selectedFolderEblanApplicationInfo != null &&
-            hasMenuGeometry
-
-    val isVisibleFolderEblanApplicationInfoGridItemMenu =
-        pagerScreenState.selectedFolderEblanApplicationInfoGridItem != null &&
-            pagerScreenState.showFolderEblanApplicationInfoGridItemMenu &&
-            hasMenuGeometry
 
     val isDragOnDock =
         dockHeightPx > 0 &&
@@ -1273,633 +1232,115 @@ internal fun PagerScreen(
             }
         }
 
-        if (isVisibleGridItemMenu) {
-            GridItemPopup(
-                // Grid Item Details
-                gridItem = pagerScreenState.selectedGridItem,
-                gridItemSettings = when (pagerScreenState.selectedGridItem?.associate) {
-                    Associate.Dock -> homeSettings.dockGridItemSettings
-                    else -> homeSettings.gridItemSettings
-                },
-                isCloseGridItemPopup = pagerScreenState.isCloseGridItemMenu,
-                popupIntOffset = pagerScreenState.menuIntOffset,
-                popupIntSize = pagerScreenState.menuIntSize,
-                isVisibleOverlay = isVisibleOverlay,
-                paddingValues = paddingValues,
-                // Shortcut and Widget Data
-                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                hasShortcutHostPermission = hasShortcutHostPermission,
-                // Callbacks
-                onDeleteGridItem = onDeleteGridItem,
-                onDismissRequest = pagerScreenState::dismissGridItemMenu,
-                onEdit = { id ->
-                    onResetGrid()
+        PagerScreenOverlays(
+            // Screen Dimensions and Layout
+            screenWidth = screenWidth,
+            screenHeight = screenHeight,
+            safeDrawingWidth = safeDrawingWidth,
+            safeDrawingHeight = safeDrawingHeight,
+            dockHeightPx = dockHeightPx,
+            pageIndicatorHeightPx = pageIndicatorHeightPx,
+            paddingValues = paddingValues,
+            // Settings
+            homeSettings = homeSettings,
+            folderSettings = folderSettings,
+            appDrawerSettings = appDrawerSettings,
+            searchSettings = searchSettings,
+            lockMovement = lockMovement,
+            animations = animations,
+            textColor = textColor,
+            hasShortcutHostPermission = hasShortcutHostPermission,
+            // Data
+            folderGridItemEntries = folderGridItemEntries,
+            folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
+            eblanApplicationInfoTags = eblanApplicationInfoTags,
+            eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
+            eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+            eblanShortcutConfigs = eblanShortcutConfigs,
+            folderPopups = folderPopups,
+            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+            iconPackFilePaths = iconPackFilePaths,
+            universalSearchResult = universalSearchResult,
+            searchZeroState = searchZeroState,
+            getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+            statusBarNotifications = statusBarNotifications,
+            // State
+            pagerScreenState = pagerScreenState,
+            moveGridItemResult = moveGridItemResult,
+            moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
+            resizeGridItem = resizeGridItem,
+            isVisibleOverlay = isVisibleOverlay,
+            // Callbacks - Data Management
+            onResetGrid = onResetGrid,
+            onResetFolderGridItemEntries = onResetFolderGridItemEntries,
+            onCloseFolderGridItemEntries = onCloseFolderGridItemEntries,
+            onResetFolderEblanApplicationInfoEntries = onResetFolderEblanApplicationInfoEntries,
+            onCloseFolderEblanApplicationInfoEntries = onCloseFolderEblanApplicationInfoEntries,
+            // Callbacks - Grid Item Actions
+            onResizeGridItem = onResizeGridItem,
+            onResizeCancel = onResizeCancel,
+            onResizeEnd = onResizeEnd,
+            onUpdateGridItemSource = onUpdateGridItemSource,
+            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+            // Callbacks - Folder Actions
+            onResetGridAfterMoveFolder = onResetGridAfterMoveFolder,
+            onUpsertFolderGridItemEntry = onUpsertFolderGridItemEntry,
+            onDeleteFolderGridItemEntry = onDeleteFolderGridItemEntry,
+            onUpsertFolderEblanApplicationInfoEntry = onUpsertFolderEblanApplicationInfoEntry,
+            onDeleteFolderEblanApplicationInfoEntry = onDeleteFolderEblanApplicationInfoEntry,
+            onMoveFolderGridItem = onMoveFolderGridItem,
+            onMoveFolderGridItemOutsideFolder = onMoveFolderGridItemOutsideFolder,
+            onUpdateMoveFolderEblanApplicationInfoGridItemResult = onUpdateMoveFolderEblanApplicationInfoGridItemResult,
+            onMoveFolderEblanApplicationInfoGridItem = onMoveFolderEblanApplicationInfoGridItem,
+            onDragEndAfterMoveFolderEblanApplicationInfo = onDragEndAfterMoveFolderEblanApplicationInfo,
+            onMoveFolderEblanApplicationInfoGridItemOutsideFolder = onMoveFolderEblanApplicationInfoGridItemOutsideFolder,
+            onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
+            // Callbacks - Search, Widget, and Shortcut Actions
+            onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
+            onUpdateSearchQuery = onUpdateSearchQuery,
+            onSaveSearchHistory = onSaveSearchHistory,
+            onDeleteSearchHistory = onDeleteSearchHistory,
+            onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
+            onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
+        )
 
-                    onEditGridItem(id)
-                },
-                onResize = onUpdateResizeGridItem,
-                onWidgets = pagerScreenState::openAppWidgetScreen,
-                onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragShortcutInfoFromGridItemMenu(
-                        // Drag source information
-                        gridItem = gridItem,
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-            )
-        }
-
-        if (isVisibleSettingsMenu) {
-            SettingsPopup(
-                // Content
-                gridItems = gridItems,
-                // State
-                hasSystemFeatureAppWidgets = hasSystemFeatureAppWidgets,
-                isEnableDock = homeSettings.enableDock,
-                popupSettingsIntOffset = pagerScreenState.settingsMenuIntOffset,
-                // Actions
-                onDismissRequest = pagerScreenState::dismissSettingsMenu,
-                onEditPage = onEditPage,
-                onSettings = onSettings,
-                onShortcutConfigActivities = pagerScreenState::openShortcutConfigScreen,
-                onWidgets = pagerScreenState::openWidgetScreen,
-            )
-        }
-
-        if (isVisibleFolderGridItems) {
-            folderGridItemEntries.forEach { currentFolderEntry ->
-                FolderScreen(
-                    // Transition and Layout
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    paddingValues = paddingValues,
-                    safeDrawingHeight = safeDrawingHeight,
-                    safeDrawingWidth = safeDrawingWidth,
-                    screenHeight = screenHeight,
-                    screenWidth = screenWidth,
-                    // Folder Content and Settings
-                    folderEntry = currentFolderEntry,
-                    folderGridItemEntries = folderGridItemEntries,
-                    gridItemSettings = homeSettings.gridItemSettings,
-                    folderCellWidth = folderSettings.folderCellWidth,
-                    folderCellHeight = folderSettings.folderCellHeight,
-                    folderPopups = folderPopups,
-                    iconPackFilePaths = iconPackFilePaths,
-                    statusBarNotifications = statusBarNotifications,
-                    // Appearance and Style
-                    animations = animations,
-                    systemTextColor = textColor,
-                    systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                    folderBackgroundColor = folderSettings.folderBackgroundColor,
-                    folderCornerRadius = folderSettings.folderCornerRadius,
-                    customFolderBackgroundColor = folderSettings.customFolderBackgroundColor,
-                    folderBorderColor = folderSettings.folderBorderColor,
-                    customFolderBorderColor = folderSettings.customFolderBorderColor,
-                    folderBorderWidth = folderSettings.borderWidth,
-                    // Drag and Drop State
-                    drag = pagerScreenState.drag,
-                    moveGridItemResult = moveGridItemResult,
-                    isDragging = pagerScreenState.isDragging,
-                    dragIntOffset = pagerScreenState.dragIntOffset,
-                    lockMovement = lockMovement,
-                    // Overlay and Permission State
-                    isVisibleOverlay = isVisibleOverlay,
-                    hasShortcutHostPermission = hasShortcutHostPermission,
-                    showFolderGridItemMenu = pagerScreenState.showFolderGridItemMenu,
-                    // Folder Actions
-                    onCloseFolder = onDeleteFolderGridItemEntry,
-                    onDismiss = onCloseFolderGridItemEntries,
-                    onOpenAppDrawer = pagerScreenState::openApplicationScreen,
-                    onResetGrid = onResetGrid,
-                    onResetGridAfterMoveFolder = onResetGridAfterMoveFolder,
-                    onUpdateIsDragging = pagerScreenState::updateIsDragging,
-                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    onDismissFolderGridItemMenu = pagerScreenState::dismissFolderGridItemMenu,
-                    onUpsertFolderGridItemEntry = onUpsertFolderGridItemEntry,
-                    onDragFolderGridItem = pagerScreenState::dragFolderGridItem,
-                    onLongPressFolderGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                        pagerScreenState.longPressFolderGridItem(
-                            // Item details
-                            gridItem = gridItem,
-                            imageBitmap = imageBitmap,
-                            // Position and size
-                            intOffset = intOffset,
-                            intSize = intSize,
-                            // Shared element
-                            newSharedElementKey = sharedElementKey,
-                            // Callbacks
-                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                        )
-                    },
-                    onMoveFolderGridItem = onMoveFolderGridItem,
-                    onMoveFolderGridItemOutsideFolder = { gridItem, sharedElementKey ->
-                        pagerScreenState.moveFolderGridItemOutsideFolder(
-                            // Item to move
-                            gridItem = gridItem,
-                            // New location
-                            newSharedElementKey = sharedElementKey,
-                            // Callbacks
-                            onMoveFolderGridItemOutsideFolder = onMoveFolderGridItemOutsideFolder,
-                        )
-                    },
-                )
-            }
-        }
-
-        if (isVisibleFolderGridItemMenu) {
-            FolderGridItemPopup(
-                // Grid Item
-                gridItemSettings = homeSettings.gridItemSettings,
-                folderGridItem = pagerScreenState.selectedGridItem,
-                // Permission and Visibility
-                hasShortcutHostPermission = hasShortcutHostPermission,
-                isVisibleOverlay = isVisibleOverlay,
-                isCloseFolderGridItemPopup = pagerScreenState.isCloseFolderGridItemMenu,
-                // Popup Layout
-                popupIntOffset = pagerScreenState.menuIntOffset,
-                popupIntSize = pagerScreenState.menuIntSize,
-                paddingValues = paddingValues,
-                // Widget and Shortcut Data
-                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                // Actions
-                onDeleteGridItem = onDeleteGridItem,
-                onDismissRequest = pagerScreenState::dismissFolderGridItemMenu,
-                onDismissScreen = onCloseFolderGridItemEntries,
-                onEdit = { id ->
-                    onResetGrid()
-
-                    onEditGridItem(id)
-                },
-                onWidgets = pagerScreenState::openAppWidgetScreen,
-                onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragShortcutInfoFromFolderGridItemMenu(
-                        // Grid item details
-                        gridItem = gridItem,
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        // Shared element key
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                        onResetFolderGridItemEntries = onResetFolderGridItemEntries,
-                    )
-                },
-            )
-        }
-
-        if (pagerScreenState.showApplicationScreen) {
-            ApplicationScreen(
-                // Layout and Transition
-                sharedTransitionScope = this@SharedTransitionLayout,
-                screenHeight = screenHeight,
-                paddingValues = paddingValues,
-                // Visual and Animation
-                animations = animations,
-                alpha = pagerScreenState.applicationScreenAlpha,
-                systemTextColor = textColor,
-                systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                // Application Data
-                eblanApplicationInfoTags = eblanApplicationInfoTags,
-                getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
-                universalSearchResult = universalSearchResult,
-                searchZeroState = searchZeroState,
-                appDrawerSettings = appDrawerSettings,
-                searchSettings = searchSettings,
-                // Folder Settings
-                folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                folderCornerRadius = folderSettings.folderCornerRadius,
-                folderBackgroundColor = folderSettings.folderBackgroundColor,
-                customFolderBackgroundColor = folderSettings.customFolderBackgroundColor,
-                folderBorderColor = folderSettings.folderBorderColor,
-                customFolderBorderColor = folderSettings.customFolderBorderColor,
-                folderBorderWidth = folderSettings.borderWidth,
-                isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
-                folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                // Gesture and State
-                isVisibleOverlay = isVisibleOverlay,
-                isVisibleSearchScreen = pagerScreenState.showSearchScreen,
-                swipeY = pagerScreenState.applicationScreenSwipeY.value,
-                swipeYTargetValue = pagerScreenState.applicationScreenSwipeY.targetValue,
-                drag = pagerScreenState.drag,
-                // Actions and Callbacks
-                onDismiss = pagerScreenState::dismissApplicationScreen,
-                onDragEnd = pagerScreenState::handleOnDragEndApplicationScreen,
-                onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
-                onVerticalDrag = pagerScreenState::verticalDragApplicationScreen,
-                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                onTapSearchBar = pagerScreenState::openSearchScreen,
-                onCloseSearchScreen = pagerScreenState::closeSearchScreen,
-                onUpdateSearchQuery = onUpdateSearchQuery,
-                onSaveSearchHistory = onSaveSearchHistory,
-                onDeleteSearchHistory = onDeleteSearchHistory,
-                onDragFolderEblanApplicationInfo = { folderId, movingGridItem ->
-                    pagerScreenState.dragFolderEblanApplicationInfo(
-                        // Data
-                        folderId = folderId,
-                        gridItem = movingGridItem,
-                        // Callbacks
-                        onDragFolderEblanApplicationInfoToGrid = onDragFolderEblanApplicationInfo,
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-                onDragApplicationInfo = { currentApplicationGridItem ->
-                    pagerScreenState.dragEblanApplicationInfo(
-                        gridItem = currentApplicationGridItem,
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-                onLongPressApplicationInfo = { eblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.longPressEblanApplicationInfo(
-                        // Application Info
-                        eblanApplicationInfo = eblanApplicationInfo,
-                        // Layout Bounds
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    )
-                },
-                onLongPressFolderApplicationInfo = { folderEblanApplicationInfo: FolderEblanApplicationInfo, imageBitmap: ImageBitmap, intOffset: IntOffset, intSize: IntSize, sharedElementKey: SharedElementKey ->
-                    pagerScreenState.longPressFolderEblanApplicationInfo(
-                        // Target Data
-                        folderEblanApplicationInfo = folderEblanApplicationInfo,
-                        newSharedElementKey = sharedElementKey,
-                        // Visual Data
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        // Callbacks
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    )
-                },
-                onLongPressPrivateSpaceApplicationInfoItem = { eblanApplicationInfo, intOffset, intSize ->
-                    pagerScreenState.longPressPrivateSpaceEblanApplicationInfoItem(
-                        eblanApplicationInfo = eblanApplicationInfo,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                    )
-                },
-                onTapFolderApplicationInfo = onUpsertFolderEblanApplicationInfoEntry,
-            )
-        }
-
-        if (isVisibleEblanApplicationInfoMenu) {
-            ApplicationInfoPopup(
-                // Application Data
-                eblanApplicationInfo = pagerScreenState.selectedEblanApplicationInfo,
-                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                // Settings and State
-                gridItemSettings = appDrawerSettings.gridItemSettings,
-                hasShortcutHostPermission = hasShortcutHostPermission,
-                isVisibleOverlay = isVisibleOverlay,
-                isCloseEblanApplicationInfoMenu = pagerScreenState.isCloseEblanApplicationInfoMenu,
-                // Layout and Positioning
-                popupIntOffset = pagerScreenState.menuIntOffset,
-                popupIntSize = pagerScreenState.menuIntSize,
-                paddingValues = paddingValues,
-                // Callbacks
-                onDismissRequest = pagerScreenState::dismissEblanApplicationInfoMenu,
-                onDismissScreen = pagerScreenState::dismissApplicationScreen,
-                onEditApplicationInfo = onEditApplicationInfo,
-                onWidgets = pagerScreenState::openAppWidgetScreen,
-                onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragShortcutInfoFromApplicationMenu(
-                        // Drag information
-                        gridItem = gridItem,
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-            )
-        }
-
-        if (isVisiblePrivateEblanApplicationInfoMenu) {
-            PrivateApplicationInfoPopup(
-                // Application Info
-                eblanApplicationInfo = pagerScreenState.selectedEblanApplicationInfo,
-                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                hasShortcutHostPermission = hasShortcutHostPermission,
-                // Popup Layout
-                popupIntOffset = pagerScreenState.menuIntOffset,
-                popupIntSize = pagerScreenState.menuIntSize,
-                paddingValues = paddingValues,
-                isClosePrivateEblanApplicationInfoMenu = pagerScreenState.isClosePrivateEblanApplicationInfoMenu,
-                // Callbacks
-                onDismissRequest = pagerScreenState::dismissPrivateEblanApplicationInfoMenu,
-                onDismissScreen = pagerScreenState::dismissApplicationScreen,
-                onEditApplicationInfo = onEditApplicationInfo,
-            )
-        }
-
-        if (pagerScreenState.showWidgetScreen) {
-            WidgetScreen(
-                // Grid Configuration
-                columns = homeSettings.columns,
-                rows = homeSettings.rows,
-                gridItemSettings = homeSettings.gridItemSettings,
-                // Dimensions
-                screenWidth = screenWidth,
-                screenHeight = screenHeight,
-                paddingValues = paddingValues,
-                // State
-                alpha = pagerScreenState.widgetScreenAlpha,
-                isVisibleOverlay = isVisibleOverlay,
-                swipeY = pagerScreenState.widgetScreenSwipeY.value,
-                eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
-                // Interaction
-                drag = pagerScreenState.drag,
-                // Actions
-                onDismiss = pagerScreenState::dismissWidgetScreen,
-                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                onVerticalDrag = pagerScreenState::verticalDragWidgetScreen,
-                onDragEnd = pagerScreenState::handleOnDragEndWidgetScreen,
-                onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
-                onDragWidget = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragWidget(
-                        // Drag details
-                        gridItem = gridItem,
-                        newSharedElementKey = sharedElementKey,
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-            )
-        }
-
-        if (pagerScreenState.showShortcutConfigScreen) {
-            ShortcutConfigScreen(
-                // Configuration
-                eblanShortcutConfigs = eblanShortcutConfigs,
-                gridItemSettings = homeSettings.gridItemSettings,
-                // Layout
-                paddingValues = paddingValues,
-                screenHeight = screenHeight,
-                // State
-                swipeY = pagerScreenState.shortcutConfigScreenSwipeY.value,
-                alpha = pagerScreenState.shortcutConfigScreenAlpha,
-                isVisibleOverlay = isVisibleOverlay,
-                drag = pagerScreenState.drag,
-                // Callbacks
-                onDismiss = pagerScreenState::dismissShortcutConfigScreen,
-                onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
-                onVerticalDrag = pagerScreenState::verticalDragShortcutConfigScreen,
-                onDragEnd = pagerScreenState::handleOnDragEndShortcutConfigScreen,
-                onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                onDragShortcutConfig = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragShortcutConfig(
-                        // Drag item details
-                        gridItem = gridItem,
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                    )
-                },
-            )
-        }
-
-        if (isResizing) {
-            ResizeScreen(
-                // Layout
-                paddingValues = paddingValues,
-                // Content
-                dockHeightPx = dockHeightPx,
-                pageIndicatorHeightPx = pageIndicatorHeightPx,
-                columns = homeSettings.columns,
-                rows = homeSettings.rows,
-                gridItemTextColor = homeSettings.gridItemSettings.textColor,
-                gridItemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                gridItemBackgroundColor = homeSettings.gridItemSettings.backgroundColor,
-                gridItemCustomBackgroundColor = homeSettings.gridItemSettings.customBackgroundColor,
-                dockColumns = homeSettings.dockColumns,
-                dockRows = homeSettings.dockRows,
-                dockGridItemTextColor = homeSettings.dockGridItemSettings.textColor,
-                dockGridItemCustomTextColor = homeSettings.dockGridItemSettings.customTextColor,
-                dockGridItemBackgroundColor = homeSettings.dockGridItemSettings.backgroundColor,
-                dockGridItemCustomBackgroundColor = homeSettings.dockGridItemSettings.customBackgroundColor,
-                resizeGridItem = resizeGridItem,
-                // Appearance
-                textColor = textColor,
-                lockMovement = lockMovement,
-                // Callbacks
-                onResizeCancel = onResizeCancel,
-                onResizeEnd = onResizeEnd,
-                onResizeGridItem = onResizeGridItem,
-            )
-        }
-
-        if (isVisibleFolderEblanApplicationInfos) {
-            folderEblanApplicationInfoEntries.forEach { currentFolderEntry ->
-                FolderApplicationScreen(
-                    // Core State and Layout
-                    sharedTransitionScope = this,
-                    folderEntry = currentFolderEntry,
-                    paddingValues = paddingValues,
-                    safeDrawingHeight = safeDrawingHeight,
-                    safeDrawingWidth = safeDrawingWidth,
-                    isVisibleOverlay = isVisibleOverlay,
-                    screenWidth = screenWidth,
-                    screenHeight = screenHeight,
-                    // Folder Content and Appearance
-                    folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                    animations = animations,
-                    systemTextColor = textColor,
-                    systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                    folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                    folderBackgroundColor = folderSettings.folderBackgroundColor,
-                    customFolderBackgroundColor = folderSettings.customFolderBackgroundColor,
-                    folderBorderColor = folderSettings.folderBorderColor,
-                    customFolderBorderColor = folderSettings.customFolderBorderColor,
-                    folderBorderWidth = folderSettings.borderWidth,
-                    gridItemSettings = appDrawerSettings.gridItemSettings,
-                    folderCornerRadius = folderSettings.folderCornerRadius,
-                    folderCellWidth = folderSettings.folderCellWidth,
-                    folderCellHeight = folderSettings.folderCellHeight,
-                    iconPackFilePaths = getEblanApplicationInfosByTag.iconPackFilePaths,
-                    // Drag and Drop State
-                    moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
-                    drag = pagerScreenState.drag,
-                    isDragging = pagerScreenState.isDragging,
-                    lockMovement = lockMovement,
-                    dragIntOffset = pagerScreenState.dragIntOffset,
-                    showFolderEblanApplicationInfoGridItemMenu = pagerScreenState.showFolderEblanApplicationInfoGridItemMenu,
-                    // Actions and Callbacks
-                    onUpsertFolderEblanApplicationInfoEntry = onUpsertFolderEblanApplicationInfoEntry,
-                    onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                    onMoveFolderEblanApplicationInfoGridItem = onMoveFolderEblanApplicationInfoGridItem,
-                    onDismissFolderEblanApplicationGridItemPopup = pagerScreenState::dismissFolderEblanApplicationInfoGridItemMenu,
-                    onResetGrid = onResetGrid,
-                    onResetGridAfterMoveFolderEblanApplicationInfo = onDragEndAfterMoveFolderEblanApplicationInfo,
-                    onUpdateIsDragging = pagerScreenState::updateIsDragging,
-                    onMoveFolderEblanApplicationInfoGridItemOutsideFolder = { folderId, isFolder, movingGridItem ->
-                        pagerScreenState.moveFolderEblanApplicationInfoGridItemOutsideFolder(
-                            // Grid Items
-                            folderId = folderId,
-                            isFolder = isFolder,
-                            movingGridItem = movingGridItem,
-                            // Actions
-                            onMoveFolderEblanApplicationInfoGridItemOutsideFolder = onMoveFolderEblanApplicationInfoGridItemOutsideFolder,
-                        )
-                    },
-                    onLongPressFolderEblanApplicationInfoGridItem = { folderEblanApplicationInfoGridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                        pagerScreenState.longPressFolderEblanApplicationInfoGridItem(
-                            // Item
-                            folderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem,
-                            // Visuals
-                            newSharedElementKey = sharedElementKey,
-                            imageBitmap = imageBitmap,
-                            // Layout
-                            intOffset = intOffset,
-                            intSize = intSize,
-                            // Callbacks
-                            onUpdateMoveFolderEblanApplicationInfoGridItemResult = onUpdateMoveFolderEblanApplicationInfoGridItemResult,
-                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        )
-                    },
-                    onDragFolderEblanApplicationInfoGridItem = pagerScreenState::dragFolderEblanApplicationInfoGridItem,
-                    onCloseFolder = onDeleteFolderEblanApplicationInfoEntry,
-                    onDismiss = {
-                        onCloseFolderEblanApplicationInfoEntries()
-
-                        pagerScreenState.dismissApplicationScreen()
-                    },
-                    onTapFolderEblanApplicationInfoItem = onUpsertFolderEblanApplicationInfoEntry,
-                )
-            }
-        }
-
-        if (isVisibleFolderEblanApplicationInfoMenu) {
-            FolderApplicationInfoPopup(
-                // Application Info
-                folderEblanApplicationInfoId = pagerScreenState.selectedFolderEblanApplicationInfo?.id,
-                isCloseFolderEblanApplicationInfoMenu = pagerScreenState.isCloseFolderEblanApplicationInfoMenu,
-                // Layout and Positioning
-                paddingValues = paddingValues,
-                popupIntOffset = pagerScreenState.menuIntOffset,
-                popupIntSize = pagerScreenState.menuIntSize,
-                // Actions
-                onDismissRequest = pagerScreenState::dismissFolderEblanApplicationMenu,
-                onEditFolderApplicationInfo = onEditFolderApplicationInfo,
-                onDeleteFolderEblanApplicationInfoGridItems = onDeleteFolderEblanApplicationInfoGridItems,
-            )
-        }
-
-        if (isVisibleFolderEblanApplicationInfoGridItemMenu) {
-            FolderApplicationInfoGridItemPopup(
-                // Folder Data
-                folderEblanApplicationInfoGridItem = pagerScreenState.selectedFolderEblanApplicationInfoGridItem,
-                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                gridItemSettings = appDrawerSettings.gridItemSettings,
-                // Popup Configuration
-                popupIntOffset = pagerScreenState.menuIntOffset,
-                popupIntSize = pagerScreenState.menuIntSize,
-                paddingValues = paddingValues,
-                hasShortcutHostPermission = hasShortcutHostPermission,
-                isVisibleOverlay = isVisibleOverlay,
-                isCloseFolderEblanApplicationInfoGridItemMenu = pagerScreenState.isCloseFolderEblanApplicationInfoGridItemMenu,
-                // Actions
-                onDismissRequest = pagerScreenState::dismissFolderEblanApplicationInfoGridItemMenu,
-                onDismissScreen = {
-                    onCloseFolderEblanApplicationInfoEntries()
-
-                    pagerScreenState.dismissApplicationScreen()
-                },
-                onEditFolderApplicationInfo = onEditFolderApplicationInfo,
-                onEditApplicationInfo = onEditApplicationInfo,
-                onWidgets = pagerScreenState::openAppWidgetScreen,
-                onDeleteFolderEblanApplicationInfoGridItems = onDeleteFolderEblanApplicationInfoGridItems,
-                onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragShortcutInfoFromFolderApplicationGridItemMenu(
-                        // Grid item details
-                        gridItem = gridItem,
-                        imageBitmap = imageBitmap,
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        // Shared element key
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                        onResetFolderEblanApplicationInfoEntries = onResetFolderEblanApplicationInfoEntries,
-                    )
-                },
-            )
-        }
-
-        if (pagerScreenState.eblanApplicationInfoGroup != null) {
-            AppWidgetScreen(
-                // Data
-                eblanApplicationInfoGroup = pagerScreenState.eblanApplicationInfoGroup,
-                eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                // Grid
-                columns = homeSettings.columns,
-                rows = homeSettings.rows,
-                gridItemSettings = homeSettings.gridItemSettings,
-                // Layout
-                paddingValues = paddingValues,
-                screenWidth = screenWidth,
-                screenHeight = screenHeight,
-                // Interaction
-                swipeY = pagerScreenState.appWidgetScreenSwipeY.value,
-                isVisibleOverlay = isVisibleOverlay,
-                // Callbacks
-                onDismiss = pagerScreenState::dismissAppWidgetScreen,
-                onVerticalDrag = pagerScreenState::verticalDragAppWidgetScreen,
-                onDragEnd = pagerScreenState::handleOnDragEndAppWidgetScreen,
-                onDragAppWidget = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                    pagerScreenState.dragAppWidget(
-                        // Widget details
-                        gridItem = gridItem,
-                        imageBitmap = imageBitmap,
-                        // Drag position and size
-                        intOffset = intOffset,
-                        intSize = intSize,
-                        // Shared element
-                        newSharedElementKey = sharedElementKey,
-                        // Callbacks
-                        onUpdateGridItemSource = onUpdateGridItemSource,
-                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                        onResetFolderGridItemEntries = onResetFolderGridItemEntries,
-                        onResetFolderEblanApplicationInfoEntries = onResetFolderEblanApplicationInfoEntries,
-                    )
-                },
-            )
-        }
+        PagerScreenPopups(
+            // Settings and System Features
+            homeSettings = homeSettings,
+            appDrawerSettings = appDrawerSettings,
+            hasSystemFeatureAppWidgets = hasSystemFeatureAppWidgets,
+            hasShortcutHostPermission = hasShortcutHostPermission,
+            // Data
+            gridItems = gridItems,
+            eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
+            eblanShortcutInfosGroup = eblanShortcutInfosGroup,
+            // State
+            pagerScreenState = pagerScreenState,
+            isVisibleOverlay = isVisibleOverlay,
+            // Layout
+            paddingValues = paddingValues,
+            // Callbacks - Data Management
+            onResetGrid = onResetGrid,
+            onResetFolderGridItemEntries = onResetFolderGridItemEntries,
+            onCloseFolderGridItemEntries = onCloseFolderGridItemEntries,
+            onResetFolderEblanApplicationInfoEntries = onResetFolderEblanApplicationInfoEntries,
+            onCloseFolderEblanApplicationInfoEntries = onCloseFolderEblanApplicationInfoEntries,
+            // Callbacks - Grid Item Actions
+            onDeleteGridItem = onDeleteGridItem,
+            onEditGridItem = onEditGridItem,
+            onUpdateResizeGridItem = onUpdateResizeGridItem,
+            onUpdateGridItemSource = onUpdateGridItemSource,
+            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+            // Callbacks - Folder and Application Info Actions
+            onEditFolderApplicationInfo = onEditFolderApplicationInfo,
+            onDeleteFolderEblanApplicationInfoGridItems = onDeleteFolderEblanApplicationInfoGridItems,
+            onEditApplicationInfo = onEditApplicationInfo,
+            // Callbacks - Page and General UI
+            onEditPage = onEditPage,
+            onSettings = onSettings,
+        )
 
         OverlayImage(
             // Overlay Image
@@ -1917,73 +1358,6 @@ internal fun PagerScreen(
             onResetOverlay = pagerScreenState::resetOverlay,
         )
     }
-}
-
-@Composable
-private fun SharedTransitionScope.OverlayImage(
-    // Overlay Image
-    overlayImageBitmap: ImageBitmap?,
-    overlayIntOffset: IntOffset?,
-    overlayIntSize: IntSize?,
-    // Overlay State
-    isVisibleOverlay: Boolean,
-    animations: Boolean,
-    // Screen Dimensions
-    screenWidth: Int,
-    // Shared Element
-    sharedElementKey: SharedElementKey?,
-    // Layout
-    modifier: Modifier = Modifier,
-    // Callbacks
-    onResetOverlay: () -> Unit,
-) {
-    if (overlayImageBitmap == null ||
-        sharedElementKey == null ||
-        overlayIntOffset == null ||
-        overlayIntSize == null
-    ) {
-        return
-    }
-
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-
-    val size = with(density) {
-        DpSize(width = overlayIntSize.width.toDp(), height = overlayIntSize.height.toDp())
-    }
-
-    LaunchedEffect(isVisibleOverlay) {
-        if (!isVisibleOverlay) {
-            onResetOverlay()
-        }
-    }
-
-    Image(
-        modifier = modifier
-            .offset {
-                when (layoutDirection) {
-                    LayoutDirection.Ltr -> overlayIntOffset
-
-                    LayoutDirection.Rtl -> IntOffset(
-                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
-                        y = overlayIntOffset.y,
-                    )
-                }
-            }
-            .size(size)
-            .run {
-                if (animations) {
-                    sharedElementWithCallerManagedVisibility(
-                        rememberSharedContentState(sharedElementKey),
-                        visible = isVisibleOverlay,
-                    )
-                } else {
-                    this
-                }
-            },
-        bitmap = overlayImageBitmap,
-        contentDescription = null,
-    )
 }
 
 @Composable

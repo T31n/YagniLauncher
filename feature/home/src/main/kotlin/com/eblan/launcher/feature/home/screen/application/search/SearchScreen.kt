@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.feature.home.screen.search
+package com.eblan.launcher.feature.home.screen.application.search
 
 import android.content.ActivityNotFoundException
 import android.content.Context
