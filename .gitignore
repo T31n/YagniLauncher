@@ -17,4 +17,5 @@
 local.properties
 build/
 app/release/
+benchmark-results/
 *.hprof

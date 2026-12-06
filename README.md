@@ -59,6 +59,56 @@ Yagni matches and extends stock functionality without the bloat.
 
 See [Yagni Launcher Architecture](docs/ARCHITECTURE.md) for module structure and architectural conventions.
 
+## Benchmarks
+
+<!-- BENCHMARK:START -->
+Cold startup (`timeToInitialDisplayMs`, 5 iterations, Android API 37):
+
+| Mode | Min | Median | Max |
+| :--- | :---: | :---: | :---: |
+| No Baseline Profile (`CompilationMode.None()`) | 509.1 ms | **530.3 ms** | 539.0 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 469.5 ms | **493.8 ms** | 529.9 ms |
+| **Improvement** | **−39.7 ms (−7.8%)** | **−36.5 ms (−6.9%)** | **−9.2 ms (−1.7%)** |
+<!-- BENCHMARK:END -->
+
+### Running `StartupBenchmarks`
+
+On most Android devices, select the `benchmarkRelease` build variant and run [`StartupBenchmarks`](baselineprofile/src/main/kotlin/com/eblan/launcher/baselineprofile/StartupBenchmarks.kt) from Android Studio, or run:
+
+```bash
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.eblan.launcher.baselineprofile.StartupBenchmarks
+```
+
+On Xiaomi/HyperOS devices (which throttle `DROP_SHADER_CACHE` broadcasts and reset autostart when Gradle uninstalls the target app):
+
+1. Build and install both APKs (keep the screen unlocked for USB install prompts):
+   ```bash
+   ./gradlew :app:installBenchmarkRelease :baselineprofile:assembleBenchmarkRelease
+   adb install -r baselineprofile/build/outputs/apk/benchmarkRelease/baselineprofile-benchmarkRelease.apk
+   ```
+2. On the device, enable **Settings → Apps → Yagni Launcher → Background autostart** (and **Battery → No restrictions**).
+3. Run the benchmark via `am instrument` (keeps the app and autostart setting intact):
+   ```bash
+   adb shell am instrument -w -r \
+     -e class com.eblan.launcher.baselineprofile.StartupBenchmarks \
+     -e targetAppId com.eblan.launcher \
+     -e androidx.benchmark.dropShaders.enable false \
+     com.eblan.launcher.baselineprofile/androidx.test.runner.AndroidJUnitRunner
+   ```
+4. Pull the JSON results and Perfetto traces to inspect in Android Studio or [ui.perfetto.dev](https://ui.perfetto.dev):
+   ```bash
+   adb pull /storage/emulated/0/Android/media/com.eblan.launcher.baselineprofile/ ./benchmark-results/
+   ```
+
+### Updating the README table
+
+After running `StartupBenchmarks` (either via Gradle or after `adb pull` into `benchmark-results/`), update the table above automatically:
+
+```bash
+./gradlew :baselineprofile:updateBenchmarkReadme
+```
+
 ## Release
 
 ### Pre-release (local device)
