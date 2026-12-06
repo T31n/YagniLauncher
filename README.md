@@ -56,11 +56,28 @@ Yagni matches and extends stock functionality without the bloat.
 </div>
 
 ## Documentation
-I'm a big fan of Clean Architecture and Clean Code. I've made plenty of mistakes along the way, but I keep learning and improving. Even with AI, I remain obsessed with code quality and building something maintainable.
 
-If you're interested in contributing, I recommend reading the [Yagni Launcher Architecture](docs/ARCHITECTURE.md) first. If you have suggestions or ideas for improvement, I'd be glad to hear them.
+See [Yagni Launcher Architecture](docs/ARCHITECTURE.md) for module structure and architectural conventions.
+
+## Release
+
+### Pre-release (local device)
+
+- **Baseline Profile** (run when major UI or startup paths change, then commit the updated files in `app/src/release/generated/baselineProfiles/`):
+  ```bash
+  ./gradlew :app:generateReleaseBaselineProfile
+  ```
+
+### Publishing
+
+Releases are handled by [`.github/workflows/Release.yml`](.github/workflows/Release.yml) and can be triggered in three ways:
+
+1. **Release Web UI** (`release/web/`, deployed to GitHub Pages by [`.github/workflows/Pages.yml`](.github/workflows/Pages.yml)): enter a fine-grained GitHub PAT (`Actions: Read & write`, `Contents: Read-only`), fill in the version name, version code, and changelog, and trigger the release (or preview with **Dry run**).
+2. **GitHub Actions (`workflow_dispatch`)**: manually run the **Release** workflow with `version_name`, `version_code`, and `changelog`.
+3. **Git tag**: push a `v*` tag directly.
+
+The workflow validates inputs, bumps versions and Fastlane changelogs, runs `./gradlew :app:assembleRelease` (automatically bundling the committed Baseline Profile), signs the APK, uploads `mapping.txt`, creates the tag, and publishes the GitHub Release.
 
 ## License
-**Yagni Launcher** is licensed under the GNU General Public License v3.0. See the [license](LICENSE)
-for more
-information.
+
+**Yagni Launcher** is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for more information.

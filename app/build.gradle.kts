@@ -19,6 +19,7 @@ plugins {
     alias(libs.plugins.com.eblan.launcher.application)
     alias(libs.plugins.com.eblan.launcher.hilt)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -79,7 +80,11 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.kotlinx.serialization.json)
+
+    // Baseline Profile
+    baselineProfile(projects.baselineprofile)
 
     // Tests
     androidTestImplementation(libs.androidx.test.core.ktx)
