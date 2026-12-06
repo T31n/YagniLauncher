@@ -122,7 +122,7 @@ After running `StartupBenchmarks` (either via Gradle or after `adb pull` into `b
 
 Releases are handled by [`.github/workflows/Release.yml`](.github/workflows/Release.yml) and can be triggered in three ways:
 
-1. **Release Web UI** (`release/web/`, deployed to GitHub Pages by [`.github/workflows/Pages.yml`](.github/workflows/Pages.yml)): enter a fine-grained GitHub PAT (`Actions: Read & write`, `Contents: Read-only`), fill in the version name, version code, and changelog, and trigger the release (or preview with **Dry run**).
+1. **[Release Web UI](https://t31n.github.io/YagniLauncher/)** (`release/web/`, deployed to GitHub Pages by [`.github/workflows/Pages.yml`](.github/workflows/Pages.yml)): enter a fine-grained GitHub PAT (`Actions: Read & write`, `Contents: Read-only`), fill in the version name, version code, and changelog, and trigger the release (or preview with **Dry run**).
 2. **GitHub Actions (`workflow_dispatch`)**: manually run the **Release** workflow with `version_name`, `version_code`, and `changelog`.
 3. **Git tag**: push a `v*` tag directly.
 
