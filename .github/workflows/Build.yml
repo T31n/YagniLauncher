@@ -8,7 +8,7 @@ on:
       - '**.md'
       - 'docs/**'
       - 'fastlane/**'
-      - 'scripts/**'
+      - 'release/**'
   pull_request:
 
 concurrency:

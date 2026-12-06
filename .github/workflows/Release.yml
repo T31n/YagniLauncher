@@ -60,7 +60,18 @@ jobs:
           INPUT_CHANGELOG: ${{ inputs.changelog }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-        run: python3 scripts/prepare_release.py
+        run: python3 release/scripts/prepare_release.py
+
+      - name: Commit release version bump and sync workspace
+        id: commit_release
+        if: github.event_name == 'workflow_dispatch' && steps.release.outputs.dry_run != 'true'
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION_NAME: ${{ steps.release.outputs.version_name }}
+          VERSION_CODE: ${{ steps.release.outputs.version_code }}
+          CHANGELOG_PATH: ${{ steps.release.outputs.changelog_path }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 release/scripts/commit_release.py --mode commit
 
       - name: Make Gradle wrapper executable
         if: steps.release.outputs.dry_run != 'true'
@@ -74,12 +85,12 @@ jobs:
         if: steps.release.outputs.dry_run != 'true'
         run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         if: steps.release.outputs.dry_run != 'true'
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
-          java-version: 17
+          java-version: 21
 
       - name: Set up Gradle
         if: steps.release.outputs.dry_run != 'true'
@@ -139,17 +150,13 @@ jobs:
             app/build/outputs/apk/release/YagniLauncher-${{ steps.release.outputs.tag }}.apk
             ${{ steps.release.outputs.changelog_path }}
 
-      - name: Commit and push release tag
+      - name: Create release tag
         if: github.event_name == 'workflow_dispatch' && steps.release.outputs.dry_run != 'true'
         env:
-          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
-          VERSION_NAME: ${{ steps.release.outputs.version_name }}
-          VERSION_CODE: ${{ steps.release.outputs.version_code }}
           TAG: ${{ steps.release.outputs.tag }}
-          CHANGELOG_PATH: ${{ steps.release.outputs.changelog_path }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: python3 scripts/commit_release.py
+          COMMIT_OID: ${{ steps.commit_release.outputs.commit_oid }}
+        run: python3 release/scripts/commit_release.py --mode tag
 
   publish_release:
     name: "Publish GitHub Release"
