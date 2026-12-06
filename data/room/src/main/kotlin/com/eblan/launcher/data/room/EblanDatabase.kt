@@ -17,9 +17,12 @@
  */
 package com.eblan.launcher.data.room
 
+import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import com.eblan.launcher.data.room.dao.ApplicationInfoGridItemDao
 import com.eblan.launcher.data.room.dao.EblanAppWidgetProviderInfoDao
 import com.eblan.launcher.data.room.dao.EblanApplicationInfoDao
@@ -54,6 +57,13 @@ import com.eblan.launcher.data.room.entity.WidgetGridItemEntity
 import com.eblan.launcher.data.room.migration.AutoMigration5To6
 import com.eblan.launcher.data.room.migration.AutoMigration8To9
 import com.eblan.launcher.data.room.migration.AutoMigration9To10
+import com.eblan.launcher.data.room.migration.Migration18To19
+import com.eblan.launcher.data.room.migration.Migration19To20
+import com.eblan.launcher.data.room.migration.Migration20To21
+import com.eblan.launcher.data.room.migration.Migration21To22
+import com.eblan.launcher.data.room.migration.Migration22To23
+import com.eblan.launcher.data.room.migration.Migration23To24
+import com.eblan.launcher.data.room.migration.Migration24To25
 
 @Database(
     entities = [
@@ -73,7 +83,7 @@ import com.eblan.launcher.data.room.migration.AutoMigration9To10
         SearchHistoryEntity::class,
         RecentEblanApplicationInfoEntity::class,
     ],
-    version = 26,
+    version = EblanDatabase.DATABASE_VERSION,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(
@@ -144,5 +154,32 @@ internal abstract class EblanDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "Eblan.db"
+
+        const val DATABASE_VERSION = 26
+
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            Migration18To19(),
+            Migration19To20(),
+            Migration20To21(),
+            Migration21To22(),
+            Migration22To23(),
+            Migration23To24(),
+            Migration24To25(),
+        )
+
+        val DESTRUCTIVE_MIGRATION_START_VERSIONS: IntArray = (1..17).toList().toIntArray()
+
+        fun create(
+            context: Context,
+            name: String = DATABASE_NAME,
+        ): EblanDatabase = Room.databaseBuilder(
+            context,
+            EblanDatabase::class.java,
+            name,
+        ).addMigrations(*ALL_MIGRATIONS)
+            .fallbackToDestructiveMigrationFrom(
+                dropAllTables = true,
+                *DESTRUCTIVE_MIGRATION_START_VERSIONS,
+            ).build()
     }
 }
