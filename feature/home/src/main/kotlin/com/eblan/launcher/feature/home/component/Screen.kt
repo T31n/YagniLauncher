@@ -21,6 +21,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -43,14 +46,19 @@ internal fun ScreenEffect(
     screenHeight: Int,
     // Gestures
     drag: Drag,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     // Callbacks
     onDismiss: () -> Unit,
     onGetLabel: (String) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val isScreenDismissed = swipeY == screenHeight.toFloat()
+    val isScreenDismissed by remember(screenHeight, swipeYProvider) {
+        derivedStateOf { swipeYProvider() == screenHeight.toFloat() }
+    }
+    val isScreenVisible by remember(screenHeight, swipeYProvider) {
+        derivedStateOf { swipeYProvider() < screenHeight.toFloat() }
+    }
 
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString().trim() }
@@ -66,20 +74,17 @@ internal fun ScreenEffect(
         }
     }
 
-    LaunchedEffect(
-        key1 = isVisibleOverlay,
-        key2 = drag,
-    ) {
+    LaunchedEffect(isVisibleOverlay, drag) {
         if (isVisibleOverlay && (drag == Drag.Cancel || drag == Drag.End)) {
             onUpdateIsVisibleOverlay(false)
         }
     }
 
-    BackHandler(enabled = swipeY < screenHeight.toFloat()) {
+    BackHandler(enabled = isScreenVisible) {
         onDismiss()
     }
 
-    HomeHandler(enabled = swipeY < screenHeight.toFloat()) {
+    HomeHandler(enabled = isScreenVisible) {
         onDismiss()
     }
 }

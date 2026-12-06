@@ -85,9 +85,10 @@ import com.eblan.launcher.ui.local.LocalWallpaperManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlin.math.absoluteValue
@@ -120,9 +121,6 @@ internal class PagerScreenState(
     private val onResetPinGridItem: () -> Unit,
     private val onRecordAppLaunch: (serialNumber: Long, componentName: String) -> Unit,
 ) {
-    var hasDoubleTap by mutableStateOf(false)
-        private set
-
     var eblanApplicationInfoGroup by mutableStateOf<EblanApplicationInfoGroup?>(null)
         private set
 
@@ -176,6 +174,8 @@ internal class PagerScreenState(
 
     private var overlayCaptureJob: Job? = null
 
+    private var onOverlayCaptureRollback: (() -> Unit)? = null
+
     var associate by mutableStateOf<Associate?>(null)
         private set
 
@@ -223,13 +223,15 @@ internal class PagerScreenState(
         override fun onDrop(event: DragAndDropEvent): Boolean = true
     }
 
+    private val idleSwipeY = Animatable(screenHeight.toFloat())
+
     val applicationScreenSwipeY by derivedStateOf {
         if (swipeUpY.value < screenHeight.toFloat() && gestureSettings.swipeUp.eblanActionType == EblanActionType.OpenAppDrawer) {
             swipeUpY
         } else if (swipeDownY.value < screenHeight.toFloat() && gestureSettings.swipeDown.eblanActionType == EblanActionType.OpenAppDrawer) {
             swipeDownY
         } else {
-            Animatable(screenHeight.toFloat())
+            idleSwipeY
         }
     }
 
@@ -282,8 +284,8 @@ internal class PagerScreenState(
     var lastAppWidgetId by mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID)
         private set
 
-    val isAvailableSystemNavigation
-        get() = applicationScreenSwipeY.value == screenHeight.toFloat() &&
+    val isAvailableSystemNavigation by derivedStateOf {
+        applicationScreenSwipeY.value == screenHeight.toFloat() &&
             !showSearchScreen &&
             !showWidgetScreen &&
             !showShortcutConfigScreen &&
@@ -291,6 +293,7 @@ internal class PagerScreenState(
             !showSettingsMenu &&
             !showFolderGridItemMenu &&
             eblanApplicationInfoGroup == null
+    }
 
     var showFolderEblanApplicationInfoMenu by mutableStateOf(false)
         private set
@@ -371,9 +374,7 @@ internal class PagerScreenState(
         isDragging = true
     }
 
-    fun handleHasDoubleTap() {
-        if (!hasDoubleTap) return
-
+    fun handleDoubleTap() {
         handleEblanAction(
             // Context and Action
             context = context,
@@ -385,8 +386,6 @@ internal class PagerScreenState(
             onOpenAppDrawer = ::openApplicationScreen,
             onRecordAppLaunch = onRecordAppLaunch,
         )
-
-        hasDoubleTap = false
     }
 
     fun dragStart(offset: Offset) {
@@ -402,6 +401,10 @@ internal class PagerScreenState(
 
         if (accumulatedDragOffset.getDistance() >= touchSlop) {
             drag = Drag.Dragging
+
+            if (showGridItemMenu && !isDragging) {
+                dragGridItem()
+            }
         }
 
         dragIntOffset += dragAmount.round()
@@ -427,24 +430,41 @@ internal class PagerScreenState(
         overlayCaptureJob?.cancel()
 
         overlayCaptureJob = null
+
+        onOverlayCaptureRollback = null
     }
 
     private fun launchOverlayCapture(
         imageBitmap: suspend () -> ImageBitmap,
+        onCaptureFailed: () -> Unit,
         onImageBitmapCaptured: (ImageBitmap) -> Unit,
     ) {
+        onOverlayCaptureRollback = onCaptureFailed
+
         val captureJob = scope.launch(start = CoroutineStart.LAZY) {
             val currentJob = currentCoroutineContext()[Job]
 
             try {
                 val capturedImageBitmap = imageBitmap()
 
-                currentCoroutineContext().ensureActive()
+                if (!currentCoroutineContext().isActive) {
+                    return@launch
+                }
+
+                onOverlayCaptureRollback = null
 
                 onImageBitmapCaptured(capturedImageBitmap)
+            } catch (_: Exception) {
+                if (currentCoroutineContext().isActive) {
+                    resetOverlay()
+
+                    onCaptureFailed()
+                }
             } finally {
                 if (overlayCaptureJob === currentJob) {
                     overlayCaptureJob = null
+
+                    onOverlayCaptureRollback = null
                 }
             }
         }
@@ -452,10 +472,6 @@ internal class PagerScreenState(
         overlayCaptureJob = captureJob
 
         captureJob.start()
-    }
-
-    fun updateHasDoubleTap(value: Boolean) {
-        hasDoubleTap = value
     }
 
     fun dismissGridItemMenu() {
@@ -536,6 +552,22 @@ internal class PagerScreenState(
 
     fun updateDrag(value: Drag) {
         drag = value
+
+        if (value == Drag.Cancel && overlayCaptureJob != null) {
+            val rollback = onOverlayCaptureRollback
+
+            cancelOverlayCapture()
+
+            overlayImageBitmap = null
+
+            sharedElementKey = null
+
+            overlayIntOffset = null
+
+            overlayIntSize = null
+
+            rollback?.invoke()
+        }
     }
 
     fun updateSharedElementKey(value: SharedElementKey?) {
@@ -631,9 +663,15 @@ internal class PagerScreenState(
 
     fun verticalDragCancel() {
         scope.launch {
-            swipeUpY.animateTo(screenHeight.toFloat())
+            coroutineScope {
+                launch { swipeUpY.animateTo(screenHeight.toFloat()) }
 
-            swipeDownY.animateTo(screenHeight.toFloat())
+                launch { swipeDownY.animateTo(screenHeight.toFloat()) }
+            }
+
+            if (applicationScreenSwipeY.value == screenHeight.toFloat()) {
+                showApplicationScreen = false
+            }
         }
     }
 
@@ -1333,6 +1371,7 @@ internal class PagerScreenState(
         intOffset: IntOffset,
         intSize: IntSize,
         // Callbacks
+        onResetGrid: () -> Unit,
         onUpdateGridItemSource: (GridItemSource) -> Unit,
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
@@ -1357,18 +1396,55 @@ internal class PagerScreenState(
 
         sharedElementKey = newSharedElementKey
 
-        launchOverlayCapture(imageBitmap) { capturedImageBitmap ->
-            overlayImageBitmap = capturedImageBitmap
+        launchOverlayCapture(
+            imageBitmap = imageBitmap,
+            onCaptureFailed = onResetGrid,
+        ) { capturedImageBitmap ->
+            when (drag) {
+                Drag.Cancel -> {
+                    resetOverlay()
 
-            menuIntOffset = intOffset
+                    onResetGrid()
+                }
 
-            menuIntSize = intSize
+                Drag.End -> {
+                    val wasDragging = isDragging
 
-            selectedGridItem = gridItem
+                    resetOverlay()
 
-            showGridItemMenu = true
+                    isDragging = false
 
-            onUpdateIsVisibleOverlay(true)
+                    onResetGrid()
+
+                    if (!wasDragging) {
+                        menuIntOffset = intOffset
+
+                        menuIntSize = intSize
+
+                        selectedGridItem = gridItem
+
+                        showGridItemMenu = true
+                    }
+                }
+
+                else -> {
+                    overlayImageBitmap = capturedImageBitmap
+
+                    menuIntOffset = intOffset
+
+                    menuIntSize = intSize
+
+                    selectedGridItem = gridItem
+
+                    showGridItemMenu = true
+
+                    if (drag == Drag.Dragging) {
+                        dragGridItem()
+                    }
+
+                    onUpdateIsVisibleOverlay(true)
+                }
+            }
         }
     }
 
@@ -1409,6 +1485,7 @@ internal class PagerScreenState(
         // Shared element
         newSharedElementKey: SharedElementKey,
         // Callbacks
+        onResetGrid: () -> Unit,
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
@@ -1430,18 +1507,55 @@ internal class PagerScreenState(
 
         sharedElementKey = newSharedElementKey
 
-        launchOverlayCapture(imageBitmap) { capturedImageBitmap ->
-            overlayImageBitmap = capturedImageBitmap
+        launchOverlayCapture(
+            imageBitmap = imageBitmap,
+            onCaptureFailed = onResetGrid,
+        ) { capturedImageBitmap ->
+            when (drag) {
+                Drag.Cancel -> {
+                    resetOverlay()
 
-            menuIntOffset = intOffset
+                    onResetGrid()
+                }
 
-            menuIntSize = intSize
+                Drag.End -> {
+                    val wasDragging = isDragging
 
-            selectedGridItem = gridItem
+                    resetOverlay()
 
-            showFolderGridItemMenu = true
+                    isDragging = false
 
-            onUpdateIsVisibleOverlay(true)
+                    onResetGrid()
+
+                    if (!wasDragging) {
+                        menuIntOffset = intOffset
+
+                        menuIntSize = intSize
+
+                        selectedGridItem = gridItem
+
+                        showFolderGridItemMenu = true
+                    }
+                }
+
+                else -> {
+                    overlayImageBitmap = capturedImageBitmap
+
+                    menuIntOffset = intOffset
+
+                    menuIntSize = intSize
+
+                    selectedGridItem = gridItem
+
+                    showFolderGridItemMenu = true
+
+                    if (drag == Drag.Dragging) {
+                        dragFolderGridItem()
+                    }
+
+                    onUpdateIsVisibleOverlay(true)
+                }
+            }
         }
     }
 
@@ -1678,6 +1792,7 @@ internal class PagerScreenState(
         intOffset: IntOffset,
         intSize: IntSize,
         // Callbacks
+        onResetGrid: () -> Unit,
         onUpdateMoveFolderEblanApplicationInfoGridItemResult: (MoveFolderEblanApplicationInfoGridItemResult) -> Unit,
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     ) {
@@ -1698,18 +1813,55 @@ internal class PagerScreenState(
 
         sharedElementKey = newSharedElementKey
 
-        launchOverlayCapture(imageBitmap) { capturedImageBitmap ->
-            overlayImageBitmap = capturedImageBitmap
+        launchOverlayCapture(
+            imageBitmap = imageBitmap,
+            onCaptureFailed = onResetGrid,
+        ) { capturedImageBitmap ->
+            when (drag) {
+                Drag.Cancel -> {
+                    resetOverlay()
 
-            menuIntOffset = intOffset
+                    onResetGrid()
+                }
 
-            menuIntSize = intSize
+                Drag.End -> {
+                    val wasDragging = isDragging
 
-            selectedFolderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem
+                    resetOverlay()
 
-            showFolderEblanApplicationInfoGridItemMenu = true
+                    isDragging = false
 
-            onUpdateIsVisibleOverlay(true)
+                    onResetGrid()
+
+                    if (!wasDragging) {
+                        menuIntOffset = intOffset
+
+                        menuIntSize = intSize
+
+                        selectedFolderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem
+
+                        showFolderEblanApplicationInfoGridItemMenu = true
+                    }
+                }
+
+                else -> {
+                    overlayImageBitmap = capturedImageBitmap
+
+                    menuIntOffset = intOffset
+
+                    menuIntSize = intSize
+
+                    selectedFolderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem
+
+                    showFolderEblanApplicationInfoGridItemMenu = true
+
+                    if (drag == Drag.Dragging) {
+                        dragFolderEblanApplicationInfoGridItem()
+                    }
+
+                    onUpdateIsVisibleOverlay(true)
+                }
+            }
         }
     }
 

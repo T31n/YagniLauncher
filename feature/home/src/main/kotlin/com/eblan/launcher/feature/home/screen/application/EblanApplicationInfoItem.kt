@@ -257,7 +257,7 @@ internal fun EblanApplicationInfoItem(
             }
         }
 
-    val iconModifier = Modifier
+    val sharedElementModifier = Modifier
         .onGloballyPositioned { currentLayoutCoordinates ->
             intOffset = currentLayoutCoordinates.positionInRoot().round()
             intSize = currentLayoutCoordinates.size
@@ -292,7 +292,7 @@ internal fun EblanApplicationInfoItem(
             modifier = Modifier
                 .size(gridItemSettings.iconSize.dp)
                 .padding(gridItemSettings.iconPadding.dp)
-                .then(iconModifier)
+                .then(sharedElementModifier)
                 .alpha(alpha),
         )
     }
@@ -315,7 +315,7 @@ internal fun EblanApplicationInfoItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(iconModifier)
+                .then(sharedElementModifier)
                 .alpha(alpha),
             text = label,
             color = textColor,

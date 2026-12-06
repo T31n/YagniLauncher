@@ -35,13 +35,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.core.view.WindowCompat
@@ -83,6 +84,7 @@ import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.ui.local.LocalWallpaperManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 internal fun HomeRoute(
@@ -101,25 +103,18 @@ internal fun HomeRoute(
     onEditFolderApplicationInfo: (String) -> Unit,
 ) {
     val homeUiState by viewModel.homeUiState.collectAsStateWithLifecycle()
-    val screen by viewModel.screen.collectAsStateWithLifecycle()
-    val movedGridItemResult by viewModel.movedGridItemResult.collectAsStateWithLifecycle()
-    val pageItems by viewModel.pageItems.collectAsStateWithLifecycle()
-    val pinGridItem by viewModel.pinGridItem.collectAsStateWithLifecycle()
-    val universalSearchResult by viewModel.universalSearchResult.collectAsStateWithLifecycle()
-    val searchZeroState by viewModel.searchZeroState.collectAsStateWithLifecycle()
-    val getEblanApplicationInfosByTag by viewModel.getEblanApplicationInfosByTag.collectAsStateWithLifecycle()
-    val eblanShortcutConfigs by viewModel.eblanShortcutConfigs.collectAsStateWithLifecycle()
-    val eblanAppWidgetProviderInfos by viewModel.eblanAppWidgetProviderInfos.collectAsStateWithLifecycle()
+    val screen by viewModel.screen.collectAsState()
+    val movedGridItemResult by viewModel.movedGridItemResult.collectAsState()
+    val pageItems by viewModel.pageItems.collectAsState()
+    val pinGridItem by viewModel.pinGridItem.collectAsState()
     val eblanShortcutInfosGroup by viewModel.eblanShortcutInfosGroup.collectAsStateWithLifecycle()
     val eblanAppWidgetProviderInfosGroup by viewModel.eblanAppWidgetProviderInfosGroup.collectAsStateWithLifecycle()
-    val eblanApplicationInfoTags by viewModel.eblanApplicationInfoTags.collectAsStateWithLifecycle()
     val folderGridItemEntries by viewModel.folderGridItemEntries.collectAsStateWithLifecycle()
-    val resizeGridItem by viewModel.resizeGridItem.collectAsStateWithLifecycle()
-    val gridItemSource by viewModel.gridItemSource.collectAsStateWithLifecycle()
-    val isVisibleOverlay by viewModel.isVisibleOverlay.collectAsStateWithLifecycle()
-    val folderEblanApplicationInfoPopups by viewModel.folderEblanApplicationInfoPopups.collectAsStateWithLifecycle()
+    val resizeGridItem by viewModel.resizeGridItem.collectAsState()
+    val gridItemSource by viewModel.gridItemSource.collectAsState()
+    val isVisibleOverlay by viewModel.isVisibleOverlay.collectAsState()
     val folderEblanApplicationInfoEntries by viewModel.folderEblanApplicationInfoEntries.collectAsStateWithLifecycle()
-    val moveFolderEblanApplicationInfoGridItemResult by viewModel.moveFolderEblanApplicationInfoGridItemResult.collectAsStateWithLifecycle()
+    val moveFolderEblanApplicationInfoGridItemResult by viewModel.moveFolderEblanApplicationInfoGridItemResult.collectAsState()
 
     CompositionLocalProvider(
         LocalRecordAppLaunch provides viewModel::recordAppLaunch,
@@ -140,17 +135,17 @@ internal fun HomeRoute(
             // Folders Data
             folderGridItemEntries = folderGridItemEntries,
             folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-            folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+            folderEblanApplicationInfoPopupsFlow = viewModel.folderEblanApplicationInfoPopups,
             moveFolderEblanApplicationInfoGridItemResult = moveFolderEblanApplicationInfoGridItemResult,
             // App Widgets Shortcuts and Applications Data
-            eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
+            eblanAppWidgetProviderInfosFlow = viewModel.eblanAppWidgetProviderInfos,
             eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-            eblanApplicationInfoTags = eblanApplicationInfoTags,
-            eblanShortcutConfigs = eblanShortcutConfigs,
+            eblanApplicationInfoTagsFlow = viewModel.eblanApplicationInfoTags,
+            eblanShortcutConfigsFlow = viewModel.eblanShortcutConfigs,
             eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-            universalSearchResult = universalSearchResult,
-            searchZeroState = searchZeroState,
-            getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+            universalSearchResultFlow = viewModel.universalSearchResult,
+            searchZeroStateFlow = viewModel.searchZeroState,
+            getEblanApplicationInfosByTagFlow = viewModel.getEblanApplicationInfosByTag,
             // Screen and Settings Callbacks
             onUpdateScreen = viewModel::updateScreen,
             onSettings = onSettings,
@@ -234,17 +229,17 @@ internal fun HomeScreen(
     // Folders Data
     folderGridItemEntries: List<FolderEntry>,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
-    folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
+    folderEblanApplicationInfoPopupsFlow: StateFlow<Map<String, FolderEblanApplicationInfoPopup>>,
     moveFolderEblanApplicationInfoGridItemResult: MoveFolderEblanApplicationInfoGridItemResult?,
     // App Widgets Shortcuts and Applications Data
-    eblanAppWidgetProviderInfos: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>>,
+    eblanAppWidgetProviderInfosFlow: StateFlow<Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>>>,
     eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
-    eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
-    eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
+    eblanApplicationInfoTagsFlow: StateFlow<List<EblanApplicationInfoTag>>,
+    eblanShortcutConfigsFlow: StateFlow<Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    universalSearchResult: UniversalSearchResult,
-    searchZeroState: SearchZeroState,
-    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
+    universalSearchResultFlow: StateFlow<UniversalSearchResult>,
+    searchZeroStateFlow: StateFlow<SearchZeroState>,
+    getEblanApplicationInfosByTagFlow: StateFlow<GetEblanApplicationInfosByTag>,
     // Screen and Settings Callbacks
     onUpdateScreen: (Screen) -> Unit,
     onSettings: () -> Unit,
@@ -388,14 +383,10 @@ internal fun HomeScreen(
         .union(WindowInsets.displayCutout)
         .asPaddingValues()
 
-    var screenIntSize by remember { mutableStateOf(IntSize.Zero) }
+    val screenIntSize = LocalWindowInfo.current.containerSize
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .onSizeChanged { intSize ->
-                screenIntSize = intSize
-            },
+        modifier = modifier.fillMaxSize(),
     ) {
         if (homeUiState is HomeUiState.Success && screenIntSize != IntSize.Zero) {
             Success(
@@ -409,18 +400,18 @@ internal fun HomeScreen(
                 configureResultCode = configureResultCode,
                 pageItems = pageItems,
                 // Data Providers
-                eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
+                eblanAppWidgetProviderInfosFlow = eblanAppWidgetProviderInfosFlow,
                 eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                eblanApplicationInfoTags = eblanApplicationInfoTags,
-                eblanShortcutConfigs = eblanShortcutConfigs,
+                eblanApplicationInfoTagsFlow = eblanApplicationInfoTagsFlow,
+                eblanShortcutConfigsFlow = eblanShortcutConfigsFlow,
                 eblanShortcutInfosGroup = eblanShortcutInfosGroup,
-                universalSearchResult = universalSearchResult,
-                searchZeroState = searchZeroState,
-                getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+                universalSearchResultFlow = universalSearchResultFlow,
+                searchZeroStateFlow = searchZeroStateFlow,
+                getEblanApplicationInfosByTagFlow = getEblanApplicationInfosByTagFlow,
                 // Folder Entries
                 folderGridItemEntries = folderGridItemEntries,
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                folderEblanApplicationInfoPopupsFlow = folderEblanApplicationInfoPopupsFlow,
                 // Grid Interaction State
                 pinGridItem = pinGridItem,
                 resizeGridItem = resizeGridItem,
@@ -510,18 +501,18 @@ private fun Success(
     configureResultCode: Int?,
     pageItems: List<PageItem>?,
     // Data Providers
-    eblanAppWidgetProviderInfos: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>>,
+    eblanAppWidgetProviderInfosFlow: StateFlow<Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>>>,
     eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
-    eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
-    eblanShortcutConfigs: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>,
+    eblanApplicationInfoTagsFlow: StateFlow<List<EblanApplicationInfoTag>>,
+    eblanShortcutConfigsFlow: StateFlow<Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanShortcutConfig>>>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
-    universalSearchResult: UniversalSearchResult,
-    searchZeroState: SearchZeroState,
-    getEblanApplicationInfosByTag: GetEblanApplicationInfosByTag,
+    universalSearchResultFlow: StateFlow<UniversalSearchResult>,
+    searchZeroStateFlow: StateFlow<SearchZeroState>,
+    getEblanApplicationInfosByTagFlow: StateFlow<GetEblanApplicationInfosByTag>,
     // Folder Entries
     folderGridItemEntries: List<FolderEntry>,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
-    folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
+    folderEblanApplicationInfoPopupsFlow: StateFlow<Map<String, FolderEblanApplicationInfoPopup>>,
     // Grid Interaction State
     pinGridItem: GridItem?,
     resizeGridItem: GridItem?,
@@ -737,17 +728,17 @@ private fun Success(
                     dockGridItemsByPage = homeData.dockGridItemsByPage,
                     folderGridItemEntries = folderGridItemEntries,
                     folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
-                    eblanApplicationInfoTags = eblanApplicationInfoTags,
-                    eblanAppWidgetProviderInfos = eblanAppWidgetProviderInfos,
+                    eblanApplicationInfoTagsFlow = eblanApplicationInfoTagsFlow,
+                    eblanAppWidgetProviderInfosFlow = eblanAppWidgetProviderInfosFlow,
                     eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
-                    eblanShortcutConfigs = eblanShortcutConfigs,
+                    eblanShortcutConfigsFlow = eblanShortcutConfigsFlow,
                     eblanShortcutInfosGroup = eblanShortcutInfosGroup,
                     folderPopups = homeData.folderPopups,
-                    folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
+                    folderEblanApplicationInfoPopupsFlow = folderEblanApplicationInfoPopupsFlow,
                     iconPackFilePaths = homeData.iconPackFilePaths,
-                    universalSearchResult = universalSearchResult,
-                    searchZeroState = searchZeroState,
-                    getEblanApplicationInfosByTag = getEblanApplicationInfosByTag,
+                    universalSearchResultFlow = universalSearchResultFlow,
+                    searchZeroStateFlow = searchZeroStateFlow,
+                    getEblanApplicationInfosByTagFlow = getEblanApplicationInfosByTagFlow,
                     // State
                     configureResultCode = configureResultCode,
                     moveGridItemResult = movedGridItemResult,
@@ -894,14 +885,18 @@ private fun Success(
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 private fun RequestPermissionsEffect(modifier: Modifier = Modifier) {
+    val permissions = remember {
+        buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            add(Manifest.permission.CALL_PHONE)
+        }
+    }
+
     val notificationsPermissionState =
         rememberMultiplePermissionsState(
-            permissions = buildList {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    add(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                add(Manifest.permission.CALL_PHONE)
-            },
+            permissions = permissions,
         )
 
     var showTextDialog by remember { mutableStateOf(false) }

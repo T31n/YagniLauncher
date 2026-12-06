@@ -94,7 +94,6 @@ import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
-import com.eblan.launcher.ui.settings.produceIsNotificationAccessGrantedState
 
 @Composable
 internal fun InteractiveFolderGridItem(
@@ -105,6 +104,7 @@ internal fun InteractiveFolderGridItem(
     sharedTransitionScope: SharedTransitionScope,
     drag: Drag,
     hasShortcutHostPermission: Boolean,
+    isNotificationAccessGranted: Boolean,
     isScrollInProgress: Boolean,
     statusBarNotifications: Map<String, Int>,
     isVisibleOverlay: Boolean,
@@ -235,6 +235,7 @@ internal fun InteractiveFolderGridItem(
                 gridItemSettings = currentGridItemSettings,
                 // State and Appearance
                 statusBarNotifications = statusBarNotifications,
+                isNotificationAccessGranted = isNotificationAccessGranted,
                 iconPackFilePaths = iconPackFilePaths,
                 isScrollInProgress = isScrollInProgress,
                 isSelected = isSelected,
@@ -386,6 +387,7 @@ private fun InteractiveApplicationInfoGridItem(
     gridItemSettings: GridItemSettings,
     // State and Appearance
     statusBarNotifications: Map<String, Int>,
+    isNotificationAccessGranted: Boolean,
     iconPackFilePaths: Map<String, String?>,
     isScrollInProgress: Boolean,
     isSelected: Boolean,
@@ -437,8 +439,6 @@ private fun InteractiveApplicationInfoGridItem(
 
     val alpha = if (hasInteraction) 0f else 1f
 
-    val isNotificationAccessGranted by produceIsNotificationAccessGrantedState()
-
     val iconPackFilePath = iconPackFilePaths[data.componentName] ?: data.icon
     val icon = data.icon
     val customIcon = data.customIcon
@@ -448,6 +448,14 @@ private fun InteractiveApplicationInfoGridItem(
         iconPackFilePath != null -> iconPackFilePath
         icon != null -> icon
         else -> null
+    }
+
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
     }
 
     Column(
@@ -534,8 +542,7 @@ private fun InteractiveApplicationInfoGridItem(
                 .alpha(alpha),
         ) {
             AsyncImage(
-                model = Builder(context).data(iconPath)
-                    .addLastModifiedToFileCacheKey(true).size(Size.ORIGINAL).build(),
+                model = iconImageRequest,
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
@@ -657,6 +664,20 @@ private fun InteractiveShortcutInfoGridItem(
         else -> null
     }
 
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+    val badgeImageRequest = remember(context, data.eblanApplicationInfoIcon) {
+        Builder(context)
+            .data(data.eblanApplicationInfoIcon)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -739,8 +760,7 @@ private fun InteractiveShortcutInfoGridItem(
             modifier = Modifier.size(iconSize),
         ) {
             AsyncImage(
-                model = Builder(context).data(iconPath).addLastModifiedToFileCacheKey(true)
-                    .size(Size.ORIGINAL).build(),
+                model = iconImageRequest,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(iconPadding)
@@ -772,8 +792,7 @@ private fun InteractiveShortcutInfoGridItem(
             )
 
             AsyncImage(
-                model = Builder(context).data(data.eblanApplicationInfoIcon).size(Size.ORIGINAL)
-                    .build(),
+                model = badgeImageRequest,
                 modifier = Modifier
                     .size(iconSize * 0.25f)
                     .alpha(alpha)
@@ -869,6 +888,14 @@ private fun InteractiveShortcutConfigGridItem(
 
     val alpha = if (hasInteraction) 0f else 1f
 
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -940,8 +967,7 @@ private fun InteractiveShortcutConfigGridItem(
         verticalArrangement = verticalArrangement,
     ) {
         AsyncImage(
-            model = Builder(context).data(iconPath).addLastModifiedToFileCacheKey(true)
-                .size(Size.ORIGINAL).build(),
+            model = iconImageRequest,
             contentDescription = null,
             modifier = Modifier
                 .size(iconSize)
@@ -1277,10 +1303,16 @@ private fun PreviewNestedFolderGridItem(
                     icon != null -> icon
                     else -> null
                 }
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
+                        .data(iconPath)
+                        .addLastModifiedToFileCacheKey(true)
+                        .size(Size.ORIGINAL)
+                        .build()
+                }
 
                 AsyncImage(
-                    model = Builder(context).data(iconPath)
-                        .addLastModifiedToFileCacheKey(true).size(Size.ORIGINAL).build(),
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
@@ -1293,29 +1325,52 @@ private fun PreviewNestedFolderGridItem(
                     data.activityIcon != null -> data.activityIcon
                     else -> data.applicationIcon
                 }
+                val imageRequest = remember(context, icon) {
+                    Builder(context)
+                        .data(icon)
+                        .addLastModifiedToFileCacheKey(true)
+                        .size(Size.ORIGINAL)
+                        .build()
+                }
 
                 AsyncImage(
-                    model = Builder(context).data(icon).addLastModifiedToFileCacheKey(true)
-                        .size(Size.ORIGINAL).build(),
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
             }
 
             is GridItemData.ShortcutInfo -> {
+                val iconPath = data.customIcon ?: data.icon
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
+                        .data(iconPath)
+                        .addLastModifiedToFileCacheKey(true)
+                        .size(Size.ORIGINAL)
+                        .build()
+                }
+
                 AsyncImage(
-                    model = Builder(context).data(data.customIcon ?: data.icon)
-                        .addLastModifiedToFileCacheKey(true).size(Size.ORIGINAL).build(),
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
             }
 
             is GridItemData.Folder -> {
-                if (data.icon != null) {
+                val icon = data.icon
+
+                if (icon != null) {
+                    val imageRequest = remember(context, icon) {
+                        Builder(context)
+                            .data(icon)
+                            .addLastModifiedToFileCacheKey(true)
+                            .size(Size.ORIGINAL)
+                            .build()
+                    }
+
                     AsyncImage(
-                        model = Builder(context).data(data.icon).addLastModifiedToFileCacheKey(true)
-                            .size(Size.ORIGINAL).build(),
+                        model = imageRequest,
                         contentDescription = null,
                         modifier = commonModifier,
                     )

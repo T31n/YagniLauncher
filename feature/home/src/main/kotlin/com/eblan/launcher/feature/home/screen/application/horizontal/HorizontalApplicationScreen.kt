@@ -110,7 +110,7 @@ internal fun HorizontalApplicationScreen(
     searchBarPosition: SearchBarPosition,
     gridItemSettings: GridItemSettings,
     drag: Drag,
-    swipeY: Float,
+    isSwiping: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
     onUpdateSelectedEblanApplicationInfoTagId: (Long?) -> Unit,
@@ -280,7 +280,7 @@ internal fun HorizontalApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Drag and Gesture State
                 drag = drag,
-                swipeY = swipeY,
+                isSwiping = isSwiping,
                 // Callbacks
                 onDismiss = onDismiss,
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
@@ -349,7 +349,7 @@ private fun EblanApplicationInfosPage(
     systemCustomTextColor: Int,
     // Drag and Gesture State
     drag: Drag,
-    swipeY: Float,
+    isSwiping: Boolean,
     // Callbacks
     onDismiss: () -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
@@ -455,7 +455,7 @@ private fun EblanApplicationInfosPage(
                             iconPackFilePaths = iconPackFilePaths,
                             isVisibleOverlay = isVisibleOverlay,
                             drag = drag,
-                            swipeY = swipeY,
+                            isSwiping = isSwiping,
                             isScrollInProgress = isScrollInProgress,
                             modifier = Modifier.weight(1f),
                             // Callbacks
@@ -515,7 +515,7 @@ private fun EblanApplicationInfosPage(
                         iconPackFilePaths = iconPackFilePaths,
                         isVisibleOverlay = isVisibleOverlay,
                         drag = drag,
-                        swipeY = swipeY,
+                        isSwiping = isSwiping,
                         isScrollInProgress = isScrollInProgress,
                         // Callbacks
                         onDismiss = onDismiss,
@@ -565,7 +565,7 @@ private fun EblanApplicationInfosGrid(
     iconPackFilePaths: Map<String, String?>,
     isVisibleOverlay: Boolean,
     drag: Drag,
-    swipeY: Float,
+    isSwiping: Boolean,
     isScrollInProgress: Boolean,
     modifier: Modifier = Modifier,
     // Callbacks
@@ -628,7 +628,7 @@ private fun EblanApplicationInfosGrid(
                                 animations = animations,
                                 isVisibleOverlay = isVisibleOverlay,
                                 isScrollInProgress = isScrollInProgress,
-                                isSwiping = swipeY != 0f,
+                                isSwiping = isSwiping,
                                 backgroundColor = backgroundColor,
                                 customBackgroundColor = customBackgroundColor,
                                 systemTextColor = systemTextColor,
@@ -684,7 +684,7 @@ private fun EblanApplicationInfosGrid(
                                 currentFolderEntry.id == data.folderEblanApplicationInfo.id
                             },
                         isScrollInProgress = isScrollInProgress,
-                        isSwiping = swipeY != 0f,
+                        isSwiping = isSwiping,
                         // Styling and Appearance
                         backgroundColor = backgroundColor,
                         customBackgroundColor = customBackgroundColor,

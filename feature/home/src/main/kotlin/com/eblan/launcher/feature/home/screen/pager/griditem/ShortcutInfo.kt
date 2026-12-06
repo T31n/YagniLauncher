@@ -30,39 +30,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest.Builder
 import coil3.request.addLastModifiedToFileCacheKey
-import coil3.size.Size
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
+import com.eblan.launcher.feature.home.component.onDemandLayerCapture
+import com.eblan.launcher.feature.home.component.rememberOnDemandLayerCapture
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -82,7 +77,7 @@ internal fun InteractiveShortcutInfoGridItem(
     gridItemSettings: GridItemSettings,
     // State
     hasShortcutHostPermission: Boolean,
-    isScrollInProgress: Boolean,
+    isSharedElementTarget: Boolean,
     isVisibleFolders: Boolean,
     isVisibleOverlay: Boolean,
     hasInteraction: Boolean,
@@ -117,10 +112,9 @@ internal fun InteractiveShortcutInfoGridItem(
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
 
-    var intOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var intSize by remember { mutableStateOf(IntSize.Zero) }
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
+    val layerCapture = rememberOnDemandLayerCapture()
 
-    val graphicsLayer = rememberGraphicsLayer()
     val alpha = if (hasInteraction) {
         0f
     } else if (hasShortcutHostPermission && data.isEnabled) {
@@ -130,6 +124,17 @@ internal fun InteractiveShortcutInfoGridItem(
     }
 
     val iconPath = getGridItemIconPath(data = data)
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .build()
+    }
+    val badgeImageRequest = remember(context, data.eblanApplicationInfoIcon) {
+        Builder(context)
+            .data(data.eblanApplicationInfoIcon)
+            .build()
+    }
     val label = getGridItemLabel(data).toString()
 
     val currentOnOpenAppDrawer by rememberUpdatedState(onOpenAppDrawer)
@@ -174,9 +179,9 @@ internal fun InteractiveShortcutInfoGridItem(
                         onLongPress = {
                             currentOnLongPressGridItem(
                                 gridItem,
-                                { graphicsLayer.toImageBitmap() },
-                                intOffset,
-                                intSize,
+                                layerCapture::capture,
+                                coordinatesHolder.positionInRootOrZero(),
+                                coordinatesHolder.sizeOrZero(),
                                 sharedElementKey,
                             )
                         },
@@ -207,27 +212,20 @@ internal fun InteractiveShortcutInfoGridItem(
             onOpenAppDrawer = onOpenAppDrawer,
         )
 
-    val iconModifier = Modifier
-        .onGloballyPositioned { currentLayoutCoordinates ->
-            intOffset = currentLayoutCoordinates.positionInRoot().round()
-            intSize = currentLayoutCoordinates.size
-        }
+    val sharedElementModifier = Modifier
+        .captureLayoutCoordinates(coordinatesHolder)
         .gridItemSharedElement(
             // Transition State
             sharedTransitionScope = sharedTransitionScope,
             sharedElementKey = sharedElementKey,
             // Visibility Control
             enabled = animations,
-            visible = !isScrollInProgress && !hasInteraction,
+            visible = !hasInteraction,
+            isTarget = isSharedElementTarget,
         )
-        .drawWithContent {
-            graphicsLayer.apply {
-                this.alpha = alpha
-            }
-            graphicsLayer.record {
-                this@drawWithContent.drawContent()
-            }
-            drawLayer(graphicsLayer)
+        .onDemandLayerCapture(layerCapture)
+        .graphicsLayer {
+            this.alpha = alpha
         }
 
     val iconContent: @Composable () -> Unit = {
@@ -237,25 +235,20 @@ internal fun InteractiveShortcutInfoGridItem(
                 .padding(gridItemSettings.iconPadding.dp),
         ) {
             AsyncImage(
-                model = Builder(context)
-                    .data(iconPath)
-                    .addLastModifiedToFileCacheKey(true)
-                    .size(Size.ORIGINAL)
-                    .build(),
+                model = iconImageRequest,
                 modifier = Modifier
                     .matchParentSize()
-                    .then(iconModifier),
+                    .then(sharedElementModifier),
                 contentDescription = null,
             )
 
             AsyncImage(
-                model = Builder(context)
-                    .data(data.eblanApplicationInfoIcon)
-                    .size(Size.ORIGINAL)
-                    .build(),
+                model = badgeImageRequest,
                 modifier = Modifier
                     .size((gridItemSettings.iconSize * 0.25).dp)
-                    .alpha(alpha)
+                    .graphicsLayer {
+                        this.alpha = alpha
+                    }
                     .align(Alignment.BottomEnd),
                 contentDescription = null,
             )
@@ -266,7 +259,9 @@ internal fun InteractiveShortcutInfoGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .alpha(alpha),
+                .graphicsLayer {
+                    this.alpha = alpha
+                },
             text = label,
             color = textColor,
             textAlign = TextAlign.Center,
@@ -280,8 +275,7 @@ internal fun InteractiveShortcutInfoGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(iconModifier)
-                .alpha(alpha),
+                .then(sharedElementModifier),
             text = label,
             color = textColor,
             textAlign = TextAlign.Center,

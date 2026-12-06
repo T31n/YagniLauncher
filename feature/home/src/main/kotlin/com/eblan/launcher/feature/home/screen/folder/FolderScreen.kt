@@ -115,6 +115,7 @@ internal fun FolderScreen(
     // Overlay and Permission State
     isVisibleOverlay: Boolean,
     hasShortcutHostPermission: Boolean,
+    isNotificationAccessGranted: Boolean,
     showFolderGridItemMenu: Boolean,
     // Folder Actions
     onCloseFolder: (FolderEntry) -> Unit,
@@ -501,6 +502,7 @@ internal fun FolderScreen(
                                 sharedTransitionScope = sharedTransitionScope,
                                 drag = drag,
                                 hasShortcutHostPermission = hasShortcutHostPermission,
+                                isNotificationAccessGranted = isNotificationAccessGranted,
                                 isScrollInProgress = folderGridHorizontalPagerState.isScrollInProgress,
                                 statusBarNotifications = statusBarNotifications,
                                 isVisibleOverlay = isVisibleOverlay,

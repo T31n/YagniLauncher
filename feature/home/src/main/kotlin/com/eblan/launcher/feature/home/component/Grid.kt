@@ -18,26 +18,23 @@
 package com.eblan.launcher.feature.home.component
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.layout.ParentDataModifier
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ParentDataModifierNode
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -47,6 +44,7 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.util.getGridItemTextColor
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 @Composable
 internal fun GridLayout(
@@ -60,36 +58,57 @@ internal fun GridLayout(
     // Content
     content: @Composable BoxScope.(GridItem) -> Unit,
 ) {
-    SubcomposeLayout(modifier = modifier) { constraints ->
+    Layout(
+        modifier = modifier,
+        content = {
+            gridItems?.forEach { gridItem ->
+                key(gridItem.id) {
+                    GridLayoutItem(
+                        gridItem = gridItem,
+                        animate = animate,
+                        content = content,
+                    )
+                }
+            }
+        },
+    ) { measurables, constraints ->
         val cellWidth = constraints.maxWidth / columns
         val cellHeight = constraints.maxHeight / rows
 
-        layout(width = constraints.maxWidth, height = constraints.maxHeight) {
-            gridItems?.forEach { gridItem ->
-                subcompose(gridItem.id) {
-                    GridLayoutItem(
-                        // Item and Dimensions
-                        gridItem = gridItem,
-                        cellWidth = cellWidth,
-                        cellHeight = cellHeight,
-                        // Behavior and Modifier
-                        animate = animate,
-                        // Content
-                        content = content,
-                    )
-                }.forEach { measurable ->
-                    val parentData = measurable.parentData as GridItemParentData
+        val placeables = measurables.map { measurable ->
+            val parentData = measurable.parentData as GridItemParentData
+            val width = if (animate) {
+                (parentData.animState.columnSpan.value * cellWidth).roundToInt().coerceAtLeast(0)
+            } else {
+                parentData.columnSpan * cellWidth
+            }
+            val height = if (animate) {
+                (parentData.animState.rowSpan.value * cellHeight).roundToInt().coerceAtLeast(0)
+            } else {
+                parentData.rowSpan * cellHeight
+            }
+            val placeable = measurable.measure(
+                Constraints.fixed(
+                    width = width,
+                    height = height,
+                ),
+            )
+            placeable to parentData
+        }
 
-                    measurable.measure(
-                        Constraints.fixed(
-                            width = parentData.width,
-                            height = parentData.height,
-                        ),
-                    ).placeRelative(
-                        x = parentData.x,
-                        y = parentData.y,
-                    )
+        layout(width = constraints.maxWidth, height = constraints.maxHeight) {
+            placeables.forEach { (placeable, parentData) ->
+                val x = if (animate) {
+                    (parentData.animState.startColumn.value * cellWidth).roundToInt()
+                } else {
+                    parentData.startColumn * cellWidth
                 }
+                val y = if (animate) {
+                    (parentData.animState.startRow.value * cellHeight).roundToInt()
+                } else {
+                    parentData.startRow * cellHeight
+                }
+                placeable.placeRelative(x = x, y = y)
             }
         }
     }
@@ -104,12 +123,12 @@ internal fun SparkleGridLayout(
     gridItemTextColor: TextColor,
     gridItemCustomTextColor: Int,
     // Drag and Style
-    dragIntOffset: IntOffset,
+    dragIntOffsetProvider: () -> IntOffset,
     textColor: TextColor,
     // Modifier
     modifier: Modifier = Modifier,
 ) {
-    var gridPositionInRoot by remember { mutableStateOf(Offset.Zero) }
+    val layoutCoordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val currentTextColor = getGridItemTextColor(
         // Grid Item Text Colors
@@ -120,65 +139,57 @@ internal fun SparkleGridLayout(
         systemCustomTextColor = gridItemCustomTextColor,
     )
 
-    Canvas(
-        modifier = modifier.onGloballyPositioned { currentLayoutCoordinates ->
-            gridPositionInRoot = currentLayoutCoordinates.positionInRoot()
-        },
-    ) {
-        val cellWidth = size.width / columns
-        val cellHeight = size.height / rows
-        val dragPosition = Offset(
-            x = dragIntOffset.x - gridPositionInRoot.x,
-            y = dragIntOffset.y - gridPositionInRoot.y,
-        )
-        val fadeRadius = maxOf(cellWidth, cellHeight) * 2.5f
+    Box(
+        modifier = modifier
+            .captureLayoutCoordinates(layoutCoordinatesHolder)
+            .drawWithCache {
+                val cellWidth = size.width / columns
+                val cellHeight = size.height / rows
+                val fadeRadius = maxOf(cellWidth, cellHeight) * 2.5f
+                val sparkleRadius = 8.dp.toPx()
+                val sparkleInset = sparkleRadius * 0.2f
+                // Control points near the center pull each side inward, giving the sparkle its concave arms.
+                val sparklePath = Path().apply {
+                    moveTo(0f, -sparkleRadius)
+                    quadraticTo(sparkleInset, -sparkleInset, sparkleRadius, 0f)
+                    quadraticTo(sparkleInset, sparkleInset, 0f, sparkleRadius)
+                    quadraticTo(-sparkleInset, sparkleInset, -sparkleRadius, 0f)
+                    quadraticTo(-sparkleInset, -sparkleInset, 0f, -sparkleRadius)
+                    close()
+                }
 
-        fun fadeAlpha(center: Offset): Float {
-            val distance = hypot(
-                x = (center.x - dragPosition.x).toDouble(),
-                y = (center.y - dragPosition.y).toDouble(),
-            ).toFloat()
+                onDrawBehind {
+                    val gridPositionInRoot = layoutCoordinatesHolder.coordinates
+                        ?.takeIf { it.isAttached }
+                        ?.positionInRoot()
+                        ?: Offset.Zero
+                    val dragIntOffset = dragIntOffsetProvider()
+                    val dragPositionX = dragIntOffset.x - gridPositionInRoot.x
+                    val dragPositionY = dragIntOffset.y - gridPositionInRoot.y
 
-            return (1f - distance / fadeRadius).coerceIn(0f, 1f) * 0.85f
-        }
-
-        val sparkleRadius = 8.dp.toPx()
-        val sparkleInset = sparkleRadius * 0.2f
-        // Control points near the center pull each side inward, giving the sparkle its concave arms.
-        val sparklePath = Path().apply {
-            moveTo(0f, -sparkleRadius)
-            quadraticTo(sparkleInset, -sparkleInset, sparkleRadius, 0f)
-            quadraticTo(sparkleInset, sparkleInset, 0f, sparkleRadius)
-            quadraticTo(-sparkleInset, sparkleInset, -sparkleRadius, 0f)
-            quadraticTo(-sparkleInset, -sparkleInset, 0f, -sparkleRadius)
-            close()
-        }
-
-        fun drawSparkle(center: Offset) {
-            val alpha = fadeAlpha(center)
-
-            if (alpha == 0f) return
-
-            translate(left = center.x, top = center.y) {
-                drawPath(
-                    path = sparklePath,
-                    color = currentTextColor,
-                    alpha = alpha,
-                )
-            }
-        }
-
-        for (row in 0..rows) {
-            for (column in 0..columns) {
-                drawSparkle(
-                    Offset(
-                        x = column * cellWidth,
-                        y = row * cellHeight,
-                    ),
-                )
-            }
-        }
-    }
+                    for (row in 0..rows) {
+                        val centerY = row * cellHeight
+                        for (column in 0..columns) {
+                            val centerX = column * cellWidth
+                            val distance = hypot(
+                                x = (centerX - dragPositionX).toDouble(),
+                                y = (centerY - dragPositionY).toDouble(),
+                            ).toFloat()
+                            val alpha = (1f - distance / fadeRadius).coerceIn(0f, 1f) * 0.85f
+                            if (alpha > 0f) {
+                                translate(left = centerX, top = centerY) {
+                                    drawPath(
+                                        path = sparklePath,
+                                        color = currentTextColor,
+                                        alpha = alpha,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+    )
 }
 
 @Composable
@@ -193,97 +204,136 @@ internal fun HorizontalAppDrawerGridLayout(
     // Content
     content: @Composable BoxScope.(AppDrawerGridItem) -> Unit,
 ) {
-    SubcomposeLayout(modifier = modifier) { constraints ->
-        val cellWidth = constraints.maxWidth / columns
-        val cellHeight = constraints.maxHeight / rows
-
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            appDrawerGridItems?.forEachIndexed { index, appDrawerGridItem ->
-                val row = index / columns
-                val column = index % columns
-
-                subcompose(appDrawerGridItem.id) {
-                    Box(
-                        modifier = Modifier.gridItem(
-                            width = cellWidth,
-                            height = cellHeight,
-                            x = column * cellWidth,
-                            y = row * cellHeight,
-                        ),
-                    ) {
+    Layout(
+        modifier = modifier,
+        content = {
+            appDrawerGridItems?.forEach { appDrawerGridItem ->
+                key(appDrawerGridItem.id) {
+                    Box {
                         content(appDrawerGridItem)
                     }
-                }.forEach { measurable ->
-                    measurable.measure(
-                        Constraints.fixed(
-                            width = cellWidth,
-                            height = cellHeight,
-                        ),
-                    ).placeRelative(
-                        x = column * cellWidth,
-                        y = row * cellHeight,
-                    )
                 }
+            }
+        },
+    ) { measurables, constraints ->
+        val cellWidth = constraints.maxWidth / columns
+        val cellHeight = constraints.maxHeight / rows
+        val itemConstraints = Constraints.fixed(
+            width = cellWidth,
+            height = cellHeight,
+        )
+        val placeables = measurables.map { measurable ->
+            measurable.measure(itemConstraints)
+        }
+
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { index, placeable ->
+                val row = index / columns
+                val column = index % columns
+                placeable.placeRelative(
+                    x = column * cellWidth,
+                    y = row * cellHeight,
+                )
             }
         }
     }
 }
 
-@Composable
-internal fun animateGridIntAsState(
-    targetValue: Int,
-    animate: Boolean,
-): Int {
-    val animatable = remember {
-        Animatable(
-            initialValue = targetValue,
-            typeConverter = Int.VectorConverter,
-        )
-    }
-
-    LaunchedEffect(key1 = targetValue, key2 = animate) {
-        if (animate) {
-            animatable.animateTo(
-                targetValue = targetValue,
-                animationSpec = spring(visibilityThreshold = Int.VisibilityThreshold),
-            )
-        } else {
-            animatable.snapTo(targetValue)
-        }
-    }
-
-    return if (animate) animatable.value else targetValue
+private class GridItemAnimState(
+    startColumn: Float,
+    startRow: Float,
+    columnSpan: Float,
+    rowSpan: Float,
+) {
+    val startColumn = Animatable(startColumn)
+    val startRow = Animatable(startRow)
+    val columnSpan = Animatable(columnSpan)
+    val rowSpan = Animatable(rowSpan)
 }
 
 @Composable
 private fun GridLayoutItem(
     // Item and Dimensions
     gridItem: GridItem,
-    cellWidth: Int,
-    cellHeight: Int,
     // Behavior and Modifier
     animate: Boolean,
     modifier: Modifier = Modifier,
     // Content
     content: @Composable (BoxScope.(GridItem) -> Unit),
 ) {
-    val width = gridItem.columnSpan * cellWidth
-    val height = gridItem.rowSpan * cellHeight
+    val animState = remember {
+        GridItemAnimState(
+            startColumn = gridItem.startColumn.toFloat(),
+            startRow = gridItem.startRow.toFloat(),
+            columnSpan = gridItem.columnSpan.toFloat(),
+            rowSpan = gridItem.rowSpan.toFloat(),
+        )
+    }
 
-    val x = gridItem.startColumn * cellWidth
-    val y = gridItem.startRow * cellHeight
+    val targetStartColumn = gridItem.startColumn.toFloat()
+    val targetStartRow = gridItem.startRow.toFloat()
+    val targetColumnSpan = gridItem.columnSpan.toFloat()
+    val targetRowSpan = gridItem.rowSpan.toFloat()
 
-    val animatedWidth = animateGridIntAsState(targetValue = width, animate = animate)
-    val animatedHeight = animateGridIntAsState(targetValue = height, animate = animate)
-    val animatedX = animateGridIntAsState(targetValue = x, animate = animate)
-    val animatedY = animateGridIntAsState(targetValue = y, animate = animate)
+    LaunchedEffect(targetStartColumn, animate) {
+        if (animState.startColumn.value != targetStartColumn || animState.startColumn.isRunning) {
+            if (animate) {
+                animState.startColumn.animateTo(
+                    targetValue = targetStartColumn,
+                    animationSpec = spring(visibilityThreshold = 0.01f),
+                )
+            } else {
+                animState.startColumn.snapTo(targetStartColumn)
+            }
+        }
+    }
+
+    LaunchedEffect(targetStartRow, animate) {
+        if (animState.startRow.value != targetStartRow || animState.startRow.isRunning) {
+            if (animate) {
+                animState.startRow.animateTo(
+                    targetValue = targetStartRow,
+                    animationSpec = spring(visibilityThreshold = 0.01f),
+                )
+            } else {
+                animState.startRow.snapTo(targetStartRow)
+            }
+        }
+    }
+
+    LaunchedEffect(targetColumnSpan, animate) {
+        if (animState.columnSpan.value != targetColumnSpan || animState.columnSpan.isRunning) {
+            if (animate) {
+                animState.columnSpan.animateTo(
+                    targetValue = targetColumnSpan,
+                    animationSpec = spring(visibilityThreshold = 0.01f),
+                )
+            } else {
+                animState.columnSpan.snapTo(targetColumnSpan)
+            }
+        }
+    }
+
+    LaunchedEffect(targetRowSpan, animate) {
+        if (animState.rowSpan.value != targetRowSpan || animState.rowSpan.isRunning) {
+            if (animate) {
+                animState.rowSpan.animateTo(
+                    targetValue = targetRowSpan,
+                    animationSpec = spring(visibilityThreshold = 0.01f),
+                )
+            } else {
+                animState.rowSpan.snapTo(targetRowSpan)
+            }
+        }
+    }
 
     Box(
-        modifier = modifier.gridItem(
-            width = animatedWidth,
-            height = animatedHeight,
-            x = animatedX,
-            y = animatedY,
+        modifier = modifier.gridItemParentData(
+            startColumn = gridItem.startColumn,
+            startRow = gridItem.startRow,
+            columnSpan = gridItem.columnSpan,
+            rowSpan = gridItem.rowSpan,
+            animState = animState,
         ),
         content = {
             content(gridItem)
@@ -292,24 +342,64 @@ private fun GridLayoutItem(
 }
 
 private data class GridItemParentData(
-    val width: Int,
-    val height: Int,
-    val x: Int,
-    val y: Int,
+    val startColumn: Int,
+    val startRow: Int,
+    val columnSpan: Int,
+    val rowSpan: Int,
+    val animState: GridItemAnimState,
 )
 
-private fun Modifier.gridItem(
-    width: Int,
-    height: Int,
-    x: Int,
-    y: Int,
+private fun Modifier.gridItemParentData(
+    startColumn: Int,
+    startRow: Int,
+    columnSpan: Int,
+    rowSpan: Int,
+    animState: GridItemAnimState,
 ): Modifier = then(
-    object : ParentDataModifier {
-        override fun Density.modifyParentData(parentData: Any?): Any = GridItemParentData(
-            width = width,
-            height = height,
-            x = x,
-            y = y,
-        )
-    },
+    GridItemParentDataElement(
+        startColumn = startColumn,
+        startRow = startRow,
+        columnSpan = columnSpan,
+        rowSpan = rowSpan,
+        animState = animState,
+    ),
 )
+
+private data class GridItemParentDataElement(
+    val startColumn: Int,
+    val startRow: Int,
+    val columnSpan: Int,
+    val rowSpan: Int,
+    val animState: GridItemAnimState,
+) : ModifierNodeElement<GridItemParentDataNode>() {
+    override fun create() = GridItemParentDataNode(
+        parentData = GridItemParentData(
+            startColumn = startColumn,
+            startRow = startRow,
+            columnSpan = columnSpan,
+            rowSpan = rowSpan,
+            animState = animState,
+        ),
+    )
+
+    override fun update(node: GridItemParentDataNode) {
+        node.parentData = GridItemParentData(
+            startColumn = startColumn,
+            startRow = startRow,
+            columnSpan = columnSpan,
+            rowSpan = rowSpan,
+            animState = animState,
+        )
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "gridItemParentData"
+    }
+}
+
+private class GridItemParentDataNode(
+    var parentData: GridItemParentData,
+) : Modifier.Node(),
+    ParentDataModifierNode {
+    override fun Density.modifyParentData(parentData: Any?): Any = this@GridItemParentDataNode.parentData
+}

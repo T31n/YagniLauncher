@@ -112,9 +112,9 @@ internal fun WidgetScreen(
     screenHeight: Int,
     paddingValues: PaddingValues,
     // State
-    alpha: Float,
+    alphaProvider: () -> Float,
     isVisibleOverlay: Boolean,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     eblanAppWidgetProviderInfos: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>>,
     // Interaction
     drag: Drag,
@@ -152,7 +152,7 @@ internal fun WidgetScreen(
         screenHeight = screenHeight,
         // Gestures
         drag = drag,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Callbacks
         onDismiss = onDismiss,
         onGetLabel = onGetEblanAppWidgetProviderInfosByLabel,
@@ -164,8 +164,8 @@ internal fun WidgetScreen(
             .fillMaxSize()
             .padding(top = paddingValues.calculateTopPadding())
             .graphicsLayer {
-                translationY = swipeY
-                this.alpha = alpha
+                translationY = swipeYProvider()
+                alpha = alphaProvider()
                 clip = true
                 shape = RoundedCornerShape(
                     topStart = 20.dp,
@@ -245,7 +245,7 @@ internal fun WidgetScreen(
                         eblanAppWidgetProviderInfos = eblanUser?.let(eblanAppWidgetProviderInfos::get).orEmpty(),
                         // Layout
                         paddingValues = paddingValues,
-                        swipeY = swipeY,
+                        swipeYProvider = swipeYProvider,
                         rows = rows,
                         columns = columns,
                         screenWidth = screenWidth,
@@ -268,7 +268,7 @@ internal fun WidgetScreen(
                     eblanAppWidgetProviderInfos = eblanUser?.let(eblanAppWidgetProviderInfos::get).orEmpty(),
                     // Layout
                     paddingValues = paddingValues,
-                    swipeY = swipeY,
+                    swipeYProvider = swipeYProvider,
                     rows = rows,
                     columns = columns,
                     screenWidth = screenWidth,
@@ -321,7 +321,7 @@ private fun EblanAppWidgetProvidersPage(
     eblanAppWidgetProviderInfos: Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>,
     // Layout
     paddingValues: PaddingValues,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     rows: Int,
     columns: Int,
     screenWidth: Int,
@@ -346,7 +346,7 @@ private fun EblanAppWidgetProvidersPage(
     val nestedScrollConnection = rememberNestedScrollConnectionEffect(
         // Scroll State
         canScrollBackward = lazyListState.canScrollBackward,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Drag Callbacks
         onVerticalDrag = onVerticalDrag,
         onDragEnd = onDragEnd,

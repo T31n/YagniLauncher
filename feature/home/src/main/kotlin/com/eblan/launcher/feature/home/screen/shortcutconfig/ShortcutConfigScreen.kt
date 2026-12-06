@@ -112,8 +112,8 @@ internal fun ShortcutConfigScreen(
     screenHeight: Int,
     modifier: Modifier = Modifier,
     // State
-    swipeY: Float,
-    alpha: Float,
+    swipeYProvider: () -> Float,
+    alphaProvider: () -> Float,
     isVisibleOverlay: Boolean,
     drag: Drag,
     // Callbacks
@@ -150,7 +150,7 @@ internal fun ShortcutConfigScreen(
         screenHeight = screenHeight,
         // Gestures
         drag = drag,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Callbacks
         onDismiss = onDismiss,
         onGetLabel = onGetEblanShortcutConfigsByLabel,
@@ -162,8 +162,8 @@ internal fun ShortcutConfigScreen(
             .fillMaxSize()
             .padding(top = paddingValues.calculateTopPadding())
             .graphicsLayer {
-                translationY = swipeY
-                this.alpha = alpha
+                translationY = swipeYProvider()
+                alpha = alphaProvider()
                 clip = true
                 shape = RoundedCornerShape(
                     topStart = 20.dp,
@@ -244,7 +244,7 @@ internal fun ShortcutConfigScreen(
                         gridItemSettings = gridItemSettings,
                         // State
                         paddingValues = paddingValues,
-                        swipeY = swipeY,
+                        swipeYProvider = swipeYProvider,
                         isVisibleOverlay = isVisibleOverlay,
                         // Callbacks
                         onDragEnd = onDragEnd,
@@ -261,7 +261,7 @@ internal fun ShortcutConfigScreen(
                     gridItemSettings = gridItemSettings,
                     // State
                     paddingValues = paddingValues,
-                    swipeY = swipeY,
+                    swipeYProvider = swipeYProvider,
                     isVisibleOverlay = isVisibleOverlay,
                     // Callbacks
                     onDragEnd = onDragEnd,
@@ -308,7 +308,7 @@ private fun EblanShortcutConfigsPage(
     gridItemSettings: GridItemSettings,
     // State
     paddingValues: PaddingValues,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     isVisibleOverlay: Boolean,
     modifier: Modifier = Modifier,
     // Callbacks
@@ -327,7 +327,7 @@ private fun EblanShortcutConfigsPage(
     val nestedScrollConnection = rememberNestedScrollConnectionEffect(
         // Scroll State
         canScrollBackward = lazyListState.canScrollBackward,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Drag Callbacks
         onVerticalDrag = onVerticalDrag,
         onDragEnd = onDragEnd,

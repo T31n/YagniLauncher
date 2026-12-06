@@ -255,7 +255,7 @@ internal fun FolderEblanApplicationInfoItem(
             }
         }
 
-    val iconModifier = Modifier
+    val sharedElementModifier = Modifier
         .onGloballyPositioned { currentLayoutCoordinates ->
             intOffset = currentLayoutCoordinates.positionInRoot().round()
             intSize = currentLayoutCoordinates.size
@@ -283,7 +283,7 @@ internal fun FolderEblanApplicationInfoItem(
         val commonModifier = Modifier
             .size(gridItemSettings.iconSize.dp)
             .padding(gridItemSettings.iconPadding.dp)
-            .then(iconModifier)
+            .then(sharedElementModifier)
             .alpha(iconAlpha)
 
         if (icon != null) {
@@ -357,7 +357,7 @@ internal fun FolderEblanApplicationInfoItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(iconModifier)
+                .then(sharedElementModifier)
                 .alpha(textAlpha),
             text = folderEblanApplicationInfo.label,
             color = textColor,

@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -243,45 +245,49 @@ private fun LinePageIndicator(
     val trackWidth = (pageCount * 28).coerceIn(64, 160).dp
     val trackHeight = 4.dp
 
-    Canvas(
+    Spacer(
         modifier = modifier
             .width(trackWidth)
-            .height(trackHeight),
-    ) {
-        drawWithLayoutDirection {
-            val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
-            val trackPath = Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        rect = Rect(Offset.Zero, size),
-                        cornerRadius = cornerRadius,
-                    ),
-                )
-            }
+            .height(trackHeight)
+            .drawWithCache {
+                val cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                val trackPath = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            rect = Rect(Offset.Zero, size),
+                            cornerRadius = cornerRadius,
+                        ),
+                    )
+                }
+                val trackColor = color.copy(alpha = 0.3f)
+                val segmentWidth = size.width / pageCount
 
-            drawRoundRect(
-                color = color.copy(alpha = 0.3f),
-                cornerRadius = cornerRadius,
-            )
+                onDrawBehind {
+                    drawWithLayoutDirection {
+                        drawRoundRect(
+                            color = trackColor,
+                            cornerRadius = cornerRadius,
+                        )
 
-            val visualPosition = visualPagerPosition(
-                gridHorizontalPagerState = gridHorizontalPagerState,
-                pageCount = pageCount,
-                infiniteScroll = infiniteScroll,
-            )
-            val segmentWidth = size.width / pageCount
-            val startX = visualPosition * segmentWidth
+                        val visualPosition = visualPagerPosition(
+                            gridHorizontalPagerState = gridHorizontalPagerState,
+                            pageCount = pageCount,
+                            infiniteScroll = infiniteScroll,
+                        )
+                        val startX = visualPosition * segmentWidth
 
-            clipPath(trackPath) {
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(x = startX, y = 0f),
-                    size = Size(width = segmentWidth, height = size.height),
-                    cornerRadius = cornerRadius,
-                )
-            }
-        }
-    }
+                        clipPath(trackPath) {
+                            drawRoundRect(
+                                color = color,
+                                topLeft = Offset(x = startX, y = 0f),
+                                size = Size(width = segmentWidth, height = size.height),
+                                cornerRadius = cornerRadius,
+                            )
+                        }
+                    }
+                }
+            },
+    )
 }
 
 @Composable

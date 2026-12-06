@@ -19,7 +19,6 @@ package com.eblan.launcher.feature.home.screen.widget
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -45,24 +44,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -70,7 +63,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import coil3.compose.AsyncImage
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
@@ -78,6 +70,10 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.component.HomeHandler
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
+import com.eblan.launcher.feature.home.component.onDemandLayerCapture
+import com.eblan.launcher.feature.home.component.rememberOnDemandLayerCapture
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -99,7 +95,7 @@ internal fun AppWidgetScreen(
     screenHeight: Int,
     modifier: Modifier = Modifier,
     // Interaction
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     isVisibleOverlay: Boolean,
     // Callbacks
     onDismiss: () -> Unit,
@@ -130,25 +126,31 @@ internal fun AppWidgetScreen(
 
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val scrimAlpha = (1f - (swipeY / screenHeight.toFloat())).coerceIn(0f, 1f) * 0.32f
+    val isSheetVisible by remember(screenHeight, swipeYProvider) {
+        derivedStateOf { swipeYProvider() < screenHeight.toFloat() }
+    }
 
     LaunchedEffect(key1 = label, key2 = icon) {
         focusManager.clearFocus()
         keyboardController?.hide()
     }
 
-    BackHandler(enabled = swipeY < screenHeight.toFloat()) {
+    BackHandler(enabled = isSheetVisible) {
         onDismiss()
     }
 
-    HomeHandler(enabled = swipeY < screenHeight.toFloat()) {
+    HomeHandler(enabled = isSheetVisible) {
         onDismiss()
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = scrimAlpha))
+            .drawBehind {
+                val scrimAlpha =
+                    (1f - (swipeYProvider() / screenHeight.toFloat())).coerceIn(0f, 1f) * 0.32f
+                drawRect(Color.Black.copy(alpha = scrimAlpha))
+            }
             .run {
                 if (!isVisibleOverlay) {
                     pointerInput(Unit) {
@@ -168,7 +170,7 @@ internal fun AppWidgetScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset {
-                    IntOffset(x = 0, y = swipeY.roundToInt())
+                    IntOffset(x = 0, y = swipeYProvider().roundToInt())
                 }
                 .padding(
                     top = paddingValues.calculateTopPadding(),
@@ -268,10 +270,9 @@ private fun EblanAppWidgetScreenItem(
 ) {
     val scope = rememberCoroutineScope()
 
-    var intOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var intSize by remember { mutableStateOf(IntSize.Zero) }
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayer = rememberGraphicsLayer()
+    val layerCapture = rememberOnDemandLayerCapture()
 
     val id = remember { Uuid.random().toHexString() }
 
@@ -285,18 +286,43 @@ private fun EblanAppWidgetScreenItem(
                         detectTapGestures(
                             onLongPress = {
                                 scope.launch {
-                                    handleOnLongPressEblanAppWidgetScreenItem(
+                                    val gridItem = getWidgetGridItem(
+                                        // Identifiers
                                         // Widget Identification
                                         id = id,
-                                        eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
-                                        // Widget Settings and UI
+                                        serialNumber = eblanAppWidgetProviderInfo
+                                            // Widget Settings and UI
+                                            .serialNumber,
+                                        packageName = eblanAppWidgetProviderInfo.packageName,
+                                        componentName = eblanAppWidgetProviderInfo.componentName,
+                                        // Display Info
+                                        label = eblanAppWidgetProviderInfo.applicationLabel,
+                                        icon = eblanAppWidgetProviderInfo.applicationIcon,
+                                        preview = eblanAppWidgetProviderInfo.preview,
+                                        configure = eblanAppWidgetProviderInfo.configure,
+                                        // Layout and Dimensions
                                         gridItemSettings = gridItemSettings,
-                                        graphicsLayer = graphicsLayer,
-                                        // Widget Positioning
-                                        intOffset = intOffset,
-                                        intSize = intSize,
-                                        // Drag Callback
-                                        onDragAppWidget = onDragAppWidget,
+                                        page = 0,
+                                        minWidth = eblanAppWidgetProviderInfo.minWidth,
+                                        minHeight = eblanAppWidgetProviderInfo.minHeight,
+                                        targetCellWidth = eblanAppWidgetProviderInfo.targetCellWidth,
+                                        targetCellHeight = eblanAppWidgetProviderInfo.targetCellHeight,
+                                        resizeMode = eblanAppWidgetProviderInfo.resizeMode,
+                                        maxResizeWidth = eblanAppWidgetProviderInfo.maxResizeWidth,
+                                        maxResizeHeight = eblanAppWidgetProviderInfo.maxResizeHeight,
+                                        minResizeWidth = eblanAppWidgetProviderInfo.minResizeWidth,
+                                        minResizeHeight = eblanAppWidgetProviderInfo.minResizeHeight,
+                                    )
+
+                                    onDragAppWidget(
+                                        gridItem,
+                                        layerCapture.capture(),
+                                        coordinatesHolder.positionInRootOrZero(),
+                                        coordinatesHolder.sizeOrZero(),
+                                        SharedElementKey(
+                                            id = id,
+                                            parent = SharedElementKey.Parent.Grid,
+                                        ),
                                     )
                                 }
                             },
@@ -361,18 +387,8 @@ private fun EblanAppWidgetScreenItem(
             modifier = Modifier
                 .width(160.dp)
                 .height(100.dp)
-                .onGloballyPositioned { currentLayoutCoordinates ->
-                    intOffset = currentLayoutCoordinates.positionInRoot().round()
-
-                    intSize = currentLayoutCoordinates.size
-                }
-                .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-
-                    drawLayer(graphicsLayer)
-                },
+                .captureLayoutCoordinates(coordinatesHolder)
+                .onDemandLayerCapture(layerCapture),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
@@ -383,60 +399,4 @@ private fun EblanAppWidgetScreenItem(
             )
         }
     }
-}
-
-private suspend fun handleOnLongPressEblanAppWidgetScreenItem(
-    // Widget Identification
-    id: String,
-    eblanAppWidgetProviderInfo: EblanAppWidgetProviderInfo,
-    // Widget Settings and UI
-    gridItemSettings: GridItemSettings,
-    graphicsLayer: GraphicsLayer,
-    // Widget Positioning
-    intOffset: IntOffset,
-    intSize: IntSize,
-    // Drag Callback
-    onDragAppWidget: (
-        gridItem: GridItem,
-        imageBitmap: ImageBitmap,
-        intOffset: IntOffset,
-        intSize: IntSize,
-        sharedElementKey: SharedElementKey,
-    ) -> Unit,
-) {
-    val gridItem = getWidgetGridItem(
-        // Identifiers
-        id = id,
-        serialNumber = eblanAppWidgetProviderInfo.serialNumber,
-        packageName = eblanAppWidgetProviderInfo.packageName,
-        componentName = eblanAppWidgetProviderInfo.componentName,
-        // Display Info
-        label = eblanAppWidgetProviderInfo.applicationLabel,
-        icon = eblanAppWidgetProviderInfo.applicationIcon,
-        preview = eblanAppWidgetProviderInfo.preview,
-        configure = eblanAppWidgetProviderInfo.configure,
-        // Layout and Dimensions
-        gridItemSettings = gridItemSettings,
-        page = 0,
-        minWidth = eblanAppWidgetProviderInfo.minWidth,
-        minHeight = eblanAppWidgetProviderInfo.minHeight,
-        targetCellWidth = eblanAppWidgetProviderInfo.targetCellWidth,
-        targetCellHeight = eblanAppWidgetProviderInfo.targetCellHeight,
-        resizeMode = eblanAppWidgetProviderInfo.resizeMode,
-        maxResizeWidth = eblanAppWidgetProviderInfo.maxResizeWidth,
-        maxResizeHeight = eblanAppWidgetProviderInfo.maxResizeHeight,
-        minResizeWidth = eblanAppWidgetProviderInfo.minResizeWidth,
-        minResizeHeight = eblanAppWidgetProviderInfo.minResizeHeight,
-    )
-
-    onDragAppWidget(
-        gridItem,
-        graphicsLayer.toImageBitmap(),
-        intOffset,
-        intSize,
-        SharedElementKey(
-            id = id,
-            parent = SharedElementKey.Parent.Grid,
-        ),
-    )
 }

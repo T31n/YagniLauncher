@@ -42,6 +42,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -124,7 +125,8 @@ internal fun VerticalApplicationScreen(
     isSearchSharedBoundsEnabled: Boolean,
     // Gesture and Interaction State
     drag: Drag,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
+    isSwiping: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
     // Callbacks
@@ -240,7 +242,11 @@ internal fun VerticalApplicationScreen(
                 contentPadding = PaddingValues(horizontal = EblanSpacing.medium),
                 horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
             ) {
-                items(eblanApplicationInfoTags) { currentEblanApplicationInfoTag ->
+                items(
+                    items = eblanApplicationInfoTags,
+                    key = { currentEblanApplicationInfoTag -> currentEblanApplicationInfoTag.id },
+                    contentType = { "tag" },
+                ) { currentEblanApplicationInfoTag ->
                     TagElevatedFilterChip(
                         // Data
                         eblanApplicationInfoTag = currentEblanApplicationInfoTag,
@@ -286,7 +292,8 @@ internal fun VerticalApplicationScreen(
                 index = index,
                 // Animation and State
                 isVisibleOverlay = isVisibleOverlay,
-                swipeY = swipeY,
+                swipeYProvider = swipeYProvider,
+                isSwiping = isSwiping,
                 animations = animations,
                 isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                 // Settings and Data
@@ -362,7 +369,8 @@ private fun EblanApplicationInfosPage(
     modifier: Modifier = Modifier,
     // Animation and State
     isVisibleOverlay: Boolean,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
+    isSwiping: Boolean,
     animations: Boolean,
     isVisibleFolderEblanApplicationInfos: Boolean,
     // Settings and Data
@@ -469,7 +477,8 @@ private fun EblanApplicationInfosPage(
                 contentPadding = contentPadding,
                 screenHeight = screenHeight,
                 // State
-                swipeY = swipeY,
+                swipeYProvider = swipeYProvider,
+                isSwiping = isSwiping,
                 animations = animations,
                 appDrawerColumns = appDrawerColumns,
                 appDrawerRowsHeight = appDrawerRowsHeight,
@@ -522,7 +531,8 @@ private fun EblanApplicationInfosGrid(
     screenHeight: Int,
     modifier: Modifier = Modifier,
     // State
-    swipeY: Float,
+    swipeYProvider: () -> Float,
+    isSwiping: Boolean,
     animations: Boolean,
     appDrawerColumns: Int,
     appDrawerRowsHeight: Int,
@@ -587,14 +597,16 @@ private fun EblanApplicationInfosGrid(
     val nestedScrollConnection = rememberNestedScrollConnectionEffect(
         // Scroll State
         canScrollBackward = lazyGridState.canScrollBackward,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Drag Callbacks
         onVerticalDrag = onVerticalDrag,
         onDragEnd = onDragEnd,
     )
 
     val isDefaultLauncher by produceIsDefaultLauncherState()
-    val isScreenDismissed = swipeY.toInt() == screenHeight
+    val isScreenDismissed by remember(screenHeight, swipeYProvider) {
+        derivedStateOf { swipeYProvider().toInt() == screenHeight }
+    }
 
     LaunchedEffect(isScreenDismissed) {
         if (isScreenDismissed) {
@@ -621,6 +633,9 @@ private fun EblanApplicationInfosGrid(
                         key = { currentAppDrawerGridItem ->
                             currentAppDrawerGridItem.id
                         },
+                        contentType = { currentAppDrawerGridItem ->
+                            currentAppDrawerGridItem.data::class
+                        },
                     ) { currentAppDrawerGridItem ->
                         when (val data = currentAppDrawerGridItem.data) {
                             is AppDrawerGridItemData.ApplicationInfo -> {
@@ -638,7 +653,7 @@ private fun EblanApplicationInfosGrid(
                                     animations = animations,
                                     isVisibleOverlay = isVisibleOverlay,
                                     isScrollInProgress = lazyGridState.isScrollInProgress,
-                                    isSwiping = swipeY != 0f,
+                                    isSwiping = isSwiping,
                                     backgroundColor = backgroundColor,
                                     customBackgroundColor = customBackgroundColor,
                                     systemTextColor = systemTextColor,
@@ -670,7 +685,7 @@ private fun EblanApplicationInfosGrid(
                                             currentFolderEntry.id == data.folderEblanApplicationInfo.id
                                         },
                                     isScrollInProgress = lazyGridState.isScrollInProgress,
-                                    isSwiping = swipeY != 0f,
+                                    isSwiping = isSwiping,
                                     // Styling and Appearance
                                     backgroundColor = backgroundColor,
                                     customBackgroundColor = customBackgroundColor,
@@ -726,6 +741,9 @@ private fun EblanApplicationInfosGrid(
                         key = { currentAppDrawerGridItem ->
                             currentAppDrawerGridItem.id
                         },
+                        contentType = { currentAppDrawerGridItem ->
+                            currentAppDrawerGridItem.data::class
+                        },
                     ) { currentAppDrawerGridItem ->
                         when (val data = currentAppDrawerGridItem.data) {
                             is AppDrawerGridItemData.ApplicationInfo -> {
@@ -743,7 +761,7 @@ private fun EblanApplicationInfosGrid(
                                     animations = animations,
                                     isVisibleOverlay = isVisibleOverlay,
                                     isScrollInProgress = lazyGridState.isScrollInProgress,
-                                    isSwiping = swipeY != 0f,
+                                    isSwiping = isSwiping,
                                     backgroundColor = backgroundColor,
                                     customBackgroundColor = customBackgroundColor,
                                     systemTextColor = systemTextColor,

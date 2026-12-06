@@ -30,27 +30,45 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsContext
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
@@ -60,6 +78,10 @@ import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -191,6 +213,134 @@ internal fun Modifier.popup(
     }
 }
 
+internal class LayoutCoordinatesHolder {
+    var coordinates: LayoutCoordinates? = null
+
+    fun positionInRootOrZero(): IntOffset = coordinates?.takeIf { it.isAttached }?.positionInRoot()?.round() ?: IntOffset.Zero
+
+    fun sizeOrZero(): IntSize = coordinates?.takeIf { it.isAttached }?.size ?: IntSize.Zero
+}
+
+internal fun Modifier.captureLayoutCoordinates(
+    holder: LayoutCoordinatesHolder,
+): Modifier = onPlaced { currentLayoutCoordinates ->
+    holder.coordinates = currentLayoutCoordinates
+}
+
+internal class OnDemandLayerCapture(
+    private val graphicsContext: GraphicsContext,
+    private val coroutineScope: CoroutineScope,
+) : RememberObserver {
+    private var pendingCapture by mutableStateOf<CompletableDeferred<ImageBitmap>?>(null)
+    private var inFlightCapture: CompletableDeferred<ImageBitmap>? = null
+
+    override fun onRemembered() = Unit
+
+    override fun onForgotten() {
+        cancelAll()
+    }
+
+    override fun onAbandoned() {
+        cancelAll()
+    }
+
+    private fun cancelAll() {
+        pendingCapture?.cancel()
+        pendingCapture = null
+        inFlightCapture?.cancel()
+        inFlightCapture = null
+    }
+
+    suspend fun capture(): ImageBitmap {
+        val deferred = CompletableDeferred<ImageBitmap>()
+        pendingCapture?.cancel()
+        pendingCapture = deferred
+
+        return try {
+            deferred.await()
+        } finally {
+            if (pendingCapture === deferred) {
+                pendingCapture = null
+            }
+
+            if (inFlightCapture === deferred) {
+                inFlightCapture = null
+            }
+        }
+    }
+
+    fun ContentDrawScope.drawAndCaptureIfRequested(captureAlpha: Float = 1f) {
+        val deferred = pendingCapture
+
+        if (deferred == null || deferred === inFlightCapture) {
+            drawContent()
+            return
+        }
+
+        if (!coroutineScope.isActive) {
+            drawContent()
+            deferred.cancel()
+            return
+        }
+
+        inFlightCapture = deferred
+        val layer = graphicsContext.createGraphicsLayer()
+        var recorded = false
+        try {
+            layer.alpha = captureAlpha
+            layer.record {
+                this@drawAndCaptureIfRequested.drawContent()
+            }
+            drawLayer(layer)
+            recorded = true
+        } finally {
+            if (!recorded) {
+                graphicsContext.releaseGraphicsLayer(layer)
+                deferred.cancel()
+            }
+        }
+
+        val job = coroutineScope.launch {
+            try {
+                deferred.complete(layer.toImageBitmap())
+            } catch (throwable: Throwable) {
+                deferred.completeExceptionally(throwable)
+            }
+        }
+        job.invokeOnCompletion {
+            graphicsContext.releaseGraphicsLayer(layer)
+            if (!deferred.isCompleted) {
+                deferred.cancel()
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rememberOnDemandLayerCapture(): OnDemandLayerCapture {
+    val graphicsContext = LocalGraphicsContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    return remember(
+        key1 = graphicsContext,
+        key2 = coroutineScope,
+    ) {
+        OnDemandLayerCapture(
+            graphicsContext = graphicsContext,
+            coroutineScope = coroutineScope,
+        )
+    }
+}
+
+internal fun Modifier.onDemandLayerCapture(
+    capture: OnDemandLayerCapture,
+    captureAlpha: Float = 1f,
+): Modifier = drawWithContent {
+    with(capture) {
+        drawAndCaptureIfRequested(captureAlpha = captureAlpha)
+    }
+}
+
 @Composable
 internal fun Modifier.gridItemSharedElement(
     // Transition State
@@ -199,15 +349,35 @@ internal fun Modifier.gridItemSharedElement(
     // Visibility Control
     enabled: Boolean,
     visible: Boolean,
-): Modifier = if (enabled && visible) {
-    with(sharedTransitionScope) {
-        sharedElementWithCallerManagedVisibility(
-            sharedContentState = rememberSharedContentState(sharedElementKey),
-            visible = true,
-        )
+    isTarget: Boolean = true,
+): Modifier {
+    if (!enabled) return this
+
+    var keepAttached by remember(sharedElementKey) { mutableStateOf(isTarget) }
+
+    if (isTarget && !keepAttached) {
+        SideEffect {
+            keepAttached = true
+        }
+    } else if (!isTarget && keepAttached) {
+        LaunchedEffect(sharedTransitionScope, sharedElementKey) {
+            withFrameNanos { }
+            snapshotFlow { sharedTransitionScope.isTransitionActive }
+                .first { isTransitionActive -> !isTransitionActive }
+            keepAttached = false
+        }
     }
-} else {
-    this
+
+    return if (visible && (isTarget || keepAttached)) {
+        with(sharedTransitionScope) {
+            sharedElementWithCallerManagedVisibility(
+                sharedContentState = rememberSharedContentState(sharedElementKey),
+                visible = true,
+            )
+        }
+    } else {
+        this
+    }
 }
 
 internal fun Modifier.whiteBox(
@@ -454,18 +624,22 @@ internal fun Modifier.dashedResizeOutline(color: Color): Modifier {
         )
 
     return drawWithCache {
-        val stroke = Stroke(
-            width = 2.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(
-                intervals = floatArrayOf(dashLength, gapLength),
-                phase = dashPhase.value,
-            ),
-        )
+        val strokeWidth = 2.dp.toPx()
+        val cornerRadius = CornerRadius(12.dp.toPx())
+        val intervals = floatArrayOf(dashLength, gapLength)
 
         onDrawBehind {
+            val stroke = Stroke(
+                width = strokeWidth,
+                pathEffect = PathEffect.dashPathEffect(
+                    intervals = intervals,
+                    phase = dashPhase.value,
+                ),
+            )
+
             drawRoundRect(
                 color = color,
-                cornerRadius = CornerRadius(12.dp.toPx()),
+                cornerRadius = cornerRadius,
                 style = stroke,
             )
         }
