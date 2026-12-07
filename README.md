@@ -66,9 +66,9 @@ Cold startup (`timeToInitialDisplayMs`, 5 iterations, Android API 37):
 
 | Mode | Min | Median | Max |
 | :--- | :---: | :---: | :---: |
-| No Baseline Profile (`CompilationMode.None()`) | 509.1 ms | **530.3 ms** | 539.0 ms |
-| With Baseline Profile (`CompilationMode.Partial(Require)`) | 469.5 ms | **493.8 ms** | 529.9 ms |
-| **Improvement** | **−39.7 ms (−7.8%)** | **−36.5 ms (−6.9%)** | **−9.2 ms (−1.7%)** |
+| No Baseline Profile (`CompilationMode.None()`) | 489.0 ms | **520.9 ms** | 557.7 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 430.2 ms | **444.6 ms** | 563.7 ms |
+| **Improvement** | **−58.8 ms (−12.0%)** | **−76.3 ms (−14.7%)** | **+6.1 ms (+1.1%)** |
 <!-- BENCHMARK:END -->
 
 ### Running `StartupBenchmarks`
