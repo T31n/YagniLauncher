@@ -1,0 +1,1 @@
+- Much faster home screen scrolling and app loading with layout and performance optimizations.
