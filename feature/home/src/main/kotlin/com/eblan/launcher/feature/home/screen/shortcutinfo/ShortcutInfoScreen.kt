@@ -176,8 +176,10 @@ private fun ShortcutInfoMenuItem(
                         intSize = currentLayoutCoordinates.size
                     }
                     .pointerInput(
-                        key1 = isVisibleOverlay,
-                        key2 = gridItemSettings,
+                        isVisibleOverlay,
+                        gridItemSettings,
+                        eblanShortcutInfo,
+                        icon,
                     ) {
                         detectTapGestures(
                             onLongPress = {

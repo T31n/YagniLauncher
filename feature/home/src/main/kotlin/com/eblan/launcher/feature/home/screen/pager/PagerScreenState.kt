@@ -269,6 +269,7 @@ internal class PagerScreenState(
 
     val isAvailableSystemNavigation by derivedStateOf {
         applicationScreenSwipeY.value == screenHeight.toFloat() &&
+            applicationScreenSwipeY.targetValue == screenHeight.toFloat() &&
             !showSearchScreen &&
             !showWidgetScreen &&
             !showShortcutConfigScreen &&
