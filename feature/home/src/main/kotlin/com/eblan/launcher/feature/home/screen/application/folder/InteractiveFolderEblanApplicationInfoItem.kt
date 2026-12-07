@@ -43,11 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -78,8 +74,10 @@ import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_ROWS
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
+import com.eblan.launcher.feature.home.util.createApplicationFolderPreviewOverlay
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -127,7 +125,7 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
     onDismiss: () -> Unit,
     onLongPressFolderEblanApplicationInfoGridItem: (
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -334,7 +332,7 @@ private fun InteractiveEblanApplicationInfoItem(
     onDismiss: () -> Unit,
     onLongPressFolderEblanApplicationInfoGridItem: (
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -362,7 +360,20 @@ private fun InteractiveEblanApplicationInfoItem(
         top + intSize.height,
     )
 
-    val graphicsLayer = rememberGraphicsLayer()
+    val iconPath = getIconPath(
+        iconPackFilePath = iconPackFilePath,
+        customIcon = data.customIcon,
+        icon = data.icon,
+    )
+
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+    val currentIconImageRequest by rememberUpdatedState(iconImageRequest)
 
     Column(
         modifier = modifier
@@ -399,7 +410,7 @@ private fun InteractiveEblanApplicationInfoItem(
 
                                 onLongPressFolderEblanApplicationInfoGridItem(
                                     folderEblanApplicationInfoGridItem,
-                                    { graphicsLayer.toImageBitmap() },
+                                    OverlayContent.Icon(model = currentIconImageRequest),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -415,16 +426,7 @@ private fun InteractiveEblanApplicationInfoItem(
         verticalArrangement = verticalArrangement,
     ) {
         AsyncImage(
-            model = Builder(context)
-                .data(
-                    getIconPath(
-                        iconPackFilePath = iconPackFilePath,
-                        customIcon = data.customIcon,
-                        icon = data.icon,
-                    ),
-                )
-                .addLastModifiedToFileCacheKey(true)
-                .size(Size.ORIGINAL).build(),
+            model = iconImageRequest,
             contentDescription = null,
             modifier = Modifier
                 .size(iconSize)
@@ -442,13 +444,6 @@ private fun InteractiveEblanApplicationInfoItem(
                     enabled = animations && !isInProgress,
                     visible = !isScrollInProgress && !hasInteraction,
                 )
-                .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-
-                    drawLayer(graphicsLayer)
-                }
                 .alpha(itemAlpha),
         )
 
@@ -508,21 +503,54 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
     // Callbacks
     onLongPressFolderEblanApplicationInfoGridItem: (
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onTapFolderEblanApplicationInfoItem: (FolderEntry) -> Unit,
 ) {
+    val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     val maxLines = if (gridItemSettings.singleLineLabel) 1 else Int.MAX_VALUE
 
     val textAlpha = if (hasInteraction) 0f else 1f
     val iconAlpha = if (hasInteraction || isVisibleFolder) 0f else 1f
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
 
-    val graphicsLayer = rememberGraphicsLayer()
+    val currentCreateOverlayContent by rememberUpdatedState {
+        val icon = data.icon
+
+        if (icon != null) {
+            OverlayContent.Icon(model = icon)
+        } else {
+            createApplicationFolderPreviewOverlay(
+                context = context,
+                previewFolderEblanApplicationInfoGridItems = previewNestedFolderEblanApplicationInfoGridItems,
+                iconPackFilePaths = iconPackFilePaths,
+                gridItemTextColor = gridItemSettings.textColor,
+                gridItemCustomTextColor = gridItemSettings.customTextColor,
+                folderCornerRadius = folderCornerRadius,
+                folderBorderWidth = folderBorderWidth,
+                folderBorderColor = getFolderBorderColor(
+                    folderBorderColor = folderBorderColor,
+                    customFolderBorderColor = customFolderBorderColor,
+                ),
+                folderBackgroundColor = folderBackgroundColor,
+                customFolderBackgroundColor = customFolderBackgroundColor,
+                resolvedFolderBackgroundColor = getBackgroundColor(
+                    backgroundColor = folderBackgroundColor,
+                    customBackgroundColor = customFolderBackgroundColor,
+                    defaultColor = surfaceColor,
+                ),
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                defaultFolderIconTint = onSurfaceColor,
+            )
+        }
+    }
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
@@ -559,7 +587,7 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
 
                                 onLongPressFolderEblanApplicationInfoGridItem(
                                     folderEblanApplicationInfoGridItem,
-                                    { graphicsLayer.toImageBitmap() },
+                                    currentCreateOverlayContent(),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -591,13 +619,6 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
                     enabled = animations && !isInProgress,
                     visible = !isScrollInProgress && !hasInteraction,
                 )
-                .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-
-                    drawLayer(graphicsLayer)
-                }
                 .alpha(iconAlpha)
 
         if (data.icon != null) {

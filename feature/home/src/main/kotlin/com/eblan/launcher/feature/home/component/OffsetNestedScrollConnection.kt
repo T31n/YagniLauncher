@@ -30,13 +30,13 @@ import androidx.compose.ui.unit.Velocity
 internal fun rememberNestedScrollConnectionEffect(
     // Scroll State
     canScrollBackward: Boolean,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     // Drag Callbacks
     onVerticalDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
 ): OffsetNestedScrollConnection {
     val currentCanScrollBackward = rememberUpdatedState(canScrollBackward)
-    val currentSwipeY = rememberUpdatedState(swipeY)
+    val currentSwipeYProvider = rememberUpdatedState(swipeYProvider)
 
     return remember(
         key1 = onVerticalDrag,
@@ -44,7 +44,7 @@ internal fun rememberNestedScrollConnectionEffect(
     ) {
         OffsetNestedScrollConnection(
             canScrollBackward = currentCanScrollBackward,
-            swipeY = currentSwipeY,
+            swipeYProvider = currentSwipeYProvider,
             onVerticalDrag = onVerticalDrag,
             onDragEnd = onDragEnd,
         )
@@ -53,7 +53,7 @@ internal fun rememberNestedScrollConnectionEffect(
 
 internal class OffsetNestedScrollConnection(
     private val canScrollBackward: State<Boolean>,
-    private val swipeY: State<Float>,
+    private val swipeYProvider: State<() -> Float>,
     private val onVerticalDrag: (Float) -> Unit,
     private val onDragEnd: () -> Unit,
 ) : NestedScrollConnection {
@@ -63,7 +63,7 @@ internal class OffsetNestedScrollConnection(
     ): Offset {
         if (
             source == NestedScrollSource.UserInput &&
-            available.y < 0f && swipeY.value > 0f
+            available.y < 0f && swipeYProvider.value() > 0f
         ) {
             onVerticalDrag(available.y)
 
@@ -97,7 +97,7 @@ internal class OffsetNestedScrollConnection(
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        if (swipeY.value > 0f) {
+        if (swipeYProvider.value() > 0f) {
             onDragEnd()
         }
 

@@ -23,37 +23,33 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.drawToBitmap
 import coil3.compose.AsyncImage
 import com.eblan.launcher.domain.model.folder.FolderEntry
+import com.eblan.launcher.domain.model.folder.FolderPopup
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.TextColor
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.getGridItemTextColor
 import com.eblan.launcher.feature.home.util.getHorizontalAlignment
@@ -68,9 +64,12 @@ internal fun InteractiveGridItem(
     // Item Data
     gridItem: GridItem,
     gridItemSettings: GridItemSettings,
-    sharedElementKey: SharedElementKey,
-    hasNotifications: Boolean,
+    sharedElementParent: SharedElementKey.Parent,
+    activeSharedElementKey: SharedElementKey?,
+    isNotificationAccessGranted: Boolean,
+    statusBarNotifications: Map<String, Int>,
     moveGridItemResult: MoveGridItemResult?,
+    folderPopups: Map<String, FolderPopup>,
     // Layout and Dimensions
     cellWidth: Int,
     cellHeight: Int,
@@ -92,15 +91,11 @@ internal fun InteractiveGridItem(
     // State and Flags
     drag: Drag,
     hasShortcutHostPermission: Boolean,
-    isScrollInProgress: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleFolderGridItems: Boolean,
     isVisibleFolder: Boolean,
     lockMovement: Boolean,
     isDragging: Boolean,
-    showGridItemMenu: Boolean,
-    folderGridItems: List<GridItem>?,
-    previewFolderGridItems: List<GridItem>?,
     modifier: Modifier = Modifier,
     // Callbacks
     onOpenAppDrawer: () -> Unit,
@@ -111,16 +106,34 @@ internal fun InteractiveGridItem(
     onResetGrid: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onTapFolderGridItem: (FolderEntry) -> Unit,
-    onDragGridItem: () -> Unit,
 ) {
-    val isSelected =
-        moveGridItemResult != null && moveGridItemResult.movingGridItem.id == gridItem.id
+    val currentFolderPopup = folderPopups[gridItem.id]
+
+    val sharedElementKey = SharedElementKey(
+        id = gridItem.id,
+        parent = sharedElementParent,
+    )
+
+    val isFolderItem = gridItem.data is GridItemData.Folder
+
+    val isSelected = moveGridItemResult?.movingGridItem?.id == gridItem.id
+
+    val isSharedElementTarget = activeSharedElementKey == sharedElementKey
+
+    val folderMoveGridItemResult = if (isFolderItem) moveGridItemResult else null
+
+    val activeFolderPreviewSharedElementId =
+        if (isFolderItem && activeSharedElementKey?.parent == sharedElementParent) {
+            activeSharedElementKey.id
+        } else {
+            null
+        }
 
     val currentGridItemSettings = if (gridItem.override) {
         gridItem.gridItemSettings
@@ -144,16 +157,27 @@ internal fun InteractiveGridItem(
 
     val isVisibleWhiteBox = hasInteraction && drag == Drag.Dragging
 
-    val sourceBounds = getSourceBounds(
-        // Grid Item
-        gridItem = gridItem,
-        // Dimensions
-        cellWidth = cellWidth,
-        cellHeight = cellHeight,
-        // Offsets
-        leftPadding = leftPadding,
-        topOffset = topOffset,
-    )
+    val sourceBounds = remember(
+        gridItem.startColumn,
+        gridItem.startRow,
+        gridItem.columnSpan,
+        gridItem.rowSpan,
+        cellWidth,
+        cellHeight,
+        leftPadding,
+        topOffset,
+    ) {
+        getSourceBounds(
+            // Grid Item
+            gridItem = gridItem,
+            // Dimensions
+            cellWidth = cellWidth,
+            cellHeight = cellHeight,
+            // Offsets
+            leftPadding = leftPadding,
+            topOffset = topOffset,
+        )
+    }
 
     val horizontalAlignment =
         getHorizontalAlignment(currentGridItemSettings.horizontalAlignment)
@@ -166,19 +190,6 @@ internal fun InteractiveGridItem(
 
     val maxLines = if (currentGridItemSettings.singleLineLabel) 1 else Int.MAX_VALUE
 
-    LaunchedEffect(
-        key1 = drag,
-        key2 = hasInteraction,
-        key3 = showGridItemMenu,
-    ) {
-        if (drag == Drag.Dragging &&
-            hasInteraction &&
-            showGridItemMenu
-        ) {
-            onDragGridItem()
-        }
-    }
-
     when (val data = gridItem.data) {
         is GridItemData.ApplicationInfo -> {
             InteractiveApplicationInfoGridItem(
@@ -187,10 +198,11 @@ internal fun InteractiveGridItem(
                 data = data,
                 gridItemSettings = currentGridItemSettings,
                 // State
-                isScrollInProgress = isScrollInProgress,
+                isSharedElementTarget = isSharedElementTarget,
                 hasInteraction = hasInteraction,
                 animations = animations,
-                hasNotifications = hasNotifications,
+                hasNotifications = isNotificationAccessGranted &&
+                    (statusBarNotifications[data.packageName] ?: 0) > 0,
                 iconPackFilePath = iconPackFilePaths[data.componentName],
                 // Appearance
                 textColor = currentTextColor,
@@ -224,7 +236,7 @@ internal fun InteractiveGridItem(
                 sharedTransitionScope = sharedTransitionScope,
                 // State
                 hasInteraction = hasInteraction,
-                isScrollInProgress = isScrollInProgress,
+                isSharedElementTarget = isSharedElementTarget,
                 // Appearance
                 textColor = currentTextColor,
                 isVisibleOverlay = isVisibleOverlay,
@@ -244,7 +256,7 @@ internal fun InteractiveGridItem(
                 gridItemSettings = currentGridItemSettings,
                 // State
                 hasShortcutHostPermission = hasShortcutHostPermission,
-                isScrollInProgress = isScrollInProgress,
+                isSharedElementTarget = isSharedElementTarget,
                 isVisibleFolders = isVisibleFolderGridItems,
                 isVisibleOverlay = isVisibleOverlay,
                 hasInteraction = hasInteraction,
@@ -278,13 +290,14 @@ internal fun InteractiveGridItem(
                 // Transition
                 sharedTransitionScope = sharedTransitionScope,
                 sharedElementKey = sharedElementKey,
+                isSharedElementTarget = isSharedElementTarget,
+                activeFolderPreviewSharedElementId = activeFolderPreviewSharedElementId,
                 // Configuration
                 iconPackFilePaths = iconPackFilePaths,
-                folderGridItems = folderGridItems,
-                previewFolderGridItems = previewFolderGridItems,
+                folderGridItems = currentFolderPopup?.folderGridItems,
+                previewFolderGridItems = currentFolderPopup?.previewFolderGridItems,
                 gridItemSettings = currentGridItemSettings,
                 // State
-                isScrollInProgress = isScrollInProgress,
                 isVisibleFolder = isVisibleFolder,
                 isVisibleOverlay = isVisibleOverlay,
                 isDragging = isDragging,
@@ -292,7 +305,7 @@ internal fun InteractiveGridItem(
                 isVisibleWhiteBox = isVisibleWhiteBox,
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 animations = animations,
-                moveGridItemResult = moveGridItemResult,
+                moveGridItemResult = folderMoveGridItemResult,
                 drag = drag,
                 lockMovement = lockMovement,
                 // Appearance
@@ -328,7 +341,7 @@ internal fun InteractiveGridItem(
                 data = data,
                 gridItemSettings = currentGridItemSettings,
                 // State Flags
-                isScrollInProgress = isScrollInProgress,
+                isSharedElementTarget = isSharedElementTarget,
                 isVisibleFolders = isVisibleFolderGridItems,
                 isVisibleOverlay = isVisibleOverlay,
                 hasInteraction = hasInteraction,
@@ -365,7 +378,7 @@ private fun InteractiveWidgetGridItem(
     sharedTransitionScope: SharedTransitionScope,
     // State
     hasInteraction: Boolean,
-    isScrollInProgress: Boolean,
+    isSharedElementTarget: Boolean,
     // Appearance
     textColor: Color,
     isVisibleOverlay: Boolean,
@@ -375,7 +388,7 @@ private fun InteractiveWidgetGridItem(
     // Callback
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -384,16 +397,16 @@ private fun InteractiveWidgetGridItem(
     val appWidgetHost = LocalAppWidgetHost.current
     val appWidgetManager = LocalAppWidgetManager.current
 
-    val appWidgetInfo = appWidgetManager.getAppWidgetInfo(data.appWidgetId)
+    val appWidgetInfo = remember(appWidgetManager, data.appWidgetId) {
+        appWidgetManager.getAppWidgetInfo(data.appWidgetId)
+    }
 
-    val graphicsLayer = rememberGraphicsLayer()
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val alpha = if (hasInteraction) 0f else 1f
 
-    var intOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var intSize by remember { mutableStateOf(IntSize.Zero) }
-
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
+    val currentWidgetPreviewModel by rememberUpdatedState(data.preview ?: data.icon)
 
     Box(
         modifier = modifier
@@ -402,27 +415,19 @@ private fun InteractiveWidgetGridItem(
     ) {
         val commonModifier = Modifier
             .matchParentSize()
-            .onGloballyPositioned { currentLayoutCoordinates ->
-                intOffset = currentLayoutCoordinates.positionInRoot().round()
-
-                intSize = currentLayoutCoordinates.size
-            }
+            .captureLayoutCoordinates(coordinatesHolder)
             .gridItemSharedElement(
                 // Transition State
                 sharedTransitionScope = sharedTransitionScope,
                 sharedElementKey = sharedElementKey,
                 // Visibility Control
                 enabled = animations,
-                visible = !isScrollInProgress && !hasInteraction,
+                visible = !hasInteraction,
+                isTarget = isSharedElementTarget,
             )
-            .drawWithContent {
-                graphicsLayer.record {
-                    this@drawWithContent.drawContent()
-                }
-
-                drawLayer(graphicsLayer)
+            .graphicsLayer {
+                this.alpha = alpha
             }
-            .alpha(alpha)
 
         if (appWidgetInfo != null) {
             AndroidView(
@@ -436,11 +441,22 @@ private fun InteractiveWidgetGridItem(
                 update = { currentAppWidgetHostView ->
                     if (!isVisibleOverlay) {
                         currentAppWidgetHostView.setOnLongClickListener {
+                            val overlayContent = if (
+                                currentAppWidgetHostView.width > 0 &&
+                                currentAppWidgetHostView.height > 0
+                            ) {
+                                OverlayContent.Bitmap(
+                                    imageBitmap = currentAppWidgetHostView.drawToBitmap().asImageBitmap(),
+                                )
+                            } else {
+                                OverlayContent.Icon(model = currentWidgetPreviewModel)
+                            }
+
                             currentOnLongPressGridItem(
                                 gridItem,
-                                { graphicsLayer.toImageBitmap() },
-                                intOffset,
-                                intSize,
+                                overlayContent,
+                                coordinatesHolder.positionInRootOrZero(),
+                                coordinatesHolder.sizeOrZero(),
                                 sharedElementKey,
                             )
 
@@ -459,9 +475,9 @@ private fun InteractiveWidgetGridItem(
                             {
                                 currentOnLongPressGridItem(
                                     gridItem,
-                                    { graphicsLayer.toImageBitmap() },
-                                    intOffset,
-                                    intSize,
+                                    OverlayContent.Icon(model = currentWidgetPreviewModel),
+                                    coordinatesHolder.positionInRootOrZero(),
+                                    coordinatesHolder.sizeOrZero(),
                                     sharedElementKey,
                                 )
                             }

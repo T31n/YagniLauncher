@@ -375,7 +375,7 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
             )
         }
 
-    val iconModifier = Modifier
+    val sharedElementModifier = Modifier
         .size(gridItemSettings.iconSize.dp)
         .padding(gridItemSettings.iconPadding.dp)
         .onGloballyPositioned { currentLayoutCoordinates ->
@@ -392,7 +392,7 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
                 .crossfade(false)
                 .build(),
             contentDescription = null,
-            modifier = iconModifier,
+            modifier = sharedElementModifier,
             placeholder = ColorPainter(Color.Transparent),
             error = ColorPainter(Color.Transparent),
         )

@@ -61,13 +61,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -96,6 +91,7 @@ import com.eblan.launcher.feature.home.component.ScreenEffect
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
 import com.eblan.launcher.feature.home.component.rememberNestedScrollConnectionEffect
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
@@ -112,9 +108,9 @@ internal fun WidgetScreen(
     screenHeight: Int,
     paddingValues: PaddingValues,
     // State
-    alpha: Float,
+    alphaProvider: () -> Float,
     isVisibleOverlay: Boolean,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     eblanAppWidgetProviderInfos: Map<EblanUser, Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>>,
     // Interaction
     drag: Drag,
@@ -127,7 +123,7 @@ internal fun WidgetScreen(
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -152,7 +148,7 @@ internal fun WidgetScreen(
         screenHeight = screenHeight,
         // Gestures
         drag = drag,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Callbacks
         onDismiss = onDismiss,
         onGetLabel = onGetEblanAppWidgetProviderInfosByLabel,
@@ -164,8 +160,8 @@ internal fun WidgetScreen(
             .fillMaxSize()
             .padding(top = paddingValues.calculateTopPadding())
             .graphicsLayer {
-                translationY = swipeY
-                this.alpha = alpha
+                translationY = swipeYProvider()
+                alpha = alphaProvider()
                 clip = true
                 shape = RoundedCornerShape(
                     topStart = 20.dp,
@@ -245,7 +241,7 @@ internal fun WidgetScreen(
                         eblanAppWidgetProviderInfos = eblanUser?.let(eblanAppWidgetProviderInfos::get).orEmpty(),
                         // Layout
                         paddingValues = paddingValues,
-                        swipeY = swipeY,
+                        swipeYProvider = swipeYProvider,
                         rows = rows,
                         columns = columns,
                         screenWidth = screenWidth,
@@ -268,7 +264,7 @@ internal fun WidgetScreen(
                     eblanAppWidgetProviderInfos = eblanUser?.let(eblanAppWidgetProviderInfos::get).orEmpty(),
                     // Layout
                     paddingValues = paddingValues,
-                    swipeY = swipeY,
+                    swipeYProvider = swipeYProvider,
                     rows = rows,
                     columns = columns,
                     screenWidth = screenWidth,
@@ -321,7 +317,7 @@ private fun EblanAppWidgetProvidersPage(
     eblanAppWidgetProviderInfos: Map<EblanApplicationInfoGroup, List<EblanAppWidgetProviderInfo>>,
     // Layout
     paddingValues: PaddingValues,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     rows: Int,
     columns: Int,
     screenWidth: Int,
@@ -336,7 +332,7 @@ private fun EblanAppWidgetProvidersPage(
     // Actions
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -346,7 +342,7 @@ private fun EblanAppWidgetProvidersPage(
     val nestedScrollConnection = rememberNestedScrollConnectionEffect(
         // Scroll State
         canScrollBackward = lazyListState.canScrollBackward,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // Drag Callbacks
         onVerticalDrag = onVerticalDrag,
         onDragEnd = onDragEnd,
@@ -406,7 +402,7 @@ private fun EblanApplicationInfoItem(
     // Actions
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -492,7 +488,7 @@ private fun EblanAppWidgetProviderInfoItem(
     // Actions
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -500,12 +496,8 @@ private fun EblanAppWidgetProviderInfoItem(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val scope = rememberCoroutineScope()
-
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
-
-    val graphicsLayer = rememberGraphicsLayer()
 
     Column(
         modifier = modifier
@@ -517,20 +509,17 @@ private fun EblanAppWidgetProviderInfoItem(
             ) {
                 detectTapGestures(
                     onLongPress = {
-                        scope.launch {
-                            handleOnLongPress(
-                                // Widget Info
-                                eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
-                                gridItemSettings = gridItemSettings,
-                                // Graphics and Positioning
-                                graphicsLayer = graphicsLayer,
-                                intOffset = intOffset,
-                                intSize = intSize,
-                                keyboardController = keyboardController,
-                                // Drag Callback
-                                onDragWidget = onDragWidget,
-                            )
-                        }
+                        handleOnLongPress(
+                            // Widget Info
+                            eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
+                            gridItemSettings = gridItemSettings,
+                            // Positioning
+                            intOffset = intOffset,
+                            intSize = intSize,
+                            keyboardController = keyboardController,
+                            // Drag Callback
+                            onDragWidget = onDragWidget,
+                        )
                     },
                 )
             },
@@ -545,13 +534,6 @@ private fun EblanAppWidgetProviderInfoItem(
                     intOffset = currentLayoutCoordinates.positionInRoot().round()
 
                     intSize = currentLayoutCoordinates.size
-                }
-                .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-
-                    drawLayer(graphicsLayer)
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -613,19 +595,18 @@ private fun EblanAppWidgetProviderInfoItem(
     }
 }
 
-private suspend fun handleOnLongPress(
+private fun handleOnLongPress(
     // Widget Info
     eblanAppWidgetProviderInfo: EblanAppWidgetProviderInfo,
     gridItemSettings: GridItemSettings,
-    // Graphics and Positioning
-    graphicsLayer: GraphicsLayer,
+    // Positioning
     intOffset: IntOffset,
     intSize: IntSize,
     keyboardController: SoftwareKeyboardController?,
     // Drag Callback
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -662,7 +643,12 @@ private suspend fun handleOnLongPress(
 
     onDragWidget(
         gridItem,
-        graphicsLayer.toImageBitmap(),
+        OverlayContent.Icon(
+            model = eblanAppWidgetProviderInfo.preview
+                ?: eblanAppWidgetProviderInfo.applicationIcon,
+            contentScale = ContentScale.Fit,
+            fillMaxSize = false,
+        ),
         intOffset,
         intSize,
         SharedElementKey(

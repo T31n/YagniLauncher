@@ -34,28 +34,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest.Builder
@@ -66,19 +57,24 @@ import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
+import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.pager.handleConflictingGridItem
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
+import com.eblan.launcher.feature.home.util.createGridItemFolderPreviewOverlay
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -96,13 +92,14 @@ internal fun InteractiveFolderGridItem(
     // Transition
     sharedTransitionScope: SharedTransitionScope,
     sharedElementKey: SharedElementKey,
+    isSharedElementTarget: Boolean,
+    activeFolderPreviewSharedElementId: String?,
     // Configuration
     iconPackFilePaths: Map<String, String?>,
     folderGridItems: List<GridItem>?,
     previewFolderGridItems: List<GridItem>?,
     gridItemSettings: GridItemSettings,
     // State
-    isScrollInProgress: Boolean,
     isVisibleFolder: Boolean,
     isVisibleOverlay: Boolean,
     isDragging: Boolean,
@@ -139,7 +136,7 @@ internal fun InteractiveFolderGridItem(
     onResetGrid: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -151,10 +148,7 @@ internal fun InteractiveFolderGridItem(
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
 
-    var intOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var intSize by remember { mutableStateOf(IntSize.Zero) }
-
-    val graphicsLayer = rememberGraphicsLayer()
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val currentDrag = rememberUpdatedState(drag)
     val currentIsDragging = rememberUpdatedState(isDragging)
@@ -182,24 +176,72 @@ internal fun InteractiveFolderGridItem(
     }
 
     val icon = data.icon
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
 
-    LaunchedEffect(moveGridItemResult) {
-        handleConflictingGridItem(
-            // Grid Item State
-            gridItemId = currentGridItemId,
-            folderGridItems = currentFolderGridItems,
-            moveGridItemResult = moveGridItemResult,
-            // Drag State
-            drag = currentDrag,
-            isDragging = currentIsDragging,
-            isVisibleOverlay = currentIsVisibleOverlay,
-            lockMovement = currentLockMovement,
-            // Layout Dimensions
-            intOffset = intOffset,
-            intSize = intSize,
-            // Callbacks
-            onShowFolderWhenDragging = currentOnShowFolderWhenDragging,
-        )
+    val currentCreateOverlayContent by rememberUpdatedState {
+        if (gridItemSettings.layoutType == LayoutType.LabelOnly) {
+            OverlayContent.Label(
+                text = data.label,
+                color = textColor,
+                fontSize = gridItemSettings.textSize.sp,
+                maxLines = maxLines,
+            )
+        } else if (icon != null) {
+            OverlayContent.Icon(model = icon)
+        } else {
+            createGridItemFolderPreviewOverlay(
+                context = context,
+                previewFolderGridItems = previewFolderGridItems,
+                iconPackFilePaths = iconPackFilePaths,
+                hasShortcutHostPermission = hasShortcutHostPermission,
+                gridItemTextColor = gridItemSettings.textColor,
+                gridItemCustomTextColor = gridItemSettings.customTextColor,
+                folderCornerRadius = folderCornerRadius,
+                folderBorderWidth = folderBorderWidth,
+                folderBorderColor = getFolderBorderColor(
+                    folderBorderColor = folderBorderColor,
+                    customFolderBorderColor = customFolderBorderColor,
+                ),
+                folderBackgroundColor = folderBackgroundColor,
+                customFolderBackgroundColor = customFolderBackgroundColor,
+                resolvedFolderBackgroundColor = getBackgroundColor(
+                    backgroundColor = folderBackgroundColor,
+                    customBackgroundColor = customFolderBackgroundColor,
+                    defaultColor = surfaceColor,
+                ),
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                defaultFolderIconTint = onSurfaceColor,
+            )
+        }
+    }
+
+    if (moveGridItemResult?.conflictingGridItem?.id == gridItem.id) {
+        LaunchedEffect(moveGridItemResult) {
+            handleConflictingGridItem(
+                // Grid Item State
+                gridItemId = currentGridItemId,
+                folderGridItems = currentFolderGridItems,
+                moveGridItemResult = moveGridItemResult,
+                // Drag State
+                drag = currentDrag,
+                isDragging = currentIsDragging,
+                isVisibleOverlay = currentIsVisibleOverlay,
+                lockMovement = currentLockMovement,
+                // Layout Dimensions
+                intOffsetProvider = coordinatesHolder::positionInRootOrZero,
+                intSizeProvider = coordinatesHolder::sizeOrZero,
+                // Callbacks
+                onShowFolderWhenDragging = currentOnShowFolderWhenDragging,
+            )
+        }
+    }
+
+    if (isMovingItemInFolder && !isVisibleFolder && (drag == Drag.Cancel || drag == Drag.End)) {
+        LaunchedEffect(drag) {
+            onResetGrid()
+        }
     }
 
     val itemModifier = modifier
@@ -240,13 +282,15 @@ internal fun InteractiveFolderGridItem(
                         onLongPress = {
                             currentOnLongPressGridItem(
                                 gridItem,
-                                { graphicsLayer.toImageBitmap() },
-                                intOffset,
-                                intSize,
+                                currentCreateOverlayContent(),
+                                coordinatesHolder.positionInRootOrZero(),
+                                coordinatesHolder.sizeOrZero(),
                                 sharedElementKey,
                             )
                         },
                         onTap = {
+                            val intOffset = coordinatesHolder.positionInRootOrZero()
+                            val intSize = coordinatesHolder.sizeOrZero()
                             currentOnTapFolderGridItem(
                                 FolderEntry(
                                     id = gridItem.id,
@@ -272,32 +316,26 @@ internal fun InteractiveFolderGridItem(
             onOpenAppDrawer = onOpenAppDrawer,
         )
 
-    val iconModifier = Modifier
-        .onGloballyPositioned { currentLayoutCoordinates ->
-            intOffset = currentLayoutCoordinates.positionInRoot().round()
-            intSize = currentLayoutCoordinates.size
-        }
+    val sharedElementModifier = Modifier
+        .captureLayoutCoordinates(coordinatesHolder)
         .gridItemSharedElement(
             // Transition State
             sharedTransitionScope = sharedTransitionScope,
             sharedElementKey = sharedElementKey,
             // Visibility Control
             enabled = animations,
-            visible = !isScrollInProgress && !hasInteraction,
+            visible = !hasInteraction,
+            isTarget = isSharedElementTarget,
         )
-        .drawWithContent {
-            graphicsLayer.record {
-                this@drawWithContent.drawContent()
-            }
-            drawLayer(graphicsLayer)
-        }
 
     val iconContent: @Composable () -> Unit = {
         val commonModifier = Modifier
             .size(gridItemSettings.iconSize.dp)
             .padding(gridItemSettings.iconPadding.dp)
-            .then(iconModifier)
-            .alpha(iconAlpha)
+            .then(sharedElementModifier)
+            .graphicsLayer {
+                this.alpha = iconAlpha
+            }
 
         if (icon != null) {
             AsyncImage(
@@ -338,12 +376,9 @@ internal fun InteractiveFolderGridItem(
                             gridItemTextColor = gridItemSettings.textColor,
                             gridItemCustomTextColor = gridItemSettings.customTextColor,
                             movingGridItemId = movingGridItemId,
-                            drag = drag,
-                            isMovingItemInFolder = isMovingItemInFolder,
+                            isSharedElementTarget = activeFolderPreviewSharedElementId == currentPreviewFolderGridItem.id,
                             // State
-                            isScrollInProgress = isScrollInProgress,
                             isVisibleOverlay = isVisibleOverlay,
-                            isVisibleFolders = isVisibleFolder,
                             hasShortcutHostPermission = hasShortcutHostPermission,
                             animations = animations,
                             // Appearance
@@ -354,8 +389,6 @@ internal fun InteractiveFolderGridItem(
                             iconPackFilePath = (currentPreviewFolderGridItem.data as? GridItemData.ApplicationInfo)?.componentName?.let(
                                 iconPackFilePaths::get,
                             ),
-                            // Actions
-                            onResetGrid = onResetGrid,
                         )
                     },
                 )
@@ -367,7 +400,9 @@ internal fun InteractiveFolderGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .alpha(textAlpha),
+                .graphicsLayer {
+                    this.alpha = textAlpha
+                },
             text = data.label,
             color = textColor,
             textAlign = TextAlign.Center,
@@ -381,8 +416,10 @@ internal fun InteractiveFolderGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(iconModifier)
-                .alpha(textAlpha),
+                .then(sharedElementModifier)
+                .graphicsLayer {
+                    this.alpha = textAlpha
+                },
             text = data.label,
             color = textColor,
             textAlign = TextAlign.Center,
@@ -417,12 +454,9 @@ private fun PreviewFolderGridItem(
     gridItemTextColor: TextColor,
     gridItemCustomTextColor: Int,
     movingGridItemId: String?,
-    drag: Drag,
-    isMovingItemInFolder: Boolean,
+    isSharedElementTarget: Boolean,
     // State
-    isScrollInProgress: Boolean,
     isVisibleOverlay: Boolean,
-    isVisibleFolders: Boolean,
     hasShortcutHostPermission: Boolean,
     animations: Boolean,
     // Appearance
@@ -433,8 +467,6 @@ private fun PreviewFolderGridItem(
     iconPackFilePath: String?,
     // Modifier
     modifier: Modifier = Modifier,
-    // Actions
-    onResetGrid: () -> Unit,
 ) {
     key(gridItem.id) {
         val context = LocalContext.current
@@ -498,22 +530,12 @@ private fun PreviewFolderGridItem(
                 ),
                 // Visibility Control
                 enabled = animations,
-                visible = !isScrollInProgress && !hasInteraction,
+                visible = !hasInteraction,
+                isTarget = isSharedElementTarget,
             )
-            .alpha(alpha)
-
-        LaunchedEffect(
-            drag,
-            isMovingItemInFolder,
-            isVisibleFolders,
-        ) {
-            if ((drag == Drag.Cancel || drag == Drag.End) &&
-                isMovingItemInFolder &&
-                !isVisibleFolders
-            ) {
-                onResetGrid()
+            .graphicsLayer {
+                this.alpha = alpha
             }
-        }
 
         when (val data = gridItem.data) {
             is GridItemData.ApplicationInfo -> {
@@ -521,13 +543,16 @@ private fun PreviewFolderGridItem(
                     data = data,
                     iconPackFilePath = iconPackFilePath,
                 )
-
-                AsyncImage(
-                    model = Builder(context)
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
                         .data(iconPath)
                         .addLastModifiedToFileCacheKey(true)
                         .size(Size.ORIGINAL)
-                        .build(),
+                        .build()
+                }
+
+                AsyncImage(
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
@@ -535,13 +560,16 @@ private fun PreviewFolderGridItem(
 
             is GridItemData.ShortcutConfig -> {
                 val iconPath = getGridItemIconPath(data = data)
-
-                AsyncImage(
-                    model = Builder(context)
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
                         .data(iconPath)
                         .addLastModifiedToFileCacheKey(true)
                         .size(Size.ORIGINAL)
-                        .build(),
+                        .build()
+                }
+
+                AsyncImage(
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
@@ -549,13 +577,16 @@ private fun PreviewFolderGridItem(
 
             is GridItemData.ShortcutInfo -> {
                 val iconPath = getGridItemIconPath(data = data)
-
-                AsyncImage(
-                    model = Builder(context)
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
                         .data(iconPath)
                         .addLastModifiedToFileCacheKey(true)
                         .size(Size.ORIGINAL)
-                        .build(),
+                        .build()
+                }
+
+                AsyncImage(
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
@@ -565,12 +596,16 @@ private fun PreviewFolderGridItem(
                 val icon = data.icon
 
                 if (icon != null) {
-                    AsyncImage(
-                        model = Builder(context)
+                    val imageRequest = remember(context, icon) {
+                        Builder(context)
                             .data(icon)
                             .addLastModifiedToFileCacheKey(true)
                             .size(Size.ORIGINAL)
-                            .build(),
+                            .build()
+                    }
+
+                    AsyncImage(
+                        model = imageRequest,
                         contentDescription = null,
                         modifier = commonModifier,
                     )

@@ -46,11 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -82,8 +78,10 @@ import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
+import com.eblan.launcher.feature.home.util.createGridItemFolderPreviewOverlay
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -94,7 +92,6 @@ import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
-import com.eblan.launcher.ui.settings.produceIsNotificationAccessGrantedState
 
 @Composable
 internal fun InteractiveFolderGridItem(
@@ -105,6 +102,7 @@ internal fun InteractiveFolderGridItem(
     sharedTransitionScope: SharedTransitionScope,
     drag: Drag,
     hasShortcutHostPermission: Boolean,
+    isNotificationAccessGranted: Boolean,
     isScrollInProgress: Boolean,
     statusBarNotifications: Map<String, Int>,
     isVisibleOverlay: Boolean,
@@ -135,7 +133,7 @@ internal fun InteractiveFolderGridItem(
     onUpsertFolderGridItemEntry: (FolderEntry) -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -235,6 +233,7 @@ internal fun InteractiveFolderGridItem(
                 gridItemSettings = currentGridItemSettings,
                 // State and Appearance
                 statusBarNotifications = statusBarNotifications,
+                isNotificationAccessGranted = isNotificationAccessGranted,
                 iconPackFilePaths = iconPackFilePaths,
                 isScrollInProgress = isScrollInProgress,
                 isSelected = isSelected,
@@ -386,6 +385,7 @@ private fun InteractiveApplicationInfoGridItem(
     gridItemSettings: GridItemSettings,
     // State and Appearance
     statusBarNotifications: Map<String, Int>,
+    isNotificationAccessGranted: Boolean,
     iconPackFilePaths: Map<String, String?>,
     isScrollInProgress: Boolean,
     isSelected: Boolean,
@@ -411,7 +411,7 @@ private fun InteractiveApplicationInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -428,16 +428,12 @@ private fun InteractiveApplicationInfoGridItem(
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val graphicsLayer = rememberGraphicsLayer()
-
     val hasNotifications =
         (statusBarNotifications[data.packageName] ?: 0) > 0
 
     val hasInteraction = isSelected && isVisibleOverlay
 
     val alpha = if (hasInteraction) 0f else 1f
-
-    val isNotificationAccessGranted by produceIsNotificationAccessGrantedState()
 
     val iconPackFilePath = iconPackFilePaths[data.componentName] ?: data.icon
     val icon = data.icon
@@ -449,6 +445,15 @@ private fun InteractiveApplicationInfoGridItem(
         icon != null -> icon
         else -> null
     }
+
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+    val currentIconImageRequest by rememberUpdatedState(iconImageRequest)
 
     Column(
         modifier = modifier
@@ -489,7 +494,7 @@ private fun InteractiveApplicationInfoGridItem(
                             onLongPress = {
                                 onLongPressFolderGridItem(
                                     gridItem,
-                                    { graphicsLayer.toImageBitmap() },
+                                    OverlayContent.Icon(model = currentIconImageRequest),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -534,8 +539,7 @@ private fun InteractiveApplicationInfoGridItem(
                 .alpha(alpha),
         ) {
             AsyncImage(
-                model = Builder(context).data(iconPath)
-                    .addLastModifiedToFileCacheKey(true).size(Size.ORIGINAL).build(),
+                model = iconImageRequest,
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
@@ -552,14 +556,7 @@ private fun InteractiveApplicationInfoGridItem(
                         // Visibility Control
                         enabled = animations && !isInProgress,
                         visible = !isScrollInProgress && !hasInteraction,
-                    )
-                    .drawWithContent {
-                        graphicsLayer.record {
-                            this@drawWithContent.drawContent()
-                        }
-
-                        drawLayer(graphicsLayer)
-                    },
+                    ),
             )
 
             if (isNotificationAccessGranted && hasNotifications) {
@@ -622,7 +619,7 @@ private fun InteractiveShortcutInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -639,8 +636,6 @@ private fun InteractiveShortcutInfoGridItem(
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val graphicsLayer = rememberGraphicsLayer()
-
     val customShortLabel = data.customShortLabel ?: data.shortLabel
 
     val hasInteraction = isSelected && isVisibleOverlay
@@ -655,6 +650,26 @@ private fun InteractiveShortcutInfoGridItem(
         customIcon != null -> customIcon
         icon != null -> icon
         else -> null
+    }
+
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+    val currentCreateOverlayContent by rememberUpdatedState {
+        OverlayContent.Icon(
+            model = iconImageRequest,
+            alpha = defaultAlpha,
+        )
+    }
+    val badgeImageRequest = remember(context, data.eblanApplicationInfoIcon) {
+        Builder(context)
+            .data(data.eblanApplicationInfoIcon)
+            .size(Size.ORIGINAL)
+            .build()
     }
 
     Column(
@@ -696,7 +711,7 @@ private fun InteractiveShortcutInfoGridItem(
                             onLongPress = {
                                 onLongPressFolderGridItem(
                                     gridItem,
-                                    { graphicsLayer.toImageBitmap() },
+                                    currentCreateOverlayContent(),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -739,8 +754,7 @@ private fun InteractiveShortcutInfoGridItem(
             modifier = Modifier.size(iconSize),
         ) {
             AsyncImage(
-                model = Builder(context).data(iconPath).addLastModifiedToFileCacheKey(true)
-                    .size(Size.ORIGINAL).build(),
+                model = iconImageRequest,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(iconPadding)
@@ -757,23 +771,12 @@ private fun InteractiveShortcutInfoGridItem(
                         enabled = animations && !isInProgress,
                         visible = !isScrollInProgress && !hasInteraction,
                     )
-                    .drawWithContent {
-                        graphicsLayer.apply {
-                            this.alpha = alpha
-                        }
-
-                        graphicsLayer.record {
-                            this@drawWithContent.drawContent()
-                        }
-
-                        drawLayer(graphicsLayer)
-                    },
+                    .alpha(alpha),
                 contentDescription = null,
             )
 
             AsyncImage(
-                model = Builder(context).data(data.eblanApplicationInfoIcon).size(Size.ORIGINAL)
-                    .build(),
+                model = badgeImageRequest,
                 modifier = Modifier
                     .size(iconSize * 0.25f)
                     .alpha(alpha)
@@ -827,7 +830,7 @@ private fun InteractiveShortcutConfigGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -842,8 +845,6 @@ private fun InteractiveShortcutConfigGridItem(
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
-
-    val graphicsLayer = rememberGraphicsLayer()
 
     val customIcon = data.customIcon
     val shortcutIntentIcon = data.shortcutIntentIcon
@@ -868,6 +869,15 @@ private fun InteractiveShortcutConfigGridItem(
     val hasInteraction = isSelected && isVisibleOverlay
 
     val alpha = if (hasInteraction) 0f else 1f
+
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .build()
+    }
+    val currentIconImageRequest by rememberUpdatedState(iconImageRequest)
 
     Column(
         modifier = modifier
@@ -908,7 +918,7 @@ private fun InteractiveShortcutConfigGridItem(
                             onLongPress = {
                                 onLongPressFolderGridItem(
                                     gridItem,
-                                    { graphicsLayer.toImageBitmap() },
+                                    OverlayContent.Icon(model = currentIconImageRequest),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -940,8 +950,7 @@ private fun InteractiveShortcutConfigGridItem(
         verticalArrangement = verticalArrangement,
     ) {
         AsyncImage(
-            model = Builder(context).data(iconPath).addLastModifiedToFileCacheKey(true)
-                .size(Size.ORIGINAL).build(),
+            model = iconImageRequest,
             contentDescription = null,
             modifier = Modifier
                 .size(iconSize)
@@ -959,13 +968,6 @@ private fun InteractiveShortcutConfigGridItem(
                     enabled = animations && !isInProgress,
                     visible = !isScrollInProgress && !hasInteraction,
                 )
-                .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-
-                    drawLayer(graphicsLayer)
-                }
                 .alpha(alpha),
         )
 
@@ -1025,7 +1027,7 @@ private fun InteractiveNestedFolderGridItem(
     onUpsertFolderGridItemEntry: (FolderEntry) -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -1040,12 +1042,45 @@ private fun InteractiveNestedFolderGridItem(
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val graphicsLayer = rememberGraphicsLayer()
-
     val hasInteraction = isSelected && isVisibleOverlay
 
     val textAlpha = if (hasInteraction) 0f else 1f
     val iconAlpha = if (hasInteraction || isVisibleFolder) 0f else 1f
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+
+    val currentCreateOverlayContent by rememberUpdatedState {
+        val icon = data.icon
+
+        if (icon != null) {
+            OverlayContent.Icon(model = icon)
+        } else {
+            createGridItemFolderPreviewOverlay(
+                context = context,
+                previewFolderGridItems = previewNestedFolderGridItems,
+                iconPackFilePaths = iconPackFilePaths,
+                hasShortcutHostPermission = hasShortcutHostPermission,
+                gridItemTextColor = gridItemSettings.textColor,
+                gridItemCustomTextColor = gridItemSettings.customTextColor,
+                folderCornerRadius = folderCornerRadius,
+                folderBorderWidth = folderBorderWidth,
+                folderBorderColor = getFolderBorderColor(
+                    folderBorderColor = folderBorderColor,
+                    customFolderBorderColor = customFolderBorderColor,
+                ),
+                folderBackgroundColor = folderBackgroundColor,
+                customFolderBackgroundColor = customFolderBackgroundColor,
+                resolvedFolderBackgroundColor = getBackgroundColor(
+                    backgroundColor = folderBackgroundColor,
+                    customBackgroundColor = customFolderBackgroundColor,
+                    defaultColor = surfaceColor,
+                ),
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                defaultFolderIconTint = onSurfaceColor,
+            )
+        }
+    }
 
     Column(
         modifier = modifier
@@ -1082,7 +1117,7 @@ private fun InteractiveNestedFolderGridItem(
                             onLongPress = {
                                 onLongPressFolderGridItem(
                                     gridItem,
-                                    { graphicsLayer.toImageBitmap() },
+                                    currentCreateOverlayContent(),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -1134,13 +1169,6 @@ private fun InteractiveNestedFolderGridItem(
                 enabled = animations && !isInProgress,
                 visible = !isScrollInProgress && !hasInteraction,
             )
-            .drawWithContent {
-                graphicsLayer.record {
-                    this@drawWithContent.drawContent()
-                }
-
-                drawLayer(graphicsLayer)
-            }
             .alpha(iconAlpha)
 
         if (data.icon != null) {
@@ -1277,10 +1305,16 @@ private fun PreviewNestedFolderGridItem(
                     icon != null -> icon
                     else -> null
                 }
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
+                        .data(iconPath)
+                        .addLastModifiedToFileCacheKey(true)
+                        .size(Size.ORIGINAL)
+                        .build()
+                }
 
                 AsyncImage(
-                    model = Builder(context).data(iconPath)
-                        .addLastModifiedToFileCacheKey(true).size(Size.ORIGINAL).build(),
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
@@ -1293,29 +1327,52 @@ private fun PreviewNestedFolderGridItem(
                     data.activityIcon != null -> data.activityIcon
                     else -> data.applicationIcon
                 }
+                val imageRequest = remember(context, icon) {
+                    Builder(context)
+                        .data(icon)
+                        .addLastModifiedToFileCacheKey(true)
+                        .size(Size.ORIGINAL)
+                        .build()
+                }
 
                 AsyncImage(
-                    model = Builder(context).data(icon).addLastModifiedToFileCacheKey(true)
-                        .size(Size.ORIGINAL).build(),
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
             }
 
             is GridItemData.ShortcutInfo -> {
+                val iconPath = data.customIcon ?: data.icon
+                val imageRequest = remember(context, iconPath) {
+                    Builder(context)
+                        .data(iconPath)
+                        .addLastModifiedToFileCacheKey(true)
+                        .size(Size.ORIGINAL)
+                        .build()
+                }
+
                 AsyncImage(
-                    model = Builder(context).data(data.customIcon ?: data.icon)
-                        .addLastModifiedToFileCacheKey(true).size(Size.ORIGINAL).build(),
+                    model = imageRequest,
                     contentDescription = null,
                     modifier = commonModifier,
                 )
             }
 
             is GridItemData.Folder -> {
-                if (data.icon != null) {
+                val icon = data.icon
+
+                if (icon != null) {
+                    val imageRequest = remember(context, icon) {
+                        Builder(context)
+                            .data(icon)
+                            .addLastModifiedToFileCacheKey(true)
+                            .size(Size.ORIGINAL)
+                            .build()
+                    }
+
                     AsyncImage(
-                        model = Builder(context).data(data.icon).addLastModifiedToFileCacheKey(true)
-                            .size(Size.ORIGINAL).build(),
+                        model = imageRequest,
                         contentDescription = null,
                         modifier = commonModifier,
                     )

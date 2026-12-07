@@ -57,15 +57,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -98,6 +98,7 @@ import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.horizontal.HorizontalApplicationScreen
 import com.eblan.launcher.feature.home.screen.application.search.SearchScreen
@@ -106,6 +107,7 @@ import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.settings.produceIsDefaultLauncherState
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -119,7 +121,7 @@ internal fun ApplicationScreen(
     modifier: Modifier = Modifier,
     // Visual and Animation
     animations: Boolean,
-    alpha: Float,
+    alphaProvider: () -> Float,
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     // Application Data
@@ -142,8 +144,8 @@ internal fun ApplicationScreen(
     // Gesture and State
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
-    swipeY: Float,
-    swipeYTargetValue: Float,
+    swipeYProvider: () -> Float,
+    swipeYTargetValueProvider: () -> Float,
     drag: Drag,
     // Actions and Callbacks
     onDismiss: () -> Unit,
@@ -163,14 +165,14 @@ internal fun ApplicationScreen(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -190,7 +192,12 @@ internal fun ApplicationScreen(
     searchTransitionState.targetState = isVisibleSearchScreen
     val isSearchScreenActive =
         searchTransitionState.currentState || searchTransitionState.targetState
-    val isSearchSharedBoundsEnabled = animations && swipeYTargetValue == 0f
+    val isSearchSharedBoundsEnabled by remember(animations, swipeYTargetValueProvider) {
+        derivedStateOf { animations && swipeYTargetValueProvider() == 0f }
+    }
+    val isSwiping by remember(swipeYProvider) {
+        derivedStateOf { swipeYProvider() != 0f }
+    }
 
     val userManager = LocalUserManager.current
 
@@ -238,14 +245,14 @@ internal fun ApplicationScreen(
         blurBehind = appDrawerSettings.blurBehind,
         // Layout
         screenHeight = screenHeight,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
     )
 
     ApplicationScreenEffect(
         // Pager and Dimensions
         horizontalPagerState = horizontalPagerState,
         screenHeight = screenHeight,
-        swipeY = swipeY,
+        swipeYProvider = swipeYProvider,
         // State and Search
         selectedEblanApplicationInfoTagId = selectedEblanApplicationInfoTagId,
         searchBarPosition = appDrawerSettings.searchBarPosition,
@@ -263,8 +270,8 @@ internal fun ApplicationScreen(
                 .fillMaxSize()
                 .padding(top = paddingValues.calculateTopPadding())
                 .graphicsLayer {
-                    translationY = swipeY
-                    this.alpha = alpha
+                    translationY = swipeYProvider()
+                    alpha = alphaProvider()
                     clip = true
                     shape = RoundedCornerShape(
                         topStart = 20.dp,
@@ -340,7 +347,8 @@ internal fun ApplicationScreen(
                             isSearchSharedBoundsEnabled = isSearchSharedBoundsEnabled,
                             // Gesture and Interaction State
                             drag = drag,
-                            swipeY = swipeY,
+                            swipeYProvider = swipeYProvider,
+                            isSwiping = isSwiping,
                             isVisibleOverlay = isVisibleOverlay,
                             isVisibleSearchScreen = isVisibleSearchScreen,
                             // Callbacks
@@ -396,7 +404,7 @@ internal fun ApplicationScreen(
                             searchBarPosition = appDrawerSettings.searchBarPosition,
                             gridItemSettings = appDrawerSettings.gridItemSettings,
                             drag = drag,
-                            swipeY = swipeY,
+                            isSwiping = isSwiping,
                             isVisibleOverlay = isVisibleOverlay,
                             isVisibleSearchScreen = isVisibleSearchScreen,
                             onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
@@ -705,17 +713,13 @@ private fun BlurBehindEffect(
     blurBehind: Boolean,
     // Layout
     screenHeight: Int,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
 ) {
     if (!blurBehind) return
 
     val activity = LocalActivity.current ?: return
 
     val window = activity.window
-
-    val progress = 1f - (swipeY / screenHeight).coerceIn(0f, 1f)
-
-    val radius = (progress * 20f).roundToInt()
 
     DisposableEffect(window) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -737,11 +741,18 @@ private fun BlurBehindEffect(
         }
     }
 
-    SideEffect {
+    LaunchedEffect(window, screenHeight, swipeYProvider) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.attributes = window.attributes.apply {
-                blurBehindRadius = radius
+            snapshotFlow {
+                val progress = 1f - (swipeYProvider() / screenHeight).coerceIn(0f, 1f)
+                (progress * 20f).roundToInt()
             }
+                .distinctUntilChanged()
+                .collect { radius ->
+                    window.attributes = window.attributes.apply {
+                        blurBehindRadius = radius
+                    }
+                }
         }
     }
 }
@@ -751,7 +762,7 @@ private fun ApplicationScreenEffect(
     // Pager and Dimensions
     horizontalPagerState: PagerState,
     screenHeight: Int,
-    swipeY: Float,
+    swipeYProvider: () -> Float,
     // State and Search
     selectedEblanApplicationInfoTagId: Long?,
     searchBarPosition: SearchBarPosition,
@@ -764,8 +775,15 @@ private fun ApplicationScreenEffect(
 ) {
     var hasAutoOpenedSearch by remember { mutableStateOf(false) }
 
-    val isScreenDismissed = swipeY == screenHeight.toFloat()
-    val shouldAutoOpenSearch = swipeY == 0f && showKeyboard && !hasAutoOpenedSearch
+    val isScreenDismissed by remember(screenHeight, swipeYProvider) {
+        derivedStateOf { swipeYProvider() == screenHeight.toFloat() }
+    }
+    val isScreenVisible by remember(screenHeight, swipeYProvider) {
+        derivedStateOf { swipeYProvider() < screenHeight.toFloat() }
+    }
+    val shouldAutoOpenSearch by remember(showKeyboard, swipeYProvider) {
+        derivedStateOf { swipeYProvider() == 0f && showKeyboard && !hasAutoOpenedSearch }
+    }
 
     LaunchedEffect(selectedEblanApplicationInfoTagId) {
         onGetEblanApplicationInfosByTagId(selectedEblanApplicationInfoTagId)
@@ -801,11 +819,11 @@ private fun ApplicationScreenEffect(
         }
     }
 
-    BackHandler(enabled = swipeY < screenHeight.toFloat() && !isSearchScreenActive) {
+    BackHandler(enabled = isScreenVisible && !isSearchScreenActive) {
         onDismiss()
     }
 
-    HomeHandler(enabled = swipeY < screenHeight.toFloat() && !isSearchScreenActive) {
+    HomeHandler(enabled = isScreenVisible && !isSearchScreenActive) {
         onDismiss()
     }
 }

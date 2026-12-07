@@ -45,7 +45,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -66,6 +65,7 @@ import com.eblan.launcher.feature.home.component.FolderGridLayout
 import com.eblan.launcher.feature.home.component.FolderTitle
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.PageDirection
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.getAnimatedRect
@@ -115,6 +115,7 @@ internal fun FolderScreen(
     // Overlay and Permission State
     isVisibleOverlay: Boolean,
     hasShortcutHostPermission: Boolean,
+    isNotificationAccessGranted: Boolean,
     showFolderGridItemMenu: Boolean,
     // Folder Actions
     onCloseFolder: (FolderEntry) -> Unit,
@@ -129,7 +130,7 @@ internal fun FolderScreen(
     onDragFolderGridItem: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -501,6 +502,7 @@ internal fun FolderScreen(
                                 sharedTransitionScope = sharedTransitionScope,
                                 drag = drag,
                                 hasShortcutHostPermission = hasShortcutHostPermission,
+                                isNotificationAccessGranted = isNotificationAccessGranted,
                                 isScrollInProgress = folderGridHorizontalPagerState.isScrollInProgress,
                                 statusBarNotifications = statusBarNotifications,
                                 isVisibleOverlay = isVisibleOverlay,

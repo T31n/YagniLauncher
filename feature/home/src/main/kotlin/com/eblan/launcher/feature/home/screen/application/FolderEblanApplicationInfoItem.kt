@@ -35,15 +35,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -69,6 +64,7 @@ import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
+import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
@@ -77,7 +73,9 @@ import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import com.eblan.launcher.feature.home.util.createApplicationFolderPreviewOverlay
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -88,7 +86,6 @@ import com.eblan.launcher.feature.home.util.getIconPath
 import com.eblan.launcher.feature.home.util.getTextColorFromBackgroundColor
 import com.eblan.launcher.feature.home.util.getVerticalAlignment
 import com.eblan.launcher.feature.home.util.getVerticalArrangement
-import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 @Composable
@@ -129,21 +126,18 @@ internal fun FolderEblanApplicationInfoItem(
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onTapFolderApplicationInfo: (folderEntry: FolderEntry) -> Unit,
 ) {
+    val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    val scope = rememberCoroutineScope()
 
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
-
-    val graphicsLayer = rememberGraphicsLayer()
 
     val textColor = getGridItemTextColorFromBackgroundColor(
         // Container Background Color
@@ -186,6 +180,45 @@ internal fun FolderEblanApplicationInfoItem(
     )
 
     val icon = folderEblanApplicationInfo.icon
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+
+    val currentCreateOverlayContent by rememberUpdatedState {
+        if (gridItemSettings.layoutType == LayoutType.LabelOnly) {
+            OverlayContent.Label(
+                text = folderEblanApplicationInfo.label,
+                color = textColor,
+                fontSize = gridItemSettings.textSize.sp,
+                maxLines = maxLines,
+            )
+        } else if (icon != null) {
+            OverlayContent.Icon(model = icon)
+        } else {
+            createApplicationFolderPreviewOverlay(
+                context = context,
+                previewFolderEblanApplicationInfoGridItems = previewFolderEblanApplicationInfoGridItems,
+                iconPackFilePaths = iconPackFilePaths,
+                gridItemTextColor = gridItemSettings.textColor,
+                gridItemCustomTextColor = gridItemSettings.customTextColor,
+                folderCornerRadius = folderCornerRadius,
+                folderBorderWidth = folderBorderWidth,
+                folderBorderColor = getFolderBorderColor(
+                    folderBorderColor = folderBorderColor,
+                    customFolderBorderColor = customFolderBorderColor,
+                ),
+                folderBackgroundColor = folderBackgroundColor,
+                customFolderBackgroundColor = customFolderBackgroundColor,
+                resolvedFolderBackgroundColor = getBackgroundColor(
+                    backgroundColor = folderBackgroundColor,
+                    customBackgroundColor = customFolderBackgroundColor,
+                    defaultColor = surfaceColor,
+                ),
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                defaultFolderIconTint = onSurfaceColor,
+            )
+        }
+    }
 
     LaunchedEffect(
         key1 = drag,
@@ -234,19 +267,17 @@ internal fun FolderEblanApplicationInfoItem(
                             )
                         },
                         onLongPress = {
-                            scope.launch {
-                                isLongPress = true
+                            isLongPress = true
 
-                                keyboardController?.hide()
+                            keyboardController?.hide()
 
-                                currentOnLongPressFolderApplicationInfo(
-                                    folderEblanApplicationInfo,
-                                    graphicsLayer.toImageBitmap(),
-                                    intOffset,
-                                    intSize,
-                                    sharedElementKey,
-                                )
-                            }
+                            currentOnLongPressFolderApplicationInfo(
+                                folderEblanApplicationInfo,
+                                currentCreateOverlayContent(),
+                                intOffset,
+                                intSize,
+                                sharedElementKey,
+                            )
                         },
                     )
                 }
@@ -255,7 +286,7 @@ internal fun FolderEblanApplicationInfoItem(
             }
         }
 
-    val iconModifier = Modifier
+    val sharedElementModifier = Modifier
         .onGloballyPositioned { currentLayoutCoordinates ->
             intOffset = currentLayoutCoordinates.positionInRoot().round()
             intSize = currentLayoutCoordinates.size
@@ -271,19 +302,12 @@ internal fun FolderEblanApplicationInfoItem(
                 !isLongPress &&
                 !isVisibleOverlay,
         )
-        .drawWithContent {
-            graphicsLayer.record {
-                this@drawWithContent.drawContent()
-            }
-
-            drawLayer(graphicsLayer)
-        }
 
     val iconContent: @Composable () -> Unit = {
         val commonModifier = Modifier
             .size(gridItemSettings.iconSize.dp)
             .padding(gridItemSettings.iconPadding.dp)
-            .then(iconModifier)
+            .then(sharedElementModifier)
             .alpha(iconAlpha)
 
         if (icon != null) {
@@ -357,7 +381,7 @@ internal fun FolderEblanApplicationInfoItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(iconModifier)
+                .then(sharedElementModifier)
                 .alpha(textAlpha),
             text = folderEblanApplicationInfo.label,
             color = textColor,

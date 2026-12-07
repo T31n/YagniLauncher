@@ -32,41 +32,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest.Builder
 import coil3.request.addLastModifiedToFileCacheKey
-import coil3.size.Size
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
+import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.whiteBox
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -75,7 +69,6 @@ import com.eblan.launcher.feature.home.util.getGridItemLabel
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
-import com.eblan.launcher.ui.settings.produceIsNotificationAccessGrantedState
 
 @Composable
 internal fun InteractiveApplicationInfoGridItem(
@@ -84,7 +77,7 @@ internal fun InteractiveApplicationInfoGridItem(
     data: GridItemData.ApplicationInfo,
     gridItemSettings: GridItemSettings,
     // State
-    isScrollInProgress: Boolean,
+    isSharedElementTarget: Boolean,
     hasInteraction: Boolean,
     animations: Boolean,
     hasNotifications: Boolean,
@@ -109,7 +102,7 @@ internal fun InteractiveApplicationInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -120,10 +113,7 @@ internal fun InteractiveApplicationInfoGridItem(
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
 
-    var intOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var intSize by remember { mutableStateOf(IntSize.Zero) }
-
-    val graphicsLayer = rememberGraphicsLayer()
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val alpha = if (hasInteraction) 0f else 1f
 
@@ -135,9 +125,26 @@ internal fun InteractiveApplicationInfoGridItem(
         data = data,
         iconPackFilePath = iconPackFilePath,
     )
+    val iconImageRequest = remember(context, iconPath) {
+        Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .build()
+    }
     val label = getGridItemLabel(data).toString()
 
-    val isNotificationAccessGranted by produceIsNotificationAccessGrantedState()
+    val currentCreateOverlayContent by rememberUpdatedState {
+        if (gridItemSettings.layoutType == LayoutType.LabelOnly) {
+            OverlayContent.Label(
+                text = label,
+                color = textColor,
+                fontSize = gridItemSettings.textSize.sp,
+                maxLines = maxLines,
+            )
+        } else {
+            OverlayContent.Icon(model = iconImageRequest)
+        }
+    }
 
     val itemModifier = modifier
         .fillMaxSize()
@@ -177,9 +184,9 @@ internal fun InteractiveApplicationInfoGridItem(
                         onLongPress = {
                             currentOnLongPressGridItem(
                                 gridItem,
-                                { graphicsLayer.toImageBitmap() },
-                                intOffset,
-                                intSize,
+                                currentCreateOverlayContent(),
+                                coordinatesHolder.positionInRootOrZero(),
+                                coordinatesHolder.sizeOrZero(),
                                 sharedElementKey,
                             )
                         },
@@ -210,47 +217,36 @@ internal fun InteractiveApplicationInfoGridItem(
             onOpenAppDrawer = onOpenAppDrawer,
         )
 
-    val iconModifier = Modifier
-        .onGloballyPositioned { currentLayoutCoordinates ->
-            intOffset = currentLayoutCoordinates.positionInRoot().round()
-            intSize = currentLayoutCoordinates.size
-        }
+    val sharedElementModifier = Modifier
+        .captureLayoutCoordinates(coordinatesHolder)
         .gridItemSharedElement(
             // Transition State
             sharedTransitionScope = sharedTransitionScope,
             sharedElementKey = sharedElementKey,
             // Visibility Control
             enabled = animations,
-            visible = !isScrollInProgress && !hasInteraction,
+            visible = !hasInteraction,
+            isTarget = isSharedElementTarget,
         )
-        .drawWithContent {
-            graphicsLayer.record {
-                this@drawWithContent.drawContent()
-            }
-
-            drawLayer(graphicsLayer)
-        }
 
     val iconContent: @Composable () -> Unit = {
         Box(
             modifier = Modifier
                 .size(gridItemSettings.iconSize.dp)
                 .padding(gridItemSettings.iconPadding.dp)
-                .alpha(alpha),
+                .graphicsLayer {
+                    this.alpha = alpha
+                },
         ) {
             AsyncImage(
-                model = Builder(context)
-                    .data(iconPath)
-                    .addLastModifiedToFileCacheKey(true)
-                    .size(Size.ORIGINAL)
-                    .build(),
+                model = iconImageRequest,
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .then(iconModifier),
+                    .then(sharedElementModifier),
             )
 
-            if (isNotificationAccessGranted && hasNotifications) {
+            if (hasNotifications) {
                 Box(
                     modifier = Modifier
                         .size(gridItemSettings.iconSize.dp * 0.3f)
@@ -268,7 +264,9 @@ internal fun InteractiveApplicationInfoGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .alpha(alpha),
+                .graphicsLayer {
+                    this.alpha = alpha
+                },
             text = label,
             color = textColor,
             textAlign = TextAlign.Center,
@@ -282,8 +280,10 @@ internal fun InteractiveApplicationInfoGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(iconModifier)
-                .alpha(alpha),
+                .then(sharedElementModifier)
+                .graphicsLayer {
+                    this.alpha = alpha
+                },
             text = label,
             color = textColor,
             textAlign = TextAlign.Center,

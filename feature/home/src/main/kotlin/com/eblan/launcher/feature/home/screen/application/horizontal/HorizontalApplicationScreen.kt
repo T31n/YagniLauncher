@@ -38,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -61,6 +60,7 @@ import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.HorizontalAppDrawerGridLayout
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.ApplicationSearchBar
 import com.eblan.launcher.feature.home.screen.application.EblanApplicationInfoItem
@@ -110,7 +110,7 @@ internal fun HorizontalApplicationScreen(
     searchBarPosition: SearchBarPosition,
     gridItemSettings: GridItemSettings,
     drag: Drag,
-    swipeY: Float,
+    isSwiping: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
     onUpdateSelectedEblanApplicationInfoTagId: (Long?) -> Unit,
@@ -124,14 +124,14 @@ internal fun HorizontalApplicationScreen(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -280,7 +280,7 @@ internal fun HorizontalApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Drag and Gesture State
                 drag = drag,
-                swipeY = swipeY,
+                isSwiping = isSwiping,
                 // Callbacks
                 onDismiss = onDismiss,
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
@@ -349,7 +349,7 @@ private fun EblanApplicationInfosPage(
     systemCustomTextColor: Int,
     // Drag and Gesture State
     drag: Drag,
-    swipeY: Float,
+    isSwiping: Boolean,
     // Callbacks
     onDismiss: () -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
@@ -360,14 +360,14 @@ private fun EblanApplicationInfosPage(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -455,7 +455,7 @@ private fun EblanApplicationInfosPage(
                             iconPackFilePaths = iconPackFilePaths,
                             isVisibleOverlay = isVisibleOverlay,
                             drag = drag,
-                            swipeY = swipeY,
+                            isSwiping = isSwiping,
                             isScrollInProgress = isScrollInProgress,
                             modifier = Modifier.weight(1f),
                             // Callbacks
@@ -515,7 +515,7 @@ private fun EblanApplicationInfosPage(
                         iconPackFilePaths = iconPackFilePaths,
                         isVisibleOverlay = isVisibleOverlay,
                         drag = drag,
-                        swipeY = swipeY,
+                        isSwiping = isSwiping,
                         isScrollInProgress = isScrollInProgress,
                         // Callbacks
                         onDismiss = onDismiss,
@@ -565,7 +565,7 @@ private fun EblanApplicationInfosGrid(
     iconPackFilePaths: Map<String, String?>,
     isVisibleOverlay: Boolean,
     drag: Drag,
-    swipeY: Float,
+    isSwiping: Boolean,
     isScrollInProgress: Boolean,
     modifier: Modifier = Modifier,
     // Callbacks
@@ -578,14 +578,14 @@ private fun EblanApplicationInfosGrid(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -628,7 +628,7 @@ private fun EblanApplicationInfosGrid(
                                 animations = animations,
                                 isVisibleOverlay = isVisibleOverlay,
                                 isScrollInProgress = isScrollInProgress,
-                                isSwiping = swipeY != 0f,
+                                isSwiping = isSwiping,
                                 backgroundColor = backgroundColor,
                                 customBackgroundColor = customBackgroundColor,
                                 systemTextColor = systemTextColor,
@@ -684,7 +684,7 @@ private fun EblanApplicationInfosGrid(
                                 currentFolderEntry.id == data.folderEblanApplicationInfo.id
                             },
                         isScrollInProgress = isScrollInProgress,
-                        isSwiping = swipeY != 0f,
+                        isSwiping = isSwiping,
                         // Styling and Appearance
                         backgroundColor = backgroundColor,
                         customBackgroundColor = customBackgroundColor,

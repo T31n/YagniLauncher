@@ -215,7 +215,7 @@ internal class HomeViewModel @Inject constructor(
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = UniversalSearchResult(
             query = "",
             getEblanApplicationInfosByLabel = GetEblanApplicationInfosByLabel(
@@ -233,7 +233,7 @@ internal class HomeViewModel @Inject constructor(
 
     val searchZeroState = getSearchZeroStateUseCase().stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = SearchZeroState(
             recentEblanApplicationItems = emptyList(),
             iconPackFilePaths = emptyMap(),
@@ -246,7 +246,7 @@ internal class HomeViewModel @Inject constructor(
         eblanApplicationInfoTagIdFlow = _eblanApplicationInfoTagId,
     ).stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = GetEblanApplicationInfosByTag(
             eblanApplicationInfos = emptyMap(),
             privateEblanUser = null,
@@ -259,7 +259,7 @@ internal class HomeViewModel @Inject constructor(
     val eblanAppWidgetProviderInfos =
         getEblanAppWidgetProviderInfosByLabelUseCase(_eblanAppWidgetProviderInfoLabel).stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
+            started = SharingStarted.Lazily,
             initialValue = emptyMap(),
         )
 
@@ -267,13 +267,13 @@ internal class HomeViewModel @Inject constructor(
     val eblanShortcutConfigs =
         getEblanShortcutConfigsByLabelUseCase(_eblanShortcutConfigLabel).stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
+            started = SharingStarted.Lazily,
             initialValue = emptyMap(),
         )
 
     val eblanApplicationInfoTags = getEblanApplicationTagsUseCase().stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = emptyList(),
     )
 
@@ -318,14 +318,14 @@ internal class HomeViewModel @Inject constructor(
     private val _folderEblanApplicationInfoPopups =
         getFolderEblanApplicationInfoPopupsUseCase().stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
+            started = SharingStarted.Eagerly,
             initialValue = null,
         )
 
     val folderEblanApplicationInfoPopups =
         _folderEblanApplicationInfoPopups.filterNotNull().stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
+            started = SharingStarted.Eagerly,
             initialValue = emptyMap(),
         )
 
