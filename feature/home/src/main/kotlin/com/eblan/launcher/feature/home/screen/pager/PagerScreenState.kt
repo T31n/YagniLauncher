@@ -174,7 +174,7 @@ internal class PagerScreenState(
 
     private var overlayCaptureJob: Job? = null
 
-    private var onOverlayCaptureRollback: (() -> Unit)? = null
+    private var applicationScreenSwipeJob: Job? = null
 
     var associate by mutableStateOf<Associate?>(null)
         private set
@@ -339,6 +339,8 @@ internal class PagerScreenState(
 
     private var accumulatedDragOffset by mutableStateOf(Offset.Zero)
 
+    private var hasCrossedTouchSlop = false
+
     suspend fun handlePinGridItemEffect(
         // Item
         pinGridItem: GridItem?,
@@ -394,12 +396,16 @@ internal class PagerScreenState(
         dragIntOffset = offset.round()
 
         accumulatedDragOffset = Offset.Zero
+
+        hasCrossedTouchSlop = false
     }
 
     fun drag(dragAmount: Offset) {
         accumulatedDragOffset += dragAmount
 
         if (accumulatedDragOffset.getDistance() >= touchSlop) {
+            hasCrossedTouchSlop = true
+
             drag = Drag.Dragging
 
             if (showGridItemMenu && !isDragging) {
@@ -423,6 +429,8 @@ internal class PagerScreenState(
 
         overlayIntSize = null
 
+        hasCrossedTouchSlop = false
+
         drag = Drag.None
     }
 
@@ -430,48 +438,30 @@ internal class PagerScreenState(
         overlayCaptureJob?.cancel()
 
         overlayCaptureJob = null
-
-        onOverlayCaptureRollback = null
     }
 
     private fun launchOverlayCapture(
         imageBitmap: suspend () -> ImageBitmap,
-        onCaptureFailed: () -> Unit,
+        onResetGrid: () -> Unit,
         onImageBitmapCaptured: (ImageBitmap) -> Unit,
     ) {
-        onOverlayCaptureRollback = onCaptureFailed
+        overlayCaptureJob?.cancel()
 
-        val captureJob = scope.launch(start = CoroutineStart.LAZY) {
-            val currentJob = currentCoroutineContext()[Job]
-
+        overlayCaptureJob = scope.launch {
             try {
                 val capturedImageBitmap = imageBitmap()
 
-                if (!currentCoroutineContext().isActive) {
-                    return@launch
+                if (currentCoroutineContext().isActive) {
+                    onImageBitmapCaptured(capturedImageBitmap)
                 }
-
-                onOverlayCaptureRollback = null
-
-                onImageBitmapCaptured(capturedImageBitmap)
             } catch (_: Exception) {
                 if (currentCoroutineContext().isActive) {
                     resetOverlay()
 
-                    onCaptureFailed()
-                }
-            } finally {
-                if (overlayCaptureJob === currentJob) {
-                    overlayCaptureJob = null
-
-                    onOverlayCaptureRollback = null
+                    onResetGrid()
                 }
             }
         }
-
-        overlayCaptureJob = captureJob
-
-        captureJob.start()
     }
 
     fun dismissGridItemMenu() {
@@ -552,22 +542,6 @@ internal class PagerScreenState(
 
     fun updateDrag(value: Drag) {
         drag = value
-
-        if (value == Drag.Cancel && overlayCaptureJob != null) {
-            val rollback = onOverlayCaptureRollback
-
-            cancelOverlayCapture()
-
-            overlayImageBitmap = null
-
-            sharedElementKey = null
-
-            overlayIntOffset = null
-
-            overlayIntSize = null
-
-            rollback?.invoke()
-        }
     }
 
     fun updateSharedElementKey(value: SharedElementKey?) {
@@ -575,6 +549,10 @@ internal class PagerScreenState(
     }
 
     fun verticalDragStart() {
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = null
+
         showApplicationScreen =
             gestureSettings.swipeUp.eblanActionType == EblanActionType.OpenAppDrawer || gestureSettings.swipeDown.eblanActionType == EblanActionType.OpenAppDrawer
     }
@@ -642,7 +620,9 @@ internal class PagerScreenState(
             )
         }
 
-        scope.launch {
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = scope.launch {
             animateSwipeY(
                 eblanAction = gestureSettings.swipeUp,
                 swipeY = swipeUpY,
@@ -662,7 +642,9 @@ internal class PagerScreenState(
     }
 
     fun verticalDragCancel() {
-        scope.launch {
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = scope.launch {
             coroutineScope {
                 launch { swipeUpY.animateTo(screenHeight.toFloat()) }
 
@@ -688,7 +670,9 @@ internal class PagerScreenState(
     }
 
     fun openApplicationScreen() {
-        scope.launch {
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = scope.launch {
             showApplicationScreen = true
 
             applicationScreenSwipeY.animateTo(
@@ -708,7 +692,9 @@ internal class PagerScreenState(
     fun dismissApplicationScreen() {
         closeSearchScreen()
 
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             applicationScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
             )
@@ -920,7 +906,9 @@ internal class PagerScreenState(
     }
 
     fun handleOnDragEndApplicationScreen() {
-        scope.launch {
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = scope.launch {
             if (applicationScreenSwipeY.value > 200f) {
                 applicationScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
@@ -1353,9 +1341,14 @@ internal class PagerScreenState(
             showApplicationScreen = false
         }
 
+        applicationScreenSwipeJob?.cancel()
+
+        applicationScreenSwipeJob = null
+
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             swipeUpY.snapTo(screenHeight.toFloat())
             swipeDownY.snapTo(screenHeight.toFloat())
+            idleSwipeY.snapTo(screenHeight.toFloat())
             appWidgetScreenSwipeY.snapTo(screenHeight.toFloat())
         }
 
@@ -1398,7 +1391,7 @@ internal class PagerScreenState(
 
         launchOverlayCapture(
             imageBitmap = imageBitmap,
-            onCaptureFailed = onResetGrid,
+            onResetGrid = onResetGrid,
         ) { capturedImageBitmap ->
             when (drag) {
                 Drag.Cancel -> {
@@ -1408,7 +1401,7 @@ internal class PagerScreenState(
                 }
 
                 Drag.End -> {
-                    val wasDragging = isDragging
+                    val wasDragging = isDragging || hasCrossedTouchSlop
 
                     resetOverlay()
 
@@ -1509,7 +1502,7 @@ internal class PagerScreenState(
 
         launchOverlayCapture(
             imageBitmap = imageBitmap,
-            onCaptureFailed = onResetGrid,
+            onResetGrid = onResetGrid,
         ) { capturedImageBitmap ->
             when (drag) {
                 Drag.Cancel -> {
@@ -1519,7 +1512,7 @@ internal class PagerScreenState(
                 }
 
                 Drag.End -> {
-                    val wasDragging = isDragging
+                    val wasDragging = isDragging || hasCrossedTouchSlop
 
                     resetOverlay()
 
@@ -1815,7 +1808,7 @@ internal class PagerScreenState(
 
         launchOverlayCapture(
             imageBitmap = imageBitmap,
-            onCaptureFailed = onResetGrid,
+            onResetGrid = onResetGrid,
         ) { capturedImageBitmap ->
             when (drag) {
                 Drag.Cancel -> {
@@ -1825,7 +1818,7 @@ internal class PagerScreenState(
                 }
 
                 Drag.End -> {
-                    val wasDragging = isDragging
+                    val wasDragging = isDragging || hasCrossedTouchSlop
 
                     resetOverlay()
 
