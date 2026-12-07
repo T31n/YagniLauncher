@@ -24,10 +24,7 @@ import android.content.pm.LauncherApps.PinItemRequest
 import android.os.Build
 import android.os.IBinder
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -84,8 +81,6 @@ import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.local.LocalWallpaperManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -170,14 +165,8 @@ internal class PagerScreenState(
     var sharedElementKey by mutableStateOf<SharedElementKey?>(null)
         private set
 
-    private var applicationScreenSwipeJob: Job? = null
-
     var associate by mutableStateOf<Associate?>(null)
         private set
-
-    val swipeUpY = Animatable(screenHeight.toFloat())
-
-    val swipeDownY = Animatable(screenHeight.toFloat())
 
     val target = object : DragAndDropTarget {
         override fun onStarted(event: DragAndDropEvent) {
@@ -219,20 +208,17 @@ internal class PagerScreenState(
         override fun onDrop(event: DragAndDropEvent): Boolean = true
     }
 
-    private val idleSwipeY = Animatable(screenHeight.toFloat())
+    private var verticalSwipeDelta = 0f
 
-    val applicationScreenSwipeY by derivedStateOf {
-        if (swipeUpY.value < screenHeight.toFloat() && gestureSettings.swipeUp.eblanActionType == EblanActionType.OpenAppDrawer) {
-            swipeUpY
-        } else if (swipeDownY.value < screenHeight.toFloat() && gestureSettings.swipeDown.eblanActionType == EblanActionType.OpenAppDrawer) {
-            swipeDownY
-        } else {
-            idleSwipeY
-        }
-    }
+    val applicationScreenSwipeY = Animatable(screenHeight.toFloat())
 
     val isApplicationScreenVisible by derivedStateOf {
         applicationScreenSwipeY.value < screenHeight.toFloat()
+    }
+
+    val showApplicationScreen by derivedStateOf {
+        applicationScreenSwipeY.value < screenHeight.toFloat() ||
+            applicationScreenSwipeY.targetValue < screenHeight.toFloat()
     }
 
     val applicationScreenAlpha by derivedStateOf {
@@ -247,11 +233,21 @@ internal class PagerScreenState(
 
     val widgetScreenSwipeY = Animatable(screenHeight.toFloat())
 
+    val showWidgetScreen by derivedStateOf {
+        widgetScreenSwipeY.value < screenHeight.toFloat() ||
+            widgetScreenSwipeY.targetValue < screenHeight.toFloat()
+    }
+
     val widgetScreenAlpha by derivedStateOf {
         ((screenHeight - widgetScreenSwipeY.value) / (screenHeight / 2)).coerceIn(0f, 1f)
     }
 
     val shortcutConfigScreenSwipeY = Animatable(screenHeight.toFloat())
+
+    val showShortcutConfigScreen by derivedStateOf {
+        shortcutConfigScreenSwipeY.value < screenHeight.toFloat() ||
+            shortcutConfigScreenSwipeY.targetValue < screenHeight.toFloat()
+    }
 
     val shortcutConfigScreenAlpha by derivedStateOf {
         ((screenHeight - shortcutConfigScreenSwipeY.value) / (screenHeight / 2)).coerceIn(0f, 1f)
@@ -265,16 +261,7 @@ internal class PagerScreenState(
     var isCloseFolderGridItemMenu by mutableStateOf(false)
         private set
 
-    var showApplicationScreen by mutableStateOf(false)
-        private set
-
     var showSearchScreen by mutableStateOf(false)
-        private set
-
-    var showWidgetScreen by mutableStateOf(false)
-        private set
-
-    var showShortcutConfigScreen by mutableStateOf(false)
         private set
 
     var lastAppWidgetId by mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -505,50 +492,40 @@ internal class PagerScreenState(
     }
 
     fun verticalDragStart() {
-        applicationScreenSwipeJob?.cancel()
-
-        applicationScreenSwipeJob = null
-
-        showApplicationScreen =
-            gestureSettings.swipeUp.eblanActionType == EblanActionType.OpenAppDrawer || gestureSettings.swipeDown.eblanActionType == EblanActionType.OpenAppDrawer
+        verticalSwipeDelta = 0f
     }
 
     fun verticalDrag(dragAmount: Float) {
-        scope.launch {
-            swipeUpY.snapTo(swipeUpY.value + dragAmount)
+        verticalSwipeDelta += dragAmount
 
-            swipeDownY.snapTo(swipeDownY.value - dragAmount)
+        val targetSwipeY = when {
+            verticalSwipeDelta < 0f && gestureSettings.swipeUp.eblanActionType == EblanActionType.OpenAppDrawer -> {
+                (screenHeight.toFloat() + verticalSwipeDelta).coerceIn(0f, screenHeight.toFloat())
+            }
+
+            verticalSwipeDelta > 0f && gestureSettings.swipeDown.eblanActionType == EblanActionType.OpenAppDrawer -> {
+                (screenHeight.toFloat() - verticalSwipeDelta).coerceIn(0f, screenHeight.toFloat())
+            }
+
+            else -> {
+                screenHeight.toFloat()
+            }
+        }
+
+        if (targetSwipeY != applicationScreenSwipeY.value || applicationScreenSwipeY.isRunning) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                applicationScreenSwipeY.snapTo(targetSwipeY)
+            }
         }
     }
 
     fun verticalDragEnd() {
         val swipeThreshold = 100f
-        val isSwipeUpActive = swipeUpY.value < screenHeight.toFloat()
-        val isSwipeDownActive = swipeDownY.value < screenHeight.toFloat()
+        val delta = verticalSwipeDelta
 
-        suspend fun animateSwipeY(
-            eblanAction: EblanAction,
-            swipeY: Animatable<Float, AnimationVector1D>,
-            isActiveSwipeOwner: Boolean,
-        ) {
-            val targetValue =
-                if (eblanAction.eblanActionType == EblanActionType.OpenAppDrawer && swipeY.value < screenHeight - swipeThreshold) {
-                    0f
-                } else {
-                    screenHeight.toFloat()
-                }
+        verticalSwipeDelta = 0f
 
-            swipeY.animateTo(
-                targetValue = targetValue,
-                animationSpec = if (isActiveSwipeOwner) {
-                    spring()
-                } else {
-                    tween(easing = FastOutSlowInEasing)
-                },
-            )
-        }
-
-        if (swipeUpY.value < screenHeight - swipeThreshold) {
+        if (delta < -swipeThreshold) {
             handleEblanAction(
                 // Context and Action
                 context = context,
@@ -562,7 +539,7 @@ internal class PagerScreenState(
             )
         }
 
-        if (swipeDownY.value < screenHeight - swipeThreshold) {
+        if (delta > swipeThreshold) {
             handleEblanAction(
                 // Context and Action
                 context = context,
@@ -576,39 +553,26 @@ internal class PagerScreenState(
             )
         }
 
-        applicationScreenSwipeJob?.cancel()
+        val shouldOpenAppDrawer =
+            (delta < -swipeThreshold && gestureSettings.swipeUp.eblanActionType == EblanActionType.OpenAppDrawer) ||
+                (delta > swipeThreshold && gestureSettings.swipeDown.eblanActionType == EblanActionType.OpenAppDrawer)
 
-        applicationScreenSwipeJob = scope.launch {
-            animateSwipeY(
-                eblanAction = gestureSettings.swipeUp,
-                swipeY = swipeUpY,
-                isActiveSwipeOwner = isSwipeUpActive,
-            )
-
-            animateSwipeY(
-                eblanAction = gestureSettings.swipeDown,
-                swipeY = swipeDownY,
-                isActiveSwipeOwner = isSwipeDownActive,
-            )
-
-            if (applicationScreenSwipeY.value == screenHeight.toFloat()) {
-                showApplicationScreen = false
+        if (shouldOpenAppDrawer || showApplicationScreen) {
+            scope.launch {
+                applicationScreenSwipeY.animateTo(
+                    targetValue = if (shouldOpenAppDrawer) 0f else screenHeight.toFloat(),
+                    animationSpec = spring(),
+                )
             }
         }
     }
 
     fun verticalDragCancel() {
-        applicationScreenSwipeJob?.cancel()
+        verticalSwipeDelta = 0f
 
-        applicationScreenSwipeJob = scope.launch {
-            coroutineScope {
-                launch { swipeUpY.animateTo(screenHeight.toFloat()) }
-
-                launch { swipeDownY.animateTo(screenHeight.toFloat()) }
-            }
-
-            if (applicationScreenSwipeY.value == screenHeight.toFloat()) {
-                showApplicationScreen = false
+        if (showApplicationScreen) {
+            scope.launch {
+                applicationScreenSwipeY.animateTo(screenHeight.toFloat())
             }
         }
     }
@@ -626,11 +590,7 @@ internal class PagerScreenState(
     }
 
     fun openApplicationScreen() {
-        applicationScreenSwipeJob?.cancel()
-
-        applicationScreenSwipeJob = scope.launch {
-            showApplicationScreen = true
-
+        scope.launch {
             applicationScreenSwipeY.animateTo(
                 targetValue = 0f,
             )
@@ -648,14 +608,10 @@ internal class PagerScreenState(
     fun dismissApplicationScreen() {
         closeSearchScreen()
 
-        applicationScreenSwipeJob?.cancel()
-
-        applicationScreenSwipeJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             applicationScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
             )
-
-            showApplicationScreen = false
         }
     }
 
@@ -672,8 +628,6 @@ internal class PagerScreenState(
 
     fun openWidgetScreen() {
         scope.launch {
-            showWidgetScreen = true
-
             widgetScreenSwipeY.animateTo(
                 targetValue = 0f,
             )
@@ -685,8 +639,6 @@ internal class PagerScreenState(
             widgetScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
             )
-
-            showWidgetScreen = false
         }
     }
 
@@ -714,8 +666,6 @@ internal class PagerScreenState(
 
     fun openShortcutConfigScreen() {
         scope.launch {
-            showShortcutConfigScreen = true
-
             shortcutConfigScreenSwipeY.animateTo(
                 targetValue = 0f,
             )
@@ -727,8 +677,6 @@ internal class PagerScreenState(
             shortcutConfigScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
             )
-
-            showShortcutConfigScreen = false
         }
     }
 
@@ -862,15 +810,11 @@ internal class PagerScreenState(
     }
 
     fun handleOnDragEndApplicationScreen() {
-        applicationScreenSwipeJob?.cancel()
-
-        applicationScreenSwipeJob = scope.launch {
+        scope.launch {
             if (applicationScreenSwipeY.value > 200f) {
                 applicationScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
                 )
-
-                showApplicationScreen = false
             } else {
                 applicationScreenSwipeY.animateTo(
                     targetValue = 0f,
@@ -885,8 +829,6 @@ internal class PagerScreenState(
                 widgetScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
                 )
-
-                showWidgetScreen = false
             } else {
                 widgetScreenSwipeY.animateTo(
                     targetValue = 0f,
@@ -901,8 +843,6 @@ internal class PagerScreenState(
                 shortcutConfigScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
                 )
-
-                showShortcutConfigScreen = false
             } else {
                 shortcutConfigScreenSwipeY.animateTo(
                     targetValue = 0f,
@@ -1293,18 +1233,8 @@ internal class PagerScreenState(
 
         closeSearchScreen()
 
-        if (showApplicationScreen) {
-            showApplicationScreen = false
-        }
-
-        applicationScreenSwipeJob?.cancel()
-
-        applicationScreenSwipeJob = null
-
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            swipeUpY.snapTo(screenHeight.toFloat())
-            swipeDownY.snapTo(screenHeight.toFloat())
-            idleSwipeY.snapTo(screenHeight.toFloat())
+            applicationScreenSwipeY.snapTo(screenHeight.toFloat())
             appWidgetScreenSwipeY.snapTo(screenHeight.toFloat())
         }
 
