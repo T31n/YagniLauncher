@@ -35,7 +35,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -51,15 +50,15 @@ import coil3.request.addLastModifiedToFileCacheKey
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
+import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
-import com.eblan.launcher.feature.home.component.onDemandLayerCapture
-import com.eblan.launcher.feature.home.component.rememberOnDemandLayerCapture
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.whiteBox
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -101,7 +100,7 @@ internal fun InteractiveShortcutInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -113,15 +112,9 @@ internal fun InteractiveShortcutInfoGridItem(
     val context = LocalContext.current
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
-    val layerCapture = rememberOnDemandLayerCapture()
 
-    val alpha = if (hasInteraction) {
-        0f
-    } else if (hasShortcutHostPermission && data.isEnabled) {
-        1f
-    } else {
-        0.3f
-    }
+    val overlayAlpha = if (hasShortcutHostPermission && data.isEnabled) 1f else 0.3f
+    val alpha = if (hasInteraction) 0f else overlayAlpha
 
     val iconPath = getGridItemIconPath(data = data)
     val iconImageRequest = remember(context, iconPath) {
@@ -140,6 +133,22 @@ internal fun InteractiveShortcutInfoGridItem(
     val currentOnOpenAppDrawer by rememberUpdatedState(onOpenAppDrawer)
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
+    val currentCreateOverlayContent by rememberUpdatedState {
+        if (gridItemSettings.layoutType == LayoutType.LabelOnly) {
+            OverlayContent.Label(
+                text = label,
+                color = textColor,
+                fontSize = gridItemSettings.textSize.sp,
+                maxLines = maxLines,
+                alpha = overlayAlpha,
+            )
+        } else {
+            OverlayContent.Icon(
+                model = iconImageRequest,
+                alpha = overlayAlpha,
+            )
+        }
+    }
 
     val itemModifier = modifier
         .fillMaxSize()
@@ -179,7 +188,7 @@ internal fun InteractiveShortcutInfoGridItem(
                         onLongPress = {
                             currentOnLongPressGridItem(
                                 gridItem,
-                                layerCapture::capture,
+                                currentCreateOverlayContent(),
                                 coordinatesHolder.positionInRootOrZero(),
                                 coordinatesHolder.sizeOrZero(),
                                 sharedElementKey,
@@ -223,7 +232,6 @@ internal fun InteractiveShortcutInfoGridItem(
             visible = !hasInteraction,
             isTarget = isSharedElementTarget,
         )
-        .onDemandLayerCapture(layerCapture)
         .graphicsLayer {
             this.alpha = alpha
         }

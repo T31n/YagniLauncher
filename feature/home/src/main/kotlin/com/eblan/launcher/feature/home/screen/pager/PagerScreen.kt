@@ -1013,17 +1013,16 @@ internal fun PagerScreen(
                                     )
                                 },
                                 onResetGrid = onResetGrid,
-                                onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+                                onLongPressGridItem = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
                                     pagerScreenState.longPressGridItem(
                                         // Grid item details
                                         gridItem = gridItem,
-                                        imageBitmap = imageBitmap,
+                                        overlayContent = overlayContent,
                                         newSharedElementKey = sharedElementKey,
                                         // Grid item position and size
                                         intOffset = intOffset,
                                         intSize = intSize,
                                         // Callbacks
-                                        onResetGrid = onResetGrid,
                                         onUpdateGridItemSource = onUpdateGridItemSource,
                                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                                         onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
@@ -1197,17 +1196,16 @@ internal fun PagerScreen(
                                         )
                                     },
                                     onResetGrid = onResetGrid,
-                                    onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+                                    onLongPressGridItem = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
                                         pagerScreenState.longPressGridItem(
                                             // Grid item details
                                             gridItem = gridItem,
-                                            imageBitmap = imageBitmap,
+                                            overlayContent = overlayContent,
                                             newSharedElementKey = sharedElementKey,
                                             // Grid item position and size
                                             intOffset = intOffset,
                                             intSize = intSize,
                                             // Callbacks
-                                            onResetGrid = onResetGrid,
                                             onUpdateGridItemSource = onUpdateGridItemSource,
                                             onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                                             onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
@@ -1336,8 +1334,8 @@ internal fun PagerScreen(
         )
 
         OverlayImage(
-            // Overlay Image
-            overlayImageBitmap = pagerScreenState.overlayImageBitmap,
+            // Overlay Content
+            overlayContent = pagerScreenState.overlayContent,
             overlayIntOffset = pagerScreenState.overlayIntOffset,
             overlayIntSize = pagerScreenState.overlayIntSize,
             // Overlay State

@@ -140,11 +140,11 @@ internal fun PagerScreenPopups(
             },
             onResize = onUpdateResizeGridItem,
             onWidgets = pagerScreenState::openAppWidgetScreen,
-            onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+            onDragShortcutInfo = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
                 pagerScreenState.dragShortcutInfoFromGridItemMenu(
                     // Drag source information
                     gridItem = gridItem,
-                    imageBitmap = imageBitmap,
+                    overlayContent = overlayContent,
                     intOffset = intOffset,
                     intSize = intSize,
                     newSharedElementKey = sharedElementKey,
@@ -200,11 +200,11 @@ internal fun PagerScreenPopups(
                 onEditGridItem(id)
             },
             onWidgets = pagerScreenState::openAppWidgetScreen,
-            onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+            onDragShortcutInfo = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
                 pagerScreenState.dragShortcutInfoFromFolderGridItemMenu(
                     // Grid item details
                     gridItem = gridItem,
-                    imageBitmap = imageBitmap,
+                    overlayContent = overlayContent,
                     intOffset = intOffset,
                     intSize = intSize,
                     // Shared element key
@@ -239,11 +239,11 @@ internal fun PagerScreenPopups(
             onDismissScreen = pagerScreenState::dismissApplicationScreen,
             onEditApplicationInfo = onEditApplicationInfo,
             onWidgets = pagerScreenState::openAppWidgetScreen,
-            onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+            onDragShortcutInfo = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
                 pagerScreenState.dragShortcutInfoFromApplicationMenu(
                     // Drag information
                     gridItem = gridItem,
-                    imageBitmap = imageBitmap,
+                    overlayContent = overlayContent,
                     intOffset = intOffset,
                     intSize = intSize,
                     newSharedElementKey = sharedElementKey,
@@ -315,11 +315,11 @@ internal fun PagerScreenPopups(
             onEditApplicationInfo = onEditApplicationInfo,
             onWidgets = pagerScreenState::openAppWidgetScreen,
             onDeleteFolderEblanApplicationInfoGridItems = onDeleteFolderEblanApplicationInfoGridItems,
-            onDragShortcutInfo = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+            onDragShortcutInfo = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
                 pagerScreenState.dragShortcutInfoFromFolderApplicationGridItemMenu(
                     // Grid item details
                     gridItem = gridItem,
-                    imageBitmap = imageBitmap,
+                    overlayContent = overlayContent,
                     intOffset = intOffset,
                     intSize = intSize,
                     // Shared element key

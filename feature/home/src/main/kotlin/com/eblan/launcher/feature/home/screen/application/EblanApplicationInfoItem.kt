@@ -30,15 +30,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -62,6 +57,7 @@ import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
+import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
@@ -69,6 +65,7 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.model.Drag
+import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -81,7 +78,6 @@ import com.eblan.launcher.feature.home.util.getVerticalAlignment
 import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
 import com.eblan.launcher.ui.local.LocalLauncherApps
-import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 @Composable
@@ -111,7 +107,7 @@ internal fun EblanApplicationInfoItem(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: ImageBitmap,
+        overlayContent: OverlayContent,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -122,10 +118,6 @@ internal fun EblanApplicationInfoItem(
     val launcherApps = LocalLauncherApps.current
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    val graphicsLayer = rememberGraphicsLayer()
-
-    val scope = rememberCoroutineScope()
 
     var isLongPress by remember { mutableStateOf(false) }
 
@@ -176,6 +168,28 @@ internal fun EblanApplicationInfoItem(
 
     val iconSizePx = with(density) {
         gridItemSettings.iconSize.dp.roundToPx()
+    }
+
+    val iconImageRequest = remember(context, iconPath, iconSizePx) {
+        ImageRequest.Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(iconSizePx)
+            .crossfade(false)
+            .build()
+    }
+
+    val currentCreateOverlayContent by rememberUpdatedState {
+        if (gridItemSettings.layoutType == LayoutType.LabelOnly) {
+            OverlayContent.Label(
+                text = label,
+                color = textColor,
+                fontSize = gridItemSettings.textSize.sp,
+                maxLines = maxLines,
+            )
+        } else {
+            OverlayContent.Icon(model = iconImageRequest)
+        }
     }
 
     val sharedElementKey = SharedElementKey(
@@ -236,19 +250,17 @@ internal fun EblanApplicationInfoItem(
                             currentOnDismiss()
                         },
                         onLongPress = {
-                            scope.launch {
-                                isLongPress = true
+                            isLongPress = true
 
-                                keyboardController?.hide()
+                            keyboardController?.hide()
 
-                                currentOnLongPressApplicationInfo(
-                                    eblanApplicationInfo,
-                                    graphicsLayer.toImageBitmap(),
-                                    intOffset,
-                                    intSize,
-                                    sharedElementKey,
-                                )
-                            }
+                            currentOnLongPressApplicationInfo(
+                                eblanApplicationInfo,
+                                currentCreateOverlayContent(),
+                                intOffset,
+                                intSize,
+                                sharedElementKey,
+                            )
                         },
                     )
                 }
@@ -273,21 +285,10 @@ internal fun EblanApplicationInfoItem(
                 !isLongPress &&
                 !isVisibleOverlay,
         )
-        .drawWithContent {
-            graphicsLayer.record {
-                this@drawWithContent.drawContent()
-            }
-            drawLayer(graphicsLayer)
-        }
 
     val iconContent: @Composable () -> Unit = {
         AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(iconPath)
-                .addLastModifiedToFileCacheKey(true)
-                .size(iconSizePx)
-                .crossfade(false)
-                .build(),
+            model = iconImageRequest,
             contentDescription = null,
             modifier = Modifier
                 .size(gridItemSettings.iconSize.dp)

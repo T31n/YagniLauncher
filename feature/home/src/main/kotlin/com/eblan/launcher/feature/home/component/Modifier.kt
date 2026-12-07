@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,17 +43,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GraphicsContext
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,7 +58,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -78,10 +71,7 @@ import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -225,120 +215,6 @@ internal fun Modifier.captureLayoutCoordinates(
     holder: LayoutCoordinatesHolder,
 ): Modifier = onPlaced { currentLayoutCoordinates ->
     holder.coordinates = currentLayoutCoordinates
-}
-
-internal class OnDemandLayerCapture(
-    private val graphicsContext: GraphicsContext,
-    private val coroutineScope: CoroutineScope,
-) : RememberObserver {
-    private var pendingCapture by mutableStateOf<CompletableDeferred<ImageBitmap>?>(null)
-    private var inFlightCapture: CompletableDeferred<ImageBitmap>? = null
-
-    override fun onRemembered() = Unit
-
-    override fun onForgotten() {
-        cancelAll()
-    }
-
-    override fun onAbandoned() {
-        cancelAll()
-    }
-
-    private fun cancelAll() {
-        pendingCapture?.cancel()
-        pendingCapture = null
-        inFlightCapture?.cancel()
-        inFlightCapture = null
-    }
-
-    suspend fun capture(): ImageBitmap {
-        val deferred = CompletableDeferred<ImageBitmap>()
-        pendingCapture?.cancel()
-        pendingCapture = deferred
-
-        return try {
-            deferred.await()
-        } finally {
-            if (pendingCapture === deferred) {
-                pendingCapture = null
-            }
-
-            if (inFlightCapture === deferred) {
-                inFlightCapture = null
-            }
-        }
-    }
-
-    fun ContentDrawScope.drawAndCaptureIfRequested(captureAlpha: Float = 1f) {
-        val deferred = pendingCapture
-
-        if (deferred == null || deferred === inFlightCapture) {
-            drawContent()
-            return
-        }
-
-        if (!coroutineScope.isActive) {
-            drawContent()
-            deferred.cancel()
-            return
-        }
-
-        inFlightCapture = deferred
-        val layer = graphicsContext.createGraphicsLayer()
-        var recorded = false
-        try {
-            layer.alpha = captureAlpha
-            layer.record {
-                this@drawAndCaptureIfRequested.drawContent()
-            }
-            drawLayer(layer)
-            recorded = true
-        } finally {
-            if (!recorded) {
-                graphicsContext.releaseGraphicsLayer(layer)
-                deferred.cancel()
-            }
-        }
-
-        val job = coroutineScope.launch {
-            try {
-                deferred.complete(layer.toImageBitmap())
-            } catch (throwable: Throwable) {
-                deferred.completeExceptionally(throwable)
-            }
-        }
-        job.invokeOnCompletion {
-            graphicsContext.releaseGraphicsLayer(layer)
-            if (!deferred.isCompleted) {
-                deferred.cancel()
-            }
-        }
-    }
-}
-
-@Composable
-internal fun rememberOnDemandLayerCapture(): OnDemandLayerCapture {
-    val graphicsContext = LocalGraphicsContext.current
-    val coroutineScope = rememberCoroutineScope()
-
-    return remember(
-        key1 = graphicsContext,
-        key2 = coroutineScope,
-    ) {
-        OnDemandLayerCapture(
-            graphicsContext = graphicsContext,
-            coroutineScope = coroutineScope,
-        )
-    }
-}
-
-internal fun Modifier.onDemandLayerCapture(
-    capture: OnDemandLayerCapture,
-    captureAlpha: Float = 1f,
-): Modifier = drawWithContent {
-    with(capture) {
-        drawAndCaptureIfRequested(captureAlpha = captureAlpha)
-    }
 }
 
 @Composable
