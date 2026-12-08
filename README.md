@@ -62,13 +62,23 @@ See [Yagni Launcher Architecture](docs/ARCHITECTURE.md) for module structure and
 ## Benchmarks
 
 <!-- BENCHMARK:START -->
-Cold startup (`timeToInitialDisplayMs`, 10 iterations, Android API 37):
+Cold startup (10 iterations, Android API 37):
+
+**Time to Initial Display (`timeToInitialDisplayMs`)**
 
 | Mode | Min | Median | Max |
 | :--- | :---: | :---: | :---: |
-| No Baseline Profile (`CompilationMode.None()`) | 511.1 ms | **588.8 ms** | 626.4 ms |
-| With Baseline Profile (`CompilationMode.Partial(Require)`) | 460.9 ms | **495.8 ms** | 773.3 ms |
-| **Improvement** | **−50.3 ms (−9.8%)** | **−93.1 ms (−15.8%)** | **+146.9 ms (+23.5%)** |
+| No Baseline Profile (`CompilationMode.None()`) | 496.3 ms | **555.4 ms** | 594.1 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 452.2 ms | **495.0 ms** | 545.2 ms |
+| **Improvement** | **−44.1 ms (−8.9%)** | **−60.4 ms (−10.9%)** | **−48.9 ms (−8.2%)** |
+
+**Time to Full Display (`timeToFullDisplayMs`)**
+
+| Mode | Min | Median | Max |
+| :--- | :---: | :---: | :---: |
+| No Baseline Profile (`CompilationMode.None()`) | 969.8 ms | **1044.9 ms** | 1087.5 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 667.0 ms | **743.5 ms** | 1024.5 ms |
+| **Improvement** | **−302.8 ms (−31.2%)** | **−301.4 ms (−28.8%)** | **−63.0 ms (−5.8%)** |
 <!-- BENCHMARK:END -->
 
 ### 1. Updating the Baseline Profile
