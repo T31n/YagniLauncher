@@ -17,12 +17,12 @@
  */
 package com.eblan.launcher.baselineprofile
 
-import android.os.Build
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,14 +34,8 @@ class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generate() {
-        val packageName = InstrumentationRegistry.getArguments().getString("targetAppId")
-            ?: "com.eblan.launcher"
-        val uiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            uiDevice.executeShellCommand("pm grant $packageName android.permission.POST_NOTIFICATIONS")
-        }
-        uiDevice.executeShellCommand("pm grant $packageName android.permission.CALL_PHONE")
+    fun startup() {
+        val packageName = prepareTarget()
 
         rule.collect(
             packageName = packageName,
@@ -49,31 +43,39 @@ class BaselineProfileGenerator {
         ) {
             pressHome()
             startActivityAndWait()
+            check(device.wait(Until.hasObject(By.res(HOME_PAGER_TAG)), DEFAULT_WAIT_TIMEOUT_MS)) {
+                "Home pager ($HOME_PAGER_TAG) did not appear after startup"
+            }
+        }
+    }
+
+    @Test
+    fun userJourneys() {
+        val packageName = prepareTarget()
+
+        rule.collect(
+            packageName = packageName,
+            includeInStartupProfile = false,
+        ) {
+            pressHome()
+            startActivityAndWait()
+
+            val homePager = checkNotNull(
+                device.wait(Until.findObject(By.res(HOME_PAGER_TAG)), DEFAULT_WAIT_TIMEOUT_MS),
+            ) {
+                "Home pager ($HOME_PAGER_TAG) did not appear after startup"
+            }
+
+            // Stay clear of system edge-back gesture zones while paging home screens.
+            homePager.setGestureMarginsPercentage(0.2f, 0f, 0.2f, 0f)
+            homePager.fling(Direction.RIGHT)
+            device.waitForIdle()
+            homePager.fling(Direction.LEFT)
             device.waitForIdle()
 
+            // Swipe up to open the app drawer and verify it actually mounted.
             val width = device.displayWidth
             val height = device.displayHeight
-
-            // Swipe across home pages (staying clear of system edge back gesture zones)
-            device.swipe(
-                (width * 0.8f).toInt(),
-                height / 2,
-                (width * 0.2f).toInt(),
-                height / 2,
-                20,
-            )
-            device.waitForIdle()
-
-            device.swipe(
-                (width * 0.2f).toInt(),
-                height / 2,
-                (width * 0.8f).toInt(),
-                height / 2,
-                20,
-            )
-            device.waitForIdle()
-
-            // Swipe up to open the app drawer
             device.swipe(
                 width / 2,
                 (height * 0.8f).toInt(),
@@ -82,24 +84,22 @@ class BaselineProfileGenerator {
                 20,
             )
             device.waitForIdle()
+            check(device.wait(Until.hasObject(By.res(APP_DRAWER_TAG)), DEFAULT_WAIT_TIMEOUT_MS)) {
+                "App drawer ($APP_DRAWER_TAG) did not open after swipe-up gesture"
+            }
 
-            // Scroll the app drawer down and back up
-            device.swipe(
-                width / 2,
-                (height * 0.7f).toInt(),
-                width / 2,
-                (height * 0.3f).toInt(),
-                20,
-            )
+            val drawerList = checkNotNull(
+                device.wait(
+                    Until.findObject(By.res(APP_DRAWER_LIST_TAG)),
+                    DEFAULT_WAIT_TIMEOUT_MS,
+                ),
+            ) {
+                "App drawer list ($APP_DRAWER_LIST_TAG) did not appear"
+            }
+            drawerList.setGestureMarginsPercentage(0f, 0.2f, 0f, 0.2f)
+            drawerList.fling(Direction.DOWN)
             device.waitForIdle()
-
-            device.swipe(
-                width / 2,
-                (height * 0.3f).toInt(),
-                width / 2,
-                (height * 0.7f).toInt(),
-                20,
-            )
+            drawerList.scroll(Direction.UP, 0.8f)
             device.waitForIdle()
         }
     }

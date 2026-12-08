@@ -106,7 +106,7 @@ On Xiaomi/HyperOS devices (which throttle `DROP_SHADER_CACHE` broadcasts and res
 After running `StartupBenchmarks` (either via Gradle or after `adb pull` into `benchmark-results/`), update the table above automatically:
 
 ```bash
-./gradlew :baselineprofile:updateBenchmarkReadme
+python3 release/scripts/update_benchmark_readme.py
 ```
 
 ## Release

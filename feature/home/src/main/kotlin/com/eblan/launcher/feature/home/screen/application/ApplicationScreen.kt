@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -268,6 +269,7 @@ internal fun ApplicationScreen(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
+                .testTag("app_drawer")
                 .padding(top = paddingValues.calculateTopPadding())
                 .graphicsLayer {
                     translationY = swipeYProvider()

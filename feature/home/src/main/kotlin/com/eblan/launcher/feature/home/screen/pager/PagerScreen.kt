@@ -79,6 +79,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
@@ -934,7 +935,9 @@ internal fun PagerScreen(
 
                 HorizontalPager(
                     state = gridHorizontalPagerState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("home_pager"),
                     userScrollEnabled = !isVisibleOverlay,
                 ) { index ->
                     val page = calculatePage(

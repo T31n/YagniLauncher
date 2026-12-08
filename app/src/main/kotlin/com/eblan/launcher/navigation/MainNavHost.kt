@@ -18,6 +18,9 @@
 package com.eblan.launcher.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.eblan.launcher.feature.editapplicationinfo.navigation.editApplicationScreen
@@ -39,6 +42,9 @@ fun MainNavHost(
     NavHost(
         navController = navController,
         startDestination = HomeRouteData::class,
+        modifier = Modifier.semantics {
+            testTagsAsResourceId = true
+        },
     ) {
         homeScreen(
             configureResultCode = configureResultCode,

@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -622,7 +623,9 @@ private fun EblanApplicationInfosGrid(
         LazyVerticalGrid(
             columns = GridCells.Fixed(appDrawerColumns),
             state = lazyGridState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .testTag("app_drawer_list"),
             contentPadding = contentPadding,
             userScrollEnabled = !isVisibleOverlay,
         ) {
