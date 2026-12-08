@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -57,7 +58,6 @@ import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
-import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanActionType
@@ -65,16 +65,16 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
+import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
+import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.Drag
-import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.pager.handleConflictingGridItem
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
-import com.eblan.launcher.feature.home.util.createGridItemFolderPreviewOverlay
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -136,7 +136,7 @@ internal fun InteractiveFolderGridItem(
     onResetGrid: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        overlayContent: OverlayContent,
+        imageBitmap: suspend () -> ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -149,6 +149,8 @@ internal fun InteractiveFolderGridItem(
     val context = LocalContext.current
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
+
+    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
 
     val currentDrag = rememberUpdatedState(drag)
     val currentIsDragging = rememberUpdatedState(isDragging)
@@ -186,46 +188,6 @@ internal fun InteractiveFolderGridItem(
                 .addLastModifiedToFileCacheKey(true)
                 .size(Size.ORIGINAL)
                 .build()
-        }
-    }
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-
-    val currentCreateOverlayContent by rememberUpdatedState {
-        if (gridItemSettings.layoutType == LayoutType.LabelOnly) {
-            OverlayContent.Label(
-                text = data.label,
-                color = textColor,
-                fontSize = gridItemSettings.textSize.sp,
-                maxLines = maxLines,
-            )
-        } else if (iconImageRequest != null) {
-            OverlayContent.Icon(model = iconImageRequest)
-        } else {
-            createGridItemFolderPreviewOverlay(
-                context = context,
-                previewFolderGridItems = previewFolderGridItems,
-                iconPackFilePaths = iconPackFilePaths,
-                hasShortcutHostPermission = hasShortcutHostPermission,
-                gridItemTextColor = gridItemSettings.textColor,
-                gridItemCustomTextColor = gridItemSettings.customTextColor,
-                folderCornerRadius = folderCornerRadius,
-                folderBorderWidth = folderBorderWidth,
-                folderBorderColor = getFolderBorderColor(
-                    folderBorderColor = folderBorderColor,
-                    customFolderBorderColor = customFolderBorderColor,
-                ),
-                folderBackgroundColor = folderBackgroundColor,
-                customFolderBackgroundColor = customFolderBackgroundColor,
-                resolvedFolderBackgroundColor = getBackgroundColor(
-                    backgroundColor = folderBackgroundColor,
-                    customBackgroundColor = customFolderBackgroundColor,
-                    defaultColor = surfaceColor,
-                ),
-                systemTextColor = systemTextColor,
-                systemCustomTextColor = systemCustomTextColor,
-                defaultFolderIconTint = onSurfaceColor,
-            )
         }
     }
 
@@ -294,7 +256,7 @@ internal fun InteractiveFolderGridItem(
                         onLongPress = {
                             currentOnLongPressGridItem(
                                 gridItem,
-                                currentCreateOverlayContent(),
+                                graphicsLayerCaptureState::capture,
                                 coordinatesHolder.positionInRootOrZero(),
                                 coordinatesHolder.sizeOrZero(),
                                 sharedElementKey,
@@ -339,15 +301,16 @@ internal fun InteractiveFolderGridItem(
             visible = !hasInteraction,
             isTarget = isSharedElementTarget,
         )
+        .captureGraphicsLayer(graphicsLayerCaptureState)
 
     val iconContent: @Composable () -> Unit = {
         val commonModifier = Modifier
             .size(gridItemSettings.iconSize.dp)
             .padding(gridItemSettings.iconPadding.dp)
-            .then(sharedElementModifier)
             .graphicsLayer {
                 this.alpha = iconAlpha
             }
+            .then(sharedElementModifier)
 
         if (iconImageRequest != null) {
             AsyncImage(
@@ -428,10 +391,10 @@ internal fun InteractiveFolderGridItem(
         Text(
             modifier = Modifier
                 .padding(gridItemSettings.textPadding.dp)
-                .then(sharedElementModifier)
                 .graphicsLayer {
                     this.alpha = textAlpha
-                },
+                }
+                .then(sharedElementModifier),
             text = data.label,
             color = textColor,
             textAlign = TextAlign.Center,

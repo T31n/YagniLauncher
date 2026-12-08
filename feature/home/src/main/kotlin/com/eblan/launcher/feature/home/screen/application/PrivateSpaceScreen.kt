@@ -37,18 +37,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -58,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -72,6 +67,8 @@ import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -307,8 +304,7 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
     val verticalAlignment =
         getVerticalAlignment(gridItemSettings.verticalAlignment)
 
-    var intOffset by remember { mutableStateOf(IntOffset.Zero) }
-    var intSize by remember { mutableStateOf(IntSize.Zero) }
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val iconPath = eblanApplicationInfo.customIcon ?: icon
 
@@ -345,8 +341,8 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
                                 componentName = eblanApplicationInfo.componentName,
                                 launcherApps = launcherApps,
                                 // Position and Size
-                                intOffset = intOffset,
-                                intSize = intSize,
+                                intOffset = coordinatesHolder.positionInRootOrZero(),
+                                intSize = coordinatesHolder.sizeOrZero(),
                                 // Padding
                                 leftPadding = leftPadding,
                                 topPadding = topPadding,
@@ -369,8 +365,8 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
                                 // Application Info
                                 eblanApplicationInfo = eblanApplicationInfo,
                                 // Position and Size
-                                intOffset = intOffset,
-                                intSize = intSize,
+                                intOffset = coordinatesHolder.positionInRootOrZero(),
+                                intSize = coordinatesHolder.sizeOrZero(),
                                 // Keyboard
                                 keyboardController = keyboardController,
                                 // Callbacks
@@ -387,10 +383,7 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
     val sharedElementModifier = Modifier
         .size(gridItemSettings.iconSize.dp)
         .padding(gridItemSettings.iconPadding.dp)
-        .onGloballyPositioned { currentLayoutCoordinates ->
-            intOffset = currentLayoutCoordinates.positionInRoot().round()
-            intSize = currentLayoutCoordinates.size
-        }
+        .captureLayoutCoordinates(coordinatesHolder)
 
     val iconContent: @Composable () -> Unit = {
         AsyncImage(

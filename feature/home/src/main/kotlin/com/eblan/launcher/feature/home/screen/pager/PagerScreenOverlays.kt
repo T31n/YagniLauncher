@@ -18,40 +18,25 @@
 package com.eblan.launcher.feature.home.screen.pager
 
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
-import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEntry
@@ -69,10 +54,7 @@ import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
-import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
-import com.eblan.launcher.feature.home.model.FolderPreviewTile
 import com.eblan.launcher.feature.home.model.GridItemSource
-import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.ApplicationScreen
 import com.eblan.launcher.feature.home.screen.application.folder.FolderApplicationScreen
@@ -243,11 +225,11 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
                 onDismissFolderGridItemMenu = pagerScreenState::dismissFolderGridItemMenu,
                 onUpsertFolderGridItemEntry = onUpsertFolderGridItemEntry,
                 onDragFolderGridItem = pagerScreenState::dragFolderGridItem,
-                onLongPressFolderGridItem = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+                onLongPressFolderGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
                     pagerScreenState.longPressFolderGridItem(
                         // Item details
                         gridItem = gridItem,
-                        overlayContent = overlayContent,
+                        imageBitmap = imageBitmap,
                         // Position and size
                         intOffset = intOffset,
                         intSize = intSize,
@@ -418,11 +400,11 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
             onDismiss = pagerScreenState::dismissAppWidgetScreen,
             onVerticalDrag = pagerScreenState::verticalDragAppWidgetScreen,
             onDragEnd = pagerScreenState::handleOnDragEndAppWidgetScreen,
-            onDragAppWidget = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+            onDragAppWidget = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
                 pagerScreenState.dragAppWidget(
                     // Widget details
                     gridItem = gridItem,
-                    overlayContent = overlayContent,
+                    imageBitmap = imageBitmap,
                     // Drag position and size
                     intOffset = intOffset,
                     intSize = intSize,
@@ -541,12 +523,12 @@ private fun ApplicationScreenOverlay(
                 onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
             )
         },
-        onLongPressApplicationInfo = { eblanApplicationInfo, overlayContent, intOffset, intSize, sharedElementKey ->
+        onLongPressApplicationInfo = { eblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
             pagerScreenState.longPressEblanApplicationInfo(
                 // Application Info
                 eblanApplicationInfo = eblanApplicationInfo,
                 // Layout Bounds
-                overlayContent = overlayContent,
+                imageBitmap = imageBitmap,
                 intOffset = intOffset,
                 intSize = intSize,
                 newSharedElementKey = sharedElementKey,
@@ -554,13 +536,13 @@ private fun ApplicationScreenOverlay(
                 onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
             )
         },
-        onLongPressFolderApplicationInfo = { folderEblanApplicationInfo: FolderEblanApplicationInfo, overlayContent: OverlayContent, intOffset: IntOffset, intSize: IntSize, sharedElementKey: SharedElementKey ->
+        onLongPressFolderApplicationInfo = { folderEblanApplicationInfo, imageBitmap, intOffset, intSize, sharedElementKey ->
             pagerScreenState.longPressFolderEblanApplicationInfo(
                 // Target Data
                 folderEblanApplicationInfo = folderEblanApplicationInfo,
                 newSharedElementKey = sharedElementKey,
                 // Visual Data
-                overlayContent = overlayContent,
+                imageBitmap = imageBitmap,
                 intOffset = intOffset,
                 intSize = intSize,
                 // Callbacks
@@ -616,12 +598,12 @@ private fun WidgetScreenOverlay(
         onVerticalDrag = pagerScreenState::verticalDragWidgetScreen,
         onDragEnd = pagerScreenState::handleOnDragEndWidgetScreen,
         onGetEblanAppWidgetProviderInfosByLabel = onGetEblanAppWidgetProviderInfosByLabel,
-        onDragWidget = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+        onDragWidget = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
             pagerScreenState.dragWidget(
                 // Drag details
                 gridItem = gridItem,
                 newSharedElementKey = sharedElementKey,
-                overlayContent = overlayContent,
+                imageBitmap = imageBitmap,
                 intOffset = intOffset,
                 intSize = intSize,
                 // Callbacks
@@ -666,11 +648,11 @@ private fun ShortcutConfigScreenOverlay(
         onVerticalDrag = pagerScreenState::verticalDragShortcutConfigScreen,
         onDragEnd = pagerScreenState::handleOnDragEndShortcutConfigScreen,
         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-        onDragShortcutConfig = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+        onDragShortcutConfig = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
             pagerScreenState.dragShortcutConfig(
                 // Drag item details
                 gridItem = gridItem,
-                overlayContent = overlayContent,
+                imageBitmap = imageBitmap,
                 intOffset = intOffset,
                 intSize = intSize,
                 newSharedElementKey = sharedElementKey,
@@ -782,13 +764,13 @@ private fun FolderApplicationScreenOverlay(
                     onMoveFolderEblanApplicationInfoGridItemOutsideFolder = onMoveFolderEblanApplicationInfoGridItemOutsideFolder,
                 )
             },
-            onLongPressFolderEblanApplicationInfoGridItem = { folderEblanApplicationInfoGridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+            onLongPressFolderEblanApplicationInfoGridItem = { folderEblanApplicationInfoGridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
                 pagerScreenState.longPressFolderEblanApplicationInfoGridItem(
                     // Item
                     folderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem,
                     // Visuals
                     newSharedElementKey = sharedElementKey,
-                    overlayContent = overlayContent,
+                    imageBitmap = imageBitmap,
                     // Layout
                     intOffset = intOffset,
                     intSize = intSize,
@@ -811,8 +793,8 @@ private fun FolderApplicationScreenOverlay(
 
 @Composable
 internal fun SharedTransitionScope.OverlayImage(
-    // Overlay Content
-    overlayContent: OverlayContent?,
+    // Overlay Image
+    overlayImageBitmap: ImageBitmap?,
     overlayIntOffset: IntOffset?,
     overlayIntSize: IntSize?,
     // Overlay State
@@ -827,7 +809,7 @@ internal fun SharedTransitionScope.OverlayImage(
     // Callbacks
     onResetOverlay: () -> Unit,
 ) {
-    if (overlayContent == null ||
+    if (overlayImageBitmap == null ||
         sharedElementKey == null ||
         overlayIntOffset == null ||
         overlayIntSize == null
@@ -848,115 +830,30 @@ internal fun SharedTransitionScope.OverlayImage(
         }
     }
 
-    val overlayModifier = modifier
-        .offset {
-            when (layoutDirection) {
-                LayoutDirection.Ltr -> overlayIntOffset
+    Image(
+        modifier = modifier
+            .offset {
+                when (layoutDirection) {
+                    LayoutDirection.Ltr -> overlayIntOffset
 
-                LayoutDirection.Rtl -> IntOffset(
-                    x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
-                    y = overlayIntOffset.y,
-                )
+                    LayoutDirection.Rtl -> IntOffset(
+                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
+                        y = overlayIntOffset.y,
+                    )
+                }
             }
-        }
-        .size(size)
-        .run {
-            if (animations) {
-                sharedElementWithCallerManagedVisibility(
-                    rememberSharedContentState(sharedElementKey),
-                    visible = isVisibleOverlay,
-                )
-            } else {
-                this
-            }
-        }
-
-    when (overlayContent) {
-        is OverlayContent.Icon -> {
-            Box(
-                modifier = overlayModifier,
-                contentAlignment = Alignment.Center,
-            ) {
-                AsyncImage(
-                    model = overlayContent.model,
-                    contentDescription = null,
-                    contentScale = overlayContent.contentScale,
-                    modifier = if (overlayContent.fillMaxSize) {
-                        Modifier.fillMaxSize()
-                    } else {
-                        Modifier
-                    }.graphicsLayer {
-                        alpha = overlayContent.alpha
-                    },
-                )
-            }
-        }
-
-        is OverlayContent.Bitmap -> {
-            Image(
-                modifier = overlayModifier,
-                bitmap = overlayContent.imageBitmap,
-                contentDescription = null,
-            )
-        }
-
-        is OverlayContent.Label -> {
-            Text(
-                modifier = overlayModifier.graphicsLayer {
-                    alpha = overlayContent.alpha
-                },
-                text = overlayContent.text,
-                color = overlayContent.color,
-                textAlign = TextAlign.Center,
-                maxLines = overlayContent.maxLines,
-                fontSize = overlayContent.fontSize,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        is OverlayContent.FolderPreview -> {
-            Surface(
-                modifier = overlayModifier,
-                shape = RoundedCornerShape(overlayContent.cornerRadius.dp),
-                border = BorderStroke(
-                    width = overlayContent.borderWidth.dp,
-                    color = overlayContent.borderColor,
-                ),
-                color = overlayContent.backgroundColor,
-            ) {
-                PreviewFolderGridLayout(
-                    gridItems = overlayContent.tiles,
-                    modifier = Modifier.fillMaxSize(),
-                    slotId = { tile -> tile.id },
-                    content = { tile ->
-                        when (tile) {
-                            is FolderPreviewTile.Icon -> {
-                                AsyncImage(
-                                    model = tile.model,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(1.dp)
-                                        .graphicsLayer {
-                                            alpha = tile.alpha
-                                        },
-                                )
-                            }
-
-                            is FolderPreviewTile.DefaultFolder -> {
-                                Icon(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(1.dp),
-                                    imageVector = EblanLauncherIcons.Folder,
-                                    contentDescription = null,
-                                    tint = tile.tint,
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-        }
-    }
+            .size(size)
+            .run {
+                if (animations) {
+                    sharedElementWithCallerManagedVisibility(
+                        rememberSharedContentState(sharedElementKey),
+                        visible = isVisibleOverlay,
+                    )
+                } else {
+                    this
+                }
+            },
+        bitmap = overlayImageBitmap,
+        contentDescription = null,
+    )
 }

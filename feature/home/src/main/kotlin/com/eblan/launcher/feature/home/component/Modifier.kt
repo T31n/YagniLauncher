@@ -18,6 +18,7 @@
 package com.eblan.launcher.feature.home.component
 
 import android.graphics.Paint
+import android.graphics.Rect
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -43,21 +45,28 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsContext
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -71,12 +80,16 @@ import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun Modifier.swipeGestures(
@@ -209,12 +222,95 @@ internal class LayoutCoordinatesHolder {
     fun positionInRootOrZero(): IntOffset = coordinates?.takeIf { it.isAttached }?.positionInRoot()?.round() ?: IntOffset.Zero
 
     fun sizeOrZero(): IntSize = coordinates?.takeIf { it.isAttached }?.size ?: IntSize.Zero
+
+    fun boundsInRootOrEmpty(): Rect = coordinates?.takeIf { it.isAttached }?.boundsInRoot()?.let { boundsInRoot ->
+        Rect(
+            boundsInRoot.left.roundToInt(),
+            boundsInRoot.top.roundToInt(),
+            boundsInRoot.right.roundToInt(),
+            boundsInRoot.bottom.roundToInt(),
+        )
+    } ?: Rect()
 }
 
 internal fun Modifier.captureLayoutCoordinates(
     holder: LayoutCoordinatesHolder,
 ): Modifier = onPlaced { currentLayoutCoordinates ->
     holder.coordinates = currentLayoutCoordinates
+}
+
+internal class GraphicsLayerCaptureState(
+    private val graphicsContext: GraphicsContext,
+) {
+    internal class PendingCapture(
+        val layer: GraphicsLayer,
+        val recorded: CompletableDeferred<Unit> = CompletableDeferred(),
+    )
+
+    internal var pendingCapture by mutableStateOf<PendingCapture?>(null)
+        private set
+
+    private var isDisposed = false
+
+    suspend fun capture(): ImageBitmap {
+        if (isDisposed) throw CancellationException("GraphicsLayerCaptureState disposed")
+
+        pendingCapture?.recorded?.cancel()
+
+        val layer = graphicsContext.createGraphicsLayer()
+        val capture = PendingCapture(layer = layer)
+        pendingCapture = capture
+
+        return try {
+            withTimeout(500.milliseconds) {
+                capture.recorded.await()
+            }
+            layer.toImageBitmap()
+        } finally {
+            if (pendingCapture === capture) {
+                pendingCapture = null
+            }
+            graphicsContext.releaseGraphicsLayer(layer)
+        }
+    }
+
+    fun dispose() {
+        isDisposed = true
+        pendingCapture?.recorded?.cancel()
+        pendingCapture = null
+    }
+}
+
+@Composable
+internal fun rememberGraphicsLayerCaptureState(): GraphicsLayerCaptureState {
+    val graphicsContext = LocalGraphicsContext.current
+
+    val state = remember(graphicsContext) {
+        GraphicsLayerCaptureState(graphicsContext)
+    }
+
+    DisposableEffect(state) {
+        onDispose {
+            state.dispose()
+        }
+    }
+
+    return state
+}
+
+internal fun Modifier.captureGraphicsLayer(
+    state: GraphicsLayerCaptureState,
+): Modifier = drawWithContent {
+    val capture = state.pendingCapture
+    if (capture != null && !capture.recorded.isCompleted) {
+        capture.layer.record {
+            this@drawWithContent.drawContent()
+        }
+        drawLayer(capture.layer)
+        capture.recorded.complete(Unit)
+    } else {
+        drawContent()
+    }
 }
 
 @Composable

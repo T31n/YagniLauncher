@@ -73,10 +73,7 @@ import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,10 +82,9 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -128,9 +124,10 @@ import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.HomeHandler
+import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
+import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
 import com.eblan.launcher.feature.home.model.Drag
-import com.eblan.launcher.feature.home.model.OverlayContent
 import com.eblan.launcher.feature.home.model.SearchScreenSharedBoundsKey
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.EblanApplicationInfoItem
@@ -147,7 +144,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
-import kotlin.math.roundToInt
 import com.eblan.launcher.common.R as commonR
 
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
@@ -196,14 +192,14 @@ internal fun SearchScreen(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        overlayContent: OverlayContent,
+        imageBitmap: suspend () -> ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        overlayContent: OverlayContent,
+        imageBitmap: suspend () -> ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -643,7 +639,7 @@ private fun LazyGridScope.searchRecentApplicationInfoItems(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        overlayContent: OverlayContent,
+        imageBitmap: suspend () -> ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -790,7 +786,7 @@ private fun LazyGridScope.searchApplicationInfoItems(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        overlayContent: OverlayContent,
+        imageBitmap: suspend () -> ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -906,7 +902,7 @@ private fun LazyGridScope.searchFolderItems(
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        overlayContent: OverlayContent,
+        imageBitmap: suspend () -> ImageBitmap,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -1231,7 +1227,7 @@ private fun SearchShortcutRowItem(
     modifier: Modifier = Modifier,
     onClick: (Rect) -> Unit,
 ) {
-    var sourceBounds by remember { mutableStateOf(Rect()) }
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
     val eblanShortcutInfo = searchShortcutItem.eblanShortcutInfo
     val icon = eblanShortcutInfo.icon ?: searchShortcutItem.eblanApplicationInfoIcon
     val label = eblanShortcutInfo.shortLabel.ifBlank { eblanShortcutInfo.longLabel }
@@ -1239,17 +1235,9 @@ private fun SearchShortcutRowItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .onGloballyPositioned { layoutCoordinates ->
-                val boundsInRoot = layoutCoordinates.boundsInRoot()
-                sourceBounds = Rect(
-                    boundsInRoot.left.roundToInt(),
-                    boundsInRoot.top.roundToInt(),
-                    boundsInRoot.right.roundToInt(),
-                    boundsInRoot.bottom.roundToInt(),
-                )
-            },
+            .captureLayoutCoordinates(coordinatesHolder),
         shape = shape,
-        onClick = { onClick(sourceBounds) },
+        onClick = { onClick(coordinatesHolder.boundsInRootOrEmpty()) },
     ) {
         Row(
             modifier = Modifier

@@ -862,9 +862,13 @@ internal fun PagerScreen(
                     },
                     onDragEnd = {
                         pagerScreenState.updateDrag(Drag.End)
+
+                        pagerScreenState.cancelOverlayCaptureOnDragEnd()
                     },
                     onDragCancel = {
                         pagerScreenState.updateDrag(Drag.Cancel)
+
+                        pagerScreenState.cancelOverlayCapture()
                     },
                     onDrag = { _, dragAmount ->
                         pagerScreenState.drag(dragAmount)
@@ -1016,11 +1020,11 @@ internal fun PagerScreen(
                                     )
                                 },
                                 onResetGrid = onResetGrid,
-                                onLongPressGridItem = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+                                onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
                                     pagerScreenState.longPressGridItem(
                                         // Grid item details
                                         gridItem = gridItem,
-                                        overlayContent = overlayContent,
+                                        imageBitmap = imageBitmap,
                                         newSharedElementKey = sharedElementKey,
                                         // Grid item position and size
                                         intOffset = intOffset,
@@ -1199,11 +1203,11 @@ internal fun PagerScreen(
                                         )
                                     },
                                     onResetGrid = onResetGrid,
-                                    onLongPressGridItem = { gridItem, overlayContent, intOffset, intSize, sharedElementKey ->
+                                    onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
                                         pagerScreenState.longPressGridItem(
                                             // Grid item details
                                             gridItem = gridItem,
-                                            overlayContent = overlayContent,
+                                            imageBitmap = imageBitmap,
                                             newSharedElementKey = sharedElementKey,
                                             // Grid item position and size
                                             intOffset = intOffset,
@@ -1337,8 +1341,8 @@ internal fun PagerScreen(
         )
 
         OverlayImage(
-            // Overlay Content
-            overlayContent = pagerScreenState.overlayContent,
+            // Overlay Image
+            overlayImageBitmap = pagerScreenState.overlayImageBitmap,
             overlayIntOffset = pagerScreenState.overlayIntOffset,
             overlayIntSize = pagerScreenState.overlayIntSize,
             // Overlay State
