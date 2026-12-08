@@ -20,6 +20,8 @@ END_MARKER = "<!-- BENCHMARK:END -->"
 NONE_BENCHMARK = "startupCompilationNone"
 BASELINE_BENCHMARK = "startupCompilationBaselineProfiles"
 REQUIRED_BENCHMARKS = frozenset({NONE_BENCHMARK, BASELINE_BENCHMARK})
+TTID_METRIC = "timeToInitialDisplayMs"
+TTFD_METRIC = "timeToFullDisplayMs"
 DEFAULT_SEARCH_ROOTS = (
     REPO_ROOT / "benchmark-results",
     REPO_ROOT
@@ -69,10 +71,10 @@ def find_latest_benchmark_json(search_roots: tuple[Path, ...]) -> Path:
     )
 
 
-def find_metrics(
+def find_benchmark_metrics(
     benchmarks: list[dict[str, Any]], name: str, source: Path
 ) -> tuple[int, dict[str, Any]]:
-    """Return (repeat_iterations, timeToInitialDisplayMs) for the named benchmark."""
+    """Return (repeat_iterations, metrics) for the named benchmark."""
     entry = next((item for item in benchmarks if item.get("name") == name), None)
     if entry is None:
         sys.exit(f"Missing benchmark '{name}' in {source}")
@@ -81,13 +83,20 @@ def find_metrics(
     repeat_iterations = int(iterations) if isinstance(iterations, (int, float)) else 0
 
     metrics = entry.get("metrics")
-    ttid = (
-        metrics.get("timeToInitialDisplayMs") if isinstance(metrics, dict) else None
-    )
-    if not isinstance(ttid, dict):
-        sys.exit(f"Missing timeToInitialDisplayMs for '{name}' in {source}")
+    if not isinstance(metrics, dict):
+        sys.exit(f"Missing metrics for '{name}' in {source}")
 
-    return repeat_iterations, ttid
+    return repeat_iterations, metrics
+
+
+def require_metric(
+    metrics: dict[str, Any], metric_name: str, benchmark_name: str, source: Path
+) -> dict[str, Any]:
+    """Return the required metric dictionary or exit with an error."""
+    metric = metrics.get(metric_name)
+    if not isinstance(metric, dict):
+        sys.exit(f"Missing {metric_name} for '{benchmark_name}' in {source}")
+    return metric
 
 
 def metric_float(metrics: dict[str, Any], key: str, source: Path) -> float:
@@ -107,6 +116,26 @@ def format_delta(none_val: float, base_val: float) -> str:
     pct = (diff / none_val) * 100.0 if none_val != 0.0 else 0.0
     sign = "−" if diff <= 0.0 else "+"
     return f"**{sign}{abs(diff):.1f} ms ({sign}{abs(pct):.1f}%)**"
+
+
+def render_metric_table(
+    none: dict[str, Any], baseline: dict[str, Any], source: Path
+) -> list[str]:
+    """Render a 4-column Markdown comparison table for a single timing metric."""
+    none_min = metric_float(none, "minimum", source)
+    none_med = metric_float(none, "median", source)
+    none_max = metric_float(none, "maximum", source)
+    base_min = metric_float(baseline, "minimum", source)
+    base_med = metric_float(baseline, "median", source)
+    base_max = metric_float(baseline, "maximum", source)
+
+    return [
+        "| Mode | Min | Median | Max |",
+        "| :--- | :---: | :---: | :---: |",
+        f"| No Baseline Profile (`CompilationMode.None()`) | {format_ms(none_min)} | **{format_ms(none_med)}** | {format_ms(none_max)} |",
+        f"| With Baseline Profile (`CompilationMode.Partial(Require)`) | {format_ms(base_min)} | **{format_ms(base_med)}** | {format_ms(base_max)} |",
+        f"| **Improvement** | {format_delta(none_min, base_min)} | {format_delta(none_med, base_med)} | {format_delta(none_max, base_max)} |",
+    ]
 
 
 def render_benchmark_block(json_path: Path) -> str:
@@ -132,34 +161,46 @@ def render_benchmark_block(json_path: Path) -> str:
         if isinstance(item, dict)
     ]
 
-    iterations, none = find_metrics(benchmarks, NONE_BENCHMARK, json_path)
-    _, baseline = find_metrics(benchmarks, BASELINE_BENCHMARK, json_path)
+    iterations, none_metrics = find_benchmark_metrics(
+        benchmarks, NONE_BENCHMARK, json_path
+    )
+    _, baseline_metrics = find_benchmark_metrics(
+        benchmarks, BASELINE_BENCHMARK, json_path
+    )
 
-    none_min = metric_float(none, "minimum", json_path)
-    none_med = metric_float(none, "median", json_path)
-    none_max = metric_float(none, "maximum", json_path)
-    base_min = metric_float(baseline, "minimum", json_path)
-    base_med = metric_float(baseline, "median", json_path)
-    base_max = metric_float(baseline, "maximum", json_path)
+    none_ttid = require_metric(none_metrics, TTID_METRIC, NONE_BENCHMARK, json_path)
+    base_ttid = require_metric(
+        baseline_metrics, TTID_METRIC, BASELINE_BENCHMARK, json_path
+    )
 
-    meta_parts = ["`timeToInitialDisplayMs`"]
+    none_ttfd = none_metrics.get(TTFD_METRIC)
+    base_ttfd = baseline_metrics.get(TTFD_METRIC)
+    has_ttfd = isinstance(none_ttfd, dict) and isinstance(base_ttfd, dict)
+    if (isinstance(none_ttfd, dict)) != (isinstance(base_ttfd, dict)):
+        print(
+            f"Warning: {TTFD_METRIC} was only present in one benchmark in {json_path.name}; omitting TTFD table.",
+            file=sys.stderr,
+        )
+
+    meta_parts: list[str] = []
+    if not has_ttfd:
+        meta_parts.append(f"`{TTID_METRIC}`")
     if iterations > 0:
         meta_parts.append(f"{iterations} iterations")
     if sdk is not None:
         meta_parts.append(f"Android API {sdk}")
     meta = ", ".join(meta_parts)
+    header = f"Cold startup ({meta}):" if meta else "Cold startup:"
 
-    lines = [
-        START_MARKER,
-        f"Cold startup ({meta}):",
-        "",
-        "| Mode | Min | Median | Max |",
-        "| :--- | :---: | :---: | :---: |",
-        f"| No Baseline Profile (`CompilationMode.None()`) | {format_ms(none_min)} | **{format_ms(none_med)}** | {format_ms(none_max)} |",
-        f"| With Baseline Profile (`CompilationMode.Partial(Require)`) | {format_ms(base_min)} | **{format_ms(base_med)}** | {format_ms(base_max)} |",
-        f"| **Improvement** | {format_delta(none_min, base_min)} | {format_delta(none_med, base_med)} | {format_delta(none_max, base_max)} |",
-        END_MARKER,
-    ]
+    lines = [START_MARKER, header, ""]
+    if has_ttfd:
+        lines.extend([f"**Time to Initial Display (`{TTID_METRIC}`)**", ""])
+        lines.extend(render_metric_table(none_ttid, base_ttid, json_path))
+        lines.extend(["", f"**Time to Full Display (`{TTFD_METRIC}`)**", ""])
+        lines.extend(render_metric_table(none_ttfd, base_ttfd, json_path))
+    else:
+        lines.extend(render_metric_table(none_ttid, base_ttid, json_path))
+    lines.append(END_MARKER)
     return "\n".join(lines)
 
 

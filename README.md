@@ -62,16 +62,28 @@ See [Yagni Launcher Architecture](docs/ARCHITECTURE.md) for module structure and
 ## Benchmarks
 
 <!-- BENCHMARK:START -->
-Cold startup (`timeToInitialDisplayMs`, 5 iterations, Android API 37):
+Cold startup (`timeToInitialDisplayMs`, 10 iterations, Android API 37):
 
 | Mode | Min | Median | Max |
 | :--- | :---: | :---: | :---: |
-| No Baseline Profile (`CompilationMode.None()`) | 489.0 ms | **520.9 ms** | 557.7 ms |
-| With Baseline Profile (`CompilationMode.Partial(Require)`) | 430.2 ms | **444.6 ms** | 563.7 ms |
-| **Improvement** | **−58.8 ms (−12.0%)** | **−76.3 ms (−14.7%)** | **+6.1 ms (+1.1%)** |
+| No Baseline Profile (`CompilationMode.None()`) | 511.1 ms | **588.8 ms** | 626.4 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 460.9 ms | **495.8 ms** | 773.3 ms |
+| **Improvement** | **−50.3 ms (−9.8%)** | **−93.1 ms (−15.8%)** | **+146.9 ms (+23.5%)** |
 <!-- BENCHMARK:END -->
 
-### Running `StartupBenchmarks`
+### 1. Updating the Baseline Profile
+
+Regenerate the Baseline Profile before benchmarking (or before a release) whenever startup paths, major UI, dependencies, or [`BaselineProfileGenerator`](baselineprofile/src/main/kotlin/com/eblan/launcher/baselineprofile/BaselineProfileGenerator.kt) have changed. Make sure Yagni Launcher is **not** set as the device's default home launcher, since both profile generation and benchmarks press Home between cold-start iterations:
+
+```bash
+./gradlew :app:generateReleaseBaselineProfile
+```
+
+This updates `app/src/release/generated/baselineProfiles/` (`baseline-prof.txt` and `startup-prof.txt`), which are bundled into `release` and `benchmarkRelease` APKs. Commit the updated files, or skip this step if you are only re-running benchmarks on unchanged code.
+
+### 2. Running `StartupBenchmarks`
+
+Ensure Yagni Launcher is **not** the default home launcher, and rebuild/reinstall `benchmarkRelease` if you regenerated the Baseline Profile above.
 
 On most Android devices, select the `benchmarkRelease` build variant and run [`StartupBenchmarks`](baselineprofile/src/main/kotlin/com/eblan/launcher/baselineprofile/StartupBenchmarks.kt) from Android Studio, or run:
 
@@ -101,7 +113,7 @@ On Xiaomi/HyperOS devices (which throttle `DROP_SHADER_CACHE` broadcasts and res
    adb pull /storage/emulated/0/Android/media/com.eblan.launcher.baselineprofile/ ./benchmark-results/
    ```
 
-### Updating the README table
+### 3. Updating the README table
 
 After running `StartupBenchmarks` (either via Gradle or after `adb pull` into `benchmark-results/`), update the table above automatically:
 
@@ -113,10 +125,7 @@ python3 release/scripts/update_benchmark_readme.py
 
 ### Pre-release (local device)
 
-- **Baseline Profile** (run when major UI or startup paths change, then commit the updated files in `app/src/release/generated/baselineProfiles/`):
-  ```bash
-  ./gradlew :app:generateReleaseBaselineProfile
-  ```
+- **Baseline Profile & Benchmarks**: If major UI or startup paths changed, regenerate the Baseline Profile (and optionally refresh the benchmark table) before releasing — see [Benchmarks](#benchmarks).
 
 ### Publishing
 

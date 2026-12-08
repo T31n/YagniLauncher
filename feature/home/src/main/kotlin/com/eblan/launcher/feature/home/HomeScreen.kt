@@ -20,6 +20,7 @@ package com.eblan.launcher.feature.home
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.ReportDrawn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -705,6 +706,8 @@ private fun Success(
     ) { targetState ->
         when (targetState) {
             Screen.Pager -> {
+                ReportDrawn()
+
                 PagerScreen(
                     // Screen Dimensions
                     screenWidth = screenWidth,
