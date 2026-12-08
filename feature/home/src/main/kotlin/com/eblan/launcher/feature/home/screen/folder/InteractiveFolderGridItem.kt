@@ -1048,12 +1048,20 @@ private fun InteractiveNestedFolderGridItem(
     val iconAlpha = if (hasInteraction || isVisibleFolder) 0f else 1f
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val icon = data.icon
+    val iconImageRequest = remember(context, icon) {
+        icon?.let { currentIcon ->
+            Builder(context)
+                .data(currentIcon)
+                .addLastModifiedToFileCacheKey(true)
+                .size(Size.ORIGINAL)
+                .build()
+        }
+    }
 
     val currentCreateOverlayContent by rememberUpdatedState {
-        val icon = data.icon
-
-        if (icon != null) {
-            OverlayContent.Icon(model = icon)
+        if (iconImageRequest != null) {
+            OverlayContent.Icon(model = iconImageRequest)
         } else {
             createGridItemFolderPreviewOverlay(
                 context = context,
@@ -1171,9 +1179,9 @@ private fun InteractiveNestedFolderGridItem(
             )
             .alpha(iconAlpha)
 
-        if (data.icon != null) {
+        if (iconImageRequest != null) {
             AsyncImage(
-                model = data.icon,
+                model = iconImageRequest,
                 contentDescription = null,
                 modifier = commonModifier,
             )

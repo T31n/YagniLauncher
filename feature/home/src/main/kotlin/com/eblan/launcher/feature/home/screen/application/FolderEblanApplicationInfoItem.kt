@@ -180,6 +180,18 @@ internal fun FolderEblanApplicationInfoItem(
     )
 
     val icon = folderEblanApplicationInfo.icon
+    val iconImageRequest = remember(
+        key1 = context,
+        key2 = icon,
+    ) {
+        icon?.let { currentIcon ->
+            Builder(context)
+                .data(currentIcon)
+                .addLastModifiedToFileCacheKey(true)
+                .size(Size.ORIGINAL)
+                .build()
+        }
+    }
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
 
@@ -191,8 +203,8 @@ internal fun FolderEblanApplicationInfoItem(
                 fontSize = gridItemSettings.textSize.sp,
                 maxLines = maxLines,
             )
-        } else if (icon != null) {
-            OverlayContent.Icon(model = icon)
+        } else if (iconImageRequest != null) {
+            OverlayContent.Icon(model = iconImageRequest)
         } else {
             createApplicationFolderPreviewOverlay(
                 context = context,
@@ -310,9 +322,9 @@ internal fun FolderEblanApplicationInfoItem(
             .then(sharedElementModifier)
             .alpha(iconAlpha)
 
-        if (icon != null) {
+        if (iconImageRequest != null) {
             AsyncImage(
-                model = icon,
+                model = iconImageRequest,
                 contentDescription = null,
                 modifier = commonModifier,
             )

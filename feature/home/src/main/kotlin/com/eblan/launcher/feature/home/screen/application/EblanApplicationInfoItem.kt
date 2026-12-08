@@ -38,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +51,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.addLastModifiedToFileCacheKey
 import coil3.request.crossfade
+import coil3.size.Size
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
@@ -113,7 +113,6 @@ internal fun EblanApplicationInfoItem(
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
-    val density = LocalDensity.current
     val context = LocalContext.current
     val launcherApps = LocalLauncherApps.current
     val onRecordAppLaunch = LocalRecordAppLaunch.current
@@ -166,15 +165,14 @@ internal fun EblanApplicationInfoItem(
     val verticalAlignment =
         getVerticalAlignment(gridItemSettings.verticalAlignment)
 
-    val iconSizePx = with(density) {
-        gridItemSettings.iconSize.dp.roundToPx()
-    }
-
-    val iconImageRequest = remember(context, iconPath, iconSizePx) {
+    val iconImageRequest = remember(
+        key1 = context,
+        key2 = iconPath,
+    ) {
         ImageRequest.Builder(context)
             .data(iconPath)
             .addLastModifiedToFileCacheKey(true)
-            .size(iconSizePx)
+            .size(Size.ORIGINAL)
             .crossfade(false)
             .build()
     }

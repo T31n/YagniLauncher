@@ -176,6 +176,18 @@ internal fun InteractiveFolderGridItem(
     }
 
     val icon = data.icon
+    val iconImageRequest = remember(
+        key1 = context,
+        key2 = icon,
+    ) {
+        icon?.let { currentIcon ->
+            Builder(context)
+                .data(currentIcon)
+                .addLastModifiedToFileCacheKey(true)
+                .size(Size.ORIGINAL)
+                .build()
+        }
+    }
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
 
@@ -187,8 +199,8 @@ internal fun InteractiveFolderGridItem(
                 fontSize = gridItemSettings.textSize.sp,
                 maxLines = maxLines,
             )
-        } else if (icon != null) {
-            OverlayContent.Icon(model = icon)
+        } else if (iconImageRequest != null) {
+            OverlayContent.Icon(model = iconImageRequest)
         } else {
             createGridItemFolderPreviewOverlay(
                 context = context,
@@ -337,9 +349,9 @@ internal fun InteractiveFolderGridItem(
                 this.alpha = iconAlpha
             }
 
-        if (icon != null) {
+        if (iconImageRequest != null) {
             AsyncImage(
-                model = icon,
+                model = iconImageRequest,
                 contentDescription = null,
                 modifier = commonModifier,
             )

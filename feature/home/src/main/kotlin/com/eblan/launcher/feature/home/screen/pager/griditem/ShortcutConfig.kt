@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest.Builder
 import coil3.request.addLastModifiedToFileCacheKey
+import coil3.size.Size
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
@@ -117,10 +118,14 @@ internal fun InteractiveShortcutConfigGridItem(
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
     val iconPath = getGridItemIconPath(data = data)
-    val iconImageRequest = remember(context, iconPath) {
+    val iconImageRequest = remember(
+        key1 = context,
+        key2 = iconPath,
+    ) {
         Builder(context)
             .data(iconPath)
             .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
             .build()
     }
     val label = getGridItemLabel(data).toString()

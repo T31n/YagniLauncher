@@ -50,7 +50,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -65,6 +64,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.addLastModifiedToFileCacheKey
 import coil3.request.crossfade
+import coil3.size.Size
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.grid.GridItemSettings
@@ -269,7 +269,6 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
     ) -> Unit,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val launcherApps = LocalLauncherApps.current
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -311,8 +310,18 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
     var intOffset by remember { mutableStateOf(IntOffset.Zero) }
     var intSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val iconSizePx = with(density) {
-        gridItemSettings.iconSize.dp.roundToPx()
+    val iconPath = eblanApplicationInfo.customIcon ?: icon
+
+    val iconImageRequest = remember(
+        key1 = context,
+        key2 = iconPath,
+    ) {
+        ImageRequest.Builder(context)
+            .data(iconPath)
+            .addLastModifiedToFileCacheKey(true)
+            .size(Size.ORIGINAL)
+            .crossfade(false)
+            .build()
     }
 
     val itemModifier = modifier
@@ -385,12 +394,7 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
 
     val iconContent: @Composable () -> Unit = {
         AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(eblanApplicationInfo.customIcon ?: icon)
-                .addLastModifiedToFileCacheKey(true)
-                .size(iconSizePx)
-                .crossfade(false)
-                .build(),
+            model = iconImageRequest,
             contentDescription = null,
             modifier = sharedElementModifier,
             placeholder = ColorPainter(Color.Transparent),
