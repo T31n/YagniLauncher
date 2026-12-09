@@ -800,6 +800,7 @@ internal fun SharedTransitionScope.OverlayImage(
     // Overlay State
     isVisibleOverlay: Boolean,
     animations: Boolean,
+    lockMovement: Boolean,
     // Screen Dimensions
     screenWidth: Int,
     // Shared Element
@@ -809,7 +810,8 @@ internal fun SharedTransitionScope.OverlayImage(
     // Callbacks
     onResetOverlay: () -> Unit,
 ) {
-    if (overlayImageBitmap == null ||
+    if (lockMovement ||
+        overlayImageBitmap == null ||
         sharedElementKey == null ||
         overlayIntOffset == null ||
         overlayIntSize == null

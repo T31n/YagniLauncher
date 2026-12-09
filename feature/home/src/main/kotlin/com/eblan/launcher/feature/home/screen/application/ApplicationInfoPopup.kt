@@ -80,6 +80,7 @@ internal fun ApplicationInfoPopup(
     hasShortcutHostPermission: Boolean,
     isVisibleOverlay: Boolean,
     isCloseEblanApplicationInfoMenu: Boolean,
+    lockMovement: Boolean,
     // Layout and Positioning
     popupIntOffset: IntOffset?,
     popupIntSize: IntSize?,
@@ -194,6 +195,7 @@ internal fun ApplicationInfoPopup(
                 isUserInstalled = packageManager.isUserInstalled(eblanApplicationInfo.flags),
                 isVisibleOverlay = isVisibleOverlay,
                 hasShortcutHostPermission = hasShortcutHostPermission,
+                lockMovement = lockMovement,
                 gridItemSettings = gridItemSettings,
                 eblanShortcutInfosGroup = eblanShortcutInfosByPackageName,
                 hasAppWidgets = hasAppWidgets,
@@ -451,6 +453,7 @@ internal fun ApplicationInfoMenu(
     isUserInstalled: Boolean,
     isVisibleOverlay: Boolean,
     hasShortcutHostPermission: Boolean,
+    lockMovement: Boolean,
     gridItemSettings: GridItemSettings,
     eblanShortcutInfosGroup: List<EblanShortcutInfo>?,
     hasAppWidgets: Boolean,
@@ -490,6 +493,7 @@ internal fun ApplicationInfoMenu(
                         // Appearance
                         icon = icon,
                         isVisibleOverlay = isVisibleOverlay,
+                        lockMovement = lockMovement,
                         modifier = Modifier.weight(1f, fill = false),
                         // Actions
                         onTapShortcutInfo = onTapShortcutInfo,
@@ -531,6 +535,7 @@ internal fun ApplicationInfoMenu(
 
                     if (hasAppWidgets) {
                         IconButton(
+                            enabled = !lockMovement,
                             onClick = onWidgets,
                         ) {
                             Icon(

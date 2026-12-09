@@ -75,6 +75,7 @@ internal fun FolderGridItemPopup(
     hasShortcutHostPermission: Boolean,
     isVisibleOverlay: Boolean,
     isCloseFolderGridItemPopup: Boolean,
+    lockMovement: Boolean,
     // Popup Layout
     popupIntOffset: IntOffset?,
     popupIntSize: IntSize?,
@@ -208,6 +209,7 @@ internal fun FolderGridItemPopup(
                 // State
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 isVisibleOverlay = isVisibleOverlay,
+                lockMovement = lockMovement,
                 // Actions
                 onDeleteGridItem = onDeleteGridItem,
                 onDismiss = {
@@ -251,6 +253,7 @@ private fun FolderGridItemPopupContent(
     // State
     hasShortcutHostPermission: Boolean,
     isVisibleOverlay: Boolean,
+    lockMovement: Boolean,
     modifier: Modifier = Modifier,
     // Actions
     onDeleteGridItem: (GridItem) -> Unit,
@@ -288,6 +291,7 @@ private fun FolderGridItemPopupContent(
                         // Permissions and State
                         hasShortcutHostPermission = hasShortcutHostPermission,
                         isVisibleOverlay = isVisibleOverlay,
+                        lockMovement = lockMovement,
                         // Layout
                         modifier = modifier,
                         // Actions
@@ -369,6 +373,7 @@ private fun ApplicationInfoFolderGridItemPopupContent(
     // Permissions and State
     hasShortcutHostPermission: Boolean,
     isVisibleOverlay: Boolean,
+    lockMovement: Boolean,
     // Layout
     modifier: Modifier = Modifier,
     // Actions
@@ -406,6 +411,7 @@ private fun ApplicationInfoFolderGridItemPopupContent(
                         // Appearance
                         icon = icon,
                         isVisibleOverlay = isVisibleOverlay,
+                        lockMovement = lockMovement,
                         modifier = modifier,
                         // Actions
                         onTapShortcutInfo = onTapShortcutInfo,
@@ -436,6 +442,7 @@ private fun ApplicationInfoFolderGridItemPopupContent(
 
                     if (hasAppWidgets) {
                         IconButton(
+                            enabled = !lockMovement,
                             onClick = onWidgets,
                         ) {
                             Icon(

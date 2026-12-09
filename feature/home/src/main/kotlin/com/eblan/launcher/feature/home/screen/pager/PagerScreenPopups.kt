@@ -41,6 +41,7 @@ internal fun PagerScreenPopups(
     appDrawerSettings: AppDrawerSettings,
     hasSystemFeatureAppWidgets: Boolean,
     hasShortcutHostPermission: Boolean,
+    lockMovement: Boolean,
     // Data
     gridItems: List<GridItem>,
     eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
@@ -130,6 +131,7 @@ internal fun PagerScreenPopups(
             eblanAppWidgetProviderInfosGroup = eblanAppWidgetProviderInfosGroup,
             eblanShortcutInfosGroup = eblanShortcutInfosGroup,
             hasShortcutHostPermission = hasShortcutHostPermission,
+            lockMovement = lockMovement,
             // Callbacks
             onDeleteGridItem = onDeleteGridItem,
             onDismissRequest = pagerScreenState::dismissGridItemMenu,
@@ -164,6 +166,7 @@ internal fun PagerScreenPopups(
             // State
             hasSystemFeatureAppWidgets = hasSystemFeatureAppWidgets,
             isEnableDock = homeSettings.enableDock,
+            lockMovement = lockMovement,
             popupSettingsIntOffset = pagerScreenState.settingsMenuIntOffset,
             // Actions
             onDismissRequest = pagerScreenState::dismissSettingsMenu,
@@ -183,6 +186,7 @@ internal fun PagerScreenPopups(
             hasShortcutHostPermission = hasShortcutHostPermission,
             isVisibleOverlay = isVisibleOverlay,
             isCloseFolderGridItemPopup = pagerScreenState.isCloseFolderGridItemMenu,
+            lockMovement = lockMovement,
             // Popup Layout
             popupIntOffset = pagerScreenState.menuIntOffset,
             popupIntSize = pagerScreenState.menuIntSize,
@@ -230,6 +234,7 @@ internal fun PagerScreenPopups(
             hasShortcutHostPermission = hasShortcutHostPermission,
             isVisibleOverlay = isVisibleOverlay,
             isCloseEblanApplicationInfoMenu = pagerScreenState.isCloseEblanApplicationInfoMenu,
+            lockMovement = lockMovement,
             // Layout and Positioning
             popupIntOffset = pagerScreenState.menuIntOffset,
             popupIntSize = pagerScreenState.menuIntSize,
@@ -304,6 +309,7 @@ internal fun PagerScreenPopups(
             hasShortcutHostPermission = hasShortcutHostPermission,
             isVisibleOverlay = isVisibleOverlay,
             isCloseFolderEblanApplicationInfoGridItemMenu = pagerScreenState.isCloseFolderEblanApplicationInfoGridItemMenu,
+            lockMovement = lockMovement,
             // Actions
             onDismissRequest = pagerScreenState::dismissFolderEblanApplicationInfoGridItemMenu,
             onDismissScreen = {

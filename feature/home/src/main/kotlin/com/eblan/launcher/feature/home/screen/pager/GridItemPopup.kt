@@ -80,6 +80,7 @@ internal fun GridItemPopup(
     eblanAppWidgetProviderInfosGroup: Map<String, List<EblanAppWidgetProviderInfo>>,
     eblanShortcutInfosGroup: Map<EblanShortcutInfoByGroup, List<EblanShortcutInfo>>,
     hasShortcutHostPermission: Boolean,
+    lockMovement: Boolean,
     // Callbacks
     onDeleteGridItem: (GridItem) -> Unit,
     onDismissRequest: () -> Unit,
@@ -201,6 +202,7 @@ internal fun GridItemPopup(
                 // Visibility and Permissions
                 isVisibleOverlay = isVisibleOverlay,
                 hasShortcutHostPermission = hasShortcutHostPermission,
+                lockMovement = lockMovement,
                 // Shortcut and Widget Data
                 hasAppWidgets = hasAppWidgets,
                 eblanShortcutInfosByPackageName = eblanShortcutInfosByPackageName,
@@ -241,6 +243,7 @@ private fun GridItemPopupContent(
     // Visibility and Permissions
     isVisibleOverlay: Boolean,
     hasShortcutHostPermission: Boolean,
+    lockMovement: Boolean,
     // Shortcut and Widget Data
     hasAppWidgets: Boolean,
     eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
@@ -283,6 +286,7 @@ private fun GridItemPopupContent(
                         // Visibility and Permissions
                         isVisibleOverlay = isVisibleOverlay,
                         hasShortcutHostPermission = hasShortcutHostPermission,
+                        lockMovement = lockMovement,
                         // Widget and Shortcut Data
                         hasAppWidgets = hasAppWidgets,
                         eblanShortcutInfosByPackageName = eblanShortcutInfosByPackageName,
@@ -337,6 +341,7 @@ private fun GridItemPopupContent(
 
                 is GridItemData.Folder, is GridItemData.ShortcutInfo, is GridItemData.ShortcutConfig -> {
                     GridItemMenu(
+                        lockMovement = lockMovement,
                         onDelete = {
                             onDeleteGridItem(gridItem)
 
@@ -360,6 +365,7 @@ private fun GridItemPopupContent(
 
                     WidgetGridItemMenu(
                         showResize = showResize,
+                        lockMovement = lockMovement,
                         onDelete = {
                             onDeleteGridItem(gridItem)
 
@@ -385,6 +391,7 @@ private fun ApplicationInfoGridItemMenu(
     // Visibility and Permissions
     isVisibleOverlay: Boolean,
     hasShortcutHostPermission: Boolean,
+    lockMovement: Boolean,
     // Widget and Shortcut Data
     hasAppWidgets: Boolean,
     eblanShortcutInfosByPackageName: List<EblanShortcutInfo>?,
@@ -423,6 +430,7 @@ private fun ApplicationInfoGridItemMenu(
                 // Appearance
                 icon = icon,
                 isVisibleOverlay = isVisibleOverlay,
+                lockMovement = lockMovement,
                 modifier = modifier,
                 // Actions
                 onTapShortcutInfo = onTapShortcutInfo,
@@ -440,6 +448,7 @@ private fun ApplicationInfoGridItemMenu(
             }
 
             IconButton(
+                enabled = !lockMovement,
                 onClick = onResize,
             ) {
                 Icon(imageVector = EblanLauncherIcons.Resize, contentDescription = null)
@@ -459,6 +468,7 @@ private fun ApplicationInfoGridItemMenu(
 
             if (hasAppWidgets) {
                 IconButton(
+                    enabled = !lockMovement,
                     onClick = onWidgets,
                 ) {
                     Icon(
@@ -473,6 +483,7 @@ private fun ApplicationInfoGridItemMenu(
 
 @Composable
 private fun GridItemMenu(
+    lockMovement: Boolean,
     modifier: Modifier = Modifier,
     onDelete: () -> Unit,
     onEdit: () -> Unit,
@@ -486,6 +497,7 @@ private fun GridItemMenu(
         }
 
         IconButton(
+            enabled = !lockMovement,
             onClick = onResize,
         ) {
             Icon(imageVector = EblanLauncherIcons.Resize, contentDescription = null)
@@ -503,12 +515,14 @@ private fun GridItemMenu(
 private fun WidgetGridItemMenu(
     modifier: Modifier = Modifier,
     showResize: Boolean,
+    lockMovement: Boolean,
     onDelete: () -> Unit,
     onResize: () -> Unit,
 ) {
     Row(modifier = modifier) {
         if (showResize) {
             IconButton(
+                enabled = !lockMovement,
                 onClick = onResize,
             ) {
                 Icon(

@@ -910,6 +910,7 @@ private suspend fun handleNewGridItemSource(
             context = context,
             // Result
             moveGridItemResult = currentMoveGridItemResult,
+            showToast = false,
             // Callbacks
             onResetGridAfterDeleteGridItem = onResetGridAfterDeleteGridItem,
             onUpdateIsDragging = onUpdateIsDragging,
@@ -1019,6 +1020,7 @@ private fun handleNewFolderGridItemSource(
             context = context,
             // Result
             moveGridItemResult = currentMoveGridItemResult,
+            showToast = false,
             // Callbacks
             onResetGridAfterDeleteGridItem = onResetGridAfterDeleteGridItem,
             onUpdateIsDragging = onUpdateIsDragging,
@@ -1089,6 +1091,7 @@ private fun handlePinGridItemSource(
             context = context,
             // Result
             moveGridItemResult = currentMoveGridItemResult,
+            showToast = false,
             // Callbacks
             onResetGridAfterDeleteGridItem = onResetGridAfterDeleteGridItem,
             onUpdateIsDragging = onUpdateIsDragging,
@@ -1143,6 +1146,7 @@ private fun cancelAndDeleteGridItem(
     context: Context,
     // Result
     moveGridItemResult: MoveGridItemResult,
+    showToast: Boolean = true,
     // Callbacks
     onResetGridAfterDeleteGridItem: (GridItem) -> Unit,
     onUpdateIsDragging: (Boolean) -> Unit,
@@ -1154,9 +1158,11 @@ private fun cancelAndDeleteGridItem(
 
     onResetGridAfterDeleteGridItem(moveGridItemResult.movingGridItem)
 
-    Toast.makeText(
-        context,
-        context.getString(R.string.please_wait_for_the_white_box_indicator),
-        Toast.LENGTH_LONG,
-    ).show()
+    if (showToast) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.please_wait_for_the_white_box_indicator),
+            Toast.LENGTH_LONG,
+        ).show()
+    }
 }

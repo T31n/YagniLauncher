@@ -186,6 +186,7 @@ internal fun FolderApplicationInfoGridItemPopup(
     hasShortcutHostPermission: Boolean,
     isVisibleOverlay: Boolean,
     isCloseFolderEblanApplicationInfoGridItemMenu: Boolean,
+    lockMovement: Boolean,
     modifier: Modifier = Modifier,
     // Actions
     onDismissRequest: () -> Unit,
@@ -305,6 +306,7 @@ internal fun FolderApplicationInfoGridItemPopup(
                 // State and Permissions
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 isVisibleOverlay = isVisibleOverlay,
+                lockMovement = lockMovement,
                 // Popup Metrics
                 popupIntOffset = popupIntOffset,
                 popupIntSize = popupIntSize,
@@ -335,6 +337,7 @@ private fun FolderApplicationInfoGridItemPopupContent(
     // State and Permissions
     hasShortcutHostPermission: Boolean,
     isVisibleOverlay: Boolean,
+    lockMovement: Boolean,
     // Popup Metrics
     popupIntOffset: IntOffset,
     popupIntSize: IntSize,
@@ -369,6 +372,7 @@ private fun FolderApplicationInfoGridItemPopupContent(
                 isUserInstalled = packageManager.isUserInstalled(data.flags),
                 isVisibleOverlay = isVisibleOverlay,
                 hasShortcutHostPermission = hasShortcutHostPermission,
+                lockMovement = lockMovement,
                 gridItemSettings = gridItemSettings,
                 eblanShortcutInfosGroup = eblanShortcutInfosByPackageName,
                 hasAppWidgets = hasAppWidgets,

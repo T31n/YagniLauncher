@@ -24,7 +24,7 @@
     <string name="keep_data_up_to_date">Keep data up to date</string>
     <string name="enable_or_disable_sync_data">Enable or disable sync data</string>
     <string name="lock_movement">Lock Movement</string>
-    <string name="prevent_other_grid_items_from_moving">Prevent other grid items from moving</string>
+    <string name="prevent_other_grid_items_from_moving">Disable dragging, resizing, and adding items</string>
     <string name="animations">Animations</string>
     <string name="enable_or_disable_animations">Enable or disable animations</string>
     <string name="clean_up_unused_icons_and_previews">Clean up unused icons and previews</string>

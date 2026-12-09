@@ -63,6 +63,7 @@ internal fun handleAnimateScrollToPage(
     isDragging: Boolean,
     dragIntOffset: IntOffset,
     associate: Associate?,
+    lockMovement: Boolean,
     // Layout
     screenWidth: Int,
     density: Density,
@@ -73,7 +74,7 @@ internal fun handleAnimateScrollToPage(
     onUpdateDockPageDirection: (PageDirection?) -> Unit,
     onUpdateGridPageDirection: (PageDirection?) -> Unit,
 ) {
-    if (gridItemSource == null || !isDragging) return
+    if (gridItemSource == null || !isDragging || lockMovement) return
 
     val horizontalPadding = leftPadding + rightPadding
 

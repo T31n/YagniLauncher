@@ -68,6 +68,7 @@ internal fun SettingsPopup(
     // State
     hasSystemFeatureAppWidgets: Boolean,
     isEnableDock: Boolean,
+    lockMovement: Boolean,
     popupSettingsIntOffset: IntOffset?,
     // Actions
     onDismissRequest: () -> Unit,
@@ -172,6 +173,7 @@ internal fun SettingsPopup(
                         title = stringResource(R.string.widgets),
                         imageVector = EblanLauncherIcons.Widgets,
                         shape = EblanShapes.middle,
+                        enabled = !lockMovement,
                         onClick = {
                             onWidgets()
 
@@ -184,6 +186,7 @@ internal fun SettingsPopup(
                     title = stringResource(R.string.shortcuts),
                     imageVector = EblanLauncherIcons.Shortcut,
                     shape = EblanShapes.middle,
+                    enabled = !lockMovement,
                     onClick = {
                         onShortcutConfigActivities()
 
@@ -218,6 +221,7 @@ private fun PopupMenuRow(
     // Layout
     shape: Shape,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     // Action
     onClick: () -> Unit,
 ) {
@@ -225,6 +229,7 @@ private fun PopupMenuRow(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Max),
+        enabled = enabled,
         shape = shape,
         onClick = onClick,
     ) {

@@ -103,6 +103,7 @@ internal class PagerScreenState(
     private val pinItemRequestWrapper: PinItemRequestWrapper,
     private val gestureSettings: GestureSettings,
     private val wallpaperScroll: Boolean,
+    private val lockMovement: Boolean,
     private val pageCount: Int,
     private val infiniteScroll: Boolean,
     private val initialPage: Int,
@@ -170,6 +171,8 @@ internal class PagerScreenState(
 
     val target = object : DragAndDropTarget {
         override fun onStarted(event: DragAndDropEvent) {
+            if (lockMovement) return
+
             val offset = with(event.toAndroidDragEvent()) {
                 IntOffset(x = x.roundToInt(), y = y.roundToInt())
             }
@@ -184,6 +187,8 @@ internal class PagerScreenState(
         }
 
         override fun onEnded(event: DragAndDropEvent) {
+            if (lockMovement) return
+
             updateDrag(Drag.End)
 
             val pinItemRequest = pinItemRequestWrapper.getPinItemRequest()
@@ -196,6 +201,8 @@ internal class PagerScreenState(
         }
 
         override fun onMoved(event: DragAndDropEvent) {
+            if (lockMovement) return
+
             val offset = with(event.toAndroidDragEvent()) {
                 IntOffset(x = x.roundToInt(), y = y.roundToInt())
             }
@@ -205,7 +212,7 @@ internal class PagerScreenState(
             dragIntOffset = offset
         }
 
-        override fun onDrop(event: DragAndDropEvent): Boolean = true
+        override fun onDrop(event: DragAndDropEvent): Boolean = !lockMovement
     }
 
     private var verticalSwipeDelta = 0f
@@ -331,7 +338,7 @@ internal class PagerScreenState(
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
-        if (pinGridItem == null) return
+        if (lockMovement || pinGridItem == null) return
 
         val pinItemRequest = pinItemRequestWrapper.getPinItemRequest() ?: return
 
@@ -373,6 +380,8 @@ internal class PagerScreenState(
     }
 
     fun dragStart(offset: Offset) {
+        if (lockMovement) return
+
         drag = Drag.Start
 
         dragIntOffset = offset.round()
@@ -381,6 +390,8 @@ internal class PagerScreenState(
     }
 
     fun drag(dragAmount: Offset) {
+        if (lockMovement) return
+
         accumulatedDragOffset += dragAmount
 
         if (accumulatedDragOffset.getDistance() >= touchSlop) {
@@ -424,6 +435,12 @@ internal class PagerScreenState(
         onWithoutOverlay: (() -> Unit)? = null,
         onShowOverlay: () -> Unit,
     ): Boolean = when {
+        lockMovement -> {
+            onWithoutOverlay?.invoke()
+            resetIdleDrag()
+            false
+        }
+
         drag == Drag.Cancel -> {
             resetIdleDrag()
             false
@@ -1360,6 +1377,8 @@ internal class PagerScreenState(
             movingGridItem: GridItem,
         ) -> Unit,
     ) {
+        if (lockMovement) return
+
         sharedElementKey = SharedElementKey(
             id = movingGridItem.id,
             parent = SharedElementKey.Parent.Folder,
@@ -1372,6 +1391,8 @@ internal class PagerScreenState(
     }
 
     fun dragGridItem() {
+        if (lockMovement) return
+
         isDragging = true
 
         isCloseGridItemMenu = true
@@ -1422,6 +1443,8 @@ internal class PagerScreenState(
     }
 
     fun dragFolderGridItem() {
+        if (lockMovement) return
+
         isDragging = true
 
         isCloseFolderGridItemMenu = true
@@ -1435,6 +1458,8 @@ internal class PagerScreenState(
         // Callbacks
         onMoveFolderGridItemOutsideFolder: (GridItem) -> Unit,
     ) {
+        if (lockMovement) return
+
         sharedElementKey = newSharedElementKey
 
         onMoveFolderGridItemOutsideFolder(gridItem)
@@ -1551,6 +1576,8 @@ internal class PagerScreenState(
         onUpdateGridItemSource: (GridItemSource) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
+        if (lockMovement) return
+
         onUpdateGridItemSource(GridItemSource.New)
 
         onUpdateMoveGridItemResult(
@@ -1594,6 +1621,8 @@ internal class PagerScreenState(
         onUpdateGridItemSource: (GridItemSource) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
+        if (lockMovement) return
+
         onUpdateGridItemSource(GridItemSource.New)
 
         onUpdateMoveGridItemResult(
@@ -1694,6 +1723,8 @@ internal class PagerScreenState(
     }
 
     fun dragFolderEblanApplicationInfoGridItem() {
+        if (lockMovement) return
+
         isDragging = true
 
         isCloseFolderEblanApplicationInfoGridItemMenu = true
@@ -1711,6 +1742,8 @@ internal class PagerScreenState(
             movingGridItem: GridItem,
         ) -> Unit,
     ) {
+        if (lockMovement) return
+
         isDragging = true
 
         dismissApplicationScreen()
@@ -1728,6 +1761,7 @@ internal fun rememberPagerScreenState(
     // Settings
     gestureSettings: GestureSettings,
     wallpaperScroll: Boolean,
+    lockMovement: Boolean,
     pageCount: Int,
     infiniteScroll: Boolean,
     initialPage: Int,
@@ -1764,6 +1798,7 @@ internal fun rememberPagerScreenState(
         screenHeight,
         gestureSettings,
         wallpaperScroll,
+        lockMovement,
         pageCount,
         infiniteScroll,
         initialPage,
@@ -1783,6 +1818,7 @@ internal fun rememberPagerScreenState(
             pinItemRequestWrapper = pinItemRequestWrapper,
             gestureSettings = gestureSettings,
             wallpaperScroll = wallpaperScroll,
+            lockMovement = lockMovement,
             pageCount = pageCount,
             infiniteScroll = infiniteScroll,
             initialPage = initialPage,

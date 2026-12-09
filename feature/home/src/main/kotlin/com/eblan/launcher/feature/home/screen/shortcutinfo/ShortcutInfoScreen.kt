@@ -61,6 +61,7 @@ internal fun ShortcutInfoScreen(
     // Appearance
     icon: String?,
     isVisibleOverlay: Boolean,
+    lockMovement: Boolean,
     modifier: Modifier = Modifier,
     // Actions
     onTapShortcutInfo: (
@@ -89,6 +90,7 @@ internal fun ShortcutInfoScreen(
                 // Item Appearance
                 icon = icon,
                 isVisibleOverlay = isVisibleOverlay,
+                lockMovement = lockMovement,
                 // Grid Settings
                 gridItemSettings = gridItemSettings,
                 // Actions
@@ -135,6 +137,7 @@ private fun ShortcutInfoMenuItem(
     // Item Appearance
     icon: String?,
     isVisibleOverlay: Boolean,
+    lockMovement: Boolean,
     // Grid Settings
     gridItemSettings: GridItemSettings,
     modifier: Modifier = Modifier,
@@ -175,7 +178,7 @@ private fun ShortcutInfoMenuItem(
                     .captureLayoutCoordinates(coordinatesHolder)
                     .captureGraphicsLayer(graphicsLayerCaptureState)
                     .run {
-                        if (!isVisibleOverlay) {
+                        if (!isVisibleOverlay && !lockMovement) {
                             pointerInput(
                                 gridItemSettings,
                                 eblanShortcutInfo,
