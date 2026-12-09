@@ -85,7 +85,6 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
-import com.eblan.launcher.feature.home.component.GraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.ScreenEffect
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
@@ -122,7 +121,7 @@ internal fun ShortcutConfigScreen(
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onDragShortcutConfig: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -314,7 +313,7 @@ private fun EblanShortcutConfigsPage(
     onVerticalDrag: (Float) -> Unit,
     onDragShortcutConfig: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -378,7 +377,7 @@ private fun EblanApplicationInfoItem(
     // Actions
     onDragShortcutConfig: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -454,13 +453,15 @@ private fun EblanShortcutConfigItem(
     // Actions
     onDragShortcutConfig: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -479,19 +480,24 @@ private fun EblanShortcutConfigItem(
                     ) {
                         detectTapGestures(
                             onLongPress = {
-                                handleOnLongPress(
-                                    // Configuration
-                                    eblanShortcutConfig = eblanShortcutConfig,
-                                    gridItemSettings = gridItemSettings,
-                                    // Graphics and Layout
-                                    graphicsLayerCaptureState = graphicsLayerCaptureState,
-                                    intOffset = coordinatesHolder.positionInRootOrZero(),
-                                    intSize = coordinatesHolder.sizeOrZero(),
-                                    // Controller
-                                    keyboardController = keyboardController,
-                                    // Callbacks
-                                    onDragShortcutConfig = onDragShortcutConfig,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    handleOnLongPress(
+                                        // Configuration
+                                        eblanShortcutConfig = eblanShortcutConfig,
+                                        gridItemSettings = gridItemSettings,
+                                        // Graphics and Layout
+                                        imageBitmap = graphicsLayerCaptureState.capture(),
+                                        intOffset = intOffset,
+                                        intSize = intSize,
+                                        // Controller
+                                        keyboardController = keyboardController,
+                                        // Callbacks
+                                        onDragShortcutConfig = onDragShortcutConfig,
+                                    )
+                                }
                             },
                         )
                     }
@@ -526,7 +532,7 @@ private fun handleOnLongPress(
     eblanShortcutConfig: EblanShortcutConfig,
     gridItemSettings: GridItemSettings,
     // Graphics and Layout
-    graphicsLayerCaptureState: GraphicsLayerCaptureState,
+    imageBitmap: ImageBitmap?,
     intOffset: IntOffset,
     intSize: IntSize,
     // Controller
@@ -534,7 +540,7 @@ private fun handleOnLongPress(
     // Callbacks
     onDragShortcutConfig: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -552,7 +558,7 @@ private fun handleOnLongPress(
 
     onDragShortcutConfig(
         gridItem,
-        graphicsLayerCaptureState::capture,
+        imageBitmap,
         intOffset,
         intSize,
         SharedElementKey(

@@ -199,7 +199,7 @@ internal fun FolderApplicationInfoGridItemPopup(
     onDeleteFolderEblanApplicationInfoGridItems: (String) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -349,7 +349,7 @@ private fun FolderApplicationInfoGridItemPopupContent(
     onDismissScreen: () -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,

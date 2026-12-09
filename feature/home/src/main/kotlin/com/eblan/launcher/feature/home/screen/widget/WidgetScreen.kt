@@ -85,7 +85,6 @@ import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.R
-import com.eblan.launcher.feature.home.component.GraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.ScreenEffect
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
@@ -125,7 +124,7 @@ internal fun WidgetScreen(
     onGetEblanAppWidgetProviderInfosByLabel: (String) -> Unit,
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -334,7 +333,7 @@ private fun EblanAppWidgetProvidersPage(
     // Actions
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -404,7 +403,7 @@ private fun EblanApplicationInfoItem(
     // Actions
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -490,13 +489,15 @@ private fun EblanAppWidgetProviderInfoItem(
     // Actions
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -515,18 +516,23 @@ private fun EblanAppWidgetProviderInfoItem(
                     ) {
                         detectTapGestures(
                             onLongPress = {
-                                handleOnLongPress(
-                                    // Widget Info
-                                    eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
-                                    gridItemSettings = gridItemSettings,
-                                    // Graphics and Positioning
-                                    graphicsLayerCaptureState = graphicsLayerCaptureState,
-                                    intOffset = coordinatesHolder.positionInRootOrZero(),
-                                    intSize = coordinatesHolder.sizeOrZero(),
-                                    keyboardController = keyboardController,
-                                    // Drag Callback
-                                    onDragWidget = onDragWidget,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    handleOnLongPress(
+                                        // Widget Info
+                                        eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
+                                        gridItemSettings = gridItemSettings,
+                                        // Graphics and Positioning
+                                        imageBitmap = graphicsLayerCaptureState.capture(),
+                                        intOffset = intOffset,
+                                        intSize = intSize,
+                                        keyboardController = keyboardController,
+                                        // Drag Callback
+                                        onDragWidget = onDragWidget,
+                                    )
+                                }
                             },
                         )
                     }
@@ -608,14 +614,14 @@ private fun handleOnLongPress(
     eblanAppWidgetProviderInfo: EblanAppWidgetProviderInfo,
     gridItemSettings: GridItemSettings,
     // Graphics and Positioning
-    graphicsLayerCaptureState: GraphicsLayerCaptureState,
+    imageBitmap: ImageBitmap?,
     intOffset: IntOffset,
     intSize: IntSize,
     keyboardController: SoftwareKeyboardController?,
     // Drag Callback
     onDragWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -652,7 +658,7 @@ private fun handleOnLongPress(
 
     onDragWidget(
         gridItem,
-        graphicsLayerCaptureState::capture,
+        imageBitmap,
         intOffset,
         intSize,
         SharedElementKey(

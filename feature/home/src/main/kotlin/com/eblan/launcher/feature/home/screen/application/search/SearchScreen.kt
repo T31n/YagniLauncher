@@ -192,18 +192,18 @@ internal fun SearchScreen(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
-    ) -> Unit,
+    ) -> Boolean,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
-    ) -> Unit,
+    ) -> Boolean,
     onLongPressPrivateSpaceApplicationInfoItem: (
         eblanApplicationInfo: EblanApplicationInfo,
         intOffset: IntOffset,
@@ -639,11 +639,11 @@ private fun LazyGridScope.searchRecentApplicationInfoItems(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
-    ) -> Unit,
+    ) -> Boolean,
     onLongPressPrivateSpaceApplicationInfoItem: (
         eblanApplicationInfo: EblanApplicationInfo,
         intOffset: IntOffset,
@@ -786,11 +786,11 @@ private fun LazyGridScope.searchApplicationInfoItems(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
-    ) -> Unit,
+    ) -> Boolean,
     onLongPressPrivateSpaceApplicationInfoItem: (
         eblanApplicationInfo: EblanApplicationInfo,
         intOffset: IntOffset,
@@ -902,11 +902,11 @@ private fun LazyGridScope.searchFolderItems(
     ) -> Unit,
     onLongPressFolderApplicationInfo: (
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
-    ) -> Unit,
+    ) -> Boolean,
     onTapFolderApplicationInfo: (folderEntry: FolderEntry) -> Unit,
 ) {
     if (folderEblanApplicationInfos.isEmpty()) return

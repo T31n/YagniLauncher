@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,7 @@ import com.eblan.launcher.feature.home.util.getVerticalAlignment
 import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.ui.local.LocalAppWidgetHost
 import com.eblan.launcher.ui.local.LocalAppWidgetManager
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun InteractiveGridItem(
@@ -106,7 +108,7 @@ internal fun InteractiveGridItem(
     onResetGrid: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -388,7 +390,7 @@ private fun InteractiveWidgetGridItem(
     // Callback
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -396,6 +398,8 @@ private fun InteractiveWidgetGridItem(
 ) {
     val appWidgetHost = LocalAppWidgetHost.current
     val appWidgetManager = LocalAppWidgetManager.current
+
+    val scope = rememberCoroutineScope()
 
     val appWidgetInfo = remember(appWidgetManager, data.appWidgetId) {
         appWidgetManager.getAppWidgetInfo(data.appWidgetId)
@@ -443,13 +447,20 @@ private fun InteractiveWidgetGridItem(
                 update = { currentAppWidgetHostView ->
                     if (!isVisibleOverlay) {
                         currentAppWidgetHostView.setOnLongClickListener {
-                            currentOnLongPressGridItem(
-                                gridItem,
-                                graphicsLayerCaptureState::capture,
-                                coordinatesHolder.positionInRootOrZero(),
-                                coordinatesHolder.sizeOrZero(),
-                                sharedElementKey,
-                            )
+                            val intOffset = coordinatesHolder.positionInRootOrZero()
+                            val intSize = coordinatesHolder.sizeOrZero()
+
+                            scope.launch {
+                                val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                currentOnLongPressGridItem(
+                                    gridItem,
+                                    imageBitmap,
+                                    intOffset,
+                                    intSize,
+                                    sharedElementKey,
+                                )
+                            }
 
                             true
                         }
@@ -464,13 +475,20 @@ private fun InteractiveWidgetGridItem(
                     detectTapGestures(
                         onLongPress = if (!isVisibleOverlay) {
                             {
-                                currentOnLongPressGridItem(
-                                    gridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    currentOnLongPressGridItem(
+                                        gridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             }
                         } else {
                             null

@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,7 @@ import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun InteractiveFolderGridItem(
@@ -131,7 +133,7 @@ internal fun InteractiveFolderGridItem(
     onUpsertFolderGridItemEntry: (FolderEntry) -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -409,7 +411,7 @@ private fun InteractiveApplicationInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -422,6 +424,8 @@ private fun InteractiveApplicationInfoGridItem(
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -490,13 +494,20 @@ private fun InteractiveApplicationInfoGridItem(
                                 null
                             },
                             onLongPress = {
-                                onLongPressFolderGridItem(
-                                    gridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    onLongPressFolderGridItem(
+                                        gridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             },
                             onTap = {
                                 if (androidLauncherAppsWrapper.startMainActivity(
@@ -614,7 +625,7 @@ private fun InteractiveShortcutInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -627,6 +638,8 @@ private fun InteractiveShortcutInfoGridItem(
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -700,13 +713,20 @@ private fun InteractiveShortcutInfoGridItem(
                                 null
                             },
                             onLongPress = {
-                                onLongPressFolderGridItem(
-                                    gridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    onLongPressFolderGridItem(
+                                        gridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             },
                             onTap = {
                                 if (
@@ -820,7 +840,7 @@ private fun InteractiveShortcutConfigGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -832,6 +852,8 @@ private fun InteractiveShortcutConfigGridItem(
     val context = LocalContext.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -906,13 +928,20 @@ private fun InteractiveShortcutConfigGridItem(
                                 null
                             },
                             onLongPress = {
-                                onLongPressFolderGridItem(
-                                    gridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    onLongPressFolderGridItem(
+                                        gridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             },
                             onTap = {
                                 data.shortcutIntentUri?.let { currentShortcutIntentUri ->
@@ -1014,7 +1043,7 @@ private fun InteractiveNestedFolderGridItem(
     onUpsertFolderGridItemEntry: (FolderEntry) -> Unit,
     onLongPressFolderGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -1025,6 +1054,8 @@ private fun InteractiveNestedFolderGridItem(
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -1078,13 +1109,20 @@ private fun InteractiveNestedFolderGridItem(
                                 null
                             },
                             onLongPress = {
-                                onLongPressFolderGridItem(
-                                    gridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    onLongPressFolderGridItem(
+                                        gridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             },
                             onTap = {
                                 val intOffset = coordinatesHolder.positionInRootOrZero()

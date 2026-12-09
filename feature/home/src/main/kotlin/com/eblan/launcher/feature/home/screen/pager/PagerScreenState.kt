@@ -79,12 +79,9 @@ import com.eblan.launcher.ui.local.LocalPinItemRequest
 import com.eblan.launcher.ui.local.LocalStatusBarManager
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.local.LocalWallpaperManager
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlin.math.absoluteValue
@@ -168,10 +165,6 @@ internal class PagerScreenState(
     var sharedElementKey by mutableStateOf<SharedElementKey?>(null)
         private set
 
-    private var overlayCaptureJob: Job? = null
-
-    private var onPendingOverlayCaptureDragEnd: (() -> Unit)? = null
-
     var associate by mutableStateOf<Associate?>(null)
         private set
 
@@ -191,7 +184,7 @@ internal class PagerScreenState(
         }
 
         override fun onEnded(event: DragAndDropEvent) {
-            drag = Drag.End
+            updateDrag(Drag.End)
 
             val pinItemRequest = pinItemRequestWrapper.getPinItemRequest()
 
@@ -393,7 +386,7 @@ internal class PagerScreenState(
         if (accumulatedDragOffset.getDistance() >= touchSlop) {
             drag = Drag.Dragging
 
-            if (showGridItemMenu && !isDragging) {
+            if (showGridItemMenu && !isDragging && overlayImageBitmap != null) {
                 dragGridItem()
             }
         }
@@ -404,8 +397,6 @@ internal class PagerScreenState(
     }
 
     fun resetOverlay() {
-        cancelOverlayCapture()
-
         overlayImageBitmap = null
 
         sharedElementKey = null
@@ -414,105 +405,51 @@ internal class PagerScreenState(
 
         overlayIntSize = null
 
+        accumulatedDragOffset = Offset.Zero
+
         drag = Drag.None
     }
 
-    fun cancelOverlayCapture() {
-        val hadPendingCapture = overlayCaptureJob?.isActive == true
-
-        overlayCaptureJob?.cancel()
-
-        overlayCaptureJob = null
-
-        onPendingOverlayCaptureDragEnd = null
-
-        if (hadPendingCapture && overlayImageBitmap == null) {
-            overlayIntOffset = null
-
-            overlayIntSize = null
-
-            sharedElementKey = null
+    private fun resetIdleDrag() {
+        if (overlayImageBitmap == null && (drag == Drag.End || drag == Drag.Cancel)) {
+            updateDrag(Drag.None)
         }
     }
 
-    fun cancelOverlayCaptureOnDragEnd() {
-        val onDragEnd = onPendingOverlayCaptureDragEnd
-
-        cancelOverlayCapture()
-
-        onDragEnd?.invoke()
-    }
-
-    private fun launchOverlayCapture(
-        imageBitmap: suspend () -> ImageBitmap,
+    private fun showOverlay(
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         newSharedElementKey: SharedElementKey,
-        onDragEndWithoutOverlay: (() -> Unit)? = null,
-        onImageBitmapCaptured: () -> Unit,
-    ) {
-        cancelOverlayCapture()
+        onWithoutOverlay: (() -> Unit)? = null,
+        onShowOverlay: () -> Unit,
+    ): Boolean = when {
+        drag == Drag.Cancel -> {
+            resetIdleDrag()
+            false
+        }
 
-        onPendingOverlayCaptureDragEnd = onDragEndWithoutOverlay
+        drag == Drag.End || imageBitmap == null -> {
+            onWithoutOverlay?.invoke()
+            resetIdleDrag()
+            false
+        }
 
-        overlayImageBitmap = null
+        else -> {
+            overlayImageBitmap = imageBitmap
 
-        overlayIntOffset = intOffset
-
-        overlayIntSize = intSize
-
-        sharedElementKey = newSharedElementKey
-
-        overlayCaptureJob = scope.launch {
-            val currentJob = coroutineContext.job
-
-            try {
-                val capturedImageBitmap = imageBitmap()
-
-                if (overlayCaptureJob !== currentJob) return@launch
-
-                when (drag) {
-                    Drag.Cancel -> {
-                        overlayImageBitmap = null
-
-                        return@launch
-                    }
-
-                    Drag.End -> {
-                        overlayImageBitmap = null
-
-                        onDragEndWithoutOverlay?.invoke()
-
-                        return@launch
-                    }
-
-                    else -> {
-                        overlayImageBitmap = capturedImageBitmap
-
-                        onImageBitmapCaptured()
-                    }
-                }
-            } catch (cancellationException: CancellationException) {
-                throw cancellationException
-            } catch (_: Exception) {
-                if (overlayCaptureJob === currentJob) {
-                    overlayImageBitmap = null
-                }
-            } finally {
-                if (overlayCaptureJob === currentJob) {
-                    if (overlayImageBitmap == null) {
-                        overlayIntOffset = null
-
-                        overlayIntSize = null
-
-                        sharedElementKey = null
-                    }
-
-                    overlayCaptureJob = null
-
-                    onPendingOverlayCaptureDragEnd = null
-                }
+            overlayIntOffset = if (drag == Drag.Start || drag == Drag.Dragging) {
+                intOffset + accumulatedDragOffset.round()
+            } else {
+                intOffset
             }
+
+            overlayIntSize = intSize
+
+            sharedElementKey = newSharedElementKey
+
+            onShowOverlay()
+            true
         }
     }
 
@@ -526,6 +463,8 @@ internal class PagerScreenState(
         showGridItemMenu = false
 
         isCloseGridItemMenu = false
+
+        resetIdleDrag()
     }
 
     fun dismissFolderGridItemMenu() {
@@ -538,6 +477,8 @@ internal class PagerScreenState(
         showFolderGridItemMenu = false
 
         isCloseFolderGridItemMenu = false
+
+        resetIdleDrag()
     }
 
     fun dismissFolderEblanApplicationMenu() {
@@ -550,6 +491,8 @@ internal class PagerScreenState(
         showFolderEblanApplicationInfoMenu = false
 
         isCloseFolderEblanApplicationInfoMenu = false
+
+        resetIdleDrag()
     }
 
     fun dismissFolderEblanApplicationInfoGridItemMenu() {
@@ -562,6 +505,8 @@ internal class PagerScreenState(
         showFolderEblanApplicationInfoGridItemMenu = false
 
         isCloseFolderEblanApplicationInfoGridItemMenu = false
+
+        resetIdleDrag()
     }
 
     fun dismissEblanApplicationInfoMenu() {
@@ -574,6 +519,8 @@ internal class PagerScreenState(
         showEblanApplicationInfoMenu = false
 
         isCloseEblanApplicationInfoMenu = false
+
+        resetIdleDrag()
     }
 
     fun dismissPrivateEblanApplicationInfoMenu() {
@@ -586,6 +533,8 @@ internal class PagerScreenState(
         showPrivateEblanApplicationInfoMenu = false
 
         isClosePrivateEblanApplicationInfoMenu = false
+
+        resetIdleDrag()
     }
 
     fun updateIsDragging(value: Boolean) {
@@ -594,6 +543,10 @@ internal class PagerScreenState(
 
     fun updateDrag(value: Drag) {
         drag = value
+
+        if (value == Drag.End || value == Drag.Cancel || value == Drag.None) {
+            accumulatedDragOffset = Offset.Zero
+        }
     }
 
     fun updateSharedElementKey(value: SharedElementKey?) {
@@ -696,6 +649,8 @@ internal class PagerScreenState(
         settingsMenuIntOffset = null
 
         showSettingsMenu = false
+
+        resetIdleDrag()
     }
 
     fun openApplicationScreen() {
@@ -1141,7 +1096,7 @@ internal class PagerScreenState(
     fun dragShortcutInfoFromGridItemMenu(
         // Drag source information
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         newSharedElementKey: SharedElementKey,
@@ -1150,7 +1105,7 @@ internal class PagerScreenState(
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1177,7 +1132,7 @@ internal class PagerScreenState(
     fun dragShortcutInfoFromApplicationMenu(
         // Drag information
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         newSharedElementKey: SharedElementKey,
@@ -1186,7 +1141,7 @@ internal class PagerScreenState(
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1215,7 +1170,7 @@ internal class PagerScreenState(
     fun dragShortcutInfoFromFolderGridItemMenu(
         // Grid item details
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         // Shared element key
@@ -1226,7 +1181,7 @@ internal class PagerScreenState(
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
         onResetFolderGridItemEntries: () -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1255,7 +1210,7 @@ internal class PagerScreenState(
     fun dragShortcutInfoFromFolderApplicationGridItemMenu(
         // Grid item details
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         // Shared element key
@@ -1266,7 +1221,7 @@ internal class PagerScreenState(
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
         onResetFolderEblanApplicationInfoEntries: () -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1297,7 +1252,7 @@ internal class PagerScreenState(
     fun dragAppWidget(
         // Widget details
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         // Drag position and size
         intOffset: IntOffset,
         intSize: IntSize,
@@ -1310,7 +1265,7 @@ internal class PagerScreenState(
         onResetFolderGridItemEntries: () -> Unit,
         onResetFolderEblanApplicationInfoEntries: () -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1348,7 +1303,7 @@ internal class PagerScreenState(
     fun longPressGridItem(
         // Grid item details
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         newSharedElementKey: SharedElementKey,
         // Grid item position and size
         intOffset: IntOffset,
@@ -1368,12 +1323,12 @@ internal class PagerScreenState(
             showGridItemMenu = true
         }
 
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
-            onDragEndWithoutOverlay = ::showMenu,
+            onWithoutOverlay = ::showMenu,
         ) {
             onUpdateGridItemSource(GridItemSource.Existing)
 
@@ -1425,7 +1380,7 @@ internal class PagerScreenState(
     fun longPressFolderGridItem(
         // Item details
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         // Position and size
         intOffset: IntOffset,
         intSize: IntSize,
@@ -1445,12 +1400,12 @@ internal class PagerScreenState(
             showFolderGridItemMenu = true
         }
 
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
-            onDragEndWithoutOverlay = ::showMenu,
+            onWithoutOverlay = ::showMenu,
         ) {
             onUpdateMoveGridItemResult(
                 MoveGridItemResult(
@@ -1489,7 +1444,7 @@ internal class PagerScreenState(
         // Drag details
         gridItem: GridItem,
         newSharedElementKey: SharedElementKey,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         // Callbacks
@@ -1497,7 +1452,7 @@ internal class PagerScreenState(
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1524,7 +1479,7 @@ internal class PagerScreenState(
     fun dragShortcutConfig(
         // Drag item details
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         newSharedElementKey: SharedElementKey,
@@ -1533,7 +1488,7 @@ internal class PagerScreenState(
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
         onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
     ) {
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
@@ -1561,13 +1516,13 @@ internal class PagerScreenState(
         // Application Info
         eblanApplicationInfo: EblanApplicationInfo,
         // Layout Bounds
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         newSharedElementKey: SharedElementKey,
         // Callbacks
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
-    ) {
+    ): Boolean {
         fun showMenu() {
             menuIntOffset = intOffset
 
@@ -1578,12 +1533,12 @@ internal class PagerScreenState(
             showEblanApplicationInfoMenu = true
         }
 
-        launchOverlayCapture(
+        return showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
-            onDragEndWithoutOverlay = ::showMenu,
+            onWithoutOverlay = ::showMenu,
         ) {
             showMenu()
 
@@ -1666,12 +1621,12 @@ internal class PagerScreenState(
         folderEblanApplicationInfo: FolderEblanApplicationInfo,
         newSharedElementKey: SharedElementKey,
         // Visual Data
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         // Callbacks
         onUpdateIsVisibleOverlay: (Boolean) -> Unit,
-    ) {
+    ): Boolean {
         fun showMenu() {
             menuIntOffset = intOffset
 
@@ -1682,12 +1637,12 @@ internal class PagerScreenState(
             showFolderEblanApplicationInfoMenu = true
         }
 
-        launchOverlayCapture(
+        return showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
-            onDragEndWithoutOverlay = ::showMenu,
+            onWithoutOverlay = ::showMenu,
         ) {
             showMenu()
 
@@ -1700,7 +1655,7 @@ internal class PagerScreenState(
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
         // Visuals
         newSharedElementKey: SharedElementKey,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         // Layout
         intOffset: IntOffset,
         intSize: IntSize,
@@ -1718,12 +1673,12 @@ internal class PagerScreenState(
             showFolderEblanApplicationInfoGridItemMenu = true
         }
 
-        launchOverlayCapture(
+        showOverlay(
             imageBitmap = imageBitmap,
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
-            onDragEndWithoutOverlay = ::showMenu,
+            onWithoutOverlay = ::showMenu,
         ) {
             onUpdateMoveFolderEblanApplicationInfoGridItemResult(
                 MoveFolderEblanApplicationInfoGridItemResult(

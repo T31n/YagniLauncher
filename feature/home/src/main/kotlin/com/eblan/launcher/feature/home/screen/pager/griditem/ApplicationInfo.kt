@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,7 @@ import com.eblan.launcher.feature.home.util.getGridItemLabel
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun InteractiveApplicationInfoGridItem(
@@ -104,7 +106,7 @@ internal fun InteractiveApplicationInfoGridItem(
     onOpenAppDrawer: () -> Unit,
     onLongPressGridItem: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -114,6 +116,8 @@ internal fun InteractiveApplicationInfoGridItem(
     val androidStatusBarManagerWrapper = LocalStatusBarManager.current
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -177,13 +181,20 @@ internal fun InteractiveApplicationInfoGridItem(
                             null
                         },
                         onLongPress = {
-                            currentOnLongPressGridItem(
-                                gridItem,
-                                graphicsLayerCaptureState::capture,
-                                coordinatesHolder.positionInRootOrZero(),
-                                coordinatesHolder.sizeOrZero(),
-                                sharedElementKey,
-                            )
+                            val intOffset = coordinatesHolder.positionInRootOrZero()
+                            val intSize = coordinatesHolder.sizeOrZero()
+
+                            scope.launch {
+                                val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                currentOnLongPressGridItem(
+                                    gridItem,
+                                    imageBitmap,
+                                    intOffset,
+                                    intSize,
+                                    sharedElementKey,
+                                )
+                            }
                         },
                         onTap = {
                             if (androidLauncherAppsWrapper.startMainActivity(

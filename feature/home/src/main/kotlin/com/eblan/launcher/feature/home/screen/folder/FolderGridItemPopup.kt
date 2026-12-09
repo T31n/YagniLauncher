@@ -92,7 +92,7 @@ internal fun FolderGridItemPopup(
     onWidgets: (EblanApplicationInfoGroup) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -265,7 +265,7 @@ private fun FolderGridItemPopupContent(
     onWidgets: (EblanApplicationInfoGroup) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -383,7 +383,7 @@ private fun ApplicationInfoFolderGridItemPopupContent(
     ) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,

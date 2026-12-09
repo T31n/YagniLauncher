@@ -30,6 +30,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -44,12 +45,12 @@ import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
-import com.eblan.launcher.feature.home.component.GraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 @Composable
@@ -69,7 +70,7 @@ internal fun ShortcutInfoScreen(
     ) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -141,12 +142,14 @@ private fun ShortcutInfoMenuItem(
     onTapShortcutInfo: (Long, String, String) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
@@ -181,19 +184,24 @@ private fun ShortcutInfoMenuItem(
                             ) {
                                 detectTapGestures(
                                     onLongPress = {
-                                        handleOnLongPress(
-                                            // Shortcut Information
-                                            eblanShortcutInfo = eblanShortcutInfo,
-                                            // Item Appearance and Settings
-                                            icon = icon,
-                                            gridItemSettings = gridItemSettings,
-                                            // Graphics and Positioning
-                                            graphicsLayerCaptureState = graphicsLayerCaptureState,
-                                            intOffset = coordinatesHolder.positionInRootOrZero(),
-                                            intSize = coordinatesHolder.sizeOrZero(),
-                                            // Drag Callback
-                                            onDragShortcutInfo = onDragShortcutInfo,
-                                        )
+                                        val intOffset = coordinatesHolder.positionInRootOrZero()
+                                        val intSize = coordinatesHolder.sizeOrZero()
+
+                                        scope.launch {
+                                            handleOnLongPress(
+                                                // Shortcut Information
+                                                eblanShortcutInfo = eblanShortcutInfo,
+                                                // Item Appearance and Settings
+                                                icon = icon,
+                                                gridItemSettings = gridItemSettings,
+                                                // Graphics and Positioning
+                                                imageBitmap = graphicsLayerCaptureState.capture(),
+                                                intOffset = intOffset,
+                                                intSize = intSize,
+                                                // Drag Callback
+                                                onDragShortcutInfo = onDragShortcutInfo,
+                                            )
+                                        }
                                     },
                                 )
                             }
@@ -244,13 +252,13 @@ private fun handleOnLongPress(
     icon: String?,
     gridItemSettings: GridItemSettings,
     // Graphics and Positioning
-    graphicsLayerCaptureState: GraphicsLayerCaptureState,
+    imageBitmap: ImageBitmap?,
     intOffset: IntOffset,
     intSize: IntSize,
     // Drag Callback
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -271,7 +279,7 @@ private fun handleOnLongPress(
 
     onDragShortcutInfo(
         gridItem,
-        graphicsLayerCaptureState::capture,
+        imageBitmap,
         intOffset,
         intSize,
         SharedElementKey(

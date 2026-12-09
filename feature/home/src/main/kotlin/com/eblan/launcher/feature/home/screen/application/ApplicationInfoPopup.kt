@@ -95,7 +95,7 @@ internal fun ApplicationInfoPopup(
     onWidgets: (EblanApplicationInfoGroup) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -468,7 +468,7 @@ internal fun ApplicationInfoMenu(
     ) -> Unit,
     onDragShortcutInfo: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,

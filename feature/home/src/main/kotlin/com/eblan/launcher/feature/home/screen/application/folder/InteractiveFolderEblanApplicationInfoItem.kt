@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +87,7 @@ import com.eblan.launcher.feature.home.util.getLabel
 import com.eblan.launcher.feature.home.util.getTextColorFromBackgroundColor
 import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.ui.local.LocalLauncherApps
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun InteractiveFolderEblanApplicationInfoItem(
@@ -123,7 +125,7 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
     onDismiss: () -> Unit,
     onLongPressFolderEblanApplicationInfoGridItem: (
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -330,7 +332,7 @@ private fun InteractiveEblanApplicationInfoItem(
     onDismiss: () -> Unit,
     onLongPressFolderEblanApplicationInfoGridItem: (
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -342,6 +344,8 @@ private fun InteractiveEblanApplicationInfoItem(
     val keyboardController = LocalSoftwareKeyboardController.current
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
+
+    val scope = rememberCoroutineScope()
 
     val itemAlpha = if (hasInteraction) 0f else 1f
 
@@ -405,15 +409,22 @@ private fun InteractiveEblanApplicationInfoItem(
                                 currentOnDismiss()
                             },
                             onLongPress = {
-                                keyboardController?.hide()
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
 
-                                onLongPressFolderEblanApplicationInfoGridItem(
-                                    folderEblanApplicationInfoGridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    keyboardController?.hide()
+
+                                    onLongPressFolderEblanApplicationInfoGridItem(
+                                        folderEblanApplicationInfoGridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             },
                         )
                     }
@@ -499,7 +510,7 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
     // Callbacks
     onLongPressFolderEblanApplicationInfoGridItem: (
         folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -508,6 +519,8 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val scope = rememberCoroutineScope()
 
     val maxLines = if (gridItemSettings.singleLineLabel) 1 else Int.MAX_VALUE
 
@@ -559,15 +572,22 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
                                 )
                             },
                             onLongPress = {
-                                keyboardController?.hide()
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
 
-                                onLongPressFolderEblanApplicationInfoGridItem(
-                                    folderEblanApplicationInfoGridItem,
-                                    graphicsLayerCaptureState::capture,
-                                    coordinatesHolder.positionInRootOrZero(),
-                                    coordinatesHolder.sizeOrZero(),
-                                    sharedElementKey,
-                                )
+                                scope.launch {
+                                    val imageBitmap = graphicsLayerCaptureState.capture()
+
+                                    keyboardController?.hide()
+
+                                    onLongPressFolderEblanApplicationInfoGridItem(
+                                        folderEblanApplicationInfoGridItem,
+                                        imageBitmap,
+                                        intOffset,
+                                        intSize,
+                                        sharedElementKey,
+                                    )
+                                }
                             },
                         )
                     }

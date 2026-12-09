@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -78,6 +79,7 @@ import com.eblan.launcher.feature.home.util.getVerticalAlignment
 import com.eblan.launcher.feature.home.util.getVerticalArrangement
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
 import com.eblan.launcher.ui.local.LocalLauncherApps
+import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 @Composable
@@ -107,16 +109,18 @@ internal fun EblanApplicationInfoItem(
     onDragApplicationInfo: (GridItem) -> Unit,
     onLongPressApplicationInfo: (
         eblanApplicationInfo: EblanApplicationInfo,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
-    ) -> Unit,
+    ) -> Boolean,
 ) {
     val context = LocalContext.current
     val launcherApps = LocalLauncherApps.current
     val onRecordAppLaunch = LocalRecordAppLaunch.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val scope = rememberCoroutineScope()
 
     val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
 
@@ -240,17 +244,26 @@ internal fun EblanApplicationInfoItem(
                             currentOnDismiss()
                         },
                         onLongPress = {
-                            isLongPress = true
+                            val intOffset = coordinatesHolder.positionInRootOrZero()
+                            val intSize = coordinatesHolder.sizeOrZero()
 
-                            keyboardController?.hide()
+                            scope.launch {
+                                val imageBitmap = graphicsLayerCaptureState.capture()
 
-                            currentOnLongPressApplicationInfo(
-                                eblanApplicationInfo,
-                                graphicsLayerCaptureState::capture,
-                                coordinatesHolder.positionInRootOrZero(),
-                                coordinatesHolder.sizeOrZero(),
-                                sharedElementKey,
-                            )
+                                keyboardController?.hide()
+
+                                val isShowingOverlay = currentOnLongPressApplicationInfo(
+                                    eblanApplicationInfo,
+                                    imageBitmap,
+                                    intOffset,
+                                    intSize,
+                                    sharedElementKey,
+                                )
+
+                                if (isShowingOverlay) {
+                                    isLongPress = true
+                                }
+                            }
                         },
                     )
                 }

@@ -143,6 +143,7 @@ import com.eblan.launcher.ui.local.LocalPinItemRequest
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.settings.produceIsNotificationAccessGrantedState
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
@@ -702,6 +703,18 @@ internal fun PagerScreen(
             onUpdateWidgetGridItem = pagerScreenState::updateWidgetGridItem,
             onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
         )
+
+        if (!currentIsVisibleOverlay.value &&
+            (pagerScreenState.drag == Drag.End || pagerScreenState.drag == Drag.Cancel)
+        ) {
+            delay(500.milliseconds)
+
+            if (!currentIsVisibleOverlay.value &&
+                (pagerScreenState.drag == Drag.End || pagerScreenState.drag == Drag.Cancel)
+            ) {
+                pagerScreenState.updateDrag(Drag.None)
+            }
+        }
     }
 
     LaunchedEffect(pagerScreenState.widgetGridItem) {
@@ -862,13 +875,9 @@ internal fun PagerScreen(
                     },
                     onDragEnd = {
                         pagerScreenState.updateDrag(Drag.End)
-
-                        pagerScreenState.cancelOverlayCaptureOnDragEnd()
                     },
                     onDragCancel = {
                         pagerScreenState.updateDrag(Drag.Cancel)
-
-                        pagerScreenState.cancelOverlayCapture()
                     },
                     onDrag = { _, dragAmount ->
                         pagerScreenState.drag(dragAmount)

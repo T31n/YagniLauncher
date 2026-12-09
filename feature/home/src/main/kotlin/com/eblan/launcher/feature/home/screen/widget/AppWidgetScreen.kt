@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,13 +69,13 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
-import com.eblan.launcher.feature.home.component.GraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.model.SharedElementKey
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
@@ -102,7 +103,7 @@ internal fun AppWidgetScreen(
     onDragEnd: () -> Unit,
     onDragAppWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -261,12 +262,14 @@ private fun EblanAppWidgetScreenItem(
     // Actions
     onDragAppWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
@@ -282,19 +285,24 @@ private fun EblanAppWidgetScreenItem(
                     pointerInput(gridItemSettings) {
                         detectTapGestures(
                             onLongPress = {
-                                handleOnLongPressEblanAppWidgetScreenItem(
-                                    // Widget Identification
-                                    id = id,
-                                    eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
-                                    // Widget Settings and UI
-                                    gridItemSettings = gridItemSettings,
-                                    graphicsLayerCaptureState = graphicsLayerCaptureState,
-                                    // Widget Positioning
-                                    intOffset = coordinatesHolder.positionInRootOrZero(),
-                                    intSize = coordinatesHolder.sizeOrZero(),
-                                    // Drag Callback
-                                    onDragAppWidget = onDragAppWidget,
-                                )
+                                val intOffset = coordinatesHolder.positionInRootOrZero()
+                                val intSize = coordinatesHolder.sizeOrZero()
+
+                                scope.launch {
+                                    handleOnLongPressEblanAppWidgetScreenItem(
+                                        // Widget Identification
+                                        id = id,
+                                        eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
+                                        // Widget Settings and UI
+                                        gridItemSettings = gridItemSettings,
+                                        imageBitmap = graphicsLayerCaptureState.capture(),
+                                        // Widget Positioning
+                                        intOffset = intOffset,
+                                        intSize = intSize,
+                                        // Drag Callback
+                                        onDragAppWidget = onDragAppWidget,
+                                    )
+                                }
                             },
                         )
                     }
@@ -377,14 +385,14 @@ private fun handleOnLongPressEblanAppWidgetScreenItem(
     eblanAppWidgetProviderInfo: EblanAppWidgetProviderInfo,
     // Widget Settings and UI
     gridItemSettings: GridItemSettings,
-    graphicsLayerCaptureState: GraphicsLayerCaptureState,
+    imageBitmap: ImageBitmap?,
     // Widget Positioning
     intOffset: IntOffset,
     intSize: IntSize,
     // Drag Callback
     onDragAppWidget: (
         gridItem: GridItem,
-        imageBitmap: suspend () -> ImageBitmap,
+        imageBitmap: ImageBitmap?,
         intOffset: IntOffset,
         intSize: IntSize,
         sharedElementKey: SharedElementKey,
@@ -417,7 +425,7 @@ private fun handleOnLongPressEblanAppWidgetScreenItem(
 
     onDragAppWidget(
         gridItem,
-        graphicsLayerCaptureState::capture,
+        imageBitmap,
         intOffset,
         intSize,
         SharedElementKey(

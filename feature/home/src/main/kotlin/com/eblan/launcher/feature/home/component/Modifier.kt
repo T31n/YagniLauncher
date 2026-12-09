@@ -80,11 +80,12 @@ import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -252,8 +253,8 @@ internal class GraphicsLayerCaptureState(
 
     private var isDisposed = false
 
-    suspend fun capture(): ImageBitmap {
-        if (isDisposed) throw CancellationException("GraphicsLayerCaptureState disposed")
+    suspend fun capture(): ImageBitmap? {
+        if (isDisposed) return null
 
         pendingCapture?.recorded?.cancel()
 
@@ -262,10 +263,20 @@ internal class GraphicsLayerCaptureState(
         pendingCapture = capture
 
         return try {
-            withTimeout(500.milliseconds) {
+            withTimeoutOrNull(500.milliseconds) {
                 capture.recorded.await()
+            } ?: return null
+
+            if (isDisposed || pendingCapture !== capture) return null
+
+            if (layer.size.width <= 0 || layer.size.height <= 0) return null
+
+            try {
+                layer.toImageBitmap().takeUnless { isDisposed || pendingCapture !== capture }
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                null
             }
-            layer.toImageBitmap()
         } finally {
             if (pendingCapture === capture) {
                 pendingCapture = null
