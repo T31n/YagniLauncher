@@ -88,6 +88,7 @@ internal fun calculateFolderPreviewSlot(
                 y = offsetY + row * cellSize,
                 width = cellSize,
                 height = cellSize,
+                alpha = if (isVisible) 1f else 0f,
                 visibleInClosedPreview = isVisible,
             )
         }
