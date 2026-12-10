@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -73,7 +74,7 @@ import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -272,7 +273,7 @@ private fun EblanAppWidgetScreenItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val id = remember { Uuid.random().toHexString() }
 
@@ -295,7 +296,7 @@ private fun EblanAppWidgetScreenItem(
                                         eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
                                         // Widget Settings and UI
                                         gridItemSettings = gridItemSettings,
-                                        imageBitmap = graphicsLayerCaptureState.capture(),
+                                        imageBitmap = graphicsLayer.toImageBitmapOrNull(),
                                         // Widget Positioning
                                         intOffset = intOffset,
                                         intSize = intSize,
@@ -366,7 +367,7 @@ private fun EblanAppWidgetScreenItem(
                 .width(160.dp)
                 .height(100.dp)
                 .captureLayoutCoordinates(coordinatesHolder)
-                .captureGraphicsLayer(graphicsLayerCaptureState),
+                .captureGraphicsLayer(graphicsLayer),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

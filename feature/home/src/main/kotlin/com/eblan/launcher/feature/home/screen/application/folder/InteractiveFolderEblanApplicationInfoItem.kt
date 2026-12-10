@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -73,7 +74,7 @@ import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
@@ -351,7 +352,7 @@ private fun InteractiveEblanApplicationInfoItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val iconPath = getIconPath(
         iconPackFilePath = iconPackFilePath,
@@ -413,7 +414,7 @@ private fun InteractiveEblanApplicationInfoItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     keyboardController?.hide()
 
@@ -451,7 +452,7 @@ private fun InteractiveEblanApplicationInfoItem(
                     visible = !isScrollInProgress && !hasInteraction,
                 )
                 .alpha(itemAlpha)
-                .captureGraphicsLayer(graphicsLayerCaptureState),
+                .captureGraphicsLayer(graphicsLayer),
         )
 
         Text(
@@ -537,7 +538,7 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
         }
     }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
@@ -576,7 +577,7 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     keyboardController?.hide()
 
@@ -612,7 +613,7 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
                     visible = !isScrollInProgress && !hasInteraction,
                 )
                 .alpha(iconAlpha)
-                .captureGraphicsLayer(graphicsLayerCaptureState)
+                .captureGraphicsLayer(graphicsLayer)
 
         if (iconImageRequest != null) {
             AsyncImage(

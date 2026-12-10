@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -65,7 +66,7 @@ import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
@@ -122,7 +123,7 @@ internal fun EblanApplicationInfoItem(
 
     val scope = rememberCoroutineScope()
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     var isLongPress by remember { mutableStateOf(false) }
 
@@ -248,7 +249,7 @@ internal fun EblanApplicationInfoItem(
                             val intSize = coordinatesHolder.sizeOrZero()
 
                             scope.launch {
-                                val imageBitmap = graphicsLayerCaptureState.capture()
+                                val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                 keyboardController?.hide()
 
@@ -285,7 +286,7 @@ internal fun EblanApplicationInfoItem(
                 !hasInteraction &&
                 !isVisibleOverlay,
         )
-        .captureGraphicsLayer(graphicsLayerCaptureState)
+        .captureGraphicsLayer(graphicsLayer)
 
     val iconContent: @Composable () -> Unit = {
         AsyncImage(

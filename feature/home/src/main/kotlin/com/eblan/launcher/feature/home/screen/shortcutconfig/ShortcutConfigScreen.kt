@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -90,8 +91,8 @@ import com.eblan.launcher.feature.home.component.ScreenEffect
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.rememberNestedScrollConnectionEffect
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
@@ -465,7 +466,7 @@ private fun EblanShortcutConfigItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     Column(
         modifier = modifier
@@ -489,7 +490,7 @@ private fun EblanShortcutConfigItem(
                                         eblanShortcutConfig = eblanShortcutConfig,
                                         gridItemSettings = gridItemSettings,
                                         // Graphics and Layout
-                                        imageBitmap = graphicsLayerCaptureState.capture(),
+                                        imageBitmap = graphicsLayer.toImageBitmapOrNull(),
                                         intOffset = intOffset,
                                         intSize = intSize,
                                         // Controller
@@ -514,7 +515,7 @@ private fun EblanShortcutConfigItem(
             modifier = Modifier
                 .size(gridItemSettings.iconSize.dp)
                 .captureLayoutCoordinates(coordinatesHolder)
-                .captureGraphicsLayer(graphicsLayerCaptureState),
+                .captureGraphicsLayer(graphicsLayer),
         )
 
         Spacer(modifier = Modifier.height(10.dp))

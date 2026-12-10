@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -48,7 +49,7 @@ import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
@@ -155,7 +156,7 @@ private fun ShortcutInfoMenuItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     ListItem(
         modifier = modifier
@@ -176,7 +177,7 @@ private fun ShortcutInfoMenuItem(
                 modifier = Modifier
                     .size(30.dp)
                     .captureLayoutCoordinates(coordinatesHolder)
-                    .captureGraphicsLayer(graphicsLayerCaptureState)
+                    .captureGraphicsLayer(graphicsLayer)
                     .run {
                         if (!isVisibleOverlay && !lockMovement) {
                             pointerInput(
@@ -198,7 +199,7 @@ private fun ShortcutInfoMenuItem(
                                                 icon = icon,
                                                 gridItemSettings = gridItemSettings,
                                                 // Graphics and Positioning
-                                                imageBitmap = graphicsLayerCaptureState.capture(),
+                                                imageBitmap = graphicsLayer.toImageBitmapOrNull(),
                                                 intOffset = intOffset,
                                                 intSize = intSize,
                                                 // Drag Callback

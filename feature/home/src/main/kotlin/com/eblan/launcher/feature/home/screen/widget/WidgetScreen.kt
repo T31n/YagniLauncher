@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -90,8 +91,8 @@ import com.eblan.launcher.feature.home.component.ScreenEffect
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.rememberNestedScrollConnectionEffect
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
@@ -501,7 +502,7 @@ private fun EblanAppWidgetProviderInfoItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     Column(
         modifier = modifier
@@ -525,7 +526,7 @@ private fun EblanAppWidgetProviderInfoItem(
                                         eblanAppWidgetProviderInfo = eblanAppWidgetProviderInfo,
                                         gridItemSettings = gridItemSettings,
                                         // Graphics and Positioning
-                                        imageBitmap = graphicsLayerCaptureState.capture(),
+                                        imageBitmap = graphicsLayer.toImageBitmapOrNull(),
                                         intOffset = intOffset,
                                         intSize = intSize,
                                         keyboardController = keyboardController,
@@ -548,7 +549,7 @@ private fun EblanAppWidgetProviderInfoItem(
                 .width(160.dp)
                 .height(100.dp)
                 .captureLayoutCoordinates(coordinatesHolder)
-                .captureGraphicsLayer(graphicsLayerCaptureState),
+                .captureGraphicsLayer(graphicsLayer),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

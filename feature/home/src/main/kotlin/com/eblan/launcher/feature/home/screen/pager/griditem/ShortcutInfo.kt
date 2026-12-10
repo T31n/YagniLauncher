@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -59,8 +60,8 @@ import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.swipeGestures
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
@@ -119,7 +120,7 @@ internal fun InteractiveShortcutInfoGridItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val visibilityAlpha = if (hasInteraction) 0f else 1f
     val contentAlpha = if (hasShortcutHostPermission && data.isEnabled) 1f else 0.3f
@@ -190,7 +191,7 @@ internal fun InteractiveShortcutInfoGridItem(
                             scope.launch {
                                 currentOnLongPressGridItem(
                                     gridItem,
-                                    graphicsLayerCaptureState.capture(),
+                                    graphicsLayer.toImageBitmapOrNull(),
                                     intOffset,
                                     intSize,
                                     sharedElementKey,
@@ -235,7 +236,7 @@ internal fun InteractiveShortcutInfoGridItem(
             visible = !hasInteraction,
             isTarget = isSharedElementTarget,
         )
-        .captureGraphicsLayer(graphicsLayerCaptureState)
+        .captureGraphicsLayer(graphicsLayer)
 
     val iconContent: @Composable () -> Unit = {
         Box(

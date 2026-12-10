@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -76,8 +77,8 @@ import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
 import com.eblan.launcher.feature.home.component.swipeGestures
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
@@ -436,7 +437,7 @@ private fun InteractiveApplicationInfoGridItem(
 
     val alpha = if (hasInteraction) 0f else 1f
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val iconPackFilePath = iconPackFilePaths[data.componentName] ?: data.icon
     val icon = data.icon
@@ -498,7 +499,7 @@ private fun InteractiveApplicationInfoGridItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     onLongPressFolderGridItem(
                                         gridItem,
@@ -562,7 +563,7 @@ private fun InteractiveApplicationInfoGridItem(
                         enabled = animations && !isInProgress,
                         visible = !isScrollInProgress && !hasInteraction,
                     )
-                    .captureGraphicsLayer(graphicsLayerCaptureState),
+                    .captureGraphicsLayer(graphicsLayer),
             )
 
             if (isNotificationAccessGranted && hasNotifications) {
@@ -651,7 +652,7 @@ private fun InteractiveShortcutInfoGridItem(
     val contentAlpha = if (hasShortcutHostPermission && data.isEnabled) 1f else 0.3f
     val alpha = visibilityAlpha * contentAlpha
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val icon = data.icon
     val customIcon = data.customIcon
@@ -717,7 +718,7 @@ private fun InteractiveShortcutInfoGridItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     onLongPressFolderGridItem(
                                         gridItem,
@@ -780,7 +781,7 @@ private fun InteractiveShortcutInfoGridItem(
                         enabled = animations && !isInProgress,
                         visible = !isScrollInProgress && !hasInteraction,
                     )
-                    .captureGraphicsLayer(graphicsLayerCaptureState)
+                    .captureGraphicsLayer(graphicsLayer)
                     .alpha(contentAlpha),
                 contentDescription = null,
             )
@@ -881,7 +882,7 @@ private fun InteractiveShortcutConfigGridItem(
 
     val alpha = if (hasInteraction) 0f else 1f
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val iconImageRequest = remember(context, iconPath) {
         Builder(context)
@@ -932,7 +933,7 @@ private fun InteractiveShortcutConfigGridItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     onLongPressFolderGridItem(
                                         gridItem,
@@ -984,7 +985,7 @@ private fun InteractiveShortcutConfigGridItem(
                     visible = !isScrollInProgress && !hasInteraction,
                 )
                 .alpha(alpha)
-                .captureGraphicsLayer(graphicsLayerCaptureState),
+                .captureGraphicsLayer(graphicsLayer),
         )
 
         Text(
@@ -1074,7 +1075,7 @@ private fun InteractiveNestedFolderGridItem(
         }
     }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     Column(
         modifier = modifier
@@ -1113,7 +1114,7 @@ private fun InteractiveNestedFolderGridItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     onLongPressFolderGridItem(
                                         gridItem,
@@ -1170,7 +1171,7 @@ private fun InteractiveNestedFolderGridItem(
                 visible = !isScrollInProgress && !hasInteraction,
             )
             .alpha(iconAlpha)
-            .captureGraphicsLayer(graphicsLayerCaptureState)
+            .captureGraphicsLayer(graphicsLayer)
 
         if (iconImageRequest != null) {
             AsyncImage(

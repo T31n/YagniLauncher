@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -48,7 +49,7 @@ import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
-import com.eblan.launcher.feature.home.component.rememberGraphicsLayerCaptureState
+import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -407,7 +408,7 @@ private fun InteractiveWidgetGridItem(
 
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
 
-    val graphicsLayerCaptureState = rememberGraphicsLayerCaptureState()
+    val graphicsLayer = rememberGraphicsLayer()
 
     val alpha = if (hasInteraction) 0f else 1f
 
@@ -433,7 +434,7 @@ private fun InteractiveWidgetGridItem(
             .graphicsLayer {
                 this.alpha = alpha
             }
-            .captureGraphicsLayer(graphicsLayerCaptureState)
+            .captureGraphicsLayer(graphicsLayer)
 
         if (appWidgetInfo != null) {
             AndroidView(
@@ -451,7 +452,7 @@ private fun InteractiveWidgetGridItem(
                             val intSize = coordinatesHolder.sizeOrZero()
 
                             scope.launch {
-                                val imageBitmap = graphicsLayerCaptureState.capture()
+                                val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                 currentOnLongPressGridItem(
                                     gridItem,
@@ -479,7 +480,7 @@ private fun InteractiveWidgetGridItem(
                                 val intSize = coordinatesHolder.sizeOrZero()
 
                                 scope.launch {
-                                    val imageBitmap = graphicsLayerCaptureState.capture()
+                                    val imageBitmap = graphicsLayer.toImageBitmapOrNull()
 
                                     currentOnLongPressGridItem(
                                         gridItem,
