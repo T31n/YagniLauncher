@@ -136,7 +136,7 @@ import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.pager.griditem.InteractiveGridItem
 import com.eblan.launcher.feature.home.util.calculatePage
 import com.eblan.launcher.feature.home.util.getBackgroundColor
-import com.eblan.launcher.feature.home.util.getTextColor
+import com.eblan.launcher.feature.home.util.getGridItemTextColor
 import com.eblan.launcher.platform.service.EblanNotificationListenerService
 import com.eblan.launcher.platform.usermanager.AndroidUserManagerWrapper
 import com.eblan.launcher.ui.local.LocalAppWidgetHost
@@ -1028,10 +1028,13 @@ internal fun PagerScreen(
                 gridHorizontalPagerState = gridHorizontalPagerState,
                 pageCount = homeSettings.pageCount,
                 // Indicator Appearance
-                color = getTextColor(
-                    // Text Colors
-                    textColor = textColor,
-                    customTextColor = homeSettings.gridItemSettings.customTextColor,
+                color = getGridItemTextColor(
+                    // Grid Item Text Colors
+                    gridItemTextColor = homeSettings.gridItemSettings.textColor,
+                    gridItemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
+                    // System Text Colors
+                    systemTextColor = textColor,
+                    systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
                 ),
                 pageIndicatorType = homeSettings.pageIndicatorType,
                 // Scroll Behavior

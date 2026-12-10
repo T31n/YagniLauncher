@@ -669,7 +669,6 @@ private fun Success(
     val homeSettings = homeData.userData.homeSettings
 
     val textColor by produceHomeTextColorState(
-        configuredTextColor = homeData.userData.homeSettings.gridItemSettings.textColor,
         theme = homeData.userData.generalSettings.theme,
     )
 
@@ -934,28 +933,19 @@ private fun RequestPermissionsEffect(modifier: Modifier = Modifier) {
 
 @Composable
 private fun produceHomeTextColorState(
-    configuredTextColor: TextColor?,
-    theme: Theme?,
+    theme: Theme,
 ): State<TextColor> {
     val wallpaperManager = LocalWallpaperManager.current
     val isSystemDarkTheme = isSystemInDarkTheme()
 
     return produceState(
         TextColor.System,
-        configuredTextColor,
         theme,
         wallpaperManager,
         isSystemDarkTheme,
     ) {
-        if (configuredTextColor == null || theme == null) {
-            value = TextColor.System
-            return@produceState
-        }
-
         wallpaperManager.getColorsChanged().collect { colorHints ->
-            value = if (configuredTextColor != TextColor.System) {
-                configuredTextColor
-            } else if (colorHints != null) {
+            value = if (colorHints != null) {
                 if (colorHints and wallpaperManager.hintSupportsDarkText != 0) {
                     TextColor.Dark
                 } else {
