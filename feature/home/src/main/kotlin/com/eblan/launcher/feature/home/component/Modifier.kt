@@ -329,7 +329,7 @@ internal fun Modifier.pagerTransitionEffect(
         }
 
         PagerTransitionEffect.Depth -> {
-            // Shrinks toward the shared seam so neighbouring pages stay touching.
+            // Shrinks toward the shared seam so neighboring pages stay touching.
             val scale = 1f - (0.2f * absoluteOffset)
             scaleX = scale
             scaleY = scale
@@ -432,7 +432,7 @@ internal fun Modifier.pagerTransitionEffect(
         }
 
         PagerTransitionEffect.Crt -> {
-            // Squashes vertically to a scanline, then collapses horizontally into the center.
+            // Squashes vertically to a Scanline, then collapses horizontally into the center.
             translationX = clampedOffset * pageWidth
             when {
                 absoluteOffset < 0.35f -> {

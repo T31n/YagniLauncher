@@ -365,11 +365,10 @@ private fun FolderApplicationInfoGridItemPopupContent(
 
     when (folderEblanApplicationInfoGridItemData) {
         is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
-            val data = folderEblanApplicationInfoGridItemData
             ApplicationInfoMenu(
                 // Item Data
-                icon = data.icon,
-                isUserInstalled = packageManager.isUserInstalled(data.flags),
+                icon = folderEblanApplicationInfoGridItemData.icon,
+                isUserInstalled = packageManager.isUserInstalled(folderEblanApplicationInfoGridItemData.flags),
                 isVisibleOverlay = isVisibleOverlay,
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 lockMovement = lockMovement,
@@ -381,8 +380,8 @@ private fun FolderApplicationInfoGridItemPopupContent(
                 // Callbacks
                 onApplicationInfo = {
                     launcherApps.startAppDetailsActivity(
-                        serialNumber = data.serialNumber,
-                        componentName = data.componentName,
+                        serialNumber = folderEblanApplicationInfoGridItemData.serialNumber,
+                        componentName = folderEblanApplicationInfoGridItemData.componentName,
                         sourceBounds = Rect(
                             popupIntOffset.x,
                             popupIntOffset.y,
@@ -395,8 +394,8 @@ private fun FolderApplicationInfoGridItemPopupContent(
                 },
                 onEdit = {
                     onEditApplicationInfo(
-                        data.serialNumber,
-                        data.componentName,
+                        folderEblanApplicationInfoGridItemData.serialNumber,
+                        folderEblanApplicationInfoGridItemData.componentName,
                     )
 
                     onDismiss()
@@ -404,10 +403,10 @@ private fun FolderApplicationInfoGridItemPopupContent(
                 onWidgets = {
                     onWidgets(
                         EblanApplicationInfoGroup(
-                            serialNumber = data.serialNumber,
-                            packageName = data.packageName,
-                            icon = data.icon,
-                            label = data.label,
+                            serialNumber = folderEblanApplicationInfoGridItemData.serialNumber,
+                            packageName = folderEblanApplicationInfoGridItemData.packageName,
+                            icon = folderEblanApplicationInfoGridItemData.icon,
+                            label = folderEblanApplicationInfoGridItemData.label,
                         ),
                     )
 
@@ -420,9 +419,9 @@ private fun FolderApplicationInfoGridItemPopupContent(
                         launcherApps = launcherApps,
                         userManager = userManager,
                         // App Target Identification
-                        serialNumber = data.serialNumber,
-                        componentName = data.componentName,
-                        packageName = data.packageName,
+                        serialNumber = folderEblanApplicationInfoGridItemData.serialNumber,
+                        componentName = folderEblanApplicationInfoGridItemData.componentName,
+                        packageName = folderEblanApplicationInfoGridItemData.packageName,
                         // Popup Layout
                         popupIntOffset = popupIntOffset,
                         popupIntSize = popupIntSize,

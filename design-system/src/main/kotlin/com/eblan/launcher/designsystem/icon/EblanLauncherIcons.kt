@@ -51,7 +51,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Work
@@ -86,7 +85,6 @@ object EblanLauncherIcons {
     val BrokenImage = Icons.Default.BrokenImage
     val KeyboardArrowUp = Icons.Default.KeyboardArrowUp
     val KeyboardArrowDown = Icons.Default.KeyboardArrowDown
-    val Storage = Icons.Default.Storage
     val Public = Icons.Default.Public
     val NorthWest = Icons.Default.NorthWest
     val Person = Icons.Default.Person
