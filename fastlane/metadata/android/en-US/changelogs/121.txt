@@ -1,0 +1,4 @@
+- Added new folder preview styles
+- Added option to lock desktop movement to prevent dragging, resizing, and adding items
+- Fixed folder drag interactions on active pages and single-page infinite scroll
+- Improved app startup performance and UI responsiveness
