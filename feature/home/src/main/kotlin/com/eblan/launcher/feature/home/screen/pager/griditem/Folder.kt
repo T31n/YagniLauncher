@@ -111,6 +111,8 @@ internal fun InteractiveFolderGridItem(
     moveGridItemResult: MoveGridItemResult?,
     drag: Drag,
     lockMovement: Boolean,
+    isCurrentPage: Boolean,
+    isScrollInProgress: Boolean,
     // Appearance
     textColor: Color,
     folderCornerRadius: Int,
@@ -160,6 +162,8 @@ internal fun InteractiveFolderGridItem(
     val currentIsVisibleOverlay = rememberUpdatedState(isVisibleOverlay)
     val currentGridItemId = rememberUpdatedState(gridItem.id)
     val currentLockMovement = rememberUpdatedState(lockMovement)
+    val currentIsCurrentPage = rememberUpdatedState(isCurrentPage)
+    val currentIsScrollInProgress = rememberUpdatedState(isScrollInProgress)
     val currentFolderGridItems = rememberUpdatedState(folderGridItems)
     val currentOnOpenAppDrawer by rememberUpdatedState(onOpenAppDrawer)
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
@@ -194,7 +198,10 @@ internal fun InteractiveFolderGridItem(
         }
     }
 
-    if (moveGridItemResult?.conflictingGridItem?.id == gridItem.id) {
+    if (isCurrentPage &&
+        !isScrollInProgress &&
+        moveGridItemResult?.conflictingGridItem?.id == gridItem.id
+    ) {
         LaunchedEffect(moveGridItemResult) {
             handleConflictingGridItem(
                 // Grid Item State
@@ -206,16 +213,22 @@ internal fun InteractiveFolderGridItem(
                 isDragging = currentIsDragging,
                 isVisibleOverlay = currentIsVisibleOverlay,
                 lockMovement = currentLockMovement,
+                isCurrentPage = currentIsCurrentPage,
+                isScrollInProgress = currentIsScrollInProgress,
                 // Layout Dimensions
-                intOffsetProvider = coordinatesHolder::positionInRootOrZero,
-                intSizeProvider = coordinatesHolder::sizeOrZero,
+                intOffsetProvider = coordinatesHolder::positionInRootOrNull,
+                intSizeProvider = coordinatesHolder::sizeOrNull,
                 // Callbacks
                 onShowFolderWhenDragging = currentOnShowFolderWhenDragging,
             )
         }
     }
 
-    if (isMovingItemInFolder && !isVisibleFolder && (drag == Drag.Cancel || drag == Drag.End)) {
+    if (isCurrentPage &&
+        isMovingItemInFolder &&
+        !isVisibleFolder &&
+        (drag == Drag.Cancel || drag == Drag.End)
+    ) {
         LaunchedEffect(drag) {
             onResetGrid()
         }

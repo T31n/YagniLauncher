@@ -251,9 +251,11 @@ internal suspend fun handleConflictingGridItem(
     isDragging: State<Boolean>,
     isVisibleOverlay: State<Boolean>,
     lockMovement: State<Boolean>,
+    isCurrentPage: State<Boolean>,
+    isScrollInProgress: State<Boolean>,
     // Layout Dimensions
-    intOffsetProvider: () -> IntOffset,
-    intSizeProvider: () -> IntSize,
+    intOffsetProvider: () -> IntOffset?,
+    intSizeProvider: () -> IntSize?,
     // Callbacks
     onShowFolderWhenDragging: (
         folderEntry: FolderEntry,
@@ -269,10 +271,17 @@ internal suspend fun handleConflictingGridItem(
         !isVisibleOverlay.value ||
         !isDragging.value ||
         lockMovement.value ||
+        !isCurrentPage.value ||
+        isScrollInProgress.value ||
         conflictingGridItem.id != gridItemId.value
     ) {
         return
     }
+
+    val intOffset = intOffsetProvider() ?: return
+    val intSize = intSizeProvider() ?: return
+
+    if (intSize == IntSize.Zero) return
 
     val movingFolderGridItem = calculateMovingFolderGridItem(
         // Grid Items
@@ -280,9 +289,6 @@ internal suspend fun handleConflictingGridItem(
         conflictingGridItemId = conflictingGridItem.id,
         folderGridItems = folderGridItems.value,
     )
-
-    val intOffset = intOffsetProvider()
-    val intSize = intSizeProvider()
 
     onShowFolderWhenDragging(
         FolderEntry(

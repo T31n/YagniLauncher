@@ -866,7 +866,9 @@ internal class HomeViewModel @Inject constructor(
             gridRepository.updateGridItem(movingGridItem)
 
             _folderGridItemEntries.update { currentFolderEntries ->
-                currentFolderEntries + folderEntry
+                currentFolderEntries
+                    .filterNot { currentFolderEntry -> currentFolderEntry.id == folderEntry.id }
+                    .plus(folderEntry)
             }
 
             _moveGridItemResult.update {

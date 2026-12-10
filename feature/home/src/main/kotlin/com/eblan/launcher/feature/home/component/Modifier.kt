@@ -205,9 +205,13 @@ internal fun Modifier.popup(
 internal class LayoutCoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
 
-    fun positionInRootOrZero(): IntOffset = coordinates?.takeIf { it.isAttached }?.positionInRoot()?.round() ?: IntOffset.Zero
+    fun positionInRootOrNull(): IntOffset? = coordinates?.takeIf { it.isAttached }?.positionInRoot()?.round()
 
-    fun sizeOrZero(): IntSize = coordinates?.takeIf { it.isAttached }?.size ?: IntSize.Zero
+    fun sizeOrNull(): IntSize? = coordinates?.takeIf { it.isAttached }?.size
+
+    fun positionInRootOrZero(): IntOffset = positionInRootOrNull() ?: IntOffset.Zero
+
+    fun sizeOrZero(): IntSize = sizeOrNull() ?: IntSize.Zero
 
     fun boundsInRootOrEmpty(): Rect = coordinates?.takeIf { it.isAttached }?.boundsInRoot()?.let { boundsInRoot ->
         Rect(

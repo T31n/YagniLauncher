@@ -98,6 +98,8 @@ internal fun InteractiveGridItem(
     isVisibleFolder: Boolean,
     lockMovement: Boolean,
     isDragging: Boolean,
+    isCurrentPage: Boolean,
+    isScrollInProgress: Boolean,
     modifier: Modifier = Modifier,
     // Callbacks
     onOpenAppDrawer: () -> Unit,
@@ -296,6 +298,8 @@ internal fun InteractiveGridItem(
                 moveGridItemResult = folderMoveGridItemResult,
                 drag = drag,
                 lockMovement = lockMovement,
+                isCurrentPage = isCurrentPage,
+                isScrollInProgress = isScrollInProgress,
                 // Appearance
                 textColor = currentTextColor,
                 folderCornerRadius = folderCornerRadius,

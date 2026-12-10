@@ -35,6 +35,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
@@ -80,6 +81,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
@@ -99,6 +101,7 @@ import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.folder.FolderPopup
 import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItem
+import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridItemResult
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
@@ -115,6 +118,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
+import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
@@ -342,15 +346,18 @@ internal fun PagerScreen(
 
     val scope = rememberCoroutineScope()
 
+    val isGridInfiniteScroll = homeSettings.infiniteScroll && homeSettings.pageCount > 1
+    val isDockInfiniteScroll = homeSettings.dockInfiniteScroll && homeSettings.dockPageCount > 1
+
     val pagerScreenState = rememberPagerScreenState(
         // Settings
         gestureSettings = gestureSettings,
         wallpaperScroll = homeSettings.wallpaperScroll,
         lockMovement = lockMovement,
         pageCount = homeSettings.pageCount,
-        infiniteScroll = homeSettings.infiniteScroll,
+        infiniteScroll = isGridInfiniteScroll,
         initialPage = homeSettings.initialPage,
-        dockInfiniteScroll = homeSettings.dockInfiniteScroll,
+        dockInfiniteScroll = isDockInfiniteScroll,
         dockInitialPage = homeSettings.dockInitialPage,
         dockPageCount = homeSettings.dockPageCount,
         // Dimensions
@@ -471,13 +478,13 @@ internal fun PagerScreen(
     }
 
     val gridHorizontalPagerState = rememberPagerState(
-        initialPage = if (homeSettings.infiniteScroll) {
+        initialPage = if (isGridInfiniteScroll) {
             (Int.MAX_VALUE / 2) + homeSettings.initialPage
         } else {
             homeSettings.initialPage
         },
         pageCount = {
-            if (homeSettings.infiniteScroll) {
+            if (isGridInfiniteScroll) {
                 Int.MAX_VALUE
             } else {
                 homeSettings.pageCount
@@ -486,13 +493,13 @@ internal fun PagerScreen(
     )
 
     val dockGridHorizontalPagerState = rememberPagerState(
-        initialPage = if (homeSettings.dockInfiniteScroll) {
+        initialPage = if (isDockInfiniteScroll) {
             (Int.MAX_VALUE / 2) + homeSettings.dockInitialPage
         } else {
             homeSettings.dockInitialPage
         },
         pageCount = {
-            if (homeSettings.dockInfiniteScroll) {
+            if (isDockInfiniteScroll) {
                 Int.MAX_VALUE
             } else {
                 homeSettings.dockPageCount
@@ -613,13 +620,13 @@ internal fun PagerScreen(
                 columns = currentHomeSettings.columns,
                 rows = currentHomeSettings.rows,
                 gridIndex = gridHorizontalPagerState.currentPage,
-                infiniteScroll = currentHomeSettings.infiniteScroll,
+                infiniteScroll = currentHomeSettings.infiniteScroll && currentHomeSettings.pageCount > 1,
                 pageCount = currentHomeSettings.pageCount,
                 // Dock Dimensions
                 dockColumns = currentHomeSettings.dockColumns,
                 dockRows = currentHomeSettings.dockRows,
                 dockIndex = dockGridHorizontalPagerState.currentPage,
-                dockInfiniteScroll = currentHomeSettings.dockInfiniteScroll,
+                dockInfiniteScroll = currentHomeSettings.dockInfiniteScroll && currentHomeSettings.dockPageCount > 1,
                 dockPageCount = currentHomeSettings.dockPageCount,
                 dockHeightPx = currentDockHeightPx,
                 // Screen and Layout
@@ -791,9 +798,9 @@ internal fun PagerScreen(
         )
     }
 
-    LaunchedEffect(homeSettings.infiniteScroll) {
+    LaunchedEffect(isGridInfiniteScroll) {
         gridHorizontalPagerState.scrollToPage(
-            if (homeSettings.infiniteScroll) {
+            if (isGridInfiniteScroll) {
                 (Int.MAX_VALUE / 2) + homeSettings.initialPage
             } else {
                 homeSettings.initialPage
@@ -801,9 +808,9 @@ internal fun PagerScreen(
         )
     }
 
-    LaunchedEffect(homeSettings.dockInfiniteScroll) {
+    LaunchedEffect(isDockInfiniteScroll) {
         dockGridHorizontalPagerState.scrollToPage(
-            if (homeSettings.dockInfiniteScroll) {
+            if (isDockInfiniteScroll) {
                 (Int.MAX_VALUE / 2) + homeSettings.dockInitialPage
             } else {
                 homeSettings.dockInitialPage
@@ -897,7 +904,8 @@ internal fun PagerScreen(
                         )
                     }.dragAndDropTarget(
                         shouldStartDragAndDrop = { currentDragAndDropEvent ->
-                            currentDragAndDropEvent.mimeTypes().contains(ClipDescription.MIMETYPE_TEXT_PLAIN)
+                            currentDragAndDropEvent.mimeTypes()
+                                .contains(ClipDescription.MIMETYPE_TEXT_PLAIN)
                         },
                         target = pagerScreenState.target,
                     )
@@ -968,99 +976,49 @@ internal fun PagerScreen(
                         .testTag("home_pager"),
                     userScrollEnabled = !isVisibleOverlay,
                 ) { index ->
-                    val page = calculatePage(
+                    GridHorizontalPagerPage(
+                        // Pager State
+                        pagerState = gridHorizontalPagerState,
                         index = index,
-                        infiniteScroll = homeSettings.infiniteScroll,
+                        infiniteScroll = isGridInfiniteScroll,
                         pageCount = homeSettings.pageCount,
-                    )
-
-                    GridLayout(
-                        // Grid Properties
-                        gridItems = gridItemsByPage[page],
+                        pagerTransitionEffect = homeSettings.pagerTransitionEffect,
+                        // Grid Data and Configuration
+                        gridItemsByPage = gridItemsByPage,
                         columns = homeSettings.columns,
                         rows = homeSettings.rows,
-                        // Layout Options
-                        animate = (isVisibleOverlay || isResizing) && animations,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                start = paddingValues.calculateStartPadding(layoutDirection),
-                                end = paddingValues.calculateEndPadding(layoutDirection),
-                            )
-                            .pagerTransitionEffect(
-                                pagerState = gridHorizontalPagerState,
-                                page = index,
-                                effect = homeSettings.pagerTransitionEffect,
-                            ),
-                        // Content
-                        content = { currentGridItem ->
-                            InteractiveGridItem(
-                                // Item Data
-                                gridItem = currentGridItem,
-                                gridItemSettings = homeSettings.gridItemSettings,
-                                sharedElementParent = SharedElementKey.Parent.Grid,
-                                isNotificationAccessGranted = isNotificationAccessGranted,
-                                statusBarNotifications = statusBarNotifications,
-                                moveGridItemResult = moveGridItemResult,
-                                folderPopups = folderPopups,
-                                // Layout and Dimensions
-                                cellWidth = safeDrawingWidth / homeSettings.columns,
-                                cellHeight = gridHeight / homeSettings.rows,
-                                leftPadding = leftPadding,
-                                topOffset = topPadding,
-                                // Styling and Appearance
-                                textColor = textColor,
-                                folderCornerRadius = folderSettings.folderCornerRadius,
-                                folderBackgroundColor = folderSettings.folderBackgroundColor,
-                                customFolderBackgroundColor = folderSettings.customFolderBackgroundColor,
-                                folderBorderColor = folderSettings.folderBorderColor,
-                                customFolderBorderColor = folderSettings.customFolderBorderColor,
-                                folderBorderWidth = folderSettings.borderWidth,
-                                systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
-                                iconPackFilePaths = iconPackFilePaths,
-                                // Animation and Transition
-                                sharedTransitionScope = this@SharedTransitionLayout,
-                                animations = animations,
-                                // State and Flags
-                                drag = pagerScreenState.drag,
-                                hasShortcutHostPermission = hasShortcutHostPermission,
-                                isVisibleOverlay = isVisibleOverlay,
-                                isVisibleFolderGridItems = isVisibleFolderGridItems,
-                                isVisibleFolder = isVisibleFolderGridItems && folderGridItemEntries.any { currentFolderEntry ->
-                                    currentFolderEntry.id == currentGridItem.id
-                                },
-                                lockMovement = lockMovement,
-                                isDragging = pagerScreenState.isDragging,
-                                // Callbacks
-                                onOpenAppDrawer = pagerScreenState::openApplicationScreen,
-                                onShowFolderWhenDragging = { folderEntry, gridItem ->
-                                    pagerScreenState.showFolderWhenDragging(
-                                        // Folder and item being dragged
-                                        folderEntry = folderEntry,
-                                        movingGridItem = gridItem,
-                                        // Callbacks
-                                        onShowFolderWhenDragging = onShowFolderWhenDragging,
-                                    )
-                                },
-                                onResetGrid = onResetGrid,
-                                onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                                    pagerScreenState.longPressGridItem(
-                                        // Grid item details
-                                        gridItem = gridItem,
-                                        imageBitmap = imageBitmap,
-                                        newSharedElementKey = sharedElementKey,
-                                        // Grid item position and size
-                                        intOffset = intOffset,
-                                        intSize = intSize,
-                                        // Callbacks
-                                        onUpdateGridItemSource = onUpdateGridItemSource,
-                                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                                    )
-                                },
-                                onTapFolderGridItem = onUpsertFolderGridItemEntry,
-                            )
-                        },
+                        gridItemSettings = homeSettings.gridItemSettings,
+                        folderSettings = folderSettings,
+                        sharedElementParent = SharedElementKey.Parent.Grid,
+                        folderPopups = folderPopups,
+                        folderGridItemEntries = folderGridItemEntries,
+                        iconPackFilePaths = iconPackFilePaths,
+                        statusBarNotifications = statusBarNotifications,
+                        moveGridItemResult = moveGridItemResult,
+                        // Layout and Dimensions
+                        paddingValues = paddingValues,
+                        layoutDirection = layoutDirection,
+                        safeDrawingWidth = safeDrawingWidth,
+                        gridHeight = gridHeight,
+                        leftPadding = leftPadding,
+                        topOffset = topPadding,
+                        // Appearance and State
+                        textColor = textColor,
+                        animations = animations,
+                        isResizing = isResizing,
+                        isVisibleOverlay = isVisibleOverlay,
+                        isVisibleFolderGridItems = isVisibleFolderGridItems,
+                        isNotificationAccessGranted = isNotificationAccessGranted,
+                        hasShortcutHostPermission = hasShortcutHostPermission,
+                        lockMovement = lockMovement,
+                        pagerScreenState = pagerScreenState,
+                        // Callbacks
+                        onShowFolderWhenDragging = onShowFolderWhenDragging,
+                        onResetGrid = onResetGrid,
+                        onUpdateGridItemSource = onUpdateGridItemSource,
+                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+                        onUpsertFolderGridItemEntry = onUpsertFolderGridItemEntry,
                     )
                 }
             }
@@ -1077,7 +1035,7 @@ internal fun PagerScreen(
                 ),
                 pageIndicatorType = homeSettings.pageIndicatorType,
                 // Scroll Behavior
-                infiniteScroll = homeSettings.infiniteScroll,
+                infiniteScroll = isGridInfiniteScroll,
                 swipeUp = gestureSettings.swipeUp,
                 swipeDown = gestureSettings.swipeDown,
                 // Layout
@@ -1150,99 +1108,49 @@ internal fun PagerScreen(
                             ),
                         userScrollEnabled = !isVisibleOverlay,
                     ) { index ->
-                        val page = calculatePage(
+                        GridHorizontalPagerPage(
+                            // Pager State
+                            pagerState = dockGridHorizontalPagerState,
                             index = index,
-                            infiniteScroll = homeSettings.dockInfiniteScroll,
+                            infiniteScroll = isDockInfiniteScroll,
                             pageCount = homeSettings.dockPageCount,
-                        )
-
-                        GridLayout(
-                            // Grid Properties
-                            gridItems = dockGridItemsByPage[page],
+                            pagerTransitionEffect = homeSettings.pagerTransitionEffect,
+                            // Grid Data and Configuration
+                            gridItemsByPage = dockGridItemsByPage,
                             columns = homeSettings.dockColumns,
                             rows = homeSettings.dockRows,
-                            // Layout Options
-                            animate = (isVisibleOverlay || isResizing) && animations,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(
-                                    start = paddingValues.calculateStartPadding(layoutDirection),
-                                    end = paddingValues.calculateEndPadding(layoutDirection),
-                                )
-                                .pagerTransitionEffect(
-                                    pagerState = dockGridHorizontalPagerState,
-                                    page = index,
-                                    effect = homeSettings.pagerTransitionEffect,
-                                ),
-                            // Content
-                            content = { currentDockGridItem ->
-                                InteractiveGridItem(
-                                    // Item Data
-                                    gridItem = currentDockGridItem,
-                                    gridItemSettings = homeSettings.dockGridItemSettings,
-                                    sharedElementParent = SharedElementKey.Parent.Dock,
-                                    isNotificationAccessGranted = isNotificationAccessGranted,
-                                    statusBarNotifications = statusBarNotifications,
-                                    moveGridItemResult = moveGridItemResult,
-                                    folderPopups = folderPopups,
-                                    // Layout and Dimensions
-                                    cellWidth = safeDrawingWidth / homeSettings.dockColumns,
-                                    cellHeight = dockHeightPx / homeSettings.dockRows,
-                                    leftPadding = leftPadding,
-                                    topOffset = dockTopLeft,
-                                    // Styling and Appearance
-                                    textColor = textColor,
-                                    folderCornerRadius = folderSettings.folderCornerRadius,
-                                    folderBackgroundColor = folderSettings.folderBackgroundColor,
-                                    customFolderBackgroundColor = folderSettings.customFolderBackgroundColor,
-                                    folderBorderColor = folderSettings.folderBorderColor,
-                                    customFolderBorderColor = folderSettings.customFolderBorderColor,
-                                    folderBorderWidth = folderSettings.borderWidth,
-                                    systemCustomTextColor = homeSettings.dockGridItemSettings.customTextColor,
-                                    iconPackFilePaths = iconPackFilePaths,
-                                    // Animation and Transition
-                                    sharedTransitionScope = this@SharedTransitionLayout,
-                                    animations = animations,
-                                    // State and Flags
-                                    drag = pagerScreenState.drag,
-                                    hasShortcutHostPermission = hasShortcutHostPermission,
-                                    isVisibleOverlay = isVisibleOverlay,
-                                    isVisibleFolderGridItems = isVisibleFolderGridItems,
-                                    isVisibleFolder = isVisibleFolderGridItems && folderGridItemEntries.any { currentFolderEntry ->
-                                        currentFolderEntry.id == currentDockGridItem.id
-                                    },
-                                    lockMovement = lockMovement,
-                                    isDragging = pagerScreenState.isDragging,
-                                    // Callbacks
-                                    onOpenAppDrawer = pagerScreenState::openApplicationScreen,
-                                    onShowFolderWhenDragging = { folderEntry, gridItem ->
-                                        pagerScreenState.showFolderWhenDragging(
-                                            // Folder and item being dragged
-                                            folderEntry = folderEntry,
-                                            movingGridItem = gridItem,
-                                            // Callbacks
-                                            onShowFolderWhenDragging = onShowFolderWhenDragging,
-                                        )
-                                    },
-                                    onResetGrid = onResetGrid,
-                                    onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
-                                        pagerScreenState.longPressGridItem(
-                                            // Grid item details
-                                            gridItem = gridItem,
-                                            imageBitmap = imageBitmap,
-                                            newSharedElementKey = sharedElementKey,
-                                            // Grid item position and size
-                                            intOffset = intOffset,
-                                            intSize = intSize,
-                                            // Callbacks
-                                            onUpdateGridItemSource = onUpdateGridItemSource,
-                                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
-                                            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
-                                        )
-                                    },
-                                    onTapFolderGridItem = onUpsertFolderGridItemEntry,
-                                )
-                            },
+                            gridItemSettings = homeSettings.dockGridItemSettings,
+                            folderSettings = folderSettings,
+                            sharedElementParent = SharedElementKey.Parent.Dock,
+                            folderPopups = folderPopups,
+                            folderGridItemEntries = folderGridItemEntries,
+                            iconPackFilePaths = iconPackFilePaths,
+                            statusBarNotifications = statusBarNotifications,
+                            moveGridItemResult = moveGridItemResult,
+                            // Layout and Dimensions
+                            paddingValues = paddingValues,
+                            layoutDirection = layoutDirection,
+                            safeDrawingWidth = safeDrawingWidth,
+                            gridHeight = dockHeightPx,
+                            leftPadding = leftPadding,
+                            topOffset = dockTopLeft,
+                            // Appearance and State
+                            textColor = textColor,
+                            animations = animations,
+                            isResizing = isResizing,
+                            isVisibleOverlay = isVisibleOverlay,
+                            isVisibleFolderGridItems = isVisibleFolderGridItems,
+                            isNotificationAccessGranted = isNotificationAccessGranted,
+                            hasShortcutHostPermission = hasShortcutHostPermission,
+                            lockMovement = lockMovement,
+                            pagerScreenState = pagerScreenState,
+                            // Callbacks
+                            onShowFolderWhenDragging = onShowFolderWhenDragging,
+                            onResetGrid = onResetGrid,
+                            onUpdateGridItemSource = onUpdateGridItemSource,
+                            onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                            onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+                            onUpsertFolderGridItemEntry = onUpsertFolderGridItemEntry,
                         )
                     }
                 }
@@ -1380,6 +1288,159 @@ internal fun PagerScreen(
             onResetOverlay = pagerScreenState::resetOverlay,
         )
     }
+}
+
+@Composable
+private fun SharedTransitionScope.GridHorizontalPagerPage(
+    // Pager State
+    pagerState: PagerState,
+    index: Int,
+    infiniteScroll: Boolean,
+    pageCount: Int,
+    pagerTransitionEffect: PagerTransitionEffect,
+    // Grid Data and Configuration
+    gridItemsByPage: Map<Int, List<GridItem>>,
+    columns: Int,
+    rows: Int,
+    gridItemSettings: GridItemSettings,
+    folderSettings: FolderSettings,
+    sharedElementParent: SharedElementKey.Parent,
+    folderPopups: Map<String, FolderPopup>,
+    folderGridItemEntries: List<FolderEntry>,
+    iconPackFilePaths: Map<String, String?>,
+    statusBarNotifications: Map<String, Int>,
+    moveGridItemResult: MoveGridItemResult?,
+    // Layout and Dimensions
+    paddingValues: PaddingValues,
+    layoutDirection: LayoutDirection,
+    safeDrawingWidth: Int,
+    gridHeight: Int,
+    leftPadding: Int,
+    topOffset: Int,
+    // Appearance and State
+    textColor: TextColor,
+    animations: Boolean,
+    isResizing: Boolean,
+    isVisibleOverlay: Boolean,
+    isVisibleFolderGridItems: Boolean,
+    isNotificationAccessGranted: Boolean,
+    hasShortcutHostPermission: Boolean,
+    lockMovement: Boolean,
+    pagerScreenState: PagerScreenState,
+    // Callbacks
+    onShowFolderWhenDragging: (
+        folderEntry: FolderEntry,
+        gridItem: GridItem,
+    ) -> Unit,
+    onResetGrid: () -> Unit,
+    onUpdateGridItemSource: (GridItemSource) -> Unit,
+    onUpdateIsVisibleOverlay: (Boolean) -> Unit,
+    onUpdateMoveGridItemResult: (MoveGridItemResult) -> Unit,
+    onUpsertFolderGridItemEntry: (FolderEntry) -> Unit,
+) {
+    val page = calculatePage(
+        index = index,
+        infiniteScroll = infiniteScroll,
+        pageCount = pageCount,
+    )
+
+    val isCurrentPage by remember(
+        key1 = pagerState,
+        key2 = index,
+    ) {
+        derivedStateOf { pagerState.currentPage == index }
+    }
+
+    GridLayout(
+        // Grid Properties
+        gridItems = gridItemsByPage[page],
+        columns = columns,
+        rows = rows,
+        // Layout Options
+        animate = (isVisibleOverlay || isResizing) && animations,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = paddingValues.calculateStartPadding(layoutDirection),
+                end = paddingValues.calculateEndPadding(layoutDirection),
+            )
+            .pagerTransitionEffect(
+                pagerState = pagerState,
+                page = index,
+                effect = pagerTransitionEffect,
+            ),
+        // Content
+        content = { currentGridItem ->
+            InteractiveGridItem(
+                // Item Data
+                gridItem = currentGridItem,
+                gridItemSettings = gridItemSettings,
+                sharedElementParent = sharedElementParent,
+                isNotificationAccessGranted = isNotificationAccessGranted,
+                statusBarNotifications = statusBarNotifications,
+                moveGridItemResult = moveGridItemResult,
+                folderPopups = folderPopups,
+                // Layout and Dimensions
+                cellWidth = safeDrawingWidth / columns,
+                cellHeight = gridHeight / rows,
+                leftPadding = leftPadding,
+                topOffset = topOffset,
+                // Styling and Appearance
+                textColor = textColor,
+                folderCornerRadius = folderSettings.folderCornerRadius,
+                folderBackgroundColor = folderSettings.folderBackgroundColor,
+                customFolderBackgroundColor = folderSettings.customFolderBackgroundColor,
+                folderBorderColor = folderSettings.folderBorderColor,
+                customFolderBorderColor = folderSettings.customFolderBorderColor,
+                folderBorderWidth = folderSettings.borderWidth,
+                systemCustomTextColor = gridItemSettings.customTextColor,
+                iconPackFilePaths = iconPackFilePaths,
+                // Animation and Transition
+                sharedTransitionScope = this@GridHorizontalPagerPage,
+                animations = animations && isCurrentPage,
+                // State and Flags
+                drag = pagerScreenState.drag,
+                hasShortcutHostPermission = hasShortcutHostPermission,
+                isVisibleOverlay = isVisibleOverlay,
+                isVisibleFolderGridItems = isVisibleFolderGridItems,
+                isVisibleFolder = isVisibleFolderGridItems && folderGridItemEntries.any { currentFolderEntry ->
+                    currentFolderEntry.id == currentGridItem.id
+                },
+                lockMovement = lockMovement,
+                isDragging = pagerScreenState.isDragging,
+                isCurrentPage = isCurrentPage,
+                isScrollInProgress = pagerState.isScrollInProgress,
+                // Callbacks
+                onOpenAppDrawer = pagerScreenState::openApplicationScreen,
+                onShowFolderWhenDragging = { folderEntry, gridItem ->
+                    pagerScreenState.showFolderWhenDragging(
+                        // Folder and item being dragged
+                        folderEntry = folderEntry,
+                        movingGridItem = gridItem,
+                        // Callbacks
+                        onShowFolderWhenDragging = onShowFolderWhenDragging,
+                    )
+                },
+                onResetGrid = onResetGrid,
+                onLongPressGridItem = { gridItem, imageBitmap, intOffset, intSize, sharedElementKey ->
+                    pagerScreenState.longPressGridItem(
+                        // Grid item details
+                        gridItem = gridItem,
+                        imageBitmap = imageBitmap,
+                        newSharedElementKey = sharedElementKey,
+                        // Grid item position and size
+                        intOffset = intOffset,
+                        intSize = intSize,
+                        // Callbacks
+                        onUpdateGridItemSource = onUpdateGridItemSource,
+                        onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+                        onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
+                    )
+                },
+                onTapFolderGridItem = onUpsertFolderGridItemEntry,
+            )
+        },
+    )
 }
 
 @Composable
