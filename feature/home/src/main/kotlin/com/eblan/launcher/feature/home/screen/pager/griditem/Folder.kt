@@ -288,6 +288,7 @@ internal fun InteractiveFolderGridItem(
                         onTap = {
                             val intOffset = coordinatesHolder.positionInRootOrZero()
                             val intSize = coordinatesHolder.sizeOrZero()
+
                             currentOnTapFolderGridItem(
                                 FolderEntry(
                                     id = gridItem.id,
