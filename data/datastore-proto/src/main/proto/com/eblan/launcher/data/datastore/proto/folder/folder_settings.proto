@@ -1,5 +1,6 @@
 syntax = "proto3";
 
+import "com/eblan/launcher/data/datastore/proto/folder/folder_preview_style.proto";
 import "com/eblan/launcher/data/datastore/proto/model/background_color.proto";
 
 option java_package = "com.eblan.launcher.data.datastore.proto.folder";
@@ -16,4 +17,8 @@ message FolderSettingsProto {
   optional int32 customFolderBorderColor = 8;
   optional int32 borderWidth = 9;
   optional BackgroundColorProto folderBorderColorProto = 10;
+  optional FolderPreviewStyleProto folderPreviewStyleProto = 11;
+  optional int32 folderPreviewColumns = 12;
+  optional int32 folderPreviewRows = 13;
+  optional int32 folderPreviewItemCount = 14;
 }

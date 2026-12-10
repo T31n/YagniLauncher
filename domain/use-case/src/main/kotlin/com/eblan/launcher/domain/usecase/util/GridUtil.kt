@@ -39,8 +39,6 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.sqrt
 
-const val FOLDER_PREVIEW_COLUMNS = 2
-const val FOLDER_PREVIEW_ROWS = 2
 internal const val PERSONAL_USER_SERIAL_NUMBER = 0L
 
 /** Creates a default no-op launcher gesture action. */
@@ -208,25 +206,6 @@ internal fun GridItems.toGridItems(): List<GridItem> = buildList {
 
 /** Returns whether this item is not contained in another folder. */
 internal fun GridItem.isTopLevel(): Boolean = data.folderIdOrNull() == null
-
-/** Selects the items displayed in the leading preview cells of a folder. */
-internal suspend fun <T> getPreviewFolderGridItems(
-    columns: Int,
-    rows: Int,
-    gridItems: List<T>,
-): List<T> = buildList {
-    for (row in 0 until minOf(rows, FOLDER_PREVIEW_ROWS)) {
-        currentCoroutineContext().ensureActive()
-
-        for (column in 0 until minOf(columns, FOLDER_PREVIEW_COLUMNS)) {
-            currentCoroutineContext().ensureActive()
-
-            val index = row * columns + column
-
-            gridItems.getOrNull(index)?.let(::add)
-        }
-    }
-}
 
 /**
  * Chooses a compact grid dimension that can contain [count] items without exceeding either limit.
@@ -485,17 +464,8 @@ private suspend fun FolderGridItemWrapper.asPreviewFolder(
         rows = rows,
     )
 
-    val firstPageFolderGridItems = folderGridItemsByPage.values.firstOrNull().orEmpty()
-
-    val previewFolderGridItems = getPreviewFolderGridItems(
-        columns = columns,
-        rows = rows,
-        gridItems = firstPageFolderGridItems,
-    )
-
     return FolderPopup(
         folderGridItem = folderGridItem,
-        previewFolderGridItems = previewFolderGridItems,
         folderGridItems = folderGridItems,
         folderGridItemsByPage = folderGridItemsByPage,
         columns = columns,

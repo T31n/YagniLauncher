@@ -29,6 +29,4 @@ data class FolderPopupLayoutInfo(
     val startCenterY: Float,
     val endCenterX: Float,
     val endCenterY: Float,
-    val startPreviewWidth: Float,
-    val startPreviewHeight: Float,
 )

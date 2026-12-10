@@ -65,6 +65,7 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.FolderGridLayout
 import com.eblan.launcher.feature.home.component.FolderTitle
@@ -105,6 +106,10 @@ internal fun FolderApplicationScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     gridItemSettings: GridItemSettings,
     folderCornerRadius: Int,
     folderCellWidth: Int,
@@ -210,21 +215,6 @@ internal fun FolderApplicationScreen(
         startHeight = folderPopupLayoutInfo.startHeight,
         endWidth = folderPopupLayoutInfo.folderGridWidthPx.toFloat(),
         endHeight = folderPopupLayoutInfo.endHeight.toFloat(),
-        // Center Coordinates
-        startCenterX = folderPopupLayoutInfo.startCenterX,
-        startCenterY = folderPopupLayoutInfo.startCenterY,
-        endCenterX = folderPopupLayoutInfo.endCenterX,
-        endCenterY = folderPopupLayoutInfo.endCenterY,
-    )
-
-    val animatedPreviewRect = getAnimatedRect(
-        // Animation Progress
-        progress = progress.value,
-        // Dimensions
-        startWidth = folderPopupLayoutInfo.startPreviewWidth,
-        startHeight = folderPopupLayoutInfo.startPreviewHeight,
-        endWidth = folderPopupLayoutInfo.folderGridWidthPx.toFloat(),
-        endHeight = folderPopupLayoutInfo.folderGridHeightPx.toFloat(),
         // Center Coordinates
         startCenterX = folderPopupLayoutInfo.startCenterX,
         startCenterY = folderPopupLayoutInfo.startCenterY,
@@ -485,8 +475,16 @@ internal fun FolderApplicationScreen(
                         gridItems = previewFolderEblanApplicationInfo.folderEblanApplicationInfoGridItemsByPage[index],
                         columns = previewFolderEblanApplicationInfo.columns,
                         rows = previewFolderEblanApplicationInfo.rows,
-                        width = animatedPreviewRect.width().roundToInt(),
-                        height = animatedPreviewRect.height().roundToInt(),
+                        startWidth = folderPopupLayoutInfo.startWidth,
+                        startHeight = folderPopupLayoutInfo.startHeight,
+                        endWidth = folderPopupLayoutInfo.folderGridWidthPx,
+                        endHeight = folderPopupLayoutInfo.folderGridHeightPx,
+                        // Preview Style and Transition
+                        progress = if (index == 0) progress.value else 1f,
+                        folderPreviewStyle = folderPreviewStyle,
+                        folderPreviewColumns = folderPreviewColumns,
+                        folderPreviewRows = folderPreviewRows,
+                        folderPreviewItemCount = folderPreviewItemCount,
                         // Animation and Modifier
                         animate = isVisibleOverlay && !isInProgress && animations,
                         modifier = Modifier.fillMaxSize(),
@@ -494,14 +492,19 @@ internal fun FolderApplicationScreen(
                         slotId = { currentFolderEblanApplicationInfoGridItem ->
                             currentFolderEblanApplicationInfoGridItem.id
                         },
-                        content = { currentFolderEblanApplicationInfoGridItem ->
+                        content = { currentFolderEblanApplicationInfoGridItem, startSlotSizePx ->
+                            val nestedFolderPopup =
+                                folderEblanApplicationInfoPopups[currentFolderEblanApplicationInfoGridItem.id]
+
                             InteractiveFolderEblanApplicationInfoItem(
                                 // Scope and Animation
                                 sharedTransitionScope = sharedTransitionScope,
                                 animations = animations,
                                 // Folder Item and Content
                                 folderEblanApplicationInfoGridItem = currentFolderEblanApplicationInfoGridItem,
-                                previewNestedFolderEblanApplicationInfoGridItems = folderEblanApplicationInfoPopups[currentFolderEblanApplicationInfoGridItem.id]?.previewFolderEblanApplicationInfoGridItems,
+                                nestedFolderFirstPageGridItems = nestedFolderPopup?.folderEblanApplicationInfoGridItemsByPage?.get(0),
+                                nestedFolderColumns = nestedFolderPopup?.columns ?: 0,
+                                nestedFolderRows = nestedFolderPopup?.rows ?: 0,
                                 isVisibleFolder = folderEblanApplicationInfoEntries.any { currentFolderEntry ->
                                     currentFolderEntry.id == currentFolderEblanApplicationInfoGridItem.id
                                 },
@@ -511,6 +514,10 @@ internal fun FolderApplicationScreen(
                                 folderBorderColor = folderBorderColor,
                                 customFolderBorderColor = customFolderBorderColor,
                                 folderBorderWidth = folderBorderWidth,
+                                folderPreviewStyle = folderPreviewStyle,
+                                folderPreviewColumns = folderPreviewColumns,
+                                folderPreviewRows = folderPreviewRows,
+                                folderPreviewItemCount = folderPreviewItemCount,
                                 systemTextColor = systemTextColor,
                                 systemCustomTextColor = systemCustomTextColor,
                                 folderCornerRadius = folderCornerRadius,
@@ -524,6 +531,7 @@ internal fun FolderApplicationScreen(
                                 isScrollInProgress = folderGridHorizontalPagerState.isScrollInProgress,
                                 isInProgress = isInProgress,
                                 progress = progress.value,
+                                startSlotSizePx = startSlotSizePx,
                                 movingFolderEblanApplicationInfoGridItemId = moveFolderEblanApplicationInfoGridItemResult?.folderEblanApplicationInfoGridItem?.id,
                                 drag = drag,
                                 showFolderEblanApplicationInfoGridItemMenu = showFolderEblanApplicationInfoGridItemMenu,

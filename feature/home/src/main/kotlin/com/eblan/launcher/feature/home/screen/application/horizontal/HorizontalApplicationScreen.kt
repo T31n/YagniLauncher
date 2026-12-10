@@ -57,6 +57,7 @@ import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.HorizontalAppDrawerGridLayout
@@ -94,6 +95,10 @@ internal fun HorizontalApplicationScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     isVisibleFolderEblanApplicationInfos: Boolean,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
     // Theme and Appearance
@@ -269,6 +274,10 @@ internal fun HorizontalApplicationScreen(
                 folderBorderColor = folderBorderColor,
                 customFolderBorderColor = customFolderBorderColor,
                 folderBorderWidth = folderBorderWidth,
+                folderPreviewStyle = folderPreviewStyle,
+                folderPreviewColumns = folderPreviewColumns,
+                folderPreviewRows = folderPreviewRows,
+                folderPreviewItemCount = folderPreviewItemCount,
                 isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                 // State and UI Flags
@@ -338,6 +347,10 @@ private fun EblanApplicationInfosPage(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     isVisibleFolderEblanApplicationInfos: Boolean,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
     // State and UI Flags
@@ -444,6 +457,10 @@ private fun EblanApplicationInfosPage(
                             folderBorderColor = folderBorderColor,
                             customFolderBorderColor = customFolderBorderColor,
                             folderBorderWidth = folderBorderWidth,
+                            folderPreviewStyle = folderPreviewStyle,
+                            folderPreviewColumns = folderPreviewColumns,
+                            folderPreviewRows = folderPreviewRows,
+                            folderPreviewItemCount = folderPreviewItemCount,
                             isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                             folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                             // System Appearance
@@ -504,6 +521,10 @@ private fun EblanApplicationInfosPage(
                         folderBorderColor = folderBorderColor,
                         customFolderBorderColor = customFolderBorderColor,
                         folderBorderWidth = folderBorderWidth,
+                        folderPreviewStyle = folderPreviewStyle,
+                        folderPreviewColumns = folderPreviewColumns,
+                        folderPreviewRows = folderPreviewRows,
+                        folderPreviewItemCount = folderPreviewItemCount,
                         isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                         folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                         // System Appearance
@@ -554,6 +575,10 @@ private fun EblanApplicationInfosGrid(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     isVisibleFolderEblanApplicationInfos: Boolean,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
     // System Appearance
@@ -667,11 +692,16 @@ private fun EblanApplicationInfosGrid(
                 }
 
                 is AppDrawerGridItemData.Folder -> {
+                    val currentFolderPopup =
+                        folderEblanApplicationInfoPopups[data.folderEblanApplicationInfo.id]
+
                     FolderEblanApplicationInfoItem(
                         // Core Data
                         folderEblanApplicationInfo = data.folderEblanApplicationInfo,
                         gridItemSettings = gridItemSettings,
-                        previewFolderEblanApplicationInfoGridItems = folderEblanApplicationInfoPopups[data.folderEblanApplicationInfo.id]?.previewFolderEblanApplicationInfoGridItems,
+                        firstPageFolderEblanApplicationInfoGridItems = currentFolderPopup?.folderEblanApplicationInfoGridItemsByPage?.get(0),
+                        folderColumns = currentFolderPopup?.columns ?: 0,
+                        folderRows = currentFolderPopup?.rows ?: 0,
                         iconPackFilePaths = iconPackFilePaths,
                         // Animation and Transition
                         sharedTransitionScope = sharedTransitionScope,
@@ -696,6 +726,10 @@ private fun EblanApplicationInfosGrid(
                         folderBorderColor = folderBorderColor,
                         customFolderBorderColor = customFolderBorderColor,
                         folderBorderWidth = folderBorderWidth,
+                        folderPreviewStyle = folderPreviewStyle,
+                        folderPreviewColumns = folderPreviewColumns,
+                        folderPreviewRows = folderPreviewRows,
+                        folderPreviewItemCount = folderPreviewItemCount,
                         // Interaction
                         drag = drag,
                         modifier = Modifier.fillMaxSize(),

@@ -61,6 +61,7 @@ import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.FolderGridLayout
 import com.eblan.launcher.feature.home.component.FolderTitle
@@ -106,6 +107,10 @@ internal fun FolderScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     // Drag and Drop State
     drag: Drag,
     moveGridItemResult: MoveGridItemResult?,
@@ -206,21 +211,6 @@ internal fun FolderScreen(
         startHeight = folderPopupLayoutInfo.startHeight,
         endWidth = folderPopupLayoutInfo.folderGridWidthPx.toFloat(),
         endHeight = folderPopupLayoutInfo.endHeight.toFloat(),
-        // Center Coordinates
-        startCenterX = folderPopupLayoutInfo.startCenterX,
-        startCenterY = folderPopupLayoutInfo.startCenterY,
-        endCenterX = folderPopupLayoutInfo.endCenterX,
-        endCenterY = folderPopupLayoutInfo.endCenterY,
-    )
-
-    val animatedPreviewRect = getAnimatedRect(
-        // Animation Progress
-        progress = progress.value,
-        // Dimensions
-        startWidth = folderPopupLayoutInfo.startPreviewWidth,
-        startHeight = folderPopupLayoutInfo.startPreviewHeight,
-        endWidth = folderPopupLayoutInfo.folderGridWidthPx.toFloat(),
-        endHeight = folderPopupLayoutInfo.folderGridHeightPx.toFloat(),
         // Center Coordinates
         startCenterX = folderPopupLayoutInfo.startCenterX,
         startCenterY = folderPopupLayoutInfo.startCenterY,
@@ -484,14 +474,24 @@ internal fun FolderScreen(
                         gridItems = folderPopup.folderGridItemsByPage[index],
                         columns = folderPopup.columns,
                         rows = folderPopup.rows,
-                        width = animatedPreviewRect.width().roundToInt(),
-                        height = animatedPreviewRect.height().roundToInt(),
+                        startWidth = folderPopupLayoutInfo.startWidth,
+                        startHeight = folderPopupLayoutInfo.startHeight,
+                        endWidth = folderPopupLayoutInfo.folderGridWidthPx,
+                        endHeight = folderPopupLayoutInfo.folderGridHeightPx,
+                        // Preview Style and Transition
+                        progress = if (index == 0) progress.value else 1f,
+                        folderPreviewStyle = folderPreviewStyle,
+                        folderPreviewColumns = folderPreviewColumns,
+                        folderPreviewRows = folderPreviewRows,
+                        folderPreviewItemCount = folderPreviewItemCount,
                         // Animation and Modifier
                         animate = isVisibleOverlay && !isInProgress && animations,
                         modifier = Modifier.fillMaxSize(),
                         // Callbacks
                         slotId = { currentFolderGridItem -> currentFolderGridItem.id },
-                        content = { currentFolderGridItem ->
+                        content = { currentFolderGridItem, startSlotSizePx ->
+                            val nestedFolderPopup = folderPopups[currentFolderGridItem.id]
+
                             InteractiveFolderGridItem(
                                 // Grid Item
                                 gridItem = currentFolderGridItem,
@@ -508,8 +508,11 @@ internal fun FolderScreen(
                                 isVisibleOverlay = isVisibleOverlay,
                                 movingGridItemId = moveGridItemResult?.movingGridItem?.id,
                                 progress = progress.value,
+                                startSlotSizePx = startSlotSizePx,
                                 showFolderGridItemMenu = showFolderGridItemMenu,
-                                previewNestedFolderGridItems = folderPopups[currentFolderGridItem.id]?.previewFolderGridItems,
+                                nestedFolderFirstPageGridItems = nestedFolderPopup?.folderGridItemsByPage?.get(0),
+                                nestedFolderColumns = nestedFolderPopup?.columns ?: 0,
+                                nestedFolderRows = nestedFolderPopup?.rows ?: 0,
                                 minCellWidthPx = folderPopupLayoutInfo.minCellWidthPx,
                                 minCellHeightPx = folderPopupLayoutInfo.minCellHeightPx,
                                 leftPadding = leftPadding,
@@ -529,6 +532,10 @@ internal fun FolderScreen(
                                 folderBorderColor = folderBorderColor,
                                 customFolderBorderColor = customFolderBorderColor,
                                 folderBorderWidth = folderBorderWidth,
+                                folderPreviewStyle = folderPreviewStyle,
+                                folderPreviewColumns = folderPreviewColumns,
+                                folderPreviewRows = folderPreviewRows,
+                                folderPreviewItemCount = folderPreviewItemCount,
                                 // Callbacks
                                 onDismiss = onDismiss,
                                 onOpenAppDrawer = onOpenAppDrawer,

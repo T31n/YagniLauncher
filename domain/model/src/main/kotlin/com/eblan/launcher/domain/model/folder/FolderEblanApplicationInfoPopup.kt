@@ -19,7 +19,6 @@ package com.eblan.launcher.domain.model.folder
 
 data class FolderEblanApplicationInfoPopup(
     val folderEblanApplicationInfo: FolderEblanApplicationInfo,
-    val previewFolderEblanApplicationInfoGridItems: List<FolderEblanApplicationInfoGridItem>,
     val folderEblanApplicationInfoGridItems: List<FolderEblanApplicationInfoGridItem>,
     val folderEblanApplicationInfoGridItemsByPage: Map<Int, List<FolderEblanApplicationInfoGridItem>>,
     val columns: Int,

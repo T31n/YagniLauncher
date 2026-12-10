@@ -93,6 +93,7 @@ import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
@@ -140,6 +141,10 @@ internal fun ApplicationScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     isVisibleFolderEblanApplicationInfos: Boolean,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
     // Gesture and State
@@ -334,6 +339,10 @@ internal fun ApplicationScreen(
                             folderBorderColor = folderBorderColor,
                             customFolderBorderColor = customFolderBorderColor,
                             folderBorderWidth = folderBorderWidth,
+                            folderPreviewStyle = folderPreviewStyle,
+                            folderPreviewColumns = folderPreviewColumns,
+                            folderPreviewRows = folderPreviewRows,
+                            folderPreviewItemCount = folderPreviewItemCount,
                             isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                             folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                             // System and Appearance
@@ -390,6 +399,10 @@ internal fun ApplicationScreen(
                             folderBorderColor = folderBorderColor,
                             customFolderBorderColor = customFolderBorderColor,
                             folderBorderWidth = folderBorderWidth,
+                            folderPreviewStyle = folderPreviewStyle,
+                            folderPreviewColumns = folderPreviewColumns,
+                            folderPreviewRows = folderPreviewRows,
+                            folderPreviewItemCount = folderPreviewItemCount,
                             isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                             folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                             // Theme and Appearance
@@ -483,6 +496,10 @@ internal fun ApplicationScreen(
                 folderBorderColor = folderBorderColor,
                 customFolderBorderColor = customFolderBorderColor,
                 folderBorderWidth = folderBorderWidth,
+                folderPreviewStyle = folderPreviewStyle,
+                folderPreviewColumns = folderPreviewColumns,
+                folderPreviewRows = folderPreviewRows,
+                folderPreviewItemCount = folderPreviewItemCount,
                 isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
                 // Gesture and State

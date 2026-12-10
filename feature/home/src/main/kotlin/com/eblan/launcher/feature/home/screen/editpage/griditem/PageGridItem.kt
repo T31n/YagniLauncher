@@ -26,6 +26,7 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.util.getGridItemTextColor
 import com.eblan.launcher.feature.home.util.getHorizontalAlignment
@@ -49,6 +50,10 @@ internal fun PageGridItem(
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
     folderCornerRadius: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     // Assets and Styling
     iconPackFilePaths: Map<String, String?>,
     modifier: Modifier = Modifier,
@@ -124,7 +129,9 @@ internal fun PageGridItem(
                 modifier = modifier,
             )
 
-        is GridItemData.Folder ->
+        is GridItemData.Folder -> {
+            val currentFolderPopup = folderPopupGridItems[gridItem.id]
+
             FolderGridItem(
                 // Item Data
                 data = data,
@@ -132,7 +139,9 @@ internal fun PageGridItem(
                 gridItemSettings = currentGridItemSettings,
                 iconPackFilePaths = iconPackFilePaths,
                 hasShortcutHostPermission = hasShortcutHostPermission,
-                previewFolderGridItems = folderPopupGridItems[gridItem.id]?.previewFolderGridItems,
+                firstPageFolderGridItems = currentFolderPopup?.folderGridItemsByPage?.get(0),
+                folderColumns = currentFolderPopup?.columns ?: 0,
+                folderRows = currentFolderPopup?.rows ?: 0,
                 maxLines = maxLines,
                 // Appearance and Colors
                 textColor = currentTextColor,
@@ -141,6 +150,10 @@ internal fun PageGridItem(
                 folderBorderColor = folderBorderColor,
                 customFolderBorderColor = customFolderBorderColor,
                 folderBorderWidth = folderBorderWidth,
+                folderPreviewStyle = folderPreviewStyle,
+                folderPreviewColumns = folderPreviewColumns,
+                folderPreviewRows = folderPreviewRows,
+                folderPreviewItemCount = folderPreviewItemCount,
                 systemTextColor = textColor,
                 systemCustomTextColor = systemCustomTextColor,
                 folderCornerRadius = folderCornerRadius,
@@ -152,6 +165,7 @@ internal fun PageGridItem(
                 // Modifier
                 modifier = modifier,
             )
+        }
 
         is GridItemData.ShortcutConfig ->
             ShortcutConfigGridItem(

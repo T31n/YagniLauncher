@@ -26,6 +26,7 @@ import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarPositionProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
+import com.eblan.launcher.data.datastore.proto.folder.FolderPreviewStyleProto
 import com.eblan.launcher.data.datastore.proto.folder.FolderSettingsProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemeContrastPresetProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemePaletteStyleProto
@@ -172,6 +173,10 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         folderBorderColorProto = BackgroundColorProto.BackgroundColorSystem
         customFolderBorderColor = 0x00000000
         borderWidth = 0
+        folderPreviewStyleProto = FolderPreviewStyleProto.FolderPreviewStyleGrid
+        folderPreviewColumns = 2
+        folderPreviewRows = 2
+        folderPreviewItemCount = 3
     }.build()
 
     private val defaultSearchSettingsProto = SearchSettingsProto.newBuilder().apply {

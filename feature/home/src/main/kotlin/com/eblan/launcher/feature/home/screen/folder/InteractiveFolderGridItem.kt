@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -69,9 +70,8 @@ import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanActionType
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
-import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_COLUMNS
-import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_ROWS
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
@@ -109,8 +109,11 @@ internal fun InteractiveFolderGridItem(
     isVisibleOverlay: Boolean,
     movingGridItemId: String?,
     progress: Float,
+    startSlotSizePx: Float,
     showFolderGridItemMenu: Boolean,
-    previewNestedFolderGridItems: List<GridItem>?,
+    nestedFolderFirstPageGridItems: List<GridItem>?,
+    nestedFolderColumns: Int,
+    nestedFolderRows: Int,
     minCellWidthPx: Int,
     minCellHeightPx: Int,
     leftPadding: Int,
@@ -127,6 +130,10 @@ internal fun InteractiveFolderGridItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     modifier: Modifier = Modifier,
     // Callbacks
     onDismiss: () -> Unit,
@@ -181,12 +188,12 @@ internal fun InteractiveFolderGridItem(
         currentGridItemSettings.textPadding.dp
     }
 
+    val density = LocalDensity.current
+    val startIconSize = (with(density) { startSlotSizePx.toDp() } - 2.dp).coerceAtLeast(0.dp)
+
     val iconSize = if (animations) {
         lerp(
-            currentGridItemSettings.iconSize.dp / maxOf(
-                FOLDER_PREVIEW_COLUMNS,
-                FOLDER_PREVIEW_ROWS,
-            ),
+            startIconSize,
             currentGridItemSettings.iconSize.dp,
             progress,
         )
@@ -341,7 +348,9 @@ internal fun InteractiveFolderGridItem(
                 isSelected = isSelected,
                 isVisibleOverlay = isVisibleOverlay,
                 sharedElementKey = sharedElementKey,
-                previewNestedFolderGridItems = previewNestedFolderGridItems,
+                nestedFolderFirstPageGridItems = nestedFolderFirstPageGridItems,
+                nestedFolderColumns = nestedFolderColumns,
+                nestedFolderRows = nestedFolderRows,
                 hasShortcutHostPermission = hasShortcutHostPermission,
                 isInProgress = isInProgress,
                 animations = animations,
@@ -358,6 +367,10 @@ internal fun InteractiveFolderGridItem(
                 folderBorderColor = folderBorderColor,
                 customFolderBorderColor = customFolderBorderColor,
                 folderBorderWidth = folderBorderWidth,
+                folderPreviewStyle = folderPreviewStyle,
+                folderPreviewColumns = folderPreviewColumns,
+                folderPreviewRows = folderPreviewRows,
+                folderPreviewItemCount = folderPreviewItemCount,
                 horizontalAlignment = horizontalAlignment,
                 verticalArrangement = verticalArrangement,
                 maxLines = maxLines,
@@ -1013,7 +1026,9 @@ private fun InteractiveNestedFolderGridItem(
     isSelected: Boolean,
     isVisibleOverlay: Boolean,
     sharedElementKey: SharedElementKey,
-    previewNestedFolderGridItems: List<GridItem>?,
+    nestedFolderFirstPageGridItems: List<GridItem>?,
+    nestedFolderColumns: Int,
+    nestedFolderRows: Int,
     hasShortcutHostPermission: Boolean,
     isInProgress: Boolean,
     animations: Boolean,
@@ -1030,6 +1045,10 @@ private fun InteractiveNestedFolderGridItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     horizontalAlignment: Alignment.Horizontal,
     verticalArrangement: Arrangement.Vertical,
     maxLines: Int,
@@ -1198,7 +1217,14 @@ private fun InteractiveNestedFolderGridItem(
             ) {
                 PreviewFolderGridLayout(
                     // Data
-                    gridItems = previewNestedFolderGridItems,
+                    gridItems = nestedFolderFirstPageGridItems,
+                    columns = nestedFolderColumns,
+                    rows = nestedFolderRows,
+                    // Preview Style
+                    folderPreviewStyle = folderPreviewStyle,
+                    folderPreviewColumns = folderPreviewColumns,
+                    folderPreviewRows = folderPreviewRows,
+                    folderPreviewItemCount = folderPreviewItemCount,
                     // Layout
                     modifier = Modifier.fillMaxSize(),
                     // Callbacks

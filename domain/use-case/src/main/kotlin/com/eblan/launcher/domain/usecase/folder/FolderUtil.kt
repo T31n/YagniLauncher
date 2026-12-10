@@ -25,7 +25,6 @@ import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoPopup
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoWrapper
 import com.eblan.launcher.domain.usecase.util.getGridDimension
 import com.eblan.launcher.domain.usecase.util.getGridItemsByPage
-import com.eblan.launcher.domain.usecase.util.getPreviewFolderGridItems
 
 /** Reorders a folder child list by mapping pixel drag coordinates to a target index on the page. */
 internal fun <T> List<T>.reorderFolderItemByDrag(
@@ -141,15 +140,8 @@ private suspend fun FolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplic
             rows = rows,
         )
 
-    val previewFolderEblanApplicationInfoGridItems = getPreviewFolderGridItems(
-        columns = columns,
-        rows = rows,
-        gridItems = folderEblanApplicationInfoGridItems,
-    )
-
     return FolderEblanApplicationInfoPopup(
         folderEblanApplicationInfo = folderEblanApplicationInfo,
-        previewFolderEblanApplicationInfoGridItems = previewFolderEblanApplicationInfoGridItems,
         folderEblanApplicationInfoGridItems = folderEblanApplicationInfoGridItems,
         folderEblanApplicationInfoGridItemsByPage = folderEblanApplicationInfoGridItemsByPage,
         columns = columns,

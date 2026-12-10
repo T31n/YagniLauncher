@@ -67,6 +67,7 @@ import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
@@ -95,7 +96,9 @@ internal fun FolderEblanApplicationInfoItem(
     // Core Data
     folderEblanApplicationInfo: FolderEblanApplicationInfo,
     gridItemSettings: GridItemSettings,
-    previewFolderEblanApplicationInfoGridItems: List<FolderEblanApplicationInfoGridItem>?,
+    firstPageFolderEblanApplicationInfoGridItems: List<FolderEblanApplicationInfoGridItem>?,
+    folderColumns: Int,
+    folderRows: Int,
     iconPackFilePaths: Map<String, String?>,
     // Animation and Transition
     sharedTransitionScope: SharedTransitionScope,
@@ -117,6 +120,10 @@ internal fun FolderEblanApplicationInfoItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     // Interaction
     drag: Drag,
     modifier: Modifier = Modifier,
@@ -327,7 +334,14 @@ internal fun FolderEblanApplicationInfoItem(
             ) {
                 PreviewFolderGridLayout(
                     // Data
-                    gridItems = previewFolderEblanApplicationInfoGridItems,
+                    gridItems = firstPageFolderEblanApplicationInfoGridItems,
+                    columns = folderColumns,
+                    rows = folderRows,
+                    // Preview Style
+                    folderPreviewStyle = folderPreviewStyle,
+                    folderPreviewColumns = folderPreviewColumns,
+                    folderPreviewRows = folderPreviewRows,
+                    folderPreviewItemCount = folderPreviewItemCount,
                     // Layout
                     modifier = Modifier.fillMaxSize(),
                     // Callbacks
