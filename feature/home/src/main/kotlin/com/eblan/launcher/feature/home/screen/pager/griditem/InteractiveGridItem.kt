@@ -68,7 +68,6 @@ internal fun InteractiveGridItem(
     gridItem: GridItem,
     gridItemSettings: GridItemSettings,
     sharedElementParent: SharedElementKey.Parent,
-    activeSharedElementKey: SharedElementKey?,
     isNotificationAccessGranted: Boolean,
     statusBarNotifications: Map<String, Int>,
     moveGridItemResult: MoveGridItemResult?,
@@ -127,16 +126,7 @@ internal fun InteractiveGridItem(
 
     val isSelected = moveGridItemResult?.movingGridItem?.id == gridItem.id
 
-    val isSharedElementTarget = activeSharedElementKey == sharedElementKey
-
     val folderMoveGridItemResult = if (isFolderItem) moveGridItemResult else null
-
-    val activeFolderPreviewSharedElementId =
-        if (isFolderItem && activeSharedElementKey?.parent == sharedElementParent) {
-            activeSharedElementKey.id
-        } else {
-            null
-        }
 
     val currentGridItemSettings = if (gridItem.override) {
         gridItem.gridItemSettings
@@ -201,7 +191,6 @@ internal fun InteractiveGridItem(
                 data = data,
                 gridItemSettings = currentGridItemSettings,
                 // State
-                isSharedElementTarget = isSharedElementTarget,
                 hasInteraction = hasInteraction,
                 animations = animations,
                 hasNotifications = isNotificationAccessGranted &&
@@ -239,7 +228,6 @@ internal fun InteractiveGridItem(
                 sharedTransitionScope = sharedTransitionScope,
                 // State
                 hasInteraction = hasInteraction,
-                isSharedElementTarget = isSharedElementTarget,
                 // Appearance
                 textColor = currentTextColor,
                 isVisibleOverlay = isVisibleOverlay,
@@ -259,7 +247,6 @@ internal fun InteractiveGridItem(
                 gridItemSettings = currentGridItemSettings,
                 // State
                 hasShortcutHostPermission = hasShortcutHostPermission,
-                isSharedElementTarget = isSharedElementTarget,
                 isVisibleFolders = isVisibleFolderGridItems,
                 isVisibleOverlay = isVisibleOverlay,
                 hasInteraction = hasInteraction,
@@ -293,8 +280,6 @@ internal fun InteractiveGridItem(
                 // Transition
                 sharedTransitionScope = sharedTransitionScope,
                 sharedElementKey = sharedElementKey,
-                isSharedElementTarget = isSharedElementTarget,
-                activeFolderPreviewSharedElementId = activeFolderPreviewSharedElementId,
                 // Configuration
                 iconPackFilePaths = iconPackFilePaths,
                 folderGridItems = currentFolderPopup?.folderGridItems,
@@ -344,7 +329,6 @@ internal fun InteractiveGridItem(
                 data = data,
                 gridItemSettings = currentGridItemSettings,
                 // State Flags
-                isSharedElementTarget = isSharedElementTarget,
                 isVisibleFolders = isVisibleFolderGridItems,
                 isVisibleOverlay = isVisibleOverlay,
                 hasInteraction = hasInteraction,
@@ -381,7 +365,6 @@ private fun InteractiveWidgetGridItem(
     sharedTransitionScope: SharedTransitionScope,
     // State
     hasInteraction: Boolean,
-    isSharedElementTarget: Boolean,
     // Appearance
     textColor: Color,
     isVisibleOverlay: Boolean,
@@ -429,7 +412,6 @@ private fun InteractiveWidgetGridItem(
                 // Visibility Control
                 enabled = animations,
                 visible = !hasInteraction,
-                isTarget = isSharedElementTarget,
             )
             .graphicsLayer {
                 this.alpha = alpha

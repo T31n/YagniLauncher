@@ -31,16 +31,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -77,7 +71,6 @@ import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalStatusBarManager
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -254,35 +247,15 @@ internal fun Modifier.gridItemSharedElement(
     // Visibility Control
     enabled: Boolean,
     visible: Boolean,
-    isTarget: Boolean = true,
-): Modifier {
-    if (!enabled) return this
-
-    var keepAttached by remember(sharedElementKey) { mutableStateOf(isTarget) }
-
-    if (isTarget && !keepAttached) {
-        SideEffect {
-            keepAttached = true
-        }
-    } else if (!isTarget && keepAttached) {
-        LaunchedEffect(sharedTransitionScope, sharedElementKey) {
-            withFrameNanos { }
-            snapshotFlow { sharedTransitionScope.isTransitionActive }
-                .first { isTransitionActive -> !isTransitionActive }
-            keepAttached = false
-        }
+): Modifier = if (enabled && visible) {
+    with(sharedTransitionScope) {
+        sharedElementWithCallerManagedVisibility(
+            sharedContentState = rememberSharedContentState(sharedElementKey),
+            visible = true,
+        )
     }
-
-    return if (visible && (isTarget || keepAttached)) {
-        with(sharedTransitionScope) {
-            sharedElementWithCallerManagedVisibility(
-                sharedContentState = rememberSharedContentState(sharedElementKey),
-                visible = true,
-            )
-        }
-    } else {
-        this
-    }
+} else {
+    this
 }
 
 internal fun Modifier.whiteBox(

@@ -82,7 +82,6 @@ internal fun InteractiveApplicationInfoGridItem(
     data: GridItemData.ApplicationInfo,
     gridItemSettings: GridItemSettings,
     // State
-    isSharedElementTarget: Boolean,
     hasInteraction: Boolean,
     animations: Boolean,
     hasNotifications: Boolean,
@@ -233,7 +232,6 @@ internal fun InteractiveApplicationInfoGridItem(
             // Visibility Control
             enabled = animations,
             visible = !hasInteraction,
-            isTarget = isSharedElementTarget,
         )
         .captureGraphicsLayer(graphicsLayer)
 

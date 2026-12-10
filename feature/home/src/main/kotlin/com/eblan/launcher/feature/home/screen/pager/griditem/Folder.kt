@@ -95,8 +95,6 @@ internal fun InteractiveFolderGridItem(
     // Transition
     sharedTransitionScope: SharedTransitionScope,
     sharedElementKey: SharedElementKey,
-    isSharedElementTarget: Boolean,
-    activeFolderPreviewSharedElementId: String?,
     // Configuration
     iconPackFilePaths: Map<String, String?>,
     folderGridItems: List<GridItem>?,
@@ -311,7 +309,6 @@ internal fun InteractiveFolderGridItem(
             // Visibility Control
             enabled = animations,
             visible = !hasInteraction,
-            isTarget = isSharedElementTarget,
         )
         .captureGraphicsLayer(graphicsLayer)
 
@@ -363,7 +360,6 @@ internal fun InteractiveFolderGridItem(
                             gridItemTextColor = gridItemSettings.textColor,
                             gridItemCustomTextColor = gridItemSettings.customTextColor,
                             movingGridItemId = movingGridItemId,
-                            isSharedElementTarget = activeFolderPreviewSharedElementId == currentPreviewFolderGridItem.id,
                             // State
                             isVisibleOverlay = isVisibleOverlay,
                             hasShortcutHostPermission = hasShortcutHostPermission,
@@ -441,7 +437,6 @@ private fun PreviewFolderGridItem(
     gridItemTextColor: TextColor,
     gridItemCustomTextColor: Int,
     movingGridItemId: String?,
-    isSharedElementTarget: Boolean,
     // State
     isVisibleOverlay: Boolean,
     hasShortcutHostPermission: Boolean,
@@ -518,7 +513,6 @@ private fun PreviewFolderGridItem(
                 // Visibility Control
                 enabled = animations,
                 visible = !hasInteraction,
-                isTarget = isSharedElementTarget,
             )
             .graphicsLayer {
                 this.alpha = alpha

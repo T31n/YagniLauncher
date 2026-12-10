@@ -79,7 +79,6 @@ internal fun InteractiveShortcutConfigGridItem(
     data: GridItemData.ShortcutConfig,
     gridItemSettings: GridItemSettings,
     // State Flags
-    isSharedElementTarget: Boolean,
     isVisibleFolders: Boolean,
     isVisibleOverlay: Boolean,
     hasInteraction: Boolean,
@@ -217,7 +216,6 @@ internal fun InteractiveShortcutConfigGridItem(
             // Visibility Control
             enabled = animations,
             visible = !hasInteraction,
-            isTarget = isSharedElementTarget,
         )
         .captureGraphicsLayer(graphicsLayer)
 
