@@ -1396,6 +1396,10 @@ private fun SharedTransitionScope.GridHorizontalPagerPage(
                 folderBorderColor = folderSettings.folderBorderColor,
                 customFolderBorderColor = folderSettings.customFolderBorderColor,
                 folderBorderWidth = folderSettings.borderWidth,
+                folderPreviewStyle = folderSettings.folderPreviewStyle,
+                folderPreviewColumns = folderSettings.folderPreviewColumns,
+                folderPreviewRows = folderSettings.folderPreviewRows,
+                folderPreviewItemCount = folderSettings.folderPreviewItemCount,
                 systemCustomTextColor = gridItemSettings.customTextColor,
                 iconPackFilePaths = iconPackFilePaths,
                 // Animation and Transition

@@ -84,6 +84,7 @@ import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridLayout
@@ -121,6 +122,10 @@ internal fun EditGridPageScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     systemCustomTextColor: Int,
     // Actions
     onSaveEditPage: (
@@ -286,6 +291,10 @@ internal fun EditGridPageScreen(
                                             customFolderBorderColor = customFolderBorderColor,
                                             folderBorderWidth = folderBorderWidth,
                                             folderCornerRadius = folderCornerRadius,
+                                            folderPreviewStyle = folderPreviewStyle,
+                                            folderPreviewColumns = folderPreviewColumns,
+                                            folderPreviewRows = folderPreviewRows,
+                                            folderPreviewItemCount = folderPreviewItemCount,
                                             iconPackFilePaths = iconPackFilePaths,
                                         )
                                     },
@@ -340,6 +349,10 @@ internal fun EditDockGridPageScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     iconPackFilePaths: Map<String, String?>,
     // Layout
     paddingValues: PaddingValues,
@@ -494,6 +507,10 @@ internal fun EditDockGridPageScreen(
                                     customFolderBorderColor = customFolderBorderColor,
                                     folderBorderWidth = folderBorderWidth,
                                     folderCornerRadius = folderCornerRadius,
+                                    folderPreviewStyle = folderPreviewStyle,
+                                    folderPreviewColumns = folderPreviewColumns,
+                                    folderPreviewRows = folderPreviewRows,
+                                    folderPreviewItemCount = folderPreviewItemCount,
                                     iconPackFilePaths = iconPackFilePaths,
                                 )
                             },

@@ -63,6 +63,7 @@ import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanActionType
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
@@ -98,7 +99,9 @@ internal fun InteractiveFolderGridItem(
     // Configuration
     iconPackFilePaths: Map<String, String?>,
     folderGridItems: List<GridItem>?,
-    previewFolderGridItems: List<GridItem>?,
+    firstPageFolderGridItems: List<GridItem>?,
+    folderColumns: Int,
+    folderRows: Int,
     gridItemSettings: GridItemSettings,
     // State
     isVisibleFolder: Boolean,
@@ -121,6 +124,10 @@ internal fun InteractiveFolderGridItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     maxLines: Int,
@@ -360,7 +367,14 @@ internal fun InteractiveFolderGridItem(
             ) {
                 PreviewFolderGridLayout(
                     // Data
-                    gridItems = previewFolderGridItems,
+                    gridItems = firstPageFolderGridItems,
+                    columns = folderColumns,
+                    rows = folderRows,
+                    // Preview Style
+                    folderPreviewStyle = folderPreviewStyle,
+                    folderPreviewColumns = folderPreviewColumns,
+                    folderPreviewRows = folderPreviewRows,
+                    folderPreviewItemCount = folderPreviewItemCount,
                     // Layout
                     modifier = Modifier.fillMaxSize(),
                     // Callbacks

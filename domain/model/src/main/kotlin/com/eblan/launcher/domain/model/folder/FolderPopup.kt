@@ -22,7 +22,6 @@ import com.eblan.launcher.domain.model.grid.GridItem
 
 data class FolderPopup(
     val folderGridItem: FolderGridItem,
-    val previewFolderGridItems: List<GridItem>,
     val folderGridItems: List<GridItem>,
     val folderGridItemsByPage: Map<Int, List<GridItem>>,
     val columns: Int,

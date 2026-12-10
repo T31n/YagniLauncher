@@ -44,9 +44,11 @@ import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.feature.settings.folder.dialog.EditFolderCellDimensionDialog
 import com.eblan.launcher.feature.settings.folder.dialog.EditFolderMaxGridDialog
+import com.eblan.launcher.feature.settings.folder.dialog.EditFolderPreviewGridDialog
 import com.eblan.launcher.feature.settings.folder.model.FolderSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
 import com.eblan.launcher.ui.settings.SettingsColumnItem
@@ -122,6 +124,8 @@ private fun Success(
 
     var showFolderMaxGridDialog by remember { mutableStateOf(false) }
 
+    var showFolderPreviewGridDialog by remember { mutableStateOf(false) }
+
     var showFolderBackgroundColorPickerDialog by remember { mutableStateOf(false) }
 
     var showFolderBorderColorDialog by remember { mutableStateOf(false) }
@@ -156,6 +160,65 @@ private fun Success(
                 showFolderMaxGridDialog = true
             },
         )
+
+        SettingsDropdownItem(
+            // Content
+            title = stringResource(R.string.folder_preview_style),
+            options = FolderPreviewStyle.entries,
+            selected = folderSettings.folderPreviewStyle,
+            label = { currentFolderPreviewStyle ->
+                currentFolderPreviewStyle.getTitle()
+            },
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onSelectedChange = { currentFolderPreviewStyle ->
+                onUpdateFolderSettings(
+                    folderSettings.copy(folderPreviewStyle = currentFolderPreviewStyle),
+                )
+            },
+        )
+
+        when (folderSettings.folderPreviewStyle) {
+            FolderPreviewStyle.Grid -> {
+                SettingsColumnItem(
+                    // Content
+                    title = stringResource(R.string.folder_preview_grid),
+                    subtitle = "${folderSettings.folderPreviewColumns}x${folderSettings.folderPreviewRows}",
+                    // Layout
+                    shape = EblanShapes.middle,
+                    // Actions
+                    onClick = {
+                        showFolderPreviewGridDialog = true
+                    },
+                )
+            }
+
+            FolderPreviewStyle.Stack,
+            FolderPreviewStyle.Fan,
+            -> {
+                SettingsSliderItem(
+                    // Content
+                    title = stringResource(R.string.folder_preview_item_count),
+                    value = folderSettings.folderPreviewItemCount,
+                    valueRange = 2..6,
+                    // Layout
+                    shape = EblanShapes.middle,
+                    // Actions
+                    onValueChange = { currentFolderPreviewItemCount ->
+                        onUpdateFolderSettings(
+                            folderSettings.copy(
+                                folderPreviewItemCount = currentFolderPreviewItemCount,
+                            ),
+                        )
+                    },
+                )
+            }
+
+            FolderPreviewStyle.FullGrid,
+            FolderPreviewStyle.SingleIcon,
+            -> Unit
+        }
 
         SettingsSliderItem(
             // Content
@@ -300,6 +363,26 @@ private fun Success(
         )
     }
 
+    if (showFolderPreviewGridDialog) {
+        EditFolderPreviewGridDialog(
+            // Grid Dimensions
+            folderPreviewColumns = folderSettings.folderPreviewColumns,
+            folderPreviewRows = folderSettings.folderPreviewRows,
+            // Actions
+            onDismissRequest = {
+                showFolderPreviewGridDialog = false
+            },
+            onUpdateFolderPreviewGrid = { folderPreviewColumns, folderPreviewRows ->
+                onUpdateFolderSettings(
+                    folderSettings.copy(
+                        folderPreviewColumns = folderPreviewColumns,
+                        folderPreviewRows = folderPreviewRows,
+                    ),
+                )
+            },
+        )
+    }
+
     if (showFolderBorderColorDialog) {
         ColorPickerDialog(
             // Content
@@ -321,4 +404,13 @@ private fun Success(
             },
         )
     }
+}
+
+@Composable
+private fun FolderPreviewStyle.getTitle(): String = when (this) {
+    FolderPreviewStyle.Grid -> stringResource(R.string.folder_preview_style_grid)
+    FolderPreviewStyle.FullGrid -> stringResource(R.string.folder_preview_style_full_grid)
+    FolderPreviewStyle.SingleIcon -> stringResource(R.string.folder_preview_style_single_icon)
+    FolderPreviewStyle.Stack -> stringResource(R.string.folder_preview_style_stack)
+    FolderPreviewStyle.Fan -> stringResource(R.string.folder_preview_style_fan)
 }

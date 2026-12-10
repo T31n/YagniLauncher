@@ -840,6 +840,10 @@ private fun Success(
                     folderBorderColor = homeData.userData.folderSettings.folderBorderColor,
                     customFolderBorderColor = homeData.userData.folderSettings.customFolderBorderColor,
                     folderBorderWidth = homeData.userData.folderSettings.borderWidth,
+                    folderPreviewStyle = homeData.userData.folderSettings.folderPreviewStyle,
+                    folderPreviewColumns = homeData.userData.folderSettings.folderPreviewColumns,
+                    folderPreviewRows = homeData.userData.folderSettings.folderPreviewRows,
+                    folderPreviewItemCount = homeData.userData.folderSettings.folderPreviewItemCount,
                     systemCustomTextColor = homeData.userData.homeSettings.gridItemSettings.customTextColor,
                     // Actions
                     onSaveEditPage = onSaveEditPage,
@@ -869,6 +873,10 @@ private fun Success(
                     folderBorderColor = homeData.userData.folderSettings.folderBorderColor,
                     customFolderBorderColor = homeData.userData.folderSettings.customFolderBorderColor,
                     folderBorderWidth = homeData.userData.folderSettings.borderWidth,
+                    folderPreviewStyle = homeData.userData.folderSettings.folderPreviewStyle,
+                    folderPreviewColumns = homeData.userData.folderSettings.folderPreviewColumns,
+                    folderPreviewRows = homeData.userData.folderSettings.folderPreviewRows,
+                    folderPreviewItemCount = homeData.userData.folderSettings.folderPreviewItemCount,
                     iconPackFilePaths = homeData.iconPackFilePaths,
                     // Layout
                     paddingValues = paddingValues,

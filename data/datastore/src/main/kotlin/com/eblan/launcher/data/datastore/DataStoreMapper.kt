@@ -23,6 +23,7 @@ import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerTypeProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.SearchBarPositionProto
 import com.eblan.launcher.data.datastore.proto.experimental.ExperimentalSettingsProto
+import com.eblan.launcher.data.datastore.proto.folder.FolderPreviewStyleProto
 import com.eblan.launcher.data.datastore.proto.folder.FolderSettingsProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemeContrastPresetProto
 import com.eblan.launcher.data.datastore.proto.general.ColorSchemePaletteStyleProto
@@ -65,6 +66,7 @@ import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
@@ -280,6 +282,10 @@ internal fun FolderSettingsProto.toFolderSettings(): FolderSettings = FolderSett
     folderBorderColor = folderBorderColorProto.toBackgroundColor(),
     customFolderBorderColor = customFolderBorderColor,
     borderWidth = borderWidth,
+    folderPreviewStyle = folderPreviewStyleProto.toFolderPreviewStyle(),
+    folderPreviewColumns = folderPreviewColumns,
+    folderPreviewRows = folderPreviewRows,
+    folderPreviewItemCount = folderPreviewItemCount,
 )
 
 internal fun FolderSettings.toFolderSettingsProto(): FolderSettingsProto = FolderSettingsProto.newBuilder().also { builder ->
@@ -293,7 +299,33 @@ internal fun FolderSettings.toFolderSettingsProto(): FolderSettingsProto = Folde
     builder.folderBorderColorProto = folderBorderColor.toBackgroundColorProto()
     builder.customFolderBorderColor = customFolderBorderColor
     builder.borderWidth = borderWidth
+    builder.folderPreviewStyleProto = folderPreviewStyle.toFolderPreviewStyleProto()
+    builder.folderPreviewColumns = folderPreviewColumns
+    builder.folderPreviewRows = folderPreviewRows
+    builder.folderPreviewItemCount = folderPreviewItemCount
 }.build()
+
+private fun FolderPreviewStyle.toFolderPreviewStyleProto(): FolderPreviewStyleProto = when (this) {
+    FolderPreviewStyle.Grid -> FolderPreviewStyleProto.FolderPreviewStyleGrid
+    FolderPreviewStyle.FullGrid -> FolderPreviewStyleProto.FolderPreviewStyleFullGrid
+    FolderPreviewStyle.SingleIcon -> FolderPreviewStyleProto.FolderPreviewStyleSingleIcon
+    FolderPreviewStyle.Stack -> FolderPreviewStyleProto.FolderPreviewStyleStack
+    FolderPreviewStyle.Fan -> FolderPreviewStyleProto.FolderPreviewStyleFan
+}
+
+private fun FolderPreviewStyleProto.toFolderPreviewStyle(): FolderPreviewStyle = when (this) {
+    FolderPreviewStyleProto.FolderPreviewStyleGrid,
+    FolderPreviewStyleProto.UNRECOGNIZED,
+    -> FolderPreviewStyle.Grid
+
+    FolderPreviewStyleProto.FolderPreviewStyleFullGrid -> FolderPreviewStyle.FullGrid
+
+    FolderPreviewStyleProto.FolderPreviewStyleSingleIcon -> FolderPreviewStyle.SingleIcon
+
+    FolderPreviewStyleProto.FolderPreviewStyleStack -> FolderPreviewStyle.Stack
+
+    FolderPreviewStyleProto.FolderPreviewStyleFan -> FolderPreviewStyle.Fan
+}
 
 internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSettings(
     enableAppsAndShortcuts = enableAppsAndShortcuts,

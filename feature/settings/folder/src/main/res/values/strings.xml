@@ -30,4 +30,14 @@
     <string name="folder_background_color">Folder Background Color</string>
     <string name="folder_border_color">Folder Border Color</string>
     <string name="folder_border_width">Folder Border Width</string>
+    <string name="folder_preview_style">Folder Preview Style</string>
+    <string name="folder_preview_style_grid">Grid</string>
+    <string name="folder_preview_style_full_grid">Full Grid</string>
+    <string name="folder_preview_style_single_icon">Single Icon</string>
+    <string name="folder_preview_style_stack">Stack</string>
+    <string name="folder_preview_style_fan">Fan</string>
+    <string name="folder_preview_grid">Folder Preview Grid</string>
+    <string name="preview_columns">Preview Columns</string>
+    <string name="preview_rows">Preview Rows</string>
+    <string name="folder_preview_item_count">Preview Item Count</string>
 </resources>

@@ -44,6 +44,7 @@ import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
@@ -85,6 +86,10 @@ internal fun InteractiveGridItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     systemCustomTextColor: Int,
     iconPackFilePaths: Map<String, String?>,
     // Animation and Transition
@@ -285,7 +290,9 @@ internal fun InteractiveGridItem(
                 // Configuration
                 iconPackFilePaths = iconPackFilePaths,
                 folderGridItems = currentFolderPopup?.folderGridItems,
-                previewFolderGridItems = currentFolderPopup?.previewFolderGridItems,
+                firstPageFolderGridItems = currentFolderPopup?.folderGridItemsByPage?.get(0),
+                folderColumns = currentFolderPopup?.columns ?: 0,
+                folderRows = currentFolderPopup?.rows ?: 0,
                 gridItemSettings = currentGridItemSettings,
                 // State
                 isVisibleFolder = isVisibleFolder,
@@ -308,6 +315,10 @@ internal fun InteractiveGridItem(
                 folderBorderColor = folderBorderColor,
                 customFolderBorderColor = customFolderBorderColor,
                 folderBorderWidth = folderBorderWidth,
+                folderPreviewStyle = folderPreviewStyle,
+                folderPreviewColumns = folderPreviewColumns,
+                folderPreviewRows = folderPreviewRows,
+                folderPreviewItemCount = folderPreviewItemCount,
                 systemTextColor = textColor,
                 systemCustomTextColor = systemCustomTextColor,
                 maxLines = maxLines,

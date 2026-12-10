@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.eblan.launcher.domain.grid.getPageIndicatorHeight
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
-import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_COLUMNS
-import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_ROWS
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.FolderGridDragPosition
 import com.eblan.launcher.feature.home.model.FolderPopupLayoutInfo
@@ -134,21 +132,6 @@ internal fun getFolderPopupLayoutInfo(
     val endCenterX = endIntOffset.x + folderGridWidthPx.toFloat() / 2f
     val endCenterY = endIntOffset.y + endHeight.toFloat() / 2f
 
-    val previewCellSize = minOf(
-        folderPopupIntSize.width,
-        folderPopupIntSize.height,
-    ) / maxOf(FOLDER_PREVIEW_COLUMNS, FOLDER_PREVIEW_ROWS)
-
-    val startPreviewWidth = minOf(
-        (previewCellSize * columns).toFloat(),
-        availableWidth.toFloat(),
-    )
-
-    val startPreviewHeight = minOf(
-        (previewCellSize * rows).toFloat(),
-        (availableHeight - folderTitleHeightPx).coerceAtLeast(0).toFloat(),
-    )
-
     return FolderPopupLayoutInfo(
         minCellWidthPx = minCellWidthPx,
         minCellHeightPx = minCellHeightPx,
@@ -161,8 +144,6 @@ internal fun getFolderPopupLayoutInfo(
         startCenterY = startCenterY,
         endCenterX = endCenterX,
         endCenterY = endCenterY,
-        startPreviewWidth = startPreviewWidth,
-        startPreviewHeight = startPreviewHeight,
     )
 }
 

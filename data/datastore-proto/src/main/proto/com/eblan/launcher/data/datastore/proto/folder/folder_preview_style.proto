@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.folder";
+option java_multiple_files = true;
+
+enum FolderPreviewStyleProto {
+  FolderPreviewStyleGrid = 0;
+  FolderPreviewStyleFullGrid = 1;
+  FolderPreviewStyleSingleIcon = 2;
+  FolderPreviewStyleStack = 3;
+  FolderPreviewStyleFan = 4;
+}

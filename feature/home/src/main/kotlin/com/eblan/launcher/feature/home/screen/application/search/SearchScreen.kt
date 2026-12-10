@@ -120,6 +120,7 @@ import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
@@ -173,6 +174,10 @@ internal fun SearchScreen(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     isVisibleFolderEblanApplicationInfos: Boolean,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
     // Gesture and State
@@ -493,6 +498,10 @@ internal fun SearchScreen(
                         folderBorderColor = folderBorderColor,
                         customFolderBorderColor = customFolderBorderColor,
                         folderBorderWidth = folderBorderWidth,
+                        folderPreviewStyle = folderPreviewStyle,
+                        folderPreviewColumns = folderPreviewColumns,
+                        folderPreviewRows = folderPreviewRows,
+                        folderPreviewItemCount = folderPreviewItemCount,
                         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                         onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                         onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
@@ -895,6 +904,10 @@ private fun LazyGridScope.searchFolderItems(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
@@ -929,11 +942,16 @@ private fun LazyGridScope.searchFolderItems(
         },
         contentType = { "folder" },
     ) { currentFolderEblanApplicationInfo ->
+        val currentFolderPopup =
+            folderEblanApplicationInfoPopups[currentFolderEblanApplicationInfo.id]
+
         FolderEblanApplicationInfoItem(
             // Core Data
             folderEblanApplicationInfo = currentFolderEblanApplicationInfo,
             gridItemSettings = appDrawerSettings.gridItemSettings,
-            previewFolderEblanApplicationInfoGridItems = folderEblanApplicationInfoPopups[currentFolderEblanApplicationInfo.id]?.previewFolderEblanApplicationInfoGridItems,
+            firstPageFolderEblanApplicationInfoGridItems = currentFolderPopup?.folderEblanApplicationInfoGridItemsByPage?.get(0),
+            folderColumns = currentFolderPopup?.columns ?: 0,
+            folderRows = currentFolderPopup?.rows ?: 0,
             iconPackFilePaths = folderIconPackFilePaths,
             // Animation and Transition
             sharedTransitionScope = sharedTransitionScope,
@@ -958,6 +976,10 @@ private fun LazyGridScope.searchFolderItems(
             folderBorderColor = folderBorderColor,
             customFolderBorderColor = customFolderBorderColor,
             folderBorderWidth = folderBorderWidth,
+            folderPreviewStyle = folderPreviewStyle,
+            folderPreviewColumns = folderPreviewColumns,
+            folderPreviewRows = folderPreviewRows,
+            folderPreviewItemCount = folderPreviewItemCount,
             // Interaction
             drag = drag,
             modifier = Modifier.height(appDrawerSettings.appDrawerRowsHeight.dp),

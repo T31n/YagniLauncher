@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,9 +67,8 @@ import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfoGridItem
 import com.eblan.launcher.domain.model.folder.FolderEntry
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
-import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_COLUMNS
-import com.eblan.launcher.domain.usecase.util.FOLDER_PREVIEW_ROWS
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
@@ -97,7 +97,9 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
     animations: Boolean,
     // Folder Item and Content
     folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-    previewNestedFolderEblanApplicationInfoGridItems: List<FolderEblanApplicationInfoGridItem>?,
+    nestedFolderFirstPageGridItems: List<FolderEblanApplicationInfoGridItem>?,
+    nestedFolderColumns: Int,
+    nestedFolderRows: Int,
     isVisibleFolder: Boolean,
     // Styling and Colors
     folderBackgroundColor: BackgroundColor,
@@ -105,6 +107,10 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     folderCornerRadius: Int,
@@ -118,6 +124,7 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
     isScrollInProgress: Boolean,
     isInProgress: Boolean,
     progress: Float,
+    startSlotSizePx: Float,
     movingFolderEblanApplicationInfoGridItemId: String?,
     drag: Drag,
     showFolderEblanApplicationInfoGridItemMenu: Boolean,
@@ -181,12 +188,12 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
         gridItemSettings.textPadding.dp
     }
 
+    val density = LocalDensity.current
+    val startIconSize = (with(density) { startSlotSizePx.toDp() } - 2.dp).coerceAtLeast(0.dp)
+
     val iconSize = if (animations) {
         lerp(
-            gridItemSettings.iconSize.dp / maxOf(
-                FOLDER_PREVIEW_COLUMNS,
-                FOLDER_PREVIEW_ROWS,
-            ),
+            startIconSize,
             gridItemSettings.iconSize.dp,
             progress,
         )
@@ -260,7 +267,9 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
                 // Data
                 data = data,
                 folderEblanApplicationInfoGridItem = folderEblanApplicationInfoGridItem,
-                previewNestedFolderEblanApplicationInfoGridItems = previewNestedFolderEblanApplicationInfoGridItems,
+                nestedFolderFirstPageGridItems = nestedFolderFirstPageGridItems,
+                nestedFolderColumns = nestedFolderColumns,
+                nestedFolderRows = nestedFolderRows,
                 gridItemSettings = gridItemSettings,
                 iconPackFilePaths = iconPackFilePaths,
                 // Animation
@@ -278,6 +287,10 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
                 folderBorderColor = folderBorderColor,
                 customFolderBorderColor = customFolderBorderColor,
                 folderBorderWidth = folderBorderWidth,
+                folderPreviewStyle = folderPreviewStyle,
+                folderPreviewColumns = folderPreviewColumns,
+                folderPreviewRows = folderPreviewRows,
+                folderPreviewItemCount = folderPreviewItemCount,
                 folderBackgroundColor = folderBackgroundColor,
                 folderCornerRadius = folderCornerRadius,
                 systemCustomTextColor = systemCustomTextColor,
@@ -477,7 +490,9 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
     // Data
     data: FolderEblanApplicationInfoGridItemData.Folder,
     folderEblanApplicationInfoGridItem: FolderEblanApplicationInfoGridItem,
-    previewNestedFolderEblanApplicationInfoGridItems: List<FolderEblanApplicationInfoGridItem>?,
+    nestedFolderFirstPageGridItems: List<FolderEblanApplicationInfoGridItem>?,
+    nestedFolderColumns: Int,
+    nestedFolderRows: Int,
     gridItemSettings: GridItemSettings,
     iconPackFilePaths: Map<String, String?>,
     // Animation
@@ -495,6 +510,10 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
     folderBorderColor: BackgroundColor,
     customFolderBorderColor: Int,
     folderBorderWidth: Int,
+    folderPreviewStyle: FolderPreviewStyle,
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    folderPreviewItemCount: Int,
     folderBackgroundColor: BackgroundColor,
     folderCornerRadius: Int,
     systemCustomTextColor: Int,
@@ -640,7 +659,14 @@ private fun InteractiveNestedFolderEblanApplicationInfoItem(
             ) {
                 PreviewFolderGridLayout(
                     // Data
-                    gridItems = previewNestedFolderEblanApplicationInfoGridItems,
+                    gridItems = nestedFolderFirstPageGridItems,
+                    columns = nestedFolderColumns,
+                    rows = nestedFolderRows,
+                    // Preview Style
+                    folderPreviewStyle = folderPreviewStyle,
+                    folderPreviewColumns = folderPreviewColumns,
+                    folderPreviewRows = folderPreviewRows,
+                    folderPreviewItemCount = folderPreviewItemCount,
                     // Layout
                     modifier = Modifier.fillMaxSize(),
                     // Callbacks
