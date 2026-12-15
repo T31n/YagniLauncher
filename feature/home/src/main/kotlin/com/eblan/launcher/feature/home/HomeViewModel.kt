@@ -80,11 +80,13 @@ import com.eblan.launcher.domain.usecase.search.GetSearchAppsAndShortcutsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchWebSuggestionItemsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchZeroStateUseCase
 import com.eblan.launcher.domain.usecase.search.SaveSearchHistoryUseCase
+import com.eblan.launcher.feature.home.model.AiOrganizerFailedAction
 import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -374,7 +376,9 @@ internal class HomeViewModel @Inject constructor(
     private val _aiOrganizerUiState = MutableStateFlow<AiOrganizerUiState>(AiOrganizerUiState.Idle)
     val aiOrganizerUiState = _aiOrganizerUiState.asStateFlow()
 
-    private var aiOrganizerJob: Job? = null
+    private var aiOrganizerGenerateJob: Job? = null
+
+    private var aiOrganizerApplyJob: Job? = null
 
     fun moveGridItem(
         movingGridItem: GridItem,
@@ -1175,8 +1179,10 @@ internal class HomeViewModel @Inject constructor(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) {
-        aiOrganizerJob?.cancel()
-        aiOrganizerJob = viewModelScope.launch {
+        if (aiOrganizerApplyJob?.isActive == true) return
+
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = viewModelScope.launch {
             _aiOrganizerUiState.update {
                 AiOrganizerUiState.Generating(
                     currentBatch = 1,
@@ -1206,16 +1212,18 @@ internal class HomeViewModel @Inject constructor(
     }
 
     fun cancelAppOrganizationPlan() {
-        aiOrganizerJob?.cancel()
-        aiOrganizerJob = null
-        _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+
+        if (aiOrganizerApplyJob?.isActive != true) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        }
     }
 
     fun applyAppOrganizationPlan(appOrganizationPlan: AppOrganizationPlan) {
-        aiOrganizerJob?.cancel()
-        aiOrganizerJob = viewModelScope.launch {
-            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
-
+        launchAiOrganizerMutation(
+            failedAction = AiOrganizerFailedAction.Apply(appOrganizationPlan),
+        ) {
             when (appOrganizationPlan) {
                 is AppOrganizationPlan.Tags -> {
                     applyTagOrganizationPlanUseCase(appOrganizationPlan)
@@ -1225,25 +1233,28 @@ internal class HomeViewModel @Inject constructor(
                     applyFolderOrganizationPlanUseCase(appOrganizationPlan)
                 }
             }
-
-            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
         }
     }
 
     fun resetAppOrganizationPlan() {
-        aiOrganizerJob?.cancel()
-        aiOrganizerJob = null
-        _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+
+        if (aiOrganizerApplyJob?.isActive != true) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        }
     }
 
     fun clearAppDrawerOrganization(
         clearTags: Boolean,
         clearFolders: Boolean,
     ) {
-        aiOrganizerJob?.cancel()
-        aiOrganizerJob = viewModelScope.launch {
-            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
-
+        launchAiOrganizerMutation(
+            failedAction = AiOrganizerFailedAction.Clear(
+                clearTags = clearTags,
+                clearFolders = clearFolders,
+            ),
+        ) {
             clearAppDrawerOrganizationUseCase(
                 clearTags = clearTags,
                 clearFolders = clearFolders,
@@ -1256,6 +1267,30 @@ internal class HomeViewModel @Inject constructor(
             if (clearFolders) {
                 resetFolderEblanApplicationInfoEntries()
             }
+        }
+    }
+
+    private fun launchAiOrganizerMutation(
+        failedAction: AiOrganizerFailedAction,
+        block: suspend () -> Unit,
+    ) {
+        if (aiOrganizerApplyJob?.isActive == true) return
+
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.ApplyFailed(
+                    message = throwable.message.orEmpty(),
+                    failedAction = failedAction,
+                )
+            }
+        }
+
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+        aiOrganizerApplyJob = viewModelScope.launch(exceptionHandler) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
+
+            block()
 
             _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
         }

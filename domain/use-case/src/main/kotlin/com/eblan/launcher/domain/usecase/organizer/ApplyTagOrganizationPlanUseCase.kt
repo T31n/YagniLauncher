@@ -22,6 +22,7 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTagCrossRef
 import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
+import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoTagCrossRefRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoTagRepository
 import com.eblan.launcher.domain.repository.FolderGridItemTransaction
@@ -31,6 +32,7 @@ import javax.inject.Inject
 
 /** Applies an approved tag organization plan atomically to the app drawer. */
 class ApplyTagOrganizationPlanUseCase @Inject constructor(
+    private val eblanApplicationInfoRepository: EblanApplicationInfoRepository,
     private val eblanApplicationInfoTagRepository: EblanApplicationInfoTagRepository,
     private val eblanApplicationInfoTagCrossRefRepository: EblanApplicationInfoTagCrossRefRepository,
     private val folderGridItemTransaction: FolderGridItemTransaction,
@@ -51,6 +53,12 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
         if (enabledProposedAppGroups.isEmpty()) return@withContext
 
         folderGridItemTransaction.withTransaction {
+            val currentApplicationKeys = eblanApplicationInfoRepository.getEblanApplicationInfos()
+                .mapTo(mutableSetOf()) { currentEblanApplicationInfo ->
+                    currentEblanApplicationInfo.componentName to
+                        currentEblanApplicationInfo.serialNumber
+                }
+
             var nextTagIndex = eblanApplicationInfoTagRepository.getEblanApplicationInfoTags()
                 .maxOfOrNull { currentEblanApplicationInfoTag ->
                     currentEblanApplicationInfoTag.index + 1
@@ -58,6 +66,13 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
 
             val eblanApplicationInfoTagCrossRefs = buildList {
                 enabledProposedAppGroups.forEach { currentProposedAppGroup ->
+                    val currentApps = currentProposedAppGroup.apps.filter { proposedApp ->
+                        (proposedApp.componentName to proposedApp.serialNumber) in
+                            currentApplicationKeys
+                    }
+
+                    if (currentApps.isEmpty()) return@forEach
+
                     val tagId = currentProposedAppGroup.existingTagId
                         ?: eblanApplicationInfoTagRepository.insertEblanApplicationInfoTag(
                             EblanApplicationInfoTag(
@@ -66,7 +81,7 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
                             ),
                         )
 
-                    currentProposedAppGroup.apps.forEach { currentEblanApplicationInfo ->
+                    currentApps.forEach { currentEblanApplicationInfo ->
                         add(
                             EblanApplicationInfoTagCrossRef(
                                 componentName = currentEblanApplicationInfo.componentName,
@@ -78,9 +93,11 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
                 }
             }
 
-            eblanApplicationInfoTagCrossRefRepository.insertEblanApplicationInfoTagCrossRefs(
-                eblanApplicationInfoTagCrossRefs,
-            )
+            if (eblanApplicationInfoTagCrossRefs.isNotEmpty()) {
+                eblanApplicationInfoTagCrossRefRepository.insertEblanApplicationInfoTagCrossRefs(
+                    eblanApplicationInfoTagCrossRefs,
+                )
+            }
         }
     }
 }

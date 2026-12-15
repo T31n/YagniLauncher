@@ -31,12 +31,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
@@ -101,6 +100,7 @@ internal fun ApplicationSearchBar(
             .fillMaxWidth()
             .padding(
                 start = EblanSpacing.medium,
+                top = EblanSpacing.small,
                 end = EblanSpacing.medium,
                 bottom = EblanSpacing.small,
             )
@@ -162,27 +162,18 @@ internal fun ApplicationSearchBar(
                 }
 
                 if (enableAiOrganizer) {
-                    Surface(
-                        modifier = Modifier.size(SearchBarDefaults.InputFieldHeight),
+                    IconButton(
                         onClick = {
                             if (!isVisibleOverlay) {
                                 onTapAiOrganizer()
                             }
                         },
-                        shape = CircleShape,
-                        color = containerColor,
-                        contentColor = contentColor,
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = EblanLauncherIcons.AutoAwesome,
-                                contentDescription = stringResource(commonR.string.ai_organizer),
-                                tint = contentColor,
-                            )
-                        }
+                        Icon(
+                            imageVector = EblanLauncherIcons.AutoAwesome,
+                            contentDescription = stringResource(commonR.string.ai_organizer),
+                            tint = contentColor,
+                        )
                     }
                 }
             }

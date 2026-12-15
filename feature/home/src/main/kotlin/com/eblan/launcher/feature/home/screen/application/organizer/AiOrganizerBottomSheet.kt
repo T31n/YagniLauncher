@@ -72,6 +72,7 @@ import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult
 import com.eblan.launcher.domain.model.organizer.ProposedAppGroup
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.feature.home.R
+import com.eblan.launcher.feature.home.model.AiOrganizerFailedAction
 import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.common.R as commonR
 
@@ -198,6 +199,7 @@ internal fun AiOrganizerBottomSheet(
                     ) {
                         is GenerateOrganizationPlanResult.Success -> {
                             AiOrganizerPreviewContent(
+                                modifier = Modifier.weight(1f, fill = false),
                                 appOrganizationPlan = generateOrganizationPlanResult.plan,
                                 onBack = onResetAppOrganizationPlan,
                                 onApply = onApplyAppOrganizationPlan,
@@ -229,6 +231,28 @@ internal fun AiOrganizerBottomSheet(
 
                 AiOrganizerUiState.Applying -> {
                     AiOrganizerApplyingContent()
+                }
+
+                is AiOrganizerUiState.ApplyFailed -> {
+                    AiOrganizerErrorContent(
+                        message = aiOrganizerUiState.message,
+                        canRetry = true,
+                        onBack = onResetAppOrganizationPlan,
+                        onRetry = {
+                            when (val failedAction = aiOrganizerUiState.failedAction) {
+                                is AiOrganizerFailedAction.Apply -> {
+                                    onApplyAppOrganizationPlan(failedAction.appOrganizationPlan)
+                                }
+
+                                is AiOrganizerFailedAction.Clear -> {
+                                    onClearAppDrawerOrganization(
+                                        failedAction.clearTags,
+                                        failedAction.clearFolders,
+                                    )
+                                }
+                            }
+                        },
+                    )
                 }
 
                 AiOrganizerUiState.Applied -> Unit
@@ -530,6 +554,7 @@ private fun AiOrganizerGeneratingContent(
 @Composable
 private fun AiOrganizerPreviewContent(
     appOrganizationPlan: AppOrganizationPlan,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
 ) {
@@ -546,12 +571,16 @@ private fun AiOrganizerPreviewContent(
         currentProposedAppGroup.isEnabled
     }
 
-    val enabledAppsCount = enabledGroups.sumOf { currentProposedAppGroup ->
-        currentProposedAppGroup.apps.size
-    }
+    val enabledAppsCount = enabledGroups
+        .asSequence()
+        .flatMap { currentProposedAppGroup -> currentProposedAppGroup.apps.asSequence() }
+        .distinctBy { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
+        }
+        .count()
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
     ) {
         Text(
@@ -581,6 +610,7 @@ private fun AiOrganizerPreviewContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .heightIn(max = 360.dp),
             verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
         ) {
@@ -647,9 +677,40 @@ private fun toggleProposedAppGroup(
         }
     }
 
+    val enabledAppKeys = updatedProposedAppGroups
+        .asSequence()
+        .filter { currentProposedAppGroup -> currentProposedAppGroup.isEnabled }
+        .flatMap { currentProposedAppGroup -> currentProposedAppGroup.apps.asSequence() }
+        .map { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
+        }
+        .toSet()
+
+    val updatedUncategorizedApps = (
+        appOrganizationPlan.uncategorizedApps.asSequence() +
+            updatedProposedAppGroups.asSequence().flatMap { currentProposedAppGroup ->
+                currentProposedAppGroup.apps.asSequence()
+            }
+        )
+        .distinctBy { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
+        }
+        .filterNot { currentEblanApplicationInfo ->
+            (currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber) in
+                enabledAppKeys
+        }
+        .toList()
+
     return when (appOrganizationPlan) {
-        is AppOrganizationPlan.Tags -> appOrganizationPlan.copy(groups = updatedProposedAppGroups)
-        is AppOrganizationPlan.Folders -> appOrganizationPlan.copy(groups = updatedProposedAppGroups)
+        is AppOrganizationPlan.Tags -> appOrganizationPlan.copy(
+            groups = updatedProposedAppGroups,
+            uncategorizedApps = updatedUncategorizedApps,
+        )
+
+        is AppOrganizationPlan.Folders -> appOrganizationPlan.copy(
+            groups = updatedProposedAppGroups,
+            uncategorizedApps = updatedUncategorizedApps,
+        )
     }
 }
 

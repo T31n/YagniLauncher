@@ -128,7 +128,21 @@ internal class DefaultAiOrganizerDataSource(
         )
 
         when (httpResult) {
-            is HttpExecutionResult.Success -> AiConnectionTestResult.Success
+            is HttpExecutionResult.Success -> {
+                val providerError = extractProviderErrorMessage(httpResult.body)
+                val assistantContent = extractAssistantContent(httpResult.body)
+
+                when {
+                    !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
+
+                    assistantContent.isNullOrBlank() -> AiConnectionTestResult.Failure(
+                        "Endpoint did not return a valid chat completion response. Check your base URL and model.",
+                    )
+
+                    else -> AiConnectionTestResult.Success
+                }
+            }
+
             is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
         }
     }
@@ -256,60 +270,77 @@ internal class DefaultAiOrganizerDataSource(
         requestBodyJson: String,
         connectTimeoutSeconds: Long,
         readTimeoutSeconds: Long,
-    ): HttpExecutionResult = suspendCancellableCoroutine { continuation ->
-        val client = okHttpClient.newBuilder()
-            .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
-            .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
-            .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .build()
-
+    ): HttpExecutionResult {
         val trimmedApiKey = apiKey.trim()
-        val requestBuilder = Request.Builder()
-            .url(endpointUrl)
-            .header("Accept", JSON_MEDIA_TYPE)
-            .post(requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()))
-
-        if (trimmedApiKey.isNotEmpty()) {
-            requestBuilder.header("Authorization", "Bearer $trimmedApiKey")
-        }
-
-        val call = client.newCall(requestBuilder.build())
-
-        continuation.invokeOnCancellation {
-            call.cancel()
-        }
-
-        call.enqueue(
-            object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (!continuation.isActive) return
-                    continuation.resume(
-                        HttpExecutionResult.Failure(
-                            e.message ?: "Network error. Check your connection and base URL.",
-                        ),
-                    )
+        val request = try {
+            Request.Builder()
+                .url(endpointUrl)
+                .header("Accept", JSON_MEDIA_TYPE)
+                .post(requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()))
+                .apply {
+                    if (trimmedApiKey.isNotEmpty()) {
+                        header("Authorization", "Bearer $trimmedApiKey")
+                    }
                 }
+                .build()
+        } catch (_: IllegalArgumentException) {
+            return HttpExecutionResult.Failure(
+                "Invalid API key. Remove any unsupported characters or line breaks.",
+            )
+        }
 
-                override fun onResponse(call: Call, response: Response) {
-                    val result = response.use { currentResponse ->
-                        val responseBody = currentResponse.body.string()
-                        if (currentResponse.isSuccessful) {
-                            HttpExecutionResult.Success(responseBody)
-                        } else {
+        return suspendCancellableCoroutine { continuation ->
+            val client = okHttpClient.newBuilder()
+                .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+                .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+                .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build()
+
+            val call = client.newCall(request)
+
+            continuation.invokeOnCancellation {
+                call.cancel()
+            }
+
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (!continuation.isActive) return
+                        continuation.resume(
                             HttpExecutionResult.Failure(
-                                formatHttpError(
-                                    code = currentResponse.code,
-                                    responseBody = responseBody,
-                                ),
-                            )
-                        }
+                                e.message ?: "Network error. Check your connection and base URL.",
+                            ),
+                        )
                     }
 
-                    if (!continuation.isActive) return
-                    continuation.resume(result)
-                }
-            },
-        )
+                    override fun onResponse(call: Call, response: Response) {
+                        val result = try {
+                            response.use { currentResponse ->
+                                val responseBody = currentResponse.body.string()
+                                if (currentResponse.isSuccessful) {
+                                    HttpExecutionResult.Success(responseBody)
+                                } else {
+                                    HttpExecutionResult.Failure(
+                                        formatHttpError(
+                                            code = currentResponse.code,
+                                            responseBody = responseBody,
+                                        ),
+                                    )
+                                }
+                            }
+                        } catch (e: IOException) {
+                            if (call.isCanceled() || !continuation.isActive) return
+                            HttpExecutionResult.Failure(
+                                e.message ?: "Network error while reading AI response.",
+                            )
+                        }
+
+                        if (!continuation.isActive) return
+                        continuation.resume(result)
+                    }
+                },
+            )
+        }
     }
 
     private fun formatHttpError(
@@ -362,7 +393,7 @@ internal class DefaultAiOrganizerDataSource(
         val message = firstChoice?.get("message")?.jsonObject
 
         when (val contentElement = message?.get("content")) {
-            is JsonPrimitive -> contentElement.contentOrNull
+            is JsonPrimitive -> contentElement.contentOrNull?.ifBlank { null }
 
             is JsonArray ->
                 contentElement

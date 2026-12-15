@@ -56,6 +56,11 @@ class ApplyFolderOrganizationPlanUseCase @Inject constructor(
             val folderEblanApplicationInfos =
                 folderEblanApplicationInfoRepository.getFolderEblanApplicationInfos()
             val eblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos()
+            val currentEblanApplicationInfosByKey =
+                eblanApplicationInfos.associateBy { currentEblanApplicationInfo ->
+                    currentEblanApplicationInfo.componentName to
+                        currentEblanApplicationInfo.serialNumber
+                }
 
             var nextFolderOrderIndex = folderEblanApplicationInfos
                 .filter { currentFolderEblanApplicationInfo ->
@@ -69,6 +74,16 @@ class ApplyFolderOrganizationPlanUseCase @Inject constructor(
             val updatedEblanApplicationInfos = mutableListOf<EblanApplicationInfo>()
 
             enabledProposedAppGroups.forEach { currentProposedAppGroup ->
+                val currentEblanApplicationInfos =
+                    currentProposedAppGroup.apps.mapNotNull { proposedEblanApplicationInfo ->
+                        currentEblanApplicationInfosByKey[
+                            proposedEblanApplicationInfo.componentName to
+                                proposedEblanApplicationInfo.serialNumber,
+                        ]
+                    }
+
+                if (currentEblanApplicationInfos.isEmpty()) return@forEach
+
                 val folderId = currentProposedAppGroup.existingFolderId
                     ?: Uuid.random().toHexString().also { currentFolderId ->
                         newFolderEblanApplicationInfos += FolderEblanApplicationInfo(
@@ -101,7 +116,7 @@ class ApplyFolderOrganizationPlanUseCase @Inject constructor(
 
                 val startIndex = maxOf(maxApplicationIndex, maxSubFolderIndex)
 
-                currentProposedAppGroup.apps.forEachIndexed { index, currentEblanApplicationInfo ->
+                currentEblanApplicationInfos.forEachIndexed { index, currentEblanApplicationInfo ->
                     updatedEblanApplicationInfos += currentEblanApplicationInfo.copy(
                         folderId = folderId,
                         folderIndex = startIndex + index,

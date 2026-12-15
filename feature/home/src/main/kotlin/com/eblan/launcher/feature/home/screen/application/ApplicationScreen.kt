@@ -290,6 +290,8 @@ internal fun ApplicationScreen(
         onDismiss = onDismiss,
         onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
         onTapSearchBar = onTapSearchBar,
+        onDismissAiOrganizerSheet = { showAiOrganizerSheet = false },
+        onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
     )
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -394,7 +396,10 @@ internal fun ApplicationScreen(
                             onVerticalDrag = onVerticalDrag,
                             onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                             onTapSearchBar = onTapSearchBar,
-                            onTapAiOrganizer = { showAiOrganizerSheet = true },
+                            onTapAiOrganizer = {
+                                onResetAppOrganizationPlan()
+                                showAiOrganizerSheet = true
+                            },
                             onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                             onDragApplicationInfo = onDragApplicationInfo,
                             onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -453,7 +458,10 @@ internal fun ApplicationScreen(
                             onDismiss = onDismiss,
                             onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                             onTapSearchBar = onTapSearchBar,
-                            onTapAiOrganizer = { showAiOrganizerSheet = true },
+                            onTapAiOrganizer = {
+                                onResetAppOrganizationPlan()
+                                showAiOrganizerSheet = true
+                            },
                             onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                             onDragApplicationInfo = onDragApplicationInfo,
                             onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -843,6 +851,8 @@ private fun ApplicationScreenEffect(
     onDismiss: () -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onTapSearchBar: () -> Unit,
+    onDismissAiOrganizerSheet: () -> Unit,
+    onCancelAppOrganizationPlan: () -> Unit,
 ) {
     var hasAutoOpenedSearch by remember { mutableStateOf(false) }
 
@@ -868,6 +878,8 @@ private fun ApplicationScreenEffect(
         when {
             isScreenDismissed -> {
                 hasAutoOpenedSearch = false
+                onDismissAiOrganizerSheet()
+                onCancelAppOrganizationPlan()
                 horizontalPagerState.scrollToPage(0)
             }
 
@@ -887,6 +899,7 @@ private fun ApplicationScreenEffect(
     DisposableEffect(Unit) {
         onDispose {
             onGetEblanApplicationInfosByTagId(null)
+            onCancelAppOrganizationPlan()
         }
     }
 
@@ -895,6 +908,8 @@ private fun ApplicationScreenEffect(
     }
 
     HomeHandler(enabled = isScreenVisible && !isSearchScreenActive) {
+        onDismissAiOrganizerSheet()
+        onCancelAppOrganizationPlan()
         onDismiss()
     }
 }

@@ -34,6 +34,6 @@
     <string name="test_connection_missing_fields">Set Base URL and Model first</string>
     <string name="custom_instructions">Custom Instructions</string>
     <string name="custom_instructions_placeholder">Optional extra instructions appended to the organizer prompt</string>
-    <string name="ai_organizer_privacy_notice">Bring your own OpenAI-compatible API endpoint. When organizing, only installed app names, package names, and existing group names are sent to your configured endpoint.</string>
+    <string name="ai_organizer_privacy_notice">Bring your own OpenAI-compatible API endpoint. When organizing, your prompt, custom instructions, installed app names, package names, personal-profile flags, and existing group names are sent to your configured endpoint.</string>
     <string name="toggle_api_key_visibility">Toggle API key visibility</string>
 </resources>

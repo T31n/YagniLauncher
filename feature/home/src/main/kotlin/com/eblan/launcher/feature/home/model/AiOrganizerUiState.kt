@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.feature.home.model
 
+import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult
 
 internal sealed interface AiOrganizerUiState {
@@ -33,5 +34,21 @@ internal sealed interface AiOrganizerUiState {
 
     data object Applying : AiOrganizerUiState
 
+    data class ApplyFailed(
+        val message: String,
+        val failedAction: AiOrganizerFailedAction,
+    ) : AiOrganizerUiState
+
     data object Applied : AiOrganizerUiState
+}
+
+internal sealed interface AiOrganizerFailedAction {
+    data class Apply(
+        val appOrganizationPlan: AppOrganizationPlan,
+    ) : AiOrganizerFailedAction
+
+    data class Clear(
+        val clearTags: Boolean,
+        val clearFolders: Boolean,
+    ) : AiOrganizerFailedAction
 }
