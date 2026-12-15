@@ -70,6 +70,7 @@ import com.eblan.launcher.domain.usecase.launcherapps.RemovePackageUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.SyncDataUseCase
 import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCase
+import com.eblan.launcher.domain.usecase.organizer.ClearAppDrawerOrganizationUseCase
 import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.page.CachePageItemsUseCase
 import com.eblan.launcher.domain.usecase.page.UpdatePageItemsUseCase
@@ -144,6 +145,7 @@ internal class HomeViewModel @Inject constructor(
     private val generateAppOrganizationPlanUseCase: GenerateAppOrganizationPlanUseCase,
     private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
     private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
+    private val clearAppDrawerOrganizationUseCase: ClearAppDrawerOrganizationUseCase,
 ) : ViewModel() {
     val homeUiState = getHomeDataUseCase().map(HomeUiState::Success).stateIn(
         scope = viewModelScope,
@@ -1232,6 +1234,31 @@ internal class HomeViewModel @Inject constructor(
         aiOrganizerJob?.cancel()
         aiOrganizerJob = null
         _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+    }
+
+    fun clearAppDrawerOrganization(
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) {
+        aiOrganizerJob?.cancel()
+        aiOrganizerJob = viewModelScope.launch {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
+
+            clearAppDrawerOrganizationUseCase(
+                clearTags = clearTags,
+                clearFolders = clearFolders,
+            )
+
+            if (clearTags) {
+                _eblanApplicationInfoTagId.update { null }
+            }
+
+            if (clearFolders) {
+                resetFolderEblanApplicationInfoEntries()
+            }
+
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
+        }
     }
 
     private fun resetGridState() {

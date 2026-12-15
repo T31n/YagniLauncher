@@ -65,4 +65,11 @@
     <string name="ai_organizer_no_eligible_apps">No eligible apps were found to organize. Try disabling "Only unorganized" or adjusting your prompt.</string>
     <string name="ai_organizer_unknown_error">Something went wrong while organizing your apps.</string>
     <string name="ai_organizer_retry">Retry</string>
+    <string name="ai_organizer_reset">Reset</string>
+    <string name="ai_organizer_reset_title">Reset organization</string>
+    <string name="ai_organizer_reset_message">Choose what to clear from the app drawer. Your apps will not be uninstalled.</string>
+    <string name="ai_organizer_reset_tags">Tags</string>
+    <string name="ai_organizer_reset_tags_subtitle">Remove all tags and tag assignments</string>
+    <string name="ai_organizer_reset_folders">Folders</string>
+    <string name="ai_organizer_reset_folders_subtitle">Remove all app drawer folders and restore apps to the drawer</string>
 </resources>

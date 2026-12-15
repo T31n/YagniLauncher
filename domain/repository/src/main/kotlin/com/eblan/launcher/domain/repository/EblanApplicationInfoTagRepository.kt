@@ -31,5 +31,7 @@ interface EblanApplicationInfoTagRepository {
 
     suspend fun deleteEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag)
 
+    suspend fun deleteAllEblanApplicationInfoTags()
+
     suspend fun updateEblanApplicationInfoTags(eblanApplicationInfoTags: List<EblanApplicationInfoTag>)
 }

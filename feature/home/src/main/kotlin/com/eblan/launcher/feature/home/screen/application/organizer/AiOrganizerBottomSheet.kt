@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.feature.home.screen.application.organizer
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -49,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
@@ -88,10 +91,16 @@ internal fun AiOrganizerBottomSheet(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var prompt by remember { mutableStateOf("") }
+
+    var showResetDialog by remember { mutableStateOf(false) }
 
     var onlyUnorganized by remember(aiOrganizerSettings.onlyUnorganizedApps) {
         mutableStateOf(aiOrganizerSettings.onlyUnorganizedApps)
@@ -143,6 +152,9 @@ internal fun AiOrganizerBottomSheet(
             verticalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
         ) {
             AiOrganizerSheetHeader(
+                isResetEnabled = aiOrganizerUiState !is AiOrganizerUiState.Generating &&
+                    aiOrganizerUiState !is AiOrganizerUiState.Applying,
+                onResetClick = { showResetDialog = true },
                 onOpenSettings = {
                     onResetAppOrganizationPlan()
                     onDismissRequest()
@@ -232,10 +244,22 @@ internal fun AiOrganizerBottomSheet(
             }
         }
     }
+
+    if (showResetDialog) {
+        AiOrganizerResetDialog(
+            onDismissRequest = { showResetDialog = false },
+            onConfirm = { clearTags, clearFolders ->
+                showResetDialog = false
+                onClearAppDrawerOrganization(clearTags, clearFolders)
+            },
+        )
+    }
 }
 
 @Composable
 private fun AiOrganizerSheetHeader(
+    isResetEnabled: Boolean,
+    onResetClick: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Row(
@@ -256,11 +280,123 @@ private fun AiOrganizerSheetHeader(
             style = MaterialTheme.typography.titleLarge,
         )
 
+        IconButton(
+            enabled = isResetEnabled,
+            onClick = onResetClick,
+        ) {
+            Icon(
+                imageVector = EblanLauncherIcons.RestartAlt,
+                contentDescription = stringResource(R.string.ai_organizer_reset),
+            )
+        }
+
         IconButton(onClick = onOpenSettings) {
             Icon(
                 imageVector = EblanLauncherIcons.Settings,
                 contentDescription = stringResource(commonR.string.settings),
             )
+        }
+    }
+}
+
+@Composable
+private fun AiOrganizerResetDialog(
+    onDismissRequest: () -> Unit,
+    onConfirm: (clearTags: Boolean, clearFolders: Boolean) -> Unit,
+) {
+    var clearTags by remember { mutableStateOf(true) }
+    var clearFolders by remember { mutableStateOf(true) }
+
+    EblanDialog(
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.ai_organizer_reset_title),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Text(
+            text = stringResource(R.string.ai_organizer_reset_message),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { clearTags = !clearTags }
+                    .padding(vertical = EblanSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = clearTags,
+                    onCheckedChange = { currentClearTags -> clearTags = currentClearTags },
+                )
+
+                Spacer(modifier = Modifier.width(EblanSpacing.small))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ai_organizer_reset_tags),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+
+                    Text(
+                        text = stringResource(R.string.ai_organizer_reset_tags_subtitle),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { clearFolders = !clearFolders }
+                    .padding(vertical = EblanSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = clearFolders,
+                    onCheckedChange = { currentClearFolders -> clearFolders = currentClearFolders },
+                )
+
+                Spacer(modifier = Modifier.width(EblanSpacing.small))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ai_organizer_reset_folders),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+
+                    Text(
+                        text = stringResource(R.string.ai_organizer_reset_folders_subtitle),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.small))
+
+            Button(
+                enabled = clearTags || clearFolders,
+                onClick = { onConfirm(clearTags, clearFolders) },
+            ) {
+                Text(text = stringResource(R.string.ai_organizer_reset))
+            }
         }
     }
 }

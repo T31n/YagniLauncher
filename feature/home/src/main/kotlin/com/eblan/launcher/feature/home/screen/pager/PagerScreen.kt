@@ -346,6 +346,10 @@ internal fun PagerScreen(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val androidLauncherAppsWrapper = LocalLauncherApps.current
@@ -1255,6 +1259,7 @@ internal fun PagerScreen(
             onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
             onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
             onResetAppOrganizationPlan = onResetAppOrganizationPlan,
+            onClearAppDrawerOrganization = onClearAppDrawerOrganization,
         )
 
         PagerScreenPopups(

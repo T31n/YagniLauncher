@@ -23,14 +23,26 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -46,11 +58,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTag
 import com.eblan.launcher.domain.model.application.GetEblanApplicationInfosByTag
@@ -75,7 +89,6 @@ import com.eblan.launcher.domain.model.userdata.HomeData
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
-import com.eblan.launcher.feature.home.dialog.TextDialog
 import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
@@ -89,6 +102,7 @@ import com.eblan.launcher.ui.local.LocalWallpaperManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import kotlinx.coroutines.flow.StateFlow
+import com.eblan.launcher.common.R as commonR
 
 @Composable
 internal fun HomeRoute(
@@ -218,6 +232,7 @@ internal fun HomeRoute(
             onCancelAppOrganizationPlan = viewModel::cancelAppOrganizationPlan,
             onApplyAppOrganizationPlan = viewModel::applyAppOrganizationPlan,
             onResetAppOrganizationPlan = viewModel::resetAppOrganizationPlan,
+            onClearAppDrawerOrganization = viewModel::clearAppDrawerOrganization,
         )
     }
 }
@@ -399,6 +414,10 @@ internal fun HomeScreen(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
 ) {
     val paddingValues = WindowInsets.systemBars
         .union(WindowInsets.displayCutout)
@@ -511,6 +530,7 @@ internal fun HomeScreen(
                 onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
                 onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
                 onResetAppOrganizationPlan = onResetAppOrganizationPlan,
+                onClearAppDrawerOrganization = onClearAppDrawerOrganization,
             )
         }
     }
@@ -701,6 +721,10 @@ private fun Success(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
 ) {
     val activity = LocalActivity.current
     val homeSettings = homeData.userData.homeSettings
@@ -854,6 +878,7 @@ private fun Success(
                     onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
                     onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
                     onResetAppOrganizationPlan = onResetAppOrganizationPlan,
+                    onClearAppDrawerOrganization = onClearAppDrawerOrganization,
                 )
             }
 
@@ -1012,6 +1037,55 @@ private fun produceHomeTextColorState(
                     Theme.Wallpaper,
                     -> if (isSystemDarkTheme) TextColor.Dark else TextColor.Light
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextDialog(
+    // Content
+    title: String,
+    text: String,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onClick: () -> Unit,
+) {
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = text,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(R.string.later))
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Button(
+                onClick = onClick,
+            ) {
+                Text(text = stringResource(commonR.string.okay))
             }
         }
     }

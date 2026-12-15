@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -35,8 +36,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,11 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.common.R.string.custom_label
 import com.eblan.launcher.common.R.string.none
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -66,8 +72,6 @@ import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.feature.editapplicationinfo.R.string.hide_from_drawer
 import com.eblan.launcher.feature.editapplicationinfo.R.string.view_hidden_apps_in_app_drawer_settings
-import com.eblan.launcher.feature.editapplicationinfo.dialog.AddTagDialog
-import com.eblan.launcher.feature.editapplicationinfo.dialog.UpdateTagDialog
 import com.eblan.launcher.feature.editapplicationinfo.model.EditApplicationInfoUiState
 import com.eblan.launcher.ui.dialog.AddFolderDialog
 import com.eblan.launcher.ui.dialog.EditCustomLabelDialog
@@ -648,4 +652,190 @@ private fun AddFolder(
             )
         },
     )
+}
+
+@Composable
+private fun AddTagDialog(
+    // Modifier
+    modifier: Modifier = Modifier,
+    // State
+    eblanApplicationInfoTagsUi: List<EblanApplicationInfoTagUi>,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onAddEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
+) {
+    val maxIndex = remember(eblanApplicationInfoTagsUi) {
+        eblanApplicationInfoTagsUi.maxOfOrNull { currentEblanApplicationInfoTagUi ->
+            currentEblanApplicationInfoTagUi.index
+        } ?: 0
+    }
+
+    var value by remember { mutableStateOf("") }
+
+    var isError by remember { mutableStateOf(false) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.add_tag),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        TextField(
+            value = value,
+            onValueChange = { currentTagName ->
+                value = currentTagName
+                isError = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = {
+                Text(text = stringResource(R.string.add_tag))
+            },
+            isError = isError,
+            supportingText = if (isError) {
+                {
+                    Text(text = stringResource(R.string.tag_is_not_valid))
+                }
+            } else {
+                null
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
+                        onAddEblanApplicationInfoTag(
+                            EblanApplicationInfoTag(
+                                name = trimmedValue,
+                                index = maxIndex + 1,
+                            ),
+                        )
+
+                        onDismissRequest()
+                    } else {
+                        isError = true
+                    }
+                },
+            ) {
+                Text(text = stringResource(commonR.string.add))
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateTagDialog(
+    modifier: Modifier = Modifier,
+    id: Long,
+    name: String,
+    index: Int,
+    onDeleteEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
+    onDismissRequest: () -> Unit,
+    onUpdateEblanApplicationInfoTag: (EblanApplicationInfoTag) -> Unit,
+) {
+    var value by remember { mutableStateOf(name) }
+
+    var isError by remember { mutableStateOf(false) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.update_tag),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            IconButton(
+                onClick = {
+                    onDeleteEblanApplicationInfoTag(
+                        EblanApplicationInfoTag(
+                            id = id,
+                            name = name,
+                            index = index,
+                        ),
+                    )
+
+                    onDismissRequest()
+                },
+            ) {
+                Icon(
+                    imageVector = EblanLauncherIcons.Delete,
+                    contentDescription = null,
+                )
+            }
+        }
+
+        TextField(
+            value = value,
+            onValueChange = { currentTagName ->
+                value = currentTagName
+                isError = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = {
+                Text(text = stringResource(R.string.update_tag))
+            },
+            supportingText = {
+                if (isError) {
+                    Text(text = stringResource(R.string.tag_is_not_valid))
+                }
+            },
+            isError = isError,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+            ),
+            singleLine = true,
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
+                        onUpdateEblanApplicationInfoTag(
+                            EblanApplicationInfoTag(
+                                id = id,
+                                name = trimmedValue,
+                                index = index,
+                            ),
+                        )
+
+                        onDismissRequest()
+                    } else {
+                        isError = true
+                    }
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
 }

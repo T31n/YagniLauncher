@@ -42,6 +42,9 @@ interface EblanApplicationInfoTagDao {
     @Delete
     suspend fun deleteEblanApplicationInfoTagEntity(entity: EblanApplicationInfoTagEntity)
 
+    @Query("DELETE FROM EblanApplicationInfoTagEntity")
+    suspend fun deleteAllEblanApplicationInfoTagEntities()
+
     @Update
     suspend fun updateEblanApplicationInfoTagEntities(entities: List<EblanApplicationInfoTagEntity>)
 }

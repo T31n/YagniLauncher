@@ -21,18 +21,30 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -41,13 +53,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -58,9 +75,6 @@ import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
-import com.eblan.launcher.feature.settings.general.dialog.CachingIconPackDialog
-import com.eblan.launcher.feature.settings.general.dialog.ImportIconPackInfoDialog
-import com.eblan.launcher.feature.settings.general.dialog.SelectIconPackInfoDialog
 import com.eblan.launcher.feature.settings.general.model.GeneralSettingsUiState
 import com.eblan.launcher.feature.settings.general.model.IconPackCacheProgress
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
@@ -68,6 +82,7 @@ import com.eblan.launcher.ui.local.LocalLocaleWrapper
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
+import com.eblan.launcher.ui.settings.produceIconPackInfosState
 import com.eblan.launcher.ui.settings.produceIsNotificationAccessGrantedState
 import java.util.Locale
 import com.eblan.launcher.common.R as commonR
@@ -571,5 +586,244 @@ private fun produceSupportedLanguageTagsState(): State<List<String>> {
         key1 = localeWrapper,
     ) {
         value = localeWrapper.getSupportedLanguageTags()
+    }
+}
+
+@Composable
+private fun CachingIconPackDialog(
+    // State
+    progress: Float,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Actions
+    onCancel: () -> Unit,
+) {
+    EblanDialog(
+        modifier = modifier,
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+        ),
+        onDismissRequest = {},
+    ) {
+        Text(
+            text = stringResource(R.string.caching_icon_pack),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Text(
+            text = stringResource(R.string.caching_icon_pack_description),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        if (progress > 0f) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text(
+                text = "${(progress * 100).toInt()}%",
+                modifier = Modifier.align(Alignment.End),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onCancel,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportIconPackInfoDialog(
+    // Layout and Appearance
+    modifier: Modifier = Modifier,
+    // Actions
+    onDismissRequest: () -> Unit,
+    onUpdateIconPackInfo: (String) -> Unit,
+) {
+    val packageManagerIconPacks by produceIconPackInfosState()
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.import_icon_pack),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        val currentIconPacks = packageManagerIconPacks
+
+        when {
+            currentIconPacks == null -> {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(EblanSpacing.medium),
+                )
+            }
+
+            currentIconPacks.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.no_icon_packs),
+                )
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(
+                        weight = 1f,
+                        fill = false,
+                    ),
+                ) {
+                    items(currentIconPacks) { currentPackageManagerIconPack ->
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = {
+                                Text(text = currentPackageManagerIconPack.label)
+                            },
+                            leadingContent = {
+                                AsyncImage(
+                                    model = currentPackageManagerIconPack.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                )
+                            },
+                            modifier = Modifier
+                                .clickable {
+                                    onUpdateIconPackInfo(currentPackageManagerIconPack.packageName)
+
+                                    onDismissRequest()
+                                }
+                                .fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectIconPackInfoDialog(
+    // Icon Pack Data
+    eblanIconPackInfos: List<EblanIconPackInfo>,
+    iconPackPackageName: String,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Actions
+    onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
+    onDismissRequest: () -> Unit,
+    onReset: () -> Unit,
+    onUpdateIconPackPackageName: (String) -> Unit,
+) {
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.select_icon_pack),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        when {
+            eblanIconPackInfos.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.please_import_an_icon_pack_first),
+                )
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(
+                        weight = 1f,
+                        fill = false,
+                    ),
+                ) {
+                    items(eblanIconPackInfos) { eblanIconPackInfo ->
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = {
+                                Text(text = eblanIconPackInfo.label.toString())
+                            },
+                            leadingContent = {
+                                AsyncImage(
+                                    model = eblanIconPackInfo.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                )
+                            },
+                            trailingContent = {
+                                IconButton(
+                                    onClick = {
+                                        onDeleteEblanIconPackInfo(eblanIconPackInfo)
+                                    },
+                                    enabled = iconPackPackageName != eblanIconPackInfo.packageName,
+                                ) {
+                                    Icon(
+                                        imageVector = EblanLauncherIcons.Delete,
+                                        contentDescription = null,
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .clickable {
+                                    onUpdateIconPackPackageName(
+                                        eblanIconPackInfo.packageName,
+                                    )
+
+                                    onDismissRequest()
+                                }
+                                .fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onReset()
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(R.string.reset))
+            }
+        }
     }
 }

@@ -30,24 +30,38 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,6 +72,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -65,16 +80,11 @@ import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.SearchBarPosition
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
-import com.eblan.launcher.feature.settings.search.dialog.AndroidSettingsSearchDialog
-import com.eblan.launcher.feature.settings.search.dialog.AppsAndShortcutsSettingsDialog
-import com.eblan.launcher.feature.settings.search.dialog.FilesSettingsDialog
-import com.eblan.launcher.feature.settings.search.dialog.PeopleSettingsDialog
-import com.eblan.launcher.feature.settings.search.dialog.SearchHistorySettingsDialog
-import com.eblan.launcher.feature.settings.search.dialog.WebSuggestionsSettingsDialog
-import com.eblan.launcher.feature.settings.search.dialog.getTitle
 import com.eblan.launcher.feature.settings.search.model.SearchSettingsUiState
+import com.eblan.launcher.ui.settings.LabeledSlider
 import com.eblan.launcher.ui.settings.SettingsCategoryText
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
+import com.eblan.launcher.ui.settings.SettingsSwitch
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
 import com.eblan.launcher.common.R as commonR
 import com.eblan.launcher.ui.R as uiR
@@ -693,4 +703,598 @@ private fun openAllFilesAccessSettings(context: Context) {
             // Ignore when no settings activity can handle the intent.
         }
     }
+}
+
+private val MAX_ANDROID_SETTINGS_RESULTS_RANGE = 2..10
+private val MAX_APP_RESULTS_RANGE = 2..20
+private val MAX_FILE_RESULTS_RANGE = 2..10
+private val MAX_PEOPLE_RESULTS_RANGE = 2..10
+private val MAX_SEARCH_HISTORY_ITEMS_RANGE = 2..10
+private val MAX_WEB_SUGGESTION_RESULTS_RANGE = 2..10
+private val WEB_SUGGESTION_TIMEOUT_MILLIS_RANGE = 500..5000
+private const val WEB_SUGGESTION_TIMEOUT_STEP = 250
+
+@Composable
+private fun AndroidSettingsSearchDialog(
+    maxAndroidSettingsResults: Int,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+    onUpdateAndroidSettingsSearch: (maxAndroidSettingsResults: Int) -> Unit,
+) {
+    var currentMaxAndroidSettingsResults by remember(maxAndroidSettingsResults) {
+        mutableIntStateOf(
+            maxAndroidSettingsResults.coerceIn(
+                MAX_ANDROID_SETTINGS_RESULTS_RANGE.first,
+                MAX_ANDROID_SETTINGS_RESULTS_RANGE.last,
+            ),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.android_settings),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.max_android_settings_results),
+            value = currentMaxAndroidSettingsResults,
+            valueRange = MAX_ANDROID_SETTINGS_RESULTS_RANGE,
+            onValueChange = { value ->
+                currentMaxAndroidSettingsResults = value
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateAndroidSettingsSearch(currentMaxAndroidSettingsResults)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppsAndShortcutsSettingsDialog(
+    enableShortcuts: Boolean,
+    maxAppResults: Int,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+    onUpdateAppsAndShortcutsSettings: (
+        enableShortcuts: Boolean,
+        maxAppResults: Int,
+    ) -> Unit,
+) {
+    var currentEnableShortcuts by remember(enableShortcuts) {
+        mutableStateOf(enableShortcuts)
+    }
+    var currentMaxAppResults by remember(maxAppResults) {
+        mutableIntStateOf(
+            maxAppResults.coerceIn(MAX_APP_RESULTS_RANGE.first, MAX_APP_RESULTS_RANGE.last),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.apps_and_shortcuts),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        SettingsSwitch(
+            title = stringResource(R.string.app_shortcuts),
+            subtitle = stringResource(R.string.include_matching_app_shortcuts_in_search_results),
+            checked = currentEnableShortcuts,
+            onCheckedChange = { checked ->
+                currentEnableShortcuts = checked
+            },
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.max_app_results),
+            value = currentMaxAppResults,
+            valueRange = MAX_APP_RESULTS_RANGE,
+            onValueChange = { value ->
+                currentMaxAppResults = value
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateAppsAndShortcutsSettings(currentEnableShortcuts, currentMaxAppResults)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilesSettingsDialog(
+    hasFilesPermission: Boolean,
+    maxFileResults: Int,
+    modifier: Modifier = Modifier,
+    onRequestFilesPermission: () -> Unit,
+    onDismissRequest: () -> Unit,
+    onUpdateFilesSettings: (maxFileResults: Int) -> Unit,
+) {
+    var currentMaxFileResults by remember(maxFileResults) {
+        mutableIntStateOf(
+            maxFileResults.coerceIn(MAX_FILE_RESULTS_RANGE.first, MAX_FILE_RESULTS_RANGE.last),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.files),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        if (hasFilesPermission) {
+            Text(
+                text = stringResource(R.string.files_permission_granted),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.files_permission_description),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            FilledTonalButton(
+                onClick = onRequestFilesPermission,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.grant_permission))
+            }
+        }
+
+        LabeledSlider(
+            label = stringResource(R.string.max_file_results),
+            value = currentMaxFileResults,
+            valueRange = MAX_FILE_RESULTS_RANGE,
+            onValueChange = { value ->
+                currentMaxFileResults = value
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateFilesSettings(currentMaxFileResults)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeopleSettingsDialog(
+    hasContactsPermission: Boolean,
+    maxPeopleResults: Int,
+    modifier: Modifier = Modifier,
+    onRequestContactsPermission: () -> Unit,
+    onDismissRequest: () -> Unit,
+    onUpdatePeopleSettings: (maxPeopleResults: Int) -> Unit,
+) {
+    var currentMaxPeopleResults by remember(maxPeopleResults) {
+        mutableIntStateOf(
+            maxPeopleResults.coerceIn(MAX_PEOPLE_RESULTS_RANGE.first, MAX_PEOPLE_RESULTS_RANGE.last),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.people),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        if (hasContactsPermission) {
+            Text(
+                text = stringResource(R.string.contacts_permission_granted),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.contacts_permission_description),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            FilledTonalButton(
+                onClick = onRequestContactsPermission,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.grant_permission))
+            }
+        }
+
+        LabeledSlider(
+            label = stringResource(R.string.max_people_results),
+            value = currentMaxPeopleResults,
+            valueRange = MAX_PEOPLE_RESULTS_RANGE,
+            onValueChange = { value ->
+                currentMaxPeopleResults = value
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdatePeopleSettings(currentMaxPeopleResults)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHistorySettingsDialog(
+    maxSearchHistoryItems: Int,
+    modifier: Modifier = Modifier,
+    onClearSearchHistory: () -> Unit,
+    onDismissRequest: () -> Unit,
+    onUpdateSearchHistorySettings: (maxSearchHistoryItems: Int) -> Unit,
+) {
+    var currentMaxSearchHistoryItems by remember(maxSearchHistoryItems) {
+        mutableIntStateOf(
+            maxSearchHistoryItems.coerceIn(
+                MAX_SEARCH_HISTORY_ITEMS_RANGE.first,
+                MAX_SEARCH_HISTORY_ITEMS_RANGE.last,
+            ),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.search_history),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.max_search_history_items),
+            value = currentMaxSearchHistoryItems,
+            valueRange = MAX_SEARCH_HISTORY_ITEMS_RANGE,
+            onValueChange = { value ->
+                currentMaxSearchHistoryItems = value
+            },
+        )
+
+        OutlinedButton(
+            onClick = onClearSearchHistory,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = stringResource(R.string.clear_search_history))
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateSearchHistorySettings(currentMaxSearchHistoryItems)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebSuggestionsSettingsDialog(
+    webSearchProviderType: WebSearchProviderType,
+    customWebSearchName: String,
+    customWebSearchUrl: String,
+    customWebSuggestionsUrl: String,
+    maxWebSuggestionResults: Int,
+    webSuggestionTimeoutMillis: Int,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+    onUpdateWebSuggestionsSettings: (
+        webSearchProviderType: WebSearchProviderType,
+        customWebSearchName: String,
+        customWebSearchUrl: String,
+        customWebSuggestionsUrl: String,
+        maxWebSuggestionResults: Int,
+        webSuggestionTimeoutMillis: Int,
+    ) -> Unit,
+) {
+    var currentWebSearchProviderType by remember(webSearchProviderType) {
+        mutableStateOf(webSearchProviderType)
+    }
+    var currentCustomWebSearchName by remember(customWebSearchName) {
+        mutableStateOf(customWebSearchName)
+    }
+    var currentCustomWebSearchUrl by remember(customWebSearchUrl) {
+        mutableStateOf(customWebSearchUrl)
+    }
+    var currentCustomWebSuggestionsUrl by remember(customWebSuggestionsUrl) {
+        mutableStateOf(customWebSuggestionsUrl)
+    }
+    var currentMaxWebSuggestionResults by remember(maxWebSuggestionResults) {
+        mutableIntStateOf(
+            maxWebSuggestionResults.coerceIn(
+                MAX_WEB_SUGGESTION_RESULTS_RANGE.first,
+                MAX_WEB_SUGGESTION_RESULTS_RANGE.last,
+            ),
+        )
+    }
+    var currentWebSuggestionTimeoutMillis by remember(webSuggestionTimeoutMillis) {
+        mutableIntStateOf(
+            webSuggestionTimeoutMillis.coerceIn(
+                WEB_SUGGESTION_TIMEOUT_MILLIS_RANGE.first,
+                WEB_SUGGESTION_TIMEOUT_MILLIS_RANGE.last,
+            ),
+        )
+    }
+    var isProviderDropdownExpanded by remember { mutableStateOf(false) }
+
+    val trimmedCustomWebSearchUrl = currentCustomWebSearchUrl.trim()
+    val trimmedCustomWebSuggestionsUrl = currentCustomWebSuggestionsUrl.trim()
+    val isCustomWebSearchUrlError =
+        currentWebSearchProviderType == WebSearchProviderType.Custom &&
+            trimmedCustomWebSearchUrl.isNotEmpty() &&
+            !trimmedCustomWebSearchUrl.startsWith("https://")
+    val isCustomWebSuggestionsUrlError =
+        currentWebSearchProviderType == WebSearchProviderType.Custom &&
+            trimmedCustomWebSuggestionsUrl.isNotEmpty() &&
+            !trimmedCustomWebSuggestionsUrl.startsWith("https://")
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.web_suggestions),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isProviderDropdownExpanded = true }
+                    .padding(vertical = EblanSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.web_search_provider),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Box {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = currentWebSearchProviderType.getTitle(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+
+                        Icon(
+                            imageVector = EblanLauncherIcons.ArrowDropDown,
+                            contentDescription = null,
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = isProviderDropdownExpanded,
+                        onDismissRequest = { isProviderDropdownExpanded = false },
+                    ) {
+                        WebSearchProviderType.entries.forEach { currentOption ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(text = currentOption.getTitle())
+                                },
+                                onClick = {
+                                    isProviderDropdownExpanded = false
+                                    currentWebSearchProviderType = currentOption
+                                },
+                                trailingIcon = if (currentOption == currentWebSearchProviderType) {
+                                    {
+                                        Icon(
+                                            imageVector = EblanLauncherIcons.Done,
+                                            contentDescription = null,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (currentWebSearchProviderType == WebSearchProviderType.Custom) {
+                OutlinedTextField(
+                    value = currentCustomWebSearchName,
+                    onValueChange = { updatedCustomWebSearchName ->
+                        currentCustomWebSearchName = updatedCustomWebSearchName
+                    },
+                    label = {
+                        Text(text = stringResource(R.string.custom_web_search_name))
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = currentCustomWebSearchUrl,
+                    onValueChange = { updatedCustomWebSearchUrl ->
+                        currentCustomWebSearchUrl = updatedCustomWebSearchUrl
+                    },
+                    label = {
+                        Text(text = stringResource(R.string.custom_web_search_url))
+                    },
+                    placeholder = {
+                        Text(text = stringResource(R.string.custom_web_search_url_placeholder))
+                    },
+                    isError = isCustomWebSearchUrlError,
+                    supportingText = if (isCustomWebSearchUrlError) {
+                        {
+                            Text(text = stringResource(R.string.custom_web_url_https_error))
+                        }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = currentCustomWebSuggestionsUrl,
+                    onValueChange = { updatedCustomWebSuggestionsUrl ->
+                        currentCustomWebSuggestionsUrl = updatedCustomWebSuggestionsUrl
+                    },
+                    label = {
+                        Text(text = stringResource(R.string.custom_web_suggestions_url))
+                    },
+                    placeholder = {
+                        Text(text = stringResource(R.string.custom_web_suggestions_url_placeholder))
+                    },
+                    isError = isCustomWebSuggestionsUrlError,
+                    supportingText = if (isCustomWebSuggestionsUrlError) {
+                        {
+                            Text(text = stringResource(R.string.custom_web_url_https_error))
+                        }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            LabeledSlider(
+                label = stringResource(R.string.max_web_suggestion_results),
+                value = currentMaxWebSuggestionResults,
+                valueRange = MAX_WEB_SUGGESTION_RESULTS_RANGE,
+                onValueChange = { updatedMaxWebSuggestionResults ->
+                    currentMaxWebSuggestionResults = updatedMaxWebSuggestionResults
+                },
+            )
+
+            LabeledSlider(
+                label = stringResource(R.string.web_suggestion_timeout),
+                value = currentWebSuggestionTimeoutMillis,
+                valueRange = WEB_SUGGESTION_TIMEOUT_MILLIS_RANGE,
+                step = WEB_SUGGESTION_TIMEOUT_STEP,
+                valueLabel = { timeoutMillis ->
+                    "$timeoutMillis ms"
+                },
+                onValueChange = { updatedWebSuggestionTimeoutMillis ->
+                    currentWebSuggestionTimeoutMillis = updatedWebSuggestionTimeoutMillis
+                },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                enabled = !isCustomWebSearchUrlError && !isCustomWebSuggestionsUrlError,
+                onClick = {
+                    onUpdateWebSuggestionsSettings(
+                        currentWebSearchProviderType,
+                        currentCustomWebSearchName.trim(),
+                        trimmedCustomWebSearchUrl,
+                        trimmedCustomWebSuggestionsUrl,
+                        currentMaxWebSuggestionResults,
+                        currentWebSuggestionTimeoutMillis,
+                    )
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebSearchProviderType.getTitle(): String = when (this) {
+    WebSearchProviderType.Google -> stringResource(R.string.web_search_provider_google)
+    WebSearchProviderType.DuckDuckGo -> stringResource(R.string.web_search_provider_duckduckgo)
+    WebSearchProviderType.Startpage -> stringResource(R.string.web_search_provider_startpage)
+    WebSearchProviderType.StartpageEu -> stringResource(R.string.web_search_provider_startpage_eu)
+    WebSearchProviderType.Kagi -> stringResource(R.string.web_search_provider_kagi)
+    WebSearchProviderType.Custom -> stringResource(R.string.web_search_provider_custom)
 }

@@ -20,8 +20,10 @@ package com.eblan.launcher.feature.settings.aiorganizer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,8 +34,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,16 +46,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
-import com.eblan.launcher.feature.settings.aiorganizer.dialog.AiOrganizerTextFieldDialog
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerSettingsUiState
 import com.eblan.launcher.ui.settings.SettingsCategoryText
 import com.eblan.launcher.ui.settings.SettingsColumnItem
@@ -440,6 +446,112 @@ private fun TestConnectionItem(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiOrganizerTextFieldDialog(
+    title: String,
+    label: String,
+    initialValue: String,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    errorText: String? = null,
+    singleLine: Boolean = true,
+    isSecret: Boolean = false,
+    isValueValid: (String) -> Boolean = { true },
+    onDismissRequest: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var value by remember(initialValue) { mutableStateOf(initialValue) }
+
+    var isSecretVisible by remember { mutableStateOf(false) }
+
+    val trimmedValue = value.trim()
+
+    val isError = !isValueValid(trimmedValue)
+
+    val visualTransformation = if (isSecret && !isSecretVisible) {
+        PasswordVisualTransformation()
+    } else {
+        VisualTransformation.None
+    }
+
+    val trailingIcon: (@Composable () -> Unit)? = if (isSecret) {
+        {
+            IconButton(
+                onClick = { isSecretVisible = !isSecretVisible },
+            ) {
+                Icon(
+                    imageVector = if (isSecretVisible) {
+                        EblanLauncherIcons.VisibilityOff
+                    } else {
+                        EblanLauncherIcons.Visibility
+                    },
+                    contentDescription = stringResource(R.string.toggle_api_key_visibility),
+                )
+            }
+        }
+    } else {
+        null
+    }
+
+    val supportingText: (@Composable () -> Unit)? = if (isError && errorText != null) {
+        {
+            Text(text = errorText)
+        }
+    } else {
+        null
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = { currentValue ->
+                value = currentValue
+            },
+            label = {
+                Text(text = label)
+            },
+            placeholder = {
+                Text(text = placeholder)
+            },
+            isError = isError,
+            supportingText = supportingText,
+            singleLine = singleLine,
+            minLines = if (singleLine) 1 else 3,
+            maxLines = if (singleLine) 1 else 6,
+            visualTransformation = visualTransformation,
+            trailingIcon = trailingIcon,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                enabled = !isError,
+                onClick = {
+                    onSave(trimmedValue)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.save))
             }
         }
     }

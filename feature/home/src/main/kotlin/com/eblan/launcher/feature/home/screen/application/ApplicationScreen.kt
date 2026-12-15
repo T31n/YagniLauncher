@@ -180,6 +180,10 @@ internal fun ApplicationScreen(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -560,6 +564,12 @@ internal fun ApplicationScreen(
                 onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
                 onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
                 onResetAppOrganizationPlan = onResetAppOrganizationPlan,
+                onClearAppDrawerOrganization = { clearTags, clearFolders ->
+                    if (clearTags) {
+                        selectedEblanApplicationInfoTagId = null
+                    }
+                    onClearAppDrawerOrganization(clearTags, clearFolders)
+                },
             )
         }
     }

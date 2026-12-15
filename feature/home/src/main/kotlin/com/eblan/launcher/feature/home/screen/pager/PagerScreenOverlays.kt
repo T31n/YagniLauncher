@@ -184,6 +184,10 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
 ) {
     val isVisibleFolderGridItems = folderGridItemEntries.isNotEmpty()
     val isVisibleFolderEblanApplicationInfos = folderEblanApplicationInfoEntries.isNotEmpty()
@@ -306,6 +310,7 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
             onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
             onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
             onResetAppOrganizationPlan = onResetAppOrganizationPlan,
+            onClearAppDrawerOrganization = onClearAppDrawerOrganization,
             onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
             onUpdateGridItemSource = onUpdateGridItemSource,
             onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
@@ -485,6 +490,10 @@ private fun ApplicationScreenOverlay(
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
+    onClearAppDrawerOrganization: (
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -555,6 +564,7 @@ private fun ApplicationScreenOverlay(
         onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
         onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
         onResetAppOrganizationPlan = onResetAppOrganizationPlan,
+        onClearAppDrawerOrganization = onClearAppDrawerOrganization,
         onDragFolderEblanApplicationInfo = { folderId, movingGridItem ->
             pagerScreenState.dragFolderEblanApplicationInfo(
                 // Data

@@ -49,6 +49,10 @@ internal class DefaultEblanApplicationInfoTagRepository @Inject constructor(priv
         eblanApplicationInfoTagDao.deleteEblanApplicationInfoTagEntity(eblanApplicationInfoTag.asEntity())
     }
 
+    override suspend fun deleteAllEblanApplicationInfoTags() {
+        eblanApplicationInfoTagDao.deleteAllEblanApplicationInfoTagEntities()
+    }
+
     override suspend fun updateEblanApplicationInfoTags(eblanApplicationInfoTags: List<EblanApplicationInfoTag>) {
         val entities = eblanApplicationInfoTags.map { currentEblanApplicationInfoTag ->
             currentEblanApplicationInfoTag.asEntity()
