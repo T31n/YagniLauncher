@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import com.eblan.launcher.feature.settings.settings.SettingsRoute
 
 fun NavGraphBuilder.settingsScreen(
+    onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
     onExperimental: () -> Unit,
     onFinish: () -> Unit,
@@ -34,6 +35,7 @@ fun NavGraphBuilder.settingsScreen(
     composable<SettingsRouteData> {
         SettingsRoute(
             // Navigation Actions
+            onAiOrganizer = onAiOrganizer,
             onAppDrawer = onAppDrawer,
             onExperimental = onExperimental,
             onFinish = onFinish,

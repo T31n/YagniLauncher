@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.data.repository
 
+import com.eblan.launcher.data.repository.impl.DefaultAiOrganizerRepository
 import com.eblan.launcher.data.repository.impl.DefaultApplicationInfoGridItemRepository
 import com.eblan.launcher.data.repository.impl.DefaultEblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.data.repository.impl.DefaultEblanApplicationInfoRepository
@@ -37,6 +38,7 @@ import com.eblan.launcher.data.repository.impl.DefaultShortcutInfoGridItemReposi
 import com.eblan.launcher.data.repository.impl.DefaultUserDataRepository
 import com.eblan.launcher.data.repository.impl.DefaultWebSuggestionRepository
 import com.eblan.launcher.data.repository.impl.DefaultWidgetGridItemRepository
+import com.eblan.launcher.domain.repository.AiOrganizerRepository
 import com.eblan.launcher.domain.repository.ApplicationInfoGridItemRepository
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
@@ -147,4 +149,8 @@ internal interface RepositoryModule {
     fun recentEblanApplicationInfoRepository(
         impl: DefaultRecentEblanApplicationInfoRepository,
     ): RecentEblanApplicationInfoRepository
+
+    @Binds
+    @Singleton
+    fun aiOrganizerRepository(impl: DefaultAiOrganizerRepository): AiOrganizerRepository
 }

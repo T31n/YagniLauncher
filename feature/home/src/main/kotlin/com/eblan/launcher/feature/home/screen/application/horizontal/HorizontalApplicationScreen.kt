@@ -118,10 +118,12 @@ internal fun HorizontalApplicationScreen(
     isSwiping: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
+    enableAiOrganizer: Boolean,
     onUpdateSelectedEblanApplicationInfoTagId: (Long?) -> Unit,
     onDismiss: () -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onTapSearchBar: () -> Unit,
+    onTapAiOrganizer: () -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -199,6 +201,7 @@ internal fun HorizontalApplicationScreen(
                 sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
+                enableAiOrganizer = enableAiOrganizer,
                 // Appearance
                 backgroundColor = backgroundColor,
                 customBackgroundColor = customBackgroundColor,
@@ -206,6 +209,7 @@ internal fun HorizontalApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
                 onTapSearchBar = onTapSearchBar,
+                onTapAiOrganizer = onTapAiOrganizer,
             )
         }
 
@@ -310,6 +314,7 @@ internal fun HorizontalApplicationScreen(
                 sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
+                enableAiOrganizer = enableAiOrganizer,
                 // Appearance
                 backgroundColor = backgroundColor,
                 customBackgroundColor = customBackgroundColor,
@@ -317,6 +322,7 @@ internal fun HorizontalApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
                 onTapSearchBar = onTapSearchBar,
+                onTapAiOrganizer = onTapAiOrganizer,
             )
         }
     }

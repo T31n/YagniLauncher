@@ -64,16 +64,19 @@ import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.HomeData
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
 import com.eblan.launcher.feature.home.dialog.TextDialog
+import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
@@ -147,6 +150,7 @@ internal fun HomeRoute(
             universalSearchResultFlow = viewModel.universalSearchResult,
             searchZeroStateFlow = viewModel.searchZeroState,
             getEblanApplicationInfosByTagFlow = viewModel.getEblanApplicationInfosByTag,
+            aiOrganizerUiStateFlow = viewModel.aiOrganizerUiState,
             // Screen and Settings Callbacks
             onUpdateScreen = viewModel::updateScreen,
             onSettings = onSettings,
@@ -209,6 +213,11 @@ internal fun HomeRoute(
             onCloseFolderEblanApplicationInfoEntries = viewModel::closeFolderEblanApplicationInfoEntries,
             onDeleteFolderEblanApplicationInfoGridItems = viewModel::deleteFolderEblanApplicationInfoGridItems,
             onUpdateGridItemsAfterMoveNewFolder = viewModel::updateGridItemsAfterMoveNewFolder,
+            // AI Organizer Callbacks
+            onGenerateAppOrganizationPlan = viewModel::generateAppOrganizationPlan,
+            onCancelAppOrganizationPlan = viewModel::cancelAppOrganizationPlan,
+            onApplyAppOrganizationPlan = viewModel::applyAppOrganizationPlan,
+            onResetAppOrganizationPlan = viewModel::resetAppOrganizationPlan,
         )
     }
 }
@@ -241,6 +250,7 @@ internal fun HomeScreen(
     universalSearchResultFlow: StateFlow<UniversalSearchResult>,
     searchZeroStateFlow: StateFlow<SearchZeroState>,
     getEblanApplicationInfosByTagFlow: StateFlow<GetEblanApplicationInfosByTag>,
+    aiOrganizerUiStateFlow: StateFlow<AiOrganizerUiState>,
     // Screen and Settings Callbacks
     onUpdateScreen: (Screen) -> Unit,
     onSettings: () -> Unit,
@@ -379,6 +389,16 @@ internal fun HomeScreen(
         folderGridItems: List<GridItem>,
         moveGridItemResult: MoveGridItemResult,
     ) -> Unit,
+    // AI Organizer Callbacks
+    onGenerateAppOrganizationPlan: (
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+    ) -> Unit,
+    onCancelAppOrganizationPlan: () -> Unit,
+    onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
+    onResetAppOrganizationPlan: () -> Unit,
 ) {
     val paddingValues = WindowInsets.systemBars
         .union(WindowInsets.displayCutout)
@@ -409,6 +429,7 @@ internal fun HomeScreen(
                 universalSearchResultFlow = universalSearchResultFlow,
                 searchZeroStateFlow = searchZeroStateFlow,
                 getEblanApplicationInfosByTagFlow = getEblanApplicationInfosByTagFlow,
+                aiOrganizerUiStateFlow = aiOrganizerUiStateFlow,
                 // Folder Entries
                 folderGridItemEntries = folderGridItemEntries,
                 folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
@@ -485,6 +506,11 @@ internal fun HomeScreen(
                 onShortcutsChanged = onShortcutsChanged,
                 // New Folder Actions
                 onUpdateGridItemsAfterMoveNewFolder = onUpdateGridItemsAfterMoveNewFolder,
+                // AI Organizer Actions
+                onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
+                onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
+                onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
+                onResetAppOrganizationPlan = onResetAppOrganizationPlan,
             )
         }
     }
@@ -510,6 +536,7 @@ private fun Success(
     universalSearchResultFlow: StateFlow<UniversalSearchResult>,
     searchZeroStateFlow: StateFlow<SearchZeroState>,
     getEblanApplicationInfosByTagFlow: StateFlow<GetEblanApplicationInfosByTag>,
+    aiOrganizerUiStateFlow: StateFlow<AiOrganizerUiState>,
     // Folder Entries
     folderGridItemEntries: List<FolderEntry>,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
@@ -664,6 +691,16 @@ private fun Success(
         folderGridItems: List<GridItem>,
         moveGridItemResult: MoveGridItemResult,
     ) -> Unit,
+    // AI Organizer Actions
+    onGenerateAppOrganizationPlan: (
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+    ) -> Unit,
+    onCancelAppOrganizationPlan: () -> Unit,
+    onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
+    onResetAppOrganizationPlan: () -> Unit,
 ) {
     val activity = LocalActivity.current
     val homeSettings = homeData.userData.homeSettings
@@ -716,6 +753,7 @@ private fun Success(
                     folderSettings = homeData.userData.folderSettings,
                     appDrawerSettings = homeData.userData.appDrawerSettings,
                     searchSettings = homeData.userData.searchSettings,
+                    aiOrganizerSettings = homeData.userData.aiOrganizerSettings,
                     gestureSettings = homeData.userData.gestureSettings,
                     syncData = homeData.userData.experimentalSettings.syncData,
                     lockMovement = homeData.userData.experimentalSettings.lockMovement,
@@ -741,6 +779,7 @@ private fun Success(
                     universalSearchResultFlow = universalSearchResultFlow,
                     searchZeroStateFlow = searchZeroStateFlow,
                     getEblanApplicationInfosByTagFlow = getEblanApplicationInfosByTagFlow,
+                    aiOrganizerUiStateFlow = aiOrganizerUiStateFlow,
                     // State
                     configureResultCode = configureResultCode,
                     moveGridItemResult = movedGridItemResult,
@@ -811,6 +850,10 @@ private fun Success(
                     onGetPinGridItem = onGetPinGridItem,
                     // Callbacks - General UI
                     onSettings = onSettings,
+                    onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
+                    onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
+                    onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
+                    onResetAppOrganizationPlan = onResetAppOrganizationPlan,
                 )
             }
 

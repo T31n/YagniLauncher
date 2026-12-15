@@ -20,7 +20,11 @@ package com.eblan.launcher.domain.repository
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoTagCrossRef
 
 interface EblanApplicationInfoTagCrossRefRepository {
+    suspend fun getEblanApplicationInfoTagCrossRefs(): List<EblanApplicationInfoTagCrossRef>
+
     suspend fun insertEblanApplicationInfoTagCrossRef(eblanApplicationInfoTagCrossRef: EblanApplicationInfoTagCrossRef)
+
+    suspend fun insertEblanApplicationInfoTagCrossRefs(eblanApplicationInfoTagCrossRefs: List<EblanApplicationInfoTagCrossRef>)
 
     suspend fun deleteEblanApplicationInfoTagCrossRef(
         componentName: String,

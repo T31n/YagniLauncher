@@ -69,6 +69,7 @@ internal fun SettingsRoute(
     // Layout
     modifier: Modifier = Modifier,
     // Navigation Actions
+    onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
     onExperimental: () -> Unit,
     onFinish: () -> Unit,
@@ -82,6 +83,7 @@ internal fun SettingsRoute(
         // Layout
         modifier = modifier,
         // Navigation Actions
+        onAiOrganizer = onAiOrganizer,
         onAppDrawer = onAppDrawer,
         onExperimental = onExperimental,
         onFinish = onFinish,
@@ -99,6 +101,7 @@ internal fun SettingsScreen(
     // Layout
     modifier: Modifier = Modifier,
     // Navigation Actions
+    onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
     onExperimental: () -> Unit,
     onFinish: () -> Unit,
@@ -239,6 +242,17 @@ internal fun SettingsScreen(
                     shape = EblanShapes.middle,
                     // Action
                     onClick = onSearch,
+                )
+
+                SettingsRowItem(
+                    // Content
+                    title = stringResource(commonR.string.ai_organizer),
+                    subtitle = stringResource(R.string.ai_organizer_subtitle),
+                    imageVector = EblanLauncherIcons.AutoAwesome,
+                    // Appearance
+                    shape = EblanShapes.middle,
+                    // Action
+                    onClick = onAiOrganizer,
                 )
 
                 SettingsRowItem(

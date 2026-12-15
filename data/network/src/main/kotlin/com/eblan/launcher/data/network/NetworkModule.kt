@@ -17,11 +17,13 @@
  */
 package com.eblan.launcher.data.network
 
+import android.content.Context
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import okhttp3.OkHttpClient
@@ -40,6 +42,18 @@ internal object NetworkModule {
         okHttpClient: OkHttpClient,
         @Dispatcher(EblanDispatchers.IO) ioDispatcher: CoroutineDispatcher,
     ): WebSuggestionDataSource = DefaultWebSuggestionDataSource(
+        okHttpClient = okHttpClient,
+        ioDispatcher = ioDispatcher,
+    )
+
+    @Provides
+    @Singleton
+    fun aiOrganizerDataSource(
+        @ApplicationContext context: Context,
+        okHttpClient: OkHttpClient,
+        @Dispatcher(EblanDispatchers.IO) ioDispatcher: CoroutineDispatcher,
+    ): AiOrganizerDataSource = DefaultAiOrganizerDataSource(
+        context = context,
         okHttpClient = okHttpClient,
         ioDispatcher = ioDispatcher,
     )

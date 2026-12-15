@@ -24,10 +24,23 @@ import com.eblan.launcher.domain.repository.EblanApplicationInfoTagCrossRefRepos
 import javax.inject.Inject
 
 internal class DefaultEblanApplicationInfoTagCrossRefRepository @Inject constructor(private val eblanApplicationInfoTagCrossRefDao: EblanApplicationInfoTagCrossRefDao) : EblanApplicationInfoTagCrossRefRepository {
+    override suspend fun getEblanApplicationInfoTagCrossRefs(): List<EblanApplicationInfoTagCrossRef> = eblanApplicationInfoTagCrossRefDao.getEblanApplicationInfoTagCrossRefEntities()
+        .map { currentEblanApplicationInfoTagCrossRefEntity ->
+            currentEblanApplicationInfoTagCrossRefEntity.asModel()
+        }
+
     override suspend fun insertEblanApplicationInfoTagCrossRef(eblanApplicationInfoTagCrossRef: EblanApplicationInfoTagCrossRef) {
         eblanApplicationInfoTagCrossRefDao.insertEblanApplicationInfoTagCrossRefEntity(
             eblanApplicationInfoTagCrossRef.asEntity(),
         )
+    }
+
+    override suspend fun insertEblanApplicationInfoTagCrossRefs(eblanApplicationInfoTagCrossRefs: List<EblanApplicationInfoTagCrossRef>) {
+        val entities = eblanApplicationInfoTagCrossRefs.map { currentEblanApplicationInfoTagCrossRef ->
+            currentEblanApplicationInfoTagCrossRef.asEntity()
+        }
+
+        eblanApplicationInfoTagCrossRefDao.insertEblanApplicationInfoTagCrossRefEntities(entities)
     }
 
     override suspend fun deleteEblanApplicationInfoTagCrossRef(
@@ -41,6 +54,12 @@ internal class DefaultEblanApplicationInfoTagCrossRefRepository @Inject construc
             tagId = tagId,
         )
     }
+
+    private fun EblanApplicationInfoTagCrossRefEntity.asModel(): EblanApplicationInfoTagCrossRef = EblanApplicationInfoTagCrossRef(
+        componentName = componentName,
+        serialNumber = serialNumber,
+        id = id,
+    )
 
     private fun EblanApplicationInfoTagCrossRef.asEntity(): EblanApplicationInfoTagCrossRefEntity = EblanApplicationInfoTagCrossRefEntity(
         componentName = componentName,

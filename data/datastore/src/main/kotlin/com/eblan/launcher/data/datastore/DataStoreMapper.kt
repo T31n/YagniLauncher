@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.data.datastore
 
+import com.eblan.launcher.data.datastore.proto.aiorganizer.AiOrganizerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
@@ -54,6 +55,7 @@ import com.eblan.launcher.domain.model.grid.HorizontalArrangement
 import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.grid.VerticalAlignment
 import com.eblan.launcher.domain.model.grid.VerticalArrangement
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
@@ -371,6 +373,26 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
     builder.enableRecentApps = enableRecentApps
     builder.enableSearchHistory = enableSearchHistory
     builder.maxSearchHistoryItems = maxSearchHistoryItems
+}.build()
+
+internal fun AiOrganizerSettingsProto.toAiOrganizerSettings(): AiOrganizerSettings = AiOrganizerSettings(
+    enableAiOrganizer = enableAiOrganizer,
+    baseUrl = baseUrl,
+    model = model,
+    apiKey = apiKey,
+    onlyUnorganizedApps = onlyUnorganizedApps,
+    reuseExistingGroups = reuseExistingGroups,
+    customSystemPrompt = customSystemPrompt,
+)
+
+internal fun AiOrganizerSettings.toAiOrganizerSettingsProto(): AiOrganizerSettingsProto = AiOrganizerSettingsProto.newBuilder().also { builder ->
+    builder.enableAiOrganizer = enableAiOrganizer
+    builder.baseUrl = baseUrl
+    builder.model = model
+    builder.apiKey = apiKey
+    builder.onlyUnorganizedApps = onlyUnorganizedApps
+    builder.reuseExistingGroups = reuseExistingGroups
+    builder.customSystemPrompt = customSystemPrompt
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->

@@ -32,9 +32,14 @@ internal class DefaultEblanApplicationInfoTagRepository @Inject constructor(priv
             }
         }
 
-    override suspend fun insertEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag) {
-        eblanApplicationInfoTagDao.insertEblanApplicationInfoTagEntity(eblanApplicationInfoTag.asEntity())
-    }
+    override suspend fun getEblanApplicationInfoTags(): List<EblanApplicationInfoTag> = eblanApplicationInfoTagDao.getEblanApplicationInfoTagEntities()
+        .map { currentEblanApplicationInfoTagEntity ->
+            currentEblanApplicationInfoTagEntity.asModel()
+        }
+
+    override suspend fun insertEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag): Long = eblanApplicationInfoTagDao.insertEblanApplicationInfoTagEntity(
+        eblanApplicationInfoTag.asEntity(),
+    )
 
     override suspend fun updateEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag) {
         eblanApplicationInfoTagDao.updateEblanApplicationInfoTagEntity(eblanApplicationInfoTag.asEntity())

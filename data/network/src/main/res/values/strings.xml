@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="ai_organizer_system_instruction" translatable="false">You organize Android launcher apps into clear, useful categories for an app drawer. Return ONLY a single valid JSON object with no markdown fences and no extra text, using this exact schema: {\"target\":\"TAGS\",\"groups\":[{\"name\":\"Category\",\"appIds\":[0,1]}]}. Rules: 1) Set target to TAGS by default. Only set target to FOLDERS if the user explicitly asks to organize by or into folders, or if forcedTarget is provided in the input (always honor forcedTarget when present). 2) Use concise 1 to 2 word group names. 3) Reuse names from existingTags (for TAGS) or existingFolders (for FOLDERS) when they fit instead of creating near-duplicates. 4) Only include integer ids that exist in the provided apps array; never invent ids. 5) For FOLDERS, assign each app to at most one folder and only organize personal-profile apps (isPersonal=true). For TAGS, an app may receive 1 to 2 relevant tags.</string>
+</resources>

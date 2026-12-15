@@ -26,8 +26,14 @@ import com.eblan.launcher.data.room.entity.EblanApplicationInfoTagCrossRefEntity
 @Dao
 interface EblanApplicationInfoTagCrossRefDao {
 
+    @Query("SELECT * FROM EblanApplicationInfoTagCrossRefEntity")
+    suspend fun getEblanApplicationInfoTagCrossRefEntities(): List<EblanApplicationInfoTagCrossRefEntity>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertEblanApplicationInfoTagCrossRefEntity(entity: EblanApplicationInfoTagCrossRefEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertEblanApplicationInfoTagCrossRefEntities(entities: List<EblanApplicationInfoTagCrossRefEntity>)
 
     @Query(
         """

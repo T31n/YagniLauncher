@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.domain.repository
 
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
 import com.eblan.launcher.domain.model.userdata.FolderSettings
@@ -82,9 +83,17 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
     }
 
     override suspend fun updateSearchSettings(searchSettings: SearchSettings) {
-        userDataFlow.update {
-            it.copy(
+        userDataFlow.update { currentUserData ->
+            currentUserData.copy(
                 searchSettings = searchSettings,
+            )
+        }
+    }
+
+    override suspend fun updateAiOrganizerSettings(aiOrganizerSettings: AiOrganizerSettings) {
+        userDataFlow.update { currentUserData ->
+            currentUserData.copy(
+                aiOrganizerSettings = aiOrganizerSettings,
             )
         }
     }

@@ -88,8 +88,10 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.EblanUserPageKey
 import com.eblan.launcher.domain.model.launcherapps.EblanUserType
+import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
@@ -100,9 +102,11 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
+import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.horizontal.HorizontalApplicationScreen
+import com.eblan.launcher.feature.home.screen.application.organizer.AiOrganizerBottomSheet
 import com.eblan.launcher.feature.home.screen.application.search.SearchScreen
 import com.eblan.launcher.feature.home.screen.application.vertical.VerticalApplicationScreen
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
@@ -133,6 +137,8 @@ internal fun ApplicationScreen(
     searchZeroState: SearchZeroState,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
+    aiOrganizerSettings: AiOrganizerSettings,
+    aiOrganizerUiState: AiOrganizerUiState,
     // Folder Settings
     folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
     folderCornerRadius: Int,
@@ -164,6 +170,16 @@ internal fun ApplicationScreen(
     onUpdateSearchQuery: (String) -> Unit,
     onSaveSearchHistory: (String) -> Unit,
     onDeleteSearchHistory: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onGenerateAppOrganizationPlan: (
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+    ) -> Unit,
+    onCancelAppOrganizationPlan: () -> Unit,
+    onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
+    onResetAppOrganizationPlan: () -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -216,6 +232,8 @@ internal fun ApplicationScreen(
     )
 
     var selectedEblanApplicationInfoTagId by remember { mutableStateOf<Long?>(null) }
+
+    var showAiOrganizerSheet by remember { mutableStateOf(false) }
 
     val currentEblanUserPageKey = remember(
         key1 = getEblanApplicationInfosByTag,
@@ -362,6 +380,7 @@ internal fun ApplicationScreen(
                             isSwiping = isSwiping,
                             isVisibleOverlay = isVisibleOverlay,
                             isVisibleSearchScreen = isVisibleSearchScreen,
+                            enableAiOrganizer = aiOrganizerSettings.enableAiOrganizer,
                             // Callbacks
                             onDismiss = onDismiss,
                             onDragEnd = onDragEnd,
@@ -371,6 +390,7 @@ internal fun ApplicationScreen(
                             onVerticalDrag = onVerticalDrag,
                             onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                             onTapSearchBar = onTapSearchBar,
+                            onTapAiOrganizer = { showAiOrganizerSheet = true },
                             onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                             onDragApplicationInfo = onDragApplicationInfo,
                             onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -422,12 +442,14 @@ internal fun ApplicationScreen(
                             isSwiping = isSwiping,
                             isVisibleOverlay = isVisibleOverlay,
                             isVisibleSearchScreen = isVisibleSearchScreen,
+                            enableAiOrganizer = aiOrganizerSettings.enableAiOrganizer,
                             onUpdateSelectedEblanApplicationInfoTagId = { currentSelectedEblanApplicationInfoTagId ->
                                 selectedEblanApplicationInfoTagId = currentSelectedEblanApplicationInfoTagId
                             },
                             onDismiss = onDismiss,
                             onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
                             onTapSearchBar = onTapSearchBar,
+                            onTapAiOrganizer = { showAiOrganizerSheet = true },
                             onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
                             onDragApplicationInfo = onDragApplicationInfo,
                             onLongPressApplicationInfo = onLongPressApplicationInfo,
@@ -518,6 +540,26 @@ internal fun ApplicationScreen(
                 onLongPressFolderApplicationInfo = onLongPressFolderApplicationInfo,
                 onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
                 onTapFolderApplicationInfo = onTapFolderApplicationInfo,
+            )
+        }
+
+        if (showAiOrganizerSheet) {
+            AiOrganizerBottomSheet(
+                aiOrganizerSettings = aiOrganizerSettings,
+                aiOrganizerUiState = aiOrganizerUiState,
+                onDismissRequest = { showAiOrganizerSheet = false },
+                onOpenSettings = onOpenSettings,
+                onGenerateAppOrganizationPlan = { currentPrompt, currentOnlyUnorganized, currentReuseExistingGroups ->
+                    onGenerateAppOrganizationPlan(
+                        aiOrganizerSettings,
+                        currentPrompt,
+                        currentOnlyUnorganized,
+                        currentReuseExistingGroups,
+                    )
+                },
+                onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
+                onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
+                onResetAppOrganizationPlan = onResetAppOrganizationPlan,
             )
         }
     }

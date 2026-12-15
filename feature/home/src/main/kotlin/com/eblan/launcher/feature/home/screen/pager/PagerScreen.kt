@@ -106,11 +106,13 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
@@ -130,6 +132,7 @@ import com.eblan.launcher.feature.home.component.PageIndicator
 import com.eblan.launcher.feature.home.component.SparkleGridLayout
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.pagerTransitionEffect
+import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.SharedElementKey
@@ -165,6 +168,7 @@ internal fun PagerScreen(
     folderSettings: FolderSettings,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
+    aiOrganizerSettings: AiOrganizerSettings,
     gestureSettings: GestureSettings,
     syncData: Boolean,
     lockMovement: Boolean,
@@ -190,6 +194,7 @@ internal fun PagerScreen(
     universalSearchResultFlow: StateFlow<UniversalSearchResult>,
     searchZeroStateFlow: StateFlow<SearchZeroState>,
     getEblanApplicationInfosByTagFlow: StateFlow<GetEblanApplicationInfosByTag>,
+    aiOrganizerUiStateFlow: StateFlow<AiOrganizerUiState>,
     // State
     configureResultCode: Int?,
     moveGridItemResult: MoveGridItemResult?,
@@ -332,6 +337,15 @@ internal fun PagerScreen(
     onGetPinGridItem: (PinItemRequestType) -> Unit,
     // Callbacks - General UI
     onSettings: () -> Unit,
+    onGenerateAppOrganizationPlan: (
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+    ) -> Unit,
+    onCancelAppOrganizationPlan: () -> Unit,
+    onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
+    onResetAppOrganizationPlan: () -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val androidLauncherAppsWrapper = LocalLauncherApps.current
@@ -1176,6 +1190,7 @@ internal fun PagerScreen(
             folderSettings = folderSettings,
             appDrawerSettings = appDrawerSettings,
             searchSettings = searchSettings,
+            aiOrganizerSettings = aiOrganizerSettings,
             lockMovement = lockMovement,
             animations = animations,
             textColor = textColor,
@@ -1194,6 +1209,7 @@ internal fun PagerScreen(
             universalSearchResultFlow = universalSearchResultFlow,
             searchZeroStateFlow = searchZeroStateFlow,
             getEblanApplicationInfosByTagFlow = getEblanApplicationInfosByTagFlow,
+            aiOrganizerUiStateFlow = aiOrganizerUiStateFlow,
             statusBarNotifications = statusBarNotifications,
             // State
             pagerScreenState = pagerScreenState,
@@ -1234,6 +1250,11 @@ internal fun PagerScreen(
             onDeleteSearchHistory = onDeleteSearchHistory,
             onGetEblanApplicationInfosByTagId = onGetEblanApplicationInfosByTagId,
             onGetEblanShortcutConfigsByLabel = onGetEblanShortcutConfigsByLabel,
+            onSettings = onSettings,
+            onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
+            onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
+            onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
+            onResetAppOrganizationPlan = onResetAppOrganizationPlan,
         )
 
         PagerScreenPopups(

@@ -1,0 +1,170 @@
+/*
+ *
+ *   Copyright 2023 Einstein Blanco
+ *
+ *   Licensed under the GNU General Public License v3.0 (the "License");
+ *   you may not use this file except in compliance with the License.
+ *   You may obtain a copy of the License at
+ *
+ *       https://www.gnu.org/licenses/gpl-3.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *   distributed under the License is distributed on an "AS IS" BASIS,
+ *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *   See the License for the specific language governing permissions and
+ *   limitations under the License.
+ *
+ */
+package com.eblan.launcher.domain.usecase.organizer
+
+import com.eblan.launcher.domain.common.Dispatcher
+import com.eblan.launcher.domain.common.EblanDispatchers
+import com.eblan.launcher.domain.model.organizer.AiOrganizerNetworkResult
+import com.eblan.launcher.domain.model.organizer.AppClassificationItem
+import com.eblan.launcher.domain.model.organizer.AppOrganizationTarget
+import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult
+import com.eblan.launcher.domain.model.organizer.RawProposedGroup
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
+import com.eblan.launcher.domain.repository.AiOrganizerRepository
+import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
+import com.eblan.launcher.domain.repository.EblanApplicationInfoTagCrossRefRepository
+import com.eblan.launcher.domain.repository.EblanApplicationInfoTagRepository
+import com.eblan.launcher.domain.repository.FolderEblanApplicationInfoRepository
+import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+/** Generates a validated, reviewable app-drawer organization plan using the configured BYOK AI endpoint. */
+class GenerateAppOrganizationPlanUseCase @Inject constructor(
+    private val eblanApplicationInfoRepository: EblanApplicationInfoRepository,
+    private val eblanApplicationInfoTagRepository: EblanApplicationInfoTagRepository,
+    private val eblanApplicationInfoTagCrossRefRepository: EblanApplicationInfoTagCrossRefRepository,
+    private val folderEblanApplicationInfoRepository: FolderEblanApplicationInfoRepository,
+    private val aiOrganizerRepository: AiOrganizerRepository,
+    @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
+) {
+    /**
+     * Collects visible applications, queries the AI provider in chunks, and reconciles the output
+     * into either a tag or folder plan.
+     */
+    suspend operator fun invoke(
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+        onBatchProgress: (currentBatch: Int, totalBatches: Int) -> Unit = { _, _ -> },
+    ): GenerateOrganizationPlanResult = withContext(defaultDispatcher) {
+        val visibleEblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos()
+            .filterNot { currentEblanApplicationInfo -> currentEblanApplicationInfo.isHidden }
+
+        if (visibleEblanApplicationInfos.isEmpty()) {
+            return@withContext GenerateOrganizationPlanResult.NoEligibleApps
+        }
+
+        val eblanApplicationInfoTags = eblanApplicationInfoTagRepository.getEblanApplicationInfoTags()
+        val taggedEblanApplicationInfoKeys = eblanApplicationInfoTagCrossRefRepository
+            .getEblanApplicationInfoTagCrossRefs()
+            .mapTo(mutableSetOf()) { currentEblanApplicationInfoTagCrossRef ->
+                currentEblanApplicationInfoTagCrossRef.serialNumber to currentEblanApplicationInfoTagCrossRef.componentName
+            }
+
+        val topLevelFolderEblanApplicationInfos = folderEblanApplicationInfoRepository
+            .getFolderEblanApplicationInfos()
+            .filter { currentFolderEblanApplicationInfo ->
+                currentFolderEblanApplicationInfo.folderId == null
+            }
+
+        val appClassificationItems = visibleEblanApplicationInfos
+            .mapIndexed { index, currentEblanApplicationInfo ->
+                AppClassificationItem(
+                    indexId = index,
+                    eblanApplicationInfo = currentEblanApplicationInfo,
+                    label = currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label,
+                    isPersonalProfile = currentEblanApplicationInfo.serialNumber == PERSONAL_USER_SERIAL_NUMBER,
+                    hasTag = (currentEblanApplicationInfo.serialNumber to currentEblanApplicationInfo.componentName) in taggedEblanApplicationInfoKeys,
+                    inFolder = currentEblanApplicationInfo.folderId != null,
+                )
+            }
+            .filter { currentAppClassificationItem ->
+                !onlyUnorganized || !currentAppClassificationItem.hasTag || !currentAppClassificationItem.inFolder
+            }
+
+        if (appClassificationItems.isEmpty()) {
+            return@withContext GenerateOrganizationPlanResult.NoEligibleApps
+        }
+
+        val existingTagNames = if (reuseExistingGroups) {
+            eblanApplicationInfoTags.map { currentEblanApplicationInfoTag ->
+                currentEblanApplicationInfoTag.name
+            }
+        } else {
+            emptyList()
+        }
+
+        val existingFolderNames = if (reuseExistingGroups) {
+            topLevelFolderEblanApplicationInfos.map { currentFolderEblanApplicationInfo ->
+                currentFolderEblanApplicationInfo.label
+            }
+        } else {
+            emptyList()
+        }
+
+        val appClassificationItemChunks = appClassificationItems.chunked(BATCH_SIZE)
+        var resolvedAppOrganizationTarget: AppOrganizationTarget? = null
+        val collectedRawProposedGroups = mutableListOf<RawProposedGroup>()
+        val carriedGroupNames = linkedSetOf<String>()
+
+        appClassificationItemChunks.forEachIndexed { batchIndex, currentAppClassificationItemChunk ->
+            onBatchProgress(batchIndex + 1, appClassificationItemChunks.size)
+
+            val aiOrganizerNetworkResult = aiOrganizerRepository.organizeApps(
+                baseUrl = aiOrganizerSettings.baseUrl,
+                model = aiOrganizerSettings.model,
+                apiKey = aiOrganizerSettings.apiKey,
+                userPrompt = prompt,
+                customSystemPrompt = aiOrganizerSettings.customSystemPrompt,
+                forcedTarget = resolvedAppOrganizationTarget,
+                apps = currentAppClassificationItemChunk,
+                existingTagNames = (existingTagNames + carriedGroupNames).distinct(),
+                existingFolderNames = (existingFolderNames + carriedGroupNames).distinct(),
+            )
+
+            when (aiOrganizerNetworkResult) {
+                is AiOrganizerNetworkResult.Failure -> {
+                    return@withContext GenerateOrganizationPlanResult.Failure(aiOrganizerNetworkResult.message)
+                }
+
+                is AiOrganizerNetworkResult.Success -> {
+                    resolvedAppOrganizationTarget = resolvedAppOrganizationTarget
+                        ?: aiOrganizerNetworkResult.result.target
+                    collectedRawProposedGroups += aiOrganizerNetworkResult.result.groups
+                    aiOrganizerNetworkResult.result.groups
+                        .map { currentRawProposedGroup -> currentRawProposedGroup.name.trim() }
+                        .filter { currentGroupName -> currentGroupName.isNotEmpty() }
+                        .forEach { currentGroupName -> carriedGroupNames += currentGroupName }
+                }
+            }
+        }
+
+        val finalAppOrganizationTarget = resolvedAppOrganizationTarget ?: AppOrganizationTarget.Tags
+        val appOrganizationPlan = buildAppOrganizationPlan(
+            appOrganizationTarget = finalAppOrganizationTarget,
+            rawProposedGroups = collectedRawProposedGroups,
+            appClassificationItems = appClassificationItems,
+            eblanApplicationInfoTags = eblanApplicationInfoTags,
+            topLevelFolderEblanApplicationInfos = topLevelFolderEblanApplicationInfos,
+            onlyUnorganized = onlyUnorganized,
+        )
+
+        if (appOrganizationPlan.groups.isEmpty()) {
+            GenerateOrganizationPlanResult.NoEligibleApps
+        } else {
+            GenerateOrganizationPlanResult.Success(appOrganizationPlan)
+        }
+    }
+
+    private companion object {
+        const val BATCH_SIZE = 70
+    }
+}

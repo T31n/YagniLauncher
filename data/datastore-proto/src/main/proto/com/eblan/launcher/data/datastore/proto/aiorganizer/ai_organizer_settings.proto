@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.aiorganizer";
+option java_multiple_files = true;
+
+message AiOrganizerSettingsProto {
+  optional bool enableAiOrganizer = 1;
+  optional string baseUrl = 2;
+  optional string model = 3;
+  optional string apiKey = 4;
+  optional bool onlyUnorganizedApps = 5;
+  optional bool reuseExistingGroups = 6;
+  optional string customSystemPrompt = 7;
+}

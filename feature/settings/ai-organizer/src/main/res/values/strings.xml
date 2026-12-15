@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="enable_ai_organizer">Enable AI Organizer</string>
+    <string name="enable_ai_organizer_subtitle">Show the AI organizer button in the app drawer</string>
+    <string name="provider_configuration">Provider Configuration</string>
+    <string name="base_url">Base URL</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Enter a valid http:// or https:// URL</string>
+    <string name="model">Model</string>
+    <string name="model_placeholder">Model identifier</string>
+    <string name="api_key">API Key</string>
+    <string name="api_key_placeholder">Optional for local endpoints</string>
+    <string name="api_key_configured">Configured</string>
+    <string name="not_set">Not set</string>
+    <string name="test_connection">Test Connection</string>
+    <string name="test_connection_idle">Verify your endpoint, model, and API key</string>
+    <string name="test_connection_testing">Testing connection…</string>
+    <string name="test_connection_success">Connection successful</string>
+    <string name="test_connection_missing_fields">Set Base URL and Model first</string>
+    <string name="behavior">Behavior</string>
+    <string name="only_unorganized_apps">Only Unorganized Apps</string>
+    <string name="only_unorganized_apps_subtitle">Skip apps that already have a tag or folder</string>
+    <string name="reuse_existing_groups">Reuse Existing Groups</string>
+    <string name="reuse_existing_groups_subtitle">Prefer adding apps to your existing tags or folders</string>
+    <string name="custom_instructions">Custom Instructions</string>
+    <string name="custom_instructions_placeholder">Optional extra instructions appended to the organizer prompt</string>
+    <string name="ai_organizer_privacy_notice">Bring your own OpenAI-compatible API endpoint. When organizing, only installed app names, package names, and existing group names are sent to your configured endpoint.</string>
+    <string name="toggle_api_key_visibility">Toggle API key visibility</string>
+</resources>

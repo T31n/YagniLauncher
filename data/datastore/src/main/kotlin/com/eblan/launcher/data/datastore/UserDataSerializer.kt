@@ -20,6 +20,7 @@ package com.eblan.launcher.data.datastore
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import com.eblan.launcher.data.datastore.proto.UserDataProto
+import com.eblan.launcher.data.datastore.proto.aiorganizer.AiOrganizerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
@@ -202,6 +203,16 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         maxSearchHistoryItems = 5
     }.build()
 
+    private val defaultAiOrganizerSettingsProto = AiOrganizerSettingsProto.newBuilder().apply {
+        enableAiOrganizer = false
+        baseUrl = ""
+        model = ""
+        apiKey = ""
+        onlyUnorganizedApps = true
+        reuseExistingGroups = true
+        customSystemPrompt = ""
+    }.build()
+
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {
         homeSettingsProto = defaultHomeSettingsProto
         appDrawerSettingsProto = defaultAppDrawerSettingsProto
@@ -210,6 +221,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         experimentalSettingsProto = defaultExperimentalSettings
         folderSettingsProto = defaultFolderSettingsProto
         searchSettingsProto = defaultSearchSettingsProto
+        aiOrganizerSettingsProto = defaultAiOrganizerSettingsProto
     }.build()
 
     override suspend fun readFrom(input: InputStream): UserDataProto = try {

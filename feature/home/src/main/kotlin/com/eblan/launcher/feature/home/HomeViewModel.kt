@@ -31,12 +31,14 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
+import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.model.search.SearchFileItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
@@ -66,6 +68,9 @@ import com.eblan.launcher.domain.usecase.launcherapps.ChangePackageUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.ChangeShortcutsUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.RemovePackageUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.SyncDataUseCase
+import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUseCase
+import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCase
+import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.page.CachePageItemsUseCase
 import com.eblan.launcher.domain.usecase.page.UpdatePageItemsUseCase
 import com.eblan.launcher.domain.usecase.pin.GetPinGridItemUseCase
@@ -74,6 +79,7 @@ import com.eblan.launcher.domain.usecase.search.GetSearchAppsAndShortcutsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchWebSuggestionItemsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchZeroStateUseCase
 import com.eblan.launcher.domain.usecase.search.SaveSearchHistoryUseCase
+import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
@@ -135,6 +141,9 @@ internal class HomeViewModel @Inject constructor(
     private val getRecursiveFolderEblanApplicationInfosUseCase: GetRecursiveFolderEblanApplicationInfosUseCase,
     private val deleteFolderEblanApplicationInfoGridItemsUseCase: DeleteFolderEblanApplicationInfoGridItemsUseCase,
     private val cleanupFolderGridItemsUseCase: CleanupFolderGridItemsUseCase,
+    private val generateAppOrganizationPlanUseCase: GenerateAppOrganizationPlanUseCase,
+    private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
+    private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
 ) : ViewModel() {
     val homeUiState = getHomeDataUseCase().map(HomeUiState::Success).stateIn(
         scope = viewModelScope,
@@ -147,9 +156,6 @@ internal class HomeViewModel @Inject constructor(
 
     private val _moveGridItemResult = MutableStateFlow<MoveGridItemResult?>(null)
     val movedGridItemResult = _moveGridItemResult.asStateFlow()
-
-    private val defaultDelay = 500L.milliseconds
-    private val moveDelay = 50L.milliseconds
 
     private val _pageItems = MutableStateFlow<List<PageItem>?>(null)
     val pageItems = _pageItems.asStateFlow()
@@ -178,7 +184,13 @@ internal class HomeViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
     private val _localUniversalSearchResults = MutableStateFlow(
-        emptyLocalUniversalSearchResults(query = ""),
+        LocalUniversalSearchResults(
+            query = "",
+            searchContactItems = emptyList(),
+            searchFileItems = emptyList(),
+            searchAndroidSettingItems = emptyList(),
+            searchWebSuggestionItems = emptyList(),
+        ),
     )
     val universalSearchResult = combine(
         getSearchAppsAndShortcutsUseCase(queryFlow = _searchQuery),
@@ -357,6 +369,11 @@ internal class HomeViewModel @Inject constructor(
     val moveFolderEblanApplicationInfoGridItemResult =
         _moveFolderEblanApplicationInfoGridItemResult.asStateFlow()
 
+    private val _aiOrganizerUiState = MutableStateFlow<AiOrganizerUiState>(AiOrganizerUiState.Idle)
+    val aiOrganizerUiState = _aiOrganizerUiState.asStateFlow()
+
+    private var aiOrganizerJob: Job? = null
+
     fun moveGridItem(
         movingGridItem: GridItem,
         x: Int,
@@ -369,7 +386,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             val moveGridItemResult = moveGridItemUseCase(
                 movingGridItem = movingGridItem,
@@ -399,7 +416,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             _resizeGridItem.update {
                 resizeGridItemUseCase(
@@ -427,7 +444,7 @@ internal class HomeViewModel @Inject constructor(
                 )
             }
 
-            delay(defaultDelay)
+            delay(DEFAULT_DELAY.milliseconds)
 
             _screen.update {
                 when (associate) {
@@ -456,7 +473,7 @@ internal class HomeViewModel @Inject constructor(
                 associate = associate,
             )
 
-            delay(defaultDelay)
+            delay(DEFAULT_DELAY.milliseconds)
 
             _screen.update {
                 Screen.Pager
@@ -532,7 +549,13 @@ internal class HomeViewModel @Inject constructor(
         _searchQuery.update { query }
         localSearchJob?.cancel()
         _localUniversalSearchResults.update {
-            emptyLocalUniversalSearchResults(query = query)
+            LocalUniversalSearchResults(
+                query = query,
+                searchContactItems = emptyList(),
+                searchFileItems = emptyList(),
+                searchAndroidSettingItems = emptyList(),
+                searchWebSuggestionItems = emptyList(),
+            )
         }
 
         if (query.isEmpty()) {
@@ -782,7 +805,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             val folderMoveGridItemResult = moveFolderGridItemUseCase(
                 columns = columns,
@@ -1011,7 +1034,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             val moveFolderEblanApplicationInfoGridItemResult =
                 moveFolderEblanApplicationInfoGridItemUseCase(
@@ -1144,6 +1167,73 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
+    fun generateAppOrganizationPlan(
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+    ) {
+        aiOrganizerJob?.cancel()
+        aiOrganizerJob = viewModelScope.launch {
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.Generating(
+                    currentBatch = 1,
+                    totalBatches = 1,
+                )
+            }
+
+            val generateOrganizationPlanResult = generateAppOrganizationPlanUseCase(
+                aiOrganizerSettings = aiOrganizerSettings,
+                prompt = prompt,
+                onlyUnorganized = onlyUnorganized,
+                reuseExistingGroups = reuseExistingGroups,
+                onBatchProgress = { currentBatch, totalBatches ->
+                    _aiOrganizerUiState.update {
+                        AiOrganizerUiState.Generating(
+                            currentBatch = currentBatch,
+                            totalBatches = totalBatches,
+                        )
+                    }
+                },
+            )
+
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.Generated(generateOrganizationPlanResult)
+            }
+        }
+    }
+
+    fun cancelAppOrganizationPlan() {
+        aiOrganizerJob?.cancel()
+        aiOrganizerJob = null
+        _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+    }
+
+    fun applyAppOrganizationPlan(appOrganizationPlan: AppOrganizationPlan) {
+        aiOrganizerJob?.cancel()
+        aiOrganizerJob = viewModelScope.launch {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
+
+            when (appOrganizationPlan) {
+                is AppOrganizationPlan.Tags -> {
+                    applyTagOrganizationPlanUseCase(appOrganizationPlan)
+                }
+
+                is AppOrganizationPlan.Folders -> {
+                    applyFolderOrganizationPlanUseCase(appOrganizationPlan)
+                }
+            }
+
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
+        }
+    }
+
+    fun resetAppOrganizationPlan() {
+        aiOrganizerJob?.cancel()
+        aiOrganizerJob = null
+        _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+    }
+
     private fun resetGridState() {
         _isVisibleOverlay.update {
             false
@@ -1162,16 +1252,6 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun emptyLocalUniversalSearchResults(
-        query: String,
-    ): LocalUniversalSearchResults = LocalUniversalSearchResults(
-        query = query,
-        searchContactItems = emptyList(),
-        searchFileItems = emptyList(),
-        searchAndroidSettingItems = emptyList(),
-        searchWebSuggestionItems = emptyList(),
-    )
-
     private data class LocalUniversalSearchResults(
         val query: String,
         val searchContactItems: List<SearchContactItem>,
@@ -1181,6 +1261,8 @@ internal class HomeViewModel @Inject constructor(
     )
 
     companion object {
+        private const val DEFAULT_DELAY = 500L
+        private const val MOVE_DELAY = 50L
         private const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
     }
 }
