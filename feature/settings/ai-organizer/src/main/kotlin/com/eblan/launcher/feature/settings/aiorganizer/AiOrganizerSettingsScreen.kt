@@ -59,7 +59,6 @@ import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerSettingsUiState
-import com.eblan.launcher.ui.settings.SettingsCategoryText
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsItemCard
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
@@ -177,8 +176,7 @@ private fun Success(
             title = stringResource(R.string.enable_ai_organizer),
             subtitle = stringResource(R.string.enable_ai_organizer_subtitle),
             checked = aiOrganizerSettings.enableAiOrganizer,
-            shape = EblanShapes.single,
-            imageVector = EblanLauncherIcons.AutoAwesome,
+            shape = EblanShapes.first,
             onClick = {
                 onUpdateAiOrganizerSettings(
                     aiOrganizerSettings.copy(
@@ -195,12 +193,10 @@ private fun Success(
             },
         )
 
-        SettingsCategoryText(text = stringResource(R.string.provider_configuration))
-
         SettingsColumnItem(
             title = stringResource(R.string.base_url),
             subtitle = baseUrlSubtitle,
-            shape = EblanShapes.first,
+            shape = EblanShapes.middle,
             onClick = { showBaseUrlDialog = true },
         )
 
@@ -218,63 +214,8 @@ private fun Success(
             onClick = { showApiKeyDialog = true },
         )
 
-        TestConnectionItem(
-            isProviderConfigured = isProviderConfigured,
-            aiConnectionTestResult = aiConnectionTestResult,
-            isTestingConnection = isTestingConnection,
-            onClick = {
-                if (!isTestingConnection) {
-                    onTestConnection(aiOrganizerSettings)
-                }
-            },
-        )
-
-        SettingsCategoryText(text = stringResource(R.string.behavior))
-
-        SettingsSwitchItem(
-            title = stringResource(R.string.only_unorganized_apps),
-            subtitle = stringResource(R.string.only_unorganized_apps_subtitle),
-            checked = aiOrganizerSettings.onlyUnorganizedApps,
-            shape = EblanShapes.first,
-            onClick = {
-                onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(
-                        onlyUnorganizedApps = !aiOrganizerSettings.onlyUnorganizedApps,
-                    ),
-                )
-            },
-            onCheckedChange = { currentOnlyUnorganizedApps ->
-                onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(
-                        onlyUnorganizedApps = currentOnlyUnorganizedApps,
-                    ),
-                )
-            },
-        )
-
-        SettingsSwitchItem(
-            title = stringResource(R.string.reuse_existing_groups),
-            subtitle = stringResource(R.string.reuse_existing_groups_subtitle),
-            checked = aiOrganizerSettings.reuseExistingGroups,
-            shape = EblanShapes.middle,
-            onClick = {
-                onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(
-                        reuseExistingGroups = !aiOrganizerSettings.reuseExistingGroups,
-                    ),
-                )
-            },
-            onCheckedChange = { currentReuseExistingGroups ->
-                onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(
-                        reuseExistingGroups = currentReuseExistingGroups,
-                    ),
-                )
-            },
-        )
-
         SettingsItemCard(
-            shape = EblanShapes.last,
+            shape = EblanShapes.middle,
             onClick = { showCustomInstructionsDialog = true },
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -294,6 +235,17 @@ private fun Success(
                 )
             }
         }
+
+        TestConnectionItem(
+            isProviderConfigured = isProviderConfigured,
+            aiConnectionTestResult = aiConnectionTestResult,
+            isTestingConnection = isTestingConnection,
+            onClick = {
+                if (!isTestingConnection) {
+                    onTestConnection(aiOrganizerSettings)
+                }
+            },
+        )
 
         Spacer(modifier = Modifier.height(EblanSpacing.medium))
 

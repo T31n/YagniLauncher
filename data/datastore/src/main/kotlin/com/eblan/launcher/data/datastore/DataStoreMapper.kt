@@ -380,8 +380,6 @@ internal fun AiOrganizerSettingsProto.toAiOrganizerSettings(): AiOrganizerSettin
     baseUrl = baseUrl,
     model = model,
     apiKey = apiKey,
-    onlyUnorganizedApps = onlyUnorganizedApps,
-    reuseExistingGroups = reuseExistingGroups,
     customSystemPrompt = customSystemPrompt,
 )
 
@@ -390,8 +388,6 @@ internal fun AiOrganizerSettings.toAiOrganizerSettingsProto(): AiOrganizerSettin
     builder.baseUrl = baseUrl
     builder.model = model
     builder.apiKey = apiKey
-    builder.onlyUnorganizedApps = onlyUnorganizedApps
-    builder.reuseExistingGroups = reuseExistingGroups
     builder.customSystemPrompt = customSystemPrompt
 }.build()
 

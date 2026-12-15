@@ -8,7 +8,5 @@ message AiOrganizerSettingsProto {
   optional string baseUrl = 2;
   optional string model = 3;
   optional string apiKey = 4;
-  optional bool onlyUnorganizedApps = 5;
-  optional bool reuseExistingGroups = 6;
-  optional string customSystemPrompt = 7;
+  optional string customSystemPrompt = 5;
 }

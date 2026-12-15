@@ -102,13 +102,9 @@ internal fun AiOrganizerBottomSheet(
 
     var showResetDialog by remember { mutableStateOf(false) }
 
-    var onlyUnorganized by remember(aiOrganizerSettings.onlyUnorganizedApps) {
-        mutableStateOf(aiOrganizerSettings.onlyUnorganizedApps)
-    }
+    var onlyUnorganized by remember { mutableStateOf(true) }
 
-    var reuseExistingGroups by remember(aiOrganizerSettings.reuseExistingGroups) {
-        mutableStateOf(aiOrganizerSettings.reuseExistingGroups)
-    }
+    var reuseExistingGroups by remember { mutableStateOf(true) }
 
     val isProviderConfigured =
         aiOrganizerSettings.baseUrl.isNotBlank() && aiOrganizerSettings.model.isNotBlank()
@@ -155,11 +151,6 @@ internal fun AiOrganizerBottomSheet(
                 isResetEnabled = aiOrganizerUiState !is AiOrganizerUiState.Generating &&
                     aiOrganizerUiState !is AiOrganizerUiState.Applying,
                 onResetClick = { showResetDialog = true },
-                onOpenSettings = {
-                    onResetAppOrganizationPlan()
-                    onDismissRequest()
-                    onOpenSettings()
-                },
             )
 
             when (aiOrganizerUiState) {
@@ -260,7 +251,6 @@ internal fun AiOrganizerBottomSheet(
 private fun AiOrganizerSheetHeader(
     isResetEnabled: Boolean,
     onResetClick: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -287,13 +277,6 @@ private fun AiOrganizerSheetHeader(
             Icon(
                 imageVector = EblanLauncherIcons.RestartAlt,
                 contentDescription = stringResource(R.string.ai_organizer_reset),
-            )
-        }
-
-        IconButton(onClick = onOpenSettings) {
-            Icon(
-                imageVector = EblanLauncherIcons.Settings,
-                contentDescription = stringResource(commonR.string.settings),
             )
         }
     }

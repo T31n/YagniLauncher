@@ -208,8 +208,6 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         baseUrl = ""
         model = ""
         apiKey = ""
-        onlyUnorganizedApps = true
-        reuseExistingGroups = true
         customSystemPrompt = ""
     }.build()
 

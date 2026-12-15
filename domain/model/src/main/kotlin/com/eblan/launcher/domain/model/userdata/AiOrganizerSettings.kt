@@ -22,7 +22,5 @@ data class AiOrganizerSettings(
     val baseUrl: String = "",
     val model: String = "",
     val apiKey: String = "",
-    val onlyUnorganizedApps: Boolean = true,
-    val reuseExistingGroups: Boolean = true,
     val customSystemPrompt: String = "",
 )
