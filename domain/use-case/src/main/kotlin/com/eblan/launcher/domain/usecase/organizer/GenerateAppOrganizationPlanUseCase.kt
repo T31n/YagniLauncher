@@ -134,6 +134,9 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
         appClassificationItemChunks.forEachIndexed { batchIndex, currentAppClassificationItemChunk ->
             onBatchProgress(batchIndex + 1, appClassificationItemChunks.size)
 
+            val unlockedChunk = filterUnlockedItems(currentAppClassificationItemChunk)
+            if (unlockedChunk.isEmpty()) return@forEachIndexed
+
             val aiOrganizerNetworkResult = aiOrganizerRepository.organizeApps(
                 baseUrl = aiOrganizerSettings.baseUrl,
                 model = aiOrganizerSettings.model,
@@ -141,7 +144,7 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
                 userPrompt = prompt,
                 customSystemPrompt = aiOrganizerSettings.customSystemPrompt,
                 forcedTarget = resolvedAppOrganizationTarget,
-                apps = currentAppClassificationItemChunk,
+                apps = unlockedChunk,
                 existingTagNames = (existingTagNames + carriedGroupNames).distinct(),
                 existingFolderNames = (existingFolderNames + carriedGroupNames).distinct(),
             )
@@ -163,11 +166,12 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
             }
         }
 
+        val unlockedAppClassificationItems = filterUnlockedItems(appClassificationItems)
         val finalAppOrganizationTarget = resolvedAppOrganizationTarget ?: AppOrganizationTarget.Tags
         val appOrganizationPlan = buildAppOrganizationPlan(
             appOrganizationTarget = finalAppOrganizationTarget,
             rawProposedGroups = collectedRawProposedGroups,
-            appClassificationItems = appClassificationItems,
+            appClassificationItems = unlockedAppClassificationItems,
             eblanApplicationInfoTags = eblanApplicationInfoTags,
             topLevelFolderEblanApplicationInfos = topLevelFolderEblanApplicationInfos,
             onlyUnorganized = onlyUnorganized,
@@ -177,6 +181,23 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
             GenerateOrganizationPlanResult.NoEligibleApps
         } else {
             GenerateOrganizationPlanResult.Success(appOrganizationPlan)
+        }
+    }
+
+    private suspend fun filterUnlockedItems(
+        appClassificationItems: List<AppClassificationItem>,
+    ): List<AppClassificationItem> {
+        val usersBySerialNumber = mutableMapOf<Long, EblanUser>()
+        return appClassificationItems.filter { currentAppClassificationItem ->
+            val eblanUser = usersBySerialNumber.getOrPut(
+                currentAppClassificationItem.eblanApplicationInfo.serialNumber,
+            ) {
+                launcherAppsWrapper.getUser(
+                    currentAppClassificationItem.eblanApplicationInfo.serialNumber,
+                )
+            }
+
+            !eblanUser.isPrivateSpaceLocked
         }
     }
 

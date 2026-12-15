@@ -59,7 +59,14 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
                         currentEblanApplicationInfo.serialNumber
                 }
 
-            var nextTagIndex = eblanApplicationInfoTagRepository.getEblanApplicationInfoTags()
+            val eblanApplicationInfoTags =
+                eblanApplicationInfoTagRepository.getEblanApplicationInfoTags()
+            val existingTagIds =
+                eblanApplicationInfoTags.mapTo(mutableSetOf()) { currentEblanApplicationInfoTag ->
+                    currentEblanApplicationInfoTag.id
+                }
+
+            var nextTagIndex = eblanApplicationInfoTags
                 .maxOfOrNull { currentEblanApplicationInfoTag ->
                     currentEblanApplicationInfoTag.index + 1
                 } ?: 0
@@ -74,6 +81,9 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
                     if (currentApps.isEmpty()) return@forEach
 
                     val tagId = currentProposedAppGroup.existingTagId
+                        ?.takeIf { currentExistingTagId ->
+                            currentExistingTagId in existingTagIds
+                        }
                         ?: eblanApplicationInfoTagRepository.insertEblanApplicationInfoTag(
                             EblanApplicationInfoTag(
                                 name = currentProposedAppGroup.name.trim(),

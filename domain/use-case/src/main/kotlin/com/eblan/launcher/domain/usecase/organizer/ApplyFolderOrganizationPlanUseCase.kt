@@ -55,6 +55,10 @@ class ApplyFolderOrganizationPlanUseCase @Inject constructor(
         folderGridItemTransaction.withTransaction {
             val folderEblanApplicationInfos =
                 folderEblanApplicationInfoRepository.getFolderEblanApplicationInfos()
+            val existingFolderIds =
+                folderEblanApplicationInfos.mapTo(mutableSetOf()) { currentFolderEblanApplicationInfo ->
+                    currentFolderEblanApplicationInfo.id
+                }
             val eblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos()
             val currentEblanApplicationInfosByKey =
                 eblanApplicationInfos.associateBy { currentEblanApplicationInfo ->
@@ -85,6 +89,9 @@ class ApplyFolderOrganizationPlanUseCase @Inject constructor(
                 if (currentEblanApplicationInfos.isEmpty()) return@forEach
 
                 val folderId = currentProposedAppGroup.existingFolderId
+                    ?.takeIf { currentExistingFolderId ->
+                        currentExistingFolderId in existingFolderIds
+                    }
                     ?: Uuid.random().toHexString().also { currentFolderId ->
                         newFolderEblanApplicationInfos += FolderEblanApplicationInfo(
                             id = currentFolderId,
