@@ -26,8 +26,8 @@ import com.eblan.launcher.domain.model.grid.Associate
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
-import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
 import com.eblan.launcher.domain.platform.FileManager
@@ -99,7 +99,7 @@ class SyncDataUseCase @Inject constructor(
 
             syncLauncherShortcuts()
 
-            syncIconPacks(generalSettings = userData.generalSettings)
+            syncIconPacks(iconsSettings = userData.iconsSettings)
 
             cleanupFolderGridItemsUseCase()
 
@@ -110,7 +110,7 @@ class SyncDataUseCase @Inject constructor(
     }
 
     /** Reconciles stored icon-pack entries with installed packages and refreshes active caches. */
-    private suspend fun syncIconPacks(generalSettings: GeneralSettings) {
+    private suspend fun syncIconPacks(iconsSettings: IconsSettings) {
         val personalEblanApplicationInfosByPackageName =
             eblanApplicationInfoRepository.getEblanApplicationInfos()
                 .filter { currentEblanApplicationInfo ->
@@ -128,7 +128,13 @@ class SyncDataUseCase @Inject constructor(
 
             if (eblanApplicationInfo == null) {
                 eblanIconPackInfoRepository.deleteEblanIconPackInfo(currentEblanIconPackInfo)
-            } else if (currentEblanIconPackInfo.packageName != generalSettings.iconPackPackageName) {
+
+                val iconPackDirectory = File(
+                    fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+                    currentEblanIconPackInfo.packageName,
+                )
+                fileManager.deleteDirectory(iconPackDirectory)
+            } else if (currentEblanIconPackInfo.packageName != iconsSettings.iconPackPackageName) {
                 val iconFile = File(
                     fileManager.getFilesDirectory(FileManager.ICONS_DIR),
                     iconKeyGenerator.getActivityIconKey(
@@ -153,13 +159,13 @@ class SyncDataUseCase @Inject constructor(
             }
         }
 
-        val activeIconPackPackageName = generalSettings.iconPackPackageName
+        val activeIconPackPackageName = iconsSettings.iconPackPackageName
 
         if (activeIconPackPackageName.isNotEmpty() &&
             activeIconPackPackageName !in personalEblanApplicationInfosByPackageName
         ) {
-            userDataRepository.updateGeneralSettings(
-                generalSettings.copy(iconPackPackageName = ""),
+            userDataRepository.updateIconsSettings(
+                iconsSettings.copy(iconPackPackageName = ""),
             )
         } else {
             updateIconPacksUseCase(
@@ -171,6 +177,7 @@ class SyncDataUseCase @Inject constructor(
     /** Synchronizes installed applications and their related shortcut-configuration records. */
     private suspend fun syncApplicationsAndShortcutConfigs(userData: UserData) {
         val generalSettings = userData.generalSettings
+        val iconsSettings = userData.iconsSettings
         val newEblanShortcutConfigs = mutableSetOf<EblanShortcutConfig>()
         val newApplicationInfoGridItems = mutableListOf<ApplicationInfoGridItem>()
 
@@ -181,10 +188,10 @@ class SyncDataUseCase @Inject constructor(
 
         val newSyncEblanApplicationInfos = buildList {
             launcherAppsWrapper.getActivityListWithCacheIcons(
-                iconTint = generalSettings.iconTint,
+                iconTint = iconsSettings.iconTint,
                 colorSource = generalSettings.colorSource,
                 customSeedColor = generalSettings.customSeedColor,
-                iconShape = generalSettings.iconShape,
+                iconShape = iconsSettings.iconShape,
                 theme = generalSettings.theme,
                 colorSchemeSettings = generalSettings.colorSchemeSettings,
             )

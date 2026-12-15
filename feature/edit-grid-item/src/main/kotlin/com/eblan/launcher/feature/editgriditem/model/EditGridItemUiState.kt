@@ -19,6 +19,7 @@ package com.eblan.launcher.feature.editgriditem.model
 
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 
 internal sealed interface EditGridItemUiState {
     data object Loading : EditGridItemUiState
@@ -26,5 +27,6 @@ internal sealed interface EditGridItemUiState {
     data class Success(
         val gridItem: GridItem?,
         val generalSettings: GeneralSettings,
+        val iconsSettings: IconsSettings,
     ) : EditGridItemUiState
 }

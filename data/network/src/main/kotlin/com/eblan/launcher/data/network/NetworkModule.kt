@@ -57,4 +57,16 @@ internal object NetworkModule {
         okHttpClient = okHttpClient,
         ioDispatcher = ioDispatcher,
     )
+
+    @Provides
+    @Singleton
+    fun aiIconsDataSource(
+        @ApplicationContext context: Context,
+        okHttpClient: OkHttpClient,
+        @Dispatcher(EblanDispatchers.IO) ioDispatcher: CoroutineDispatcher,
+    ): AiIconsDataSource = DefaultAiIconsDataSource(
+        promptTemplate = context.getString(R.string.ai_icons_prompt_instruction),
+        okHttpClient = okHttpClient,
+        ioDispatcher = ioDispatcher,
+    )
 }

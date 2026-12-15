@@ -64,6 +64,7 @@ internal class EditGridItemViewModel @Inject constructor(
         EditGridItemUiState.Success(
             gridItem = gridItem,
             generalSettings = userData.generalSettings,
+            iconsSettings = userData.iconsSettings,
         )
     }.onStart {
         getGridItem()

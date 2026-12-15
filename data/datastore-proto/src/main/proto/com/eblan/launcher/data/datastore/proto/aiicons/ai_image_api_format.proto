@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.aiicons";
+option java_multiple_files = true;
+
+enum AiImageApiFormatProto {
+  AiImageApiFormatChatCompletions = 0;
+  AiImageApiFormatOpenAiImageEdits = 1;
+}

@@ -26,4 +26,5 @@ data class UserData(
     val folderSettings: FolderSettings,
     val searchSettings: SearchSettings,
     val aiOrganizerSettings: AiOrganizerSettings = AiOrganizerSettings(),
+    val iconsSettings: IconsSettings = IconsSettings(),
 )

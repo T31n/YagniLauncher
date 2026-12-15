@@ -19,6 +19,7 @@ package com.eblan.launcher.feature.editfolderapplicationinfo.model
 
 import com.eblan.launcher.domain.model.folder.FolderEblanApplicationInfo
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 
 internal sealed interface EditFolderApplicationInfoUiState {
     data object Loading : EditFolderApplicationInfoUiState
@@ -26,5 +27,6 @@ internal sealed interface EditFolderApplicationInfoUiState {
     data class Success(
         val folderEblanApplicationInfo: FolderEblanApplicationInfo?,
         val generalSettings: GeneralSettings,
+        val iconsSettings: IconsSettings,
     ) : EditFolderApplicationInfoUiState
 }

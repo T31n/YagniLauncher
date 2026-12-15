@@ -155,7 +155,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
                     }
 
                     val iconPackFilePaths = getIconPackFilePaths(
-                        iconPackPackageName = userData.generalSettings.iconPackPackageName,
+                        activeIconSource = userData.iconsSettings.activeIconSource,
                         componentNames = (
                             matchedEblanApplicationInfos.map { currentEblanApplicationInfo ->
                                 currentEblanApplicationInfo.componentName

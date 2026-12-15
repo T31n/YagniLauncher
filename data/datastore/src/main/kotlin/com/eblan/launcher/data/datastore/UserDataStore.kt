@@ -27,6 +27,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import kotlinx.coroutines.flow.map
@@ -43,6 +44,7 @@ class UserDataStore @Inject constructor(private val dataStore: DataStore<UserDat
             folderSettings = currentUserDataProto.folderSettingsProto.toFolderSettings(),
             searchSettings = currentUserDataProto.searchSettingsProto.toSearchSettings(),
             aiOrganizerSettings = currentUserDataProto.aiOrganizerSettingsProto.toAiOrganizerSettings(),
+            iconsSettings = currentUserDataProto.iconsSettingsProto.toIconsSettings(),
         )
     }
 
@@ -106,6 +108,14 @@ class UserDataStore @Inject constructor(private val dataStore: DataStore<UserDat
         dataStore.updateData { currentUserDataProto ->
             currentUserDataProto.copy {
                 aiOrganizerSettingsProto = aiOrganizerSettings.toAiOrganizerSettingsProto()
+            }
+        }
+    }
+
+    suspend fun updateIconsSettings(iconsSettings: IconsSettings) {
+        dataStore.updateData { currentUserDataProto ->
+            currentUserDataProto.copy {
+                iconsSettingsProto = iconsSettings.toIconsSettingsProto()
             }
         }
     }

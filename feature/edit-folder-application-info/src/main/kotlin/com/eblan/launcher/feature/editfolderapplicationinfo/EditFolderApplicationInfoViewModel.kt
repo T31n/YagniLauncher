@@ -62,6 +62,7 @@ internal class EditFolderApplicationInfoViewModel @Inject constructor(
         EditFolderApplicationInfoUiState.Success(
             folderEblanApplicationInfo = folderEblanApplicationInfo,
             generalSettings = userData.generalSettings,
+            iconsSettings = userData.iconsSettings,
         )
     }.onStart {
         getFolderApplicationInfo()

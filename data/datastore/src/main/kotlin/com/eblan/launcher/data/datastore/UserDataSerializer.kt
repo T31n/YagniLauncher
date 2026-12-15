@@ -20,6 +20,8 @@ package com.eblan.launcher.data.datastore
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import com.eblan.launcher.data.datastore.proto.UserDataProto
+import com.eblan.launcher.data.datastore.proto.aiicons.AiIconsSettingsProto
+import com.eblan.launcher.data.datastore.proto.aiicons.AiImageApiFormatProto
 import com.eblan.launcher.data.datastore.proto.aiorganizer.AiOrganizerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
@@ -45,6 +47,7 @@ import com.eblan.launcher.data.datastore.proto.home.PagerTransitionEffectProto
 import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
+import com.eblan.launcher.data.datastore.proto.icons.IconsSettingsProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
 import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
@@ -64,9 +67,6 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         colorSchemePaletteStyleProto = ColorSchemePaletteStyleProto.ColorSchemePaletteStyleTonalSpot
         colorSchemeContrastPresetProto = ColorSchemeContrastPresetProto.ColorSchemeContrastPresetStandard
         amoledBlack = false
-        iconPackPackageName = ""
-        iconTint = false
-        iconShapeProto = IconShapeProto.IconShapeNone
     }.build()
 
     private val defaultGridItemSettingsProto = GridItemSettingsProto.newBuilder().apply {
@@ -211,6 +211,23 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         customSystemPrompt = ""
     }.build()
 
+    private val defaultAiIconsSettingsProto = AiIconsSettingsProto.newBuilder().apply {
+        enableAiIcons = false
+        useOrganizerCredentials = true
+        baseUrl = ""
+        model = ""
+        apiKey = ""
+        apiFormatProto = AiImageApiFormatProto.AiImageApiFormatChatCompletions
+    }.build()
+
+    private val defaultIconsSettingsProto = IconsSettingsProto.newBuilder().apply {
+        iconPackPackageName = ""
+        aiIconsName = ""
+        iconTint = false
+        iconShapeProto = IconShapeProto.IconShapeNone
+        aiIconsSettingsProto = defaultAiIconsSettingsProto
+    }.build()
+
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {
         homeSettingsProto = defaultHomeSettingsProto
         appDrawerSettingsProto = defaultAppDrawerSettingsProto
@@ -220,6 +237,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         folderSettingsProto = defaultFolderSettingsProto
         searchSettingsProto = defaultSearchSettingsProto
         aiOrganizerSettingsProto = defaultAiOrganizerSettingsProto
+        iconsSettingsProto = defaultIconsSettingsProto
     }.build()
 
     override suspend fun readFrom(input: InputStream): UserDataProto = try {

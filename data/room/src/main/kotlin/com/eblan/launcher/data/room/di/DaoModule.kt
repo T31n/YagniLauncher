@@ -18,6 +18,7 @@
 package com.eblan.launcher.data.room.di
 
 import com.eblan.launcher.data.room.EblanDatabase
+import com.eblan.launcher.data.room.dao.AiIconsDao
 import com.eblan.launcher.data.room.dao.ApplicationInfoGridItemDao
 import com.eblan.launcher.data.room.dao.EblanAppWidgetProviderInfoDao
 import com.eblan.launcher.data.room.dao.EblanApplicationInfoDao
@@ -107,4 +108,8 @@ internal object DaoModule {
     @Provides
     @Singleton
     fun recentEblanApplicationInfoDao(eblanDatabase: EblanDatabase): RecentEblanApplicationInfoDao = eblanDatabase.recentEblanApplicationInfoDao()
+
+    @Provides
+    @Singleton
+    fun aiIconsDao(eblanDatabase: EblanDatabase): AiIconsDao = eblanDatabase.aiIconsDao()
 }

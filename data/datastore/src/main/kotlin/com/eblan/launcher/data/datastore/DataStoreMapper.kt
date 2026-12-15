@@ -17,6 +17,8 @@
  */
 package com.eblan.launcher.data.datastore
 
+import com.eblan.launcher.data.datastore.proto.aiicons.AiIconsSettingsProto
+import com.eblan.launcher.data.datastore.proto.aiicons.AiImageApiFormatProto
 import com.eblan.launcher.data.datastore.proto.aiorganizer.AiOrganizerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
@@ -46,6 +48,7 @@ import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalAlignmentProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
+import com.eblan.launcher.data.datastore.proto.icons.IconsSettingsProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
 import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
@@ -55,6 +58,8 @@ import com.eblan.launcher.domain.model.grid.HorizontalArrangement
 import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.grid.VerticalAlignment
 import com.eblan.launcher.domain.model.grid.VerticalArrangement
+import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
@@ -74,6 +79,7 @@ import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
@@ -157,9 +163,6 @@ internal fun GeneralSettingsProto.toGeneralSettings(): GeneralSettings = General
     systemBarsTheme = systemBarsThemeProto.toTheme(),
     colorSource = colorSourceProto.toColorSource(),
     customSeedColor = customSeedColor,
-    iconPackPackageName = iconPackPackageName,
-    iconTint = iconTint,
-    iconShape = iconShapeProto.toIconShape(),
     colorSchemeSettings = ColorSchemeSettings(
         paletteStyle = colorSchemePaletteStyleProto.toColorSchemePaletteStyle(),
         contrastPreset = colorSchemeContrastPresetProto.toColorSchemeContrastPreset(),
@@ -241,9 +244,6 @@ internal fun GeneralSettings.toGeneralSettingsProto(): GeneralSettingsProto = Ge
     builder.systemBarsThemeProto = systemBarsTheme.toThemeProto()
     builder.colorSourceProto = colorSource.toColorSourceProto()
     builder.customSeedColor = customSeedColor
-    builder.iconPackPackageName = iconPackPackageName
-    builder.iconTint = iconTint
-    builder.iconShapeProto = iconShape.toIconShapeProto()
     builder.colorSchemePaletteStyleProto =
         colorSchemeSettings.paletteStyle.toColorSchemePaletteStyleProto()
     builder.colorSchemeContrastPresetProto =
@@ -389,6 +389,40 @@ internal fun AiOrganizerSettings.toAiOrganizerSettingsProto(): AiOrganizerSettin
     builder.model = model
     builder.apiKey = apiKey
     builder.customSystemPrompt = customSystemPrompt
+}.build()
+
+internal fun IconsSettingsProto.toIconsSettings(): IconsSettings = IconsSettings(
+    iconPackPackageName = iconPackPackageName,
+    aiIconsName = aiIconsName,
+    iconTint = iconTint,
+    iconShape = iconShapeProto.toIconShape(),
+    aiIconsSettings = aiIconsSettingsProto.toAiIconsSettings(),
+)
+
+internal fun IconsSettings.toIconsSettingsProto(): IconsSettingsProto = IconsSettingsProto.newBuilder().also { builder ->
+    builder.iconPackPackageName = iconPackPackageName
+    builder.aiIconsName = aiIconsName
+    builder.iconTint = iconTint
+    builder.iconShapeProto = iconShape.toIconShapeProto()
+    builder.aiIconsSettingsProto = aiIconsSettings.toAiIconsSettingsProto()
+}.build()
+
+internal fun AiIconsSettingsProto.toAiIconsSettings(): AiIconsSettings = AiIconsSettings(
+    enableAiIcons = enableAiIcons,
+    useOrganizerCredentials = useOrganizerCredentials,
+    baseUrl = baseUrl,
+    model = model,
+    apiKey = apiKey,
+    apiFormat = apiFormatProto.toAiImageApiFormat(),
+)
+
+internal fun AiIconsSettings.toAiIconsSettingsProto(): AiIconsSettingsProto = AiIconsSettingsProto.newBuilder().also { builder ->
+    builder.enableAiIcons = enableAiIcons
+    builder.useOrganizerCredentials = useOrganizerCredentials
+    builder.baseUrl = baseUrl
+    builder.model = model
+    builder.apiKey = apiKey
+    builder.apiFormatProto = apiFormat.toAiImageApiFormatProto()
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->
@@ -812,4 +846,17 @@ private fun WebSearchProviderType.toWebSearchProviderTypeProto(): WebSearchProvi
     WebSearchProviderType.StartpageEu -> WebSearchProviderTypeProto.WebSearchProviderTypeStartpageEu
     WebSearchProviderType.Kagi -> WebSearchProviderTypeProto.WebSearchProviderTypeKagi
     WebSearchProviderType.Custom -> WebSearchProviderTypeProto.WebSearchProviderTypeCustom
+}
+
+private fun AiImageApiFormatProto.toAiImageApiFormat(): AiImageApiFormat = when (this) {
+    AiImageApiFormatProto.AiImageApiFormatChatCompletions,
+    AiImageApiFormatProto.UNRECOGNIZED,
+    -> AiImageApiFormat.ChatCompletions
+
+    AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits -> AiImageApiFormat.OpenAiImageEdits
+}
+
+private fun AiImageApiFormat.toAiImageApiFormatProto(): AiImageApiFormatProto = when (this) {
+    AiImageApiFormat.ChatCompletions -> AiImageApiFormatProto.AiImageApiFormatChatCompletions
+    AiImageApiFormat.OpenAiImageEdits -> AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits
 }

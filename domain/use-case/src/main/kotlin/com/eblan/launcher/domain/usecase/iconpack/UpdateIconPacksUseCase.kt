@@ -58,7 +58,9 @@ class UpdateIconPacksUseCase @Inject constructor(
         onProgress: (Float) -> Unit = {},
     ) {
         withContext(ioDispatcher) {
-            val generalSettings = userDataRepository.userDataFlow.first().generalSettings
+            val userData = userDataRepository.userDataFlow.first()
+            val generalSettings = userData.generalSettings
+            val iconsSettings = userData.iconsSettings
 
             val eblanApplicationInfo =
                 eblanApplicationInfoRepository.getEblanApplicationInfosByPackageName(
@@ -73,6 +75,7 @@ class UpdateIconPacksUseCase @Inject constructor(
                         currentFastLauncherAppsActivityInfo.componentName
                     },
                     generalSettings = generalSettings,
+                    iconsSettings = iconsSettings,
                     fileManager = fileManager,
                     iconPackManager = iconPackManager,
                     iconKeyGenerator = iconKeyGenerator,

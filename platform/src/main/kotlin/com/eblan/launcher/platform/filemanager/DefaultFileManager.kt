@@ -45,22 +45,44 @@ internal class DefaultFileManager @Inject constructor(
         name: String,
         byteArray: ByteArray,
     ): String? = withContext(ioDispatcher) {
-        val file = File(directory, name)
+        if (!directory.exists() && !directory.mkdirs()) {
+            return@withContext null
+        }
 
+        val file = File(directory, name)
         val oldFile = readFileBytes(file)
 
         if (oldFile.contentEquals(byteArray)) {
             file.absolutePath
         } else {
+            val tempFile = File(directory, "$name.tmp")
+
             try {
-                FileOutputStream(file).use { fos ->
+                FileOutputStream(tempFile).use { fos ->
                     fos.write(byteArray)
+                    fos.flush()
                 }
 
-                file.absolutePath
+                if (tempFile.renameTo(file)) {
+                    file.absolutePath
+                } else if (file.exists() && file.delete() && tempFile.renameTo(file)) {
+                    file.absolutePath
+                } else {
+                    tempFile.delete()
+                    null
+                }
             } catch (_: IOException) {
+                tempFile.delete()
                 null
             }
+        }
+    }
+
+    override suspend fun deleteDirectory(directory: File): Boolean = withContext(ioDispatcher) {
+        if (!directory.exists()) {
+            true
+        } else {
+            directory.deleteRecursively()
         }
     }
 

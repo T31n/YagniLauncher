@@ -103,7 +103,7 @@ class GetSearchZeroStateUseCase @Inject constructor(
 
         val iconPackFilePaths = if (recentEblanApplicationItems.isNotEmpty()) {
             getIconPackFilePaths(
-                iconPackPackageName = userData.generalSettings.iconPackPackageName,
+                activeIconSource = userData.iconsSettings.activeIconSource,
                 componentNames = recentEblanApplicationItems.map { currentItem ->
                     currentItem.eblanApplicationInfo.componentName
                 }.distinct(),

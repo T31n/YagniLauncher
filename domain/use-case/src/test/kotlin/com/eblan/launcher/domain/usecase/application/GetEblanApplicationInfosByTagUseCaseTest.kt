@@ -717,9 +717,6 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 systemBarsTheme = Theme.System,
                 colorSource = ColorSource.None,
                 customSeedColor = 0,
-                iconPackPackageName = "",
-                iconTint = false,
-                iconShape = IconShape.None,
             ),
             experimentalSettings = ExperimentalSettings(
                 syncData = false,
@@ -923,6 +920,8 @@ class GetEblanApplicationInfosByTagUseCaseTest {
             name: String,
             byteArray: ByteArray,
         ): String? = null
+
+        override suspend fun deleteDirectory(directory: File): Boolean = true
     }
 
     private class FakeIconKeyGenerator : IconKeyGenerator {

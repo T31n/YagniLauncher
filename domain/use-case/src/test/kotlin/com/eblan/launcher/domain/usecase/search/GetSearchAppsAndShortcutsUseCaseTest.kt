@@ -364,9 +364,6 @@ class GetSearchAppsAndShortcutsUseCaseTest {
                 systemBarsTheme = Theme.System,
                 colorSource = ColorSource.None,
                 customSeedColor = 0,
-                iconPackPackageName = "",
-                iconTint = false,
-                iconShape = IconShape.None,
             ),
             experimentalSettings = ExperimentalSettings(
                 syncData = false,
@@ -575,6 +572,8 @@ class GetSearchAppsAndShortcutsUseCaseTest {
             name: String,
             byteArray: ByteArray,
         ): String? = null
+
+        override suspend fun deleteDirectory(directory: File): Boolean = true
     }
 
     private class FakeIconKeyGenerator : IconKeyGenerator {

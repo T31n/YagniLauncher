@@ -22,5 +22,7 @@ import com.eblan.launcher.domain.model.userdata.GeneralSettings
 internal sealed interface GeneralSettingsUiState {
     data object Loading : GeneralSettingsUiState
 
-    data class Success(val generalSettings: GeneralSettings) : GeneralSettingsUiState
+    data class Success(
+        val generalSettings: GeneralSettings,
+    ) : GeneralSettingsUiState
 }

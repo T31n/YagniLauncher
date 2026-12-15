@@ -23,9 +23,10 @@ import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.platform.ImageSerializer
 import java.io.File
 
-interface AndroidImageSerializer {
+interface AndroidImageSerializer : ImageSerializer {
     suspend fun createByteArray(drawable: Drawable): ByteArray?
 
     suspend fun createByteArray(bitmap: Bitmap?): ByteArray?

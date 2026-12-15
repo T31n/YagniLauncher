@@ -181,10 +181,10 @@ internal fun EditApplicationInfoScreen(
                     folderEblanApplicationInfos = folderEblanApplicationInfos,
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                     topLevelFolderEblanApplicationInfos = topLevelFolderEblanApplicationInfos,
-                    iconTint = editApplicationInfoUiState.generalSettings.iconTint,
+                    iconTint = editApplicationInfoUiState.iconsSettings.iconTint,
                     colorSource = editApplicationInfoUiState.generalSettings.colorSource,
                     customSeedColor = editApplicationInfoUiState.generalSettings.customSeedColor,
-                    iconShape = editApplicationInfoUiState.generalSettings.iconShape,
+                    iconShape = editApplicationInfoUiState.iconsSettings.iconShape,
                     theme = editApplicationInfoUiState.generalSettings.theme,
                     colorSchemeSettings = editApplicationInfoUiState.generalSettings.colorSchemeSettings,
                     // Callbacks

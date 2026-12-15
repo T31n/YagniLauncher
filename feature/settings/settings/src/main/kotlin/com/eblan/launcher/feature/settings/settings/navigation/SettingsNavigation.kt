@@ -29,6 +29,7 @@ fun NavGraphBuilder.settingsScreen(
     onGeneral: () -> Unit,
     onGestures: () -> Unit,
     onHome: () -> Unit,
+    onIcons: () -> Unit,
     onFolder: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -42,6 +43,7 @@ fun NavGraphBuilder.settingsScreen(
             onGeneral = onGeneral,
             onGestures = onGestures,
             onHome = onHome,
+            onIcons = onIcons,
             onFolder = onFolder,
             onSearch = onSearch,
         )

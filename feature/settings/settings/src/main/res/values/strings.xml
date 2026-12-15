@@ -18,7 +18,7 @@
 <resources>
     <string name="choose_yagni_launcher">Choose Yagni Launcher</string>
     <string name="default_launcher">Default Launcher</string>
-    <string name="themes_icon_packs">Themes, icon packs</string>
+    <string name="themes_icon_packs">Themes, colors, language</string>
     <string name="grid_icon_dock_and_more">Grid, icon, dock</string>
     <string name="columns_and_rows_count">Columns and rows count</string>
     <string name="swipe_gesture_actions">Swipe gesture actions</string>
@@ -36,4 +36,5 @@
     <string name="corner_radius_background_color_and_more">Corner radius, background color</string>
     <string name="apps_shortcuts_and_more">Apps, shortcuts, and more</string>
     <string name="ai_organizer_subtitle">Organize app drawer with AI</string>
+    <string name="icons_subtitle">Icon packs, shape, tint, and AI icons</string>
 </resources>

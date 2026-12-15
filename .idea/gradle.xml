@@ -55,6 +55,7 @@
             <option value="$PROJECT_DIR$/feature/settings/general" />
             <option value="$PROJECT_DIR$/feature/settings/gestures" />
             <option value="$PROJECT_DIR$/feature/settings/home" />
+            <option value="$PROJECT_DIR$/feature/settings/icons" />
             <option value="$PROJECT_DIR$/feature/settings/search" />
             <option value="$PROJECT_DIR$/feature/settings/settings" />
             <option value="$PROJECT_DIR$/platform" />
