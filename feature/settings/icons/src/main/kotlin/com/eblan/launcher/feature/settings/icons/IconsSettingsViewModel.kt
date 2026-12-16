@@ -33,7 +33,9 @@ import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsUseCase
+import com.eblan.launcher.domain.usecase.aiicons.DiscardAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.aiicons.GenerateAiIconsUseCase
+import com.eblan.launcher.domain.usecase.aiicons.PublishAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.aiicons.TestAiIconsConnectionUseCase
 import com.eblan.launcher.domain.usecase.iconpack.DeleteIconPackUseCase
 import com.eblan.launcher.domain.usecase.iconpack.UpdateIconPacksUseCase
@@ -65,6 +67,8 @@ internal class IconsSettingsViewModel @Inject constructor(
     private val updateIconPacksUseCase: UpdateIconPacksUseCase,
     private val deleteIconPackUseCase: DeleteIconPackUseCase,
     private val generateAiIconsUseCase: GenerateAiIconsUseCase,
+    private val publishAiIconsPreviewUseCase: PublishAiIconsPreviewUseCase,
+    private val discardAiIconsPreviewUseCase: DiscardAiIconsPreviewUseCase,
     private val deleteAiIconsUseCase: DeleteAiIconsUseCase,
     private val testAiIconsConnectionUseCase: TestAiIconsConnectionUseCase,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
@@ -177,12 +181,22 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun deleteIconPackInfo(eblanIconPackInfo: EblanIconPackInfo) {
+        val trimmedPackageName = eblanIconPackInfo.packageName.trim()
+        val label = eblanIconPackInfo.label
+            ?.takeIf(String::isNotBlank)
+            ?: trimmedPackageName.ifEmpty { eblanIconPackInfo.packageName }
+        if (!isValidPathSegment(trimmedPackageName)) {
+            _deleteErrorMessage.update {
+                "Failed to delete \"$label\". Please try again."
+            }
+            return
+        }
+
         viewModelScope.launch {
-            val deleted = deleteIconPackUseCase(eblanIconPackInfo)
+            val deleted = deleteIconPackUseCase(
+                eblanIconPackInfo.copy(packageName = trimmedPackageName),
+            )
             if (!deleted) {
-                val label = eblanIconPackInfo.label
-                    ?.takeIf(String::isNotBlank)
-                    ?: eblanIconPackInfo.packageName
                 _deleteErrorMessage.update {
                     "Failed to delete \"$label\". Please try again."
                 }
@@ -232,7 +246,13 @@ internal class IconsSettingsViewModel @Inject constructor(
         val trimmedName = name.trim()
         val trimmedStylePrompt = stylePrompt.trim()
         val isSample = aiIconsScope is AiIconsScope.Sample
-        val resolvedPreviewSessionId = previewSessionId ?: UUID.randomUUID().toString()
+        val resolvedPreviewSessionId = previewSessionId?.trim() ?: UUID.randomUUID().toString()
+        if (!isValidPathSegment(trimmedName) ||
+            trimmedStylePrompt.isEmpty() ||
+            !isValidPathSegment(resolvedPreviewSessionId)
+        ) {
+            return
+        }
 
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             _aiIconsGenerationUiState.update {
@@ -294,7 +314,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                 }
 
                 is AiIconsGenerationResult.Error -> {
-                    generateAiIconsUseCase.discardPreview(resolvedPreviewSessionId)
+                    discardAiIconsPreviewUseCase(resolvedPreviewSessionId)
                     _aiIconsGenerationUiState.update {
                         AiIconsGenerationUiState.Error(
                             message = aiIconsGenerationResult.message,
@@ -336,7 +356,7 @@ internal class IconsSettingsViewModel @Inject constructor(
             _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
             viewModelScope.launch {
                 activeGenerateAiIconsJob?.join()
-                generateAiIconsUseCase.discardPreview(currentState.previewSessionId)
+                discardAiIconsPreviewUseCase(currentState.previewSessionId)
             }
         }
     }
@@ -463,7 +483,7 @@ internal class IconsSettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             activeGenerateAiIconsJob?.join()
-            generateAiIconsUseCase.discardPreview(currentState.previewSessionId)
+            discardAiIconsPreviewUseCase(currentState.previewSessionId)
         }
     }
 
@@ -496,7 +516,7 @@ internal class IconsSettingsViewModel @Inject constructor(
 
         viewModelScope.launch(exceptionHandler) {
             if (!isPublished) {
-                isPublished = generateAiIconsUseCase.publishPreview(
+                isPublished = publishAiIconsPreviewUseCase(
                     name = currentState.name,
                     stylePrompt = currentState.stylePrompt,
                     previewSessionId = currentState.previewSessionId,
@@ -541,11 +561,19 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun deleteAiIcons(aiIcons: AiIcons) {
+        val trimmedName = aiIcons.name.trim()
+        if (!isValidPathSegment(trimmedName)) {
+            _deleteErrorMessage.update {
+                "Failed to delete \"${aiIcons.name}\". Please try again."
+            }
+            return
+        }
+
         viewModelScope.launch {
-            val deleted = deleteAiIconsUseCase(aiIcons.name)
+            val deleted = deleteAiIconsUseCase(trimmedName)
             if (!deleted) {
                 _deleteErrorMessage.update {
-                    "Failed to delete \"${aiIcons.name}\". Please try again."
+                    "Failed to delete \"$trimmedName\". Please try again."
                 }
             }
         }
@@ -577,3 +605,10 @@ internal class IconsSettingsViewModel @Inject constructor(
         val deleteErrorMessage: String?,
     )
 }
+
+internal fun isValidPathSegment(value: String): Boolean = value.isNotBlank() &&
+    value == value.trim() &&
+    value != "." &&
+    value != ".." &&
+    !value.contains('/') &&
+    !value.contains('\\')

@@ -23,6 +23,7 @@ import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.usecase.util.isValidPathSegment
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -40,36 +41,31 @@ class DeleteIconPackUseCase @Inject constructor(
     private val fileManager: FileManager,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(eblanIconPackInfo: EblanIconPackInfo): Boolean = withContext(ioDispatcher) {
-        val packageName = eblanIconPackInfo.packageName.trim()
-        if (packageName.isEmpty() ||
-            packageName == "." ||
-            packageName == ".." ||
-            packageName.contains('/') ||
-            packageName.contains('\\')
-        ) {
-            return@withContext false
-        }
+    suspend operator fun invoke(eblanIconPackInfo: EblanIconPackInfo): Boolean {
+        val packageName = eblanIconPackInfo.packageName
+        require(isValidPathSegment(packageName)) { "packageName must be a valid path segment" }
 
-        val iconPackDirectory = File(
-            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
-            packageName,
-        )
-        val directoryCleanedUp = !iconPackDirectory.exists() ||
-            fileManager.deleteDirectory(iconPackDirectory)
-        if (!directoryCleanedUp) {
-            return@withContext false
-        }
-
-        eblanIconPackInfoRepository.deleteEblanIconPackInfo(eblanIconPackInfo)
-
-        val iconsSettings = userDataRepository.userDataFlow.first().iconsSettings
-        if (iconsSettings.iconPackPackageName == packageName) {
-            userDataRepository.updateIconsSettings(
-                iconsSettings.copy(iconPackPackageName = ""),
+        return withContext(ioDispatcher) {
+            val iconPackDirectory = File(
+                fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+                packageName,
             )
-        }
+            val directoryCleanedUp = !iconPackDirectory.exists() ||
+                fileManager.deleteDirectory(iconPackDirectory)
+            if (!directoryCleanedUp) {
+                return@withContext false
+            }
 
-        true
+            eblanIconPackInfoRepository.deleteEblanIconPackInfo(eblanIconPackInfo)
+
+            val iconsSettings = userDataRepository.userDataFlow.first().iconsSettings
+            if (iconsSettings.iconPackPackageName == packageName) {
+                userDataRepository.updateIconsSettings(
+                    iconsSettings.copy(iconPackPackageName = ""),
+                )
+            }
+
+            true
+        }
     }
 }

@@ -120,3 +120,10 @@ internal suspend fun getIconPackFilePaths(
             ?.absolutePath
     }
 }
+
+internal fun isValidPathSegment(value: String): Boolean = value.isNotBlank() &&
+    value == value.trim() &&
+    value != "." &&
+    value != ".." &&
+    !value.contains('/') &&
+    !value.contains('\\')

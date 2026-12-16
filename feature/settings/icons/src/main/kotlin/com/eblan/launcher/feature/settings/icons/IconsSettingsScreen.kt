@@ -1038,16 +1038,10 @@ private fun GenerateAiIconsDialog(
     val trimmedName = name.trim()
     val trimmedStylePrompt = stylePrompt.trim()
 
-    val isNameInvalid = trimmedName.isNotEmpty() && (
-        trimmedName == "." ||
-            trimmedName == ".." ||
-            trimmedName.contains('/') ||
-            trimmedName.contains('\\')
-        )
+    val isNameInvalid = trimmedName.isNotEmpty() && !isValidPathSegment(trimmedName)
 
     val canSubmit = isProviderConfigured &&
-        trimmedName.isNotEmpty() &&
-        !isNameInvalid &&
+        isValidPathSegment(trimmedName) &&
         trimmedStylePrompt.isNotEmpty()
 
     EblanDialog(

@@ -51,6 +51,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -209,6 +210,39 @@ class DeleteIconPackUseCaseTest {
             listOf(lockedIconPackInfo),
             eblanIconPackInfoRepository.getEblanIconPacks(),
         )
+    }
+
+    @Test
+    fun `enforces valid path segment precondition on packageName`() = runTest {
+        val fileManager = TestFileManager(tempDir)
+        val iconPacksRootDirectory = fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR)
+        val existingDirectory = File(iconPacksRootDirectory, "com.example.pack").apply { mkdirs() }
+        val deleteIconPackUseCase = DeleteIconPackUseCase(
+            eblanIconPackInfoRepository = FakeEblanIconPackInfoRepository(mutableListOf()),
+            userDataRepository = FakeUserDataRepository(
+                defaultUserData(iconsSettings = IconsSettings()),
+            ),
+            fileManager = fileManager,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        for (invalidPackageName in listOf("", "   ", " com.example.pack ", ".", "..", "../escape", "a/b")) {
+            try {
+                deleteIconPackUseCase(
+                    EblanIconPackInfo(
+                        packageName = invalidPackageName,
+                        icon = null,
+                        label = "Invalid",
+                    ),
+                )
+                fail<Unit>("Expected IllegalArgumentException for invalid packageName: '$invalidPackageName'")
+            } catch (_: IllegalArgumentException) {
+                // Expected precondition failure
+            }
+        }
+
+        assertTrue(iconPacksRootDirectory.exists())
+        assertTrue(existingDirectory.exists())
     }
 
     private class FakeEblanIconPackInfoRepository(

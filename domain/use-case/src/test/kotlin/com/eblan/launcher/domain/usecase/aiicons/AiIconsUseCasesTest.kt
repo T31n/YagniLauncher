@@ -75,6 +75,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -310,8 +311,13 @@ class AiIconsUseCasesTest {
         assertEquals(2.toByte(), regeneratedAlphaFile.readBytes()[0])
         assertEquals(originalAlphaBytes.toList(), publishedAlphaFile.readBytes().toList())
 
+        val discardAiIconsPreviewUseCase = DiscardAiIconsPreviewUseCase(
+            fileManager = fileManager,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
         File(previewDir, iconKeyGenerator.getHashedName("com.app.b/.Main")).delete()
-        generateAiIconsUseCase.discardPreview(sessionId)
+        discardAiIconsPreviewUseCase(sessionId)
 
         assertFalse(previewDir.exists())
         assertTrue(publishedAlphaFile.isFile)
@@ -499,7 +505,14 @@ class AiIconsUseCasesTest {
         assertFalse(publishedDir.exists())
         assertNull(aiIconsRepository.getAiIconsByName("Pastel"))
 
-        val published = generateAiIconsUseCase.publishPreview(
+        val publishAiIconsPreviewUseCase = PublishAiIconsPreviewUseCase(
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val published = publishAiIconsPreviewUseCase(
             name = "Pastel",
             stylePrompt = "soft pastel",
             previewSessionId = sessionId,
@@ -672,16 +685,16 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        val invalidNameResult = generateAiIconsUseCase(
-            name = "../escape",
-            stylePrompt = "minimal",
-            aiIconsScope = AiIconsScope.AllApps,
-        )
-
-        assertEquals(
-            AiIconsGenerationResult.Error("AI icons name contains invalid characters."),
-            invalidNameResult,
-        )
+        try {
+            generateAiIconsUseCase(
+                name = "../escape",
+                stylePrompt = "minimal",
+                aiIconsScope = AiIconsScope.AllApps,
+            )
+            fail<Unit>("Expected IllegalArgumentException for path traversal name")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
         assertTrue(aiIconsRepository.requestedLabels.isEmpty())
 
         val validNameResult = generateAiIconsUseCase(
@@ -816,6 +829,31 @@ class AiIconsUseCasesTest {
         val missingDirDeleted = deleteAiIconsUseCase("MissingDir")
         assertTrue(missingDirDeleted)
         assertNull(aiIconsRepository.getAiIconsByName("MissingDir"))
+    }
+
+    @Test
+    fun `deleteAiIcons enforces valid path segment precondition`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val aiIconsRootDirectory = fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR)
+        val existingDir = File(aiIconsRootDirectory, "Neon").apply { mkdirs() }
+        val deleteAiIconsUseCase = DeleteAiIconsUseCase(
+            aiIconsRepository = FakeAiIconsRepository(),
+            userDataRepository = fakeUserDataRepository(),
+            fileManager = fileManager,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        for (invalidName in listOf("", "   ", " Neon ", ".", "..", "../escape", "a/b", "a\\b")) {
+            try {
+                deleteAiIconsUseCase(invalidName)
+                fail<Unit>("Expected IllegalArgumentException for invalid name: '$invalidName'")
+            } catch (_: IllegalArgumentException) {
+                // Expected precondition failure
+            }
+        }
+
+        assertTrue(aiIconsRootDirectory.exists())
+        assertTrue(existingDir.exists())
     }
 
     @Test
@@ -990,7 +1028,14 @@ class AiIconsUseCasesTest {
         }
         assertEquals(1, keptItems.size)
 
-        val published = generateAiIconsUseCase.publishPreview(
+        val publishAiIconsPreviewUseCase = PublishAiIconsPreviewUseCase(
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val published = publishAiIconsPreviewUseCase(
             name = "Minimal",
             stylePrompt = "v2",
             previewSessionId = sessionId,
