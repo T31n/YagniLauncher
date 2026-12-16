@@ -470,6 +470,7 @@ private fun Success(
 
     if (showGenerateAiIconsDialog) {
         GenerateAiIconsDialog(
+            isProviderConfigured = isProviderConfigured,
             onDismissRequest = { showGenerateAiIconsDialog = false },
             onGenerate = { currentName, currentStylePrompt, currentAiIconsScope ->
                 showGenerateAiIconsDialog = false
@@ -1012,6 +1013,7 @@ private fun SelectAiIconsDialog(
 
 @Composable
 private fun GenerateAiIconsDialog(
+    isProviderConfigured: Boolean,
     modifier: Modifier = Modifier,
     onDismissRequest: () -> Unit,
     onGenerate: (String, String, AiIconsScope) -> Unit,
@@ -1030,7 +1032,10 @@ private fun GenerateAiIconsDialog(
             trimmedName.contains('\\')
         )
 
-    val canSubmit = trimmedName.isNotEmpty() && !isNameInvalid && trimmedStylePrompt.isNotEmpty()
+    val canSubmit = isProviderConfigured &&
+        trimmedName.isNotEmpty() &&
+        !isNameInvalid &&
+        trimmedStylePrompt.isNotEmpty()
 
     EblanDialog(
         modifier = modifier,
@@ -1040,6 +1045,14 @@ private fun GenerateAiIconsDialog(
             text = stringResource(R.string.generate_ai_icons),
             style = MaterialTheme.typography.titleLarge,
         )
+
+        if (!isProviderConfigured) {
+            Text(
+                text = stringResource(R.string.ai_icons_not_configured),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
 
         OutlinedTextField(
             value = name,

@@ -80,6 +80,7 @@
     <string name="toggle_api_key_visibility">Toggle API key visibility</string>
     <string name="ai_icons_privacy_notice">Bring your own AI image endpoint. When generating, your style prompt, app names, and cached source app icons are sent to your configured endpoint. Launcher icon tint and shape are not applied to AI icons.</string>
 
+    <string name="ai_icons_not_configured">Set Base URL and Image Model first to generate icons.</string>
     <string name="ai_icons_name">Name</string>
     <string name="ai_icons_name_placeholder">e.g. Minimal Pastel</string>
     <string name="ai_icons_name_error">Enter a valid name without / or \\</string>

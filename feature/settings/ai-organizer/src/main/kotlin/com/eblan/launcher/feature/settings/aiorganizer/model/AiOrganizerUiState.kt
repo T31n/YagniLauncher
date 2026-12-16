@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.feature.home.model
+package com.eblan.launcher.feature.settings.aiorganizer.model
 
 import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult

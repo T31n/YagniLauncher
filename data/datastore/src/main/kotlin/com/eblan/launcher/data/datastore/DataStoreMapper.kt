@@ -378,7 +378,6 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
 }.build()
 
 internal fun AiOrganizerSettingsProto.toAiOrganizerSettings(): AiOrganizerSettings = AiOrganizerSettings(
-    enableAiOrganizer = enableAiOrganizer,
     baseUrl = baseUrl,
     model = model,
     apiKey = apiKey,
@@ -386,7 +385,6 @@ internal fun AiOrganizerSettingsProto.toAiOrganizerSettings(): AiOrganizerSettin
 )
 
 internal fun AiOrganizerSettings.toAiOrganizerSettingsProto(): AiOrganizerSettingsProto = AiOrganizerSettingsProto.newBuilder().also { builder ->
-    builder.enableAiOrganizer = enableAiOrganizer
     builder.baseUrl = baseUrl
     builder.model = model
     builder.apiKey = apiKey

@@ -205,7 +205,6 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
     }.build()
 
     private val defaultAiOrganizerSettingsProto = AiOrganizerSettingsProto.newBuilder().apply {
-        enableAiOrganizer = false
         baseUrl = ""
         model = ""
         apiKey = ""
