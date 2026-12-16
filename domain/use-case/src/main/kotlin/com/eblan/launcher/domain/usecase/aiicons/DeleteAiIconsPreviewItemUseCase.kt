@@ -27,7 +27,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/** Deletes a single staged icon file from an AI icons preview session. */
+/**
+ * Deletes a single staged icon file from an AI icons preview session. Returns `true` when the file
+ * was deleted or was already absent, and `false` if it still exists after deletion was attempted.
+ */
 class DeleteAiIconsPreviewItemUseCase @Inject constructor(
     private val fileManager: FileManager,
     private val iconKeyGenerator: IconKeyGenerator,
@@ -36,19 +39,20 @@ class DeleteAiIconsPreviewItemUseCase @Inject constructor(
     suspend operator fun invoke(
         previewSessionId: String,
         componentName: String,
-    ) {
+    ): Boolean {
         require(isValidPathSegment(previewSessionId)) {
             "previewSessionId must be a valid path segment"
         }
         require(componentName.isNotBlank()) { "componentName must not be blank" }
 
-        withContext(ioDispatcher) {
+        return withContext(ioDispatcher) {
             val previewDirectory = File(
                 fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR),
                 previewSessionId,
             )
             val hashedName = iconKeyGenerator.getHashedName(componentName)
-            File(previewDirectory, hashedName).delete()
+            val stagedFile = File(previewDirectory, hashedName)
+            stagedFile.delete() || !stagedFile.exists()
         }
     }
 }

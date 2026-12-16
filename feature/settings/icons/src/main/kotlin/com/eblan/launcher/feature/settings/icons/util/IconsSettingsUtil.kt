@@ -17,9 +17,16 @@
  */
 package com.eblan.launcher.feature.settings.icons.util
 
+import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Locale
+
+internal fun AiIconsSettings.sanitized(): AiIconsSettings = copy(
+    baseUrl = baseUrl.trim(),
+    model = model.trim(),
+    apiKey = apiKey.trim(),
+)
 
 internal fun isValidPathSegment(value: String): Boolean = value.isNotBlank() &&
     value == value.trim() &&

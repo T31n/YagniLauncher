@@ -1221,7 +1221,7 @@ class AiIconsUseCasesTest {
     }
 
     @Test
-    fun `deletePreviewItem deletes only targeted staged file`() = runTest {
+    fun `deletePreviewItem reports deletion outcome for existing, missing, and undeletable entries`() = runTest {
         val fileManager = TempFileManager(tempDir)
         val iconKeyGenerator = SimpleIconKeyGenerator()
         val previewDir = File(
@@ -1231,8 +1231,11 @@ class AiIconsUseCasesTest {
         previewDir.mkdirs()
         val alphaFile = File(previewDir, iconKeyGenerator.getHashedName("com.app.a/.Main"))
         val betaFile = File(previewDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
+        val undeletableEntry = File(previewDir, iconKeyGenerator.getHashedName("com.app.c/.Main"))
         alphaFile.writeBytes(byteArrayOf(1, 2, 3))
         betaFile.writeBytes(byteArrayOf(4, 5, 6))
+        undeletableEntry.mkdirs()
+        File(undeletableEntry, "nested").writeBytes(byteArrayOf(7))
 
         val deleteAiIconsPreviewItemUseCase = DeleteAiIconsPreviewItemUseCase(
             fileManager = fileManager,
@@ -1240,13 +1243,25 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        deleteAiIconsPreviewItemUseCase(
+        val deletedExisting = deleteAiIconsPreviewItemUseCase(
             previewSessionId = "session-delete-item",
             componentName = "com.app.b/.Main",
         )
+        val deletedMissing = deleteAiIconsPreviewItemUseCase(
+            previewSessionId = "session-delete-item",
+            componentName = "com.app.b/.Main",
+        )
+        val deletedUndeletable = deleteAiIconsPreviewItemUseCase(
+            previewSessionId = "session-delete-item",
+            componentName = "com.app.c/.Main",
+        )
 
+        assertTrue(deletedExisting)
+        assertTrue(deletedMissing)
+        assertFalse(deletedUndeletable)
         assertTrue(alphaFile.isFile)
         assertFalse(betaFile.exists())
+        assertTrue(undeletableEntry.exists())
     }
 
     @Test

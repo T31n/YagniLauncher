@@ -88,6 +88,7 @@ import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
+import com.eblan.launcher.feature.settings.icons.model.AiConnectionTestState
 import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
 import com.eblan.launcher.feature.settings.icons.model.AiIconsPreviewItem
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
@@ -95,6 +96,7 @@ import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
 import com.eblan.launcher.feature.settings.icons.util.isValidHeaderValue
 import com.eblan.launcher.feature.settings.icons.util.isValidHttpUrl
 import com.eblan.launcher.feature.settings.icons.util.isValidPathSegment
+import com.eblan.launcher.feature.settings.icons.util.sanitized
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsItemCard
@@ -117,8 +119,7 @@ internal fun IconsSettingsRoute(
     IconsSettingsScreen(
         iconsSettingsUiState = iconsSettingsUiState,
         iconPackCacheProgress = iconPackCacheProgress,
-        aiConnectionTestResult = aiConnectionTestState.result,
-        isTestingConnection = aiConnectionTestState.isTesting,
+        aiConnectionTestState = aiConnectionTestState,
         aiIconsGenerationUiState = aiIconsGenerationUiState,
         deleteErrorMessage = deleteErrorMessage,
         modifier = modifier,
@@ -146,8 +147,7 @@ internal fun IconsSettingsRoute(
 internal fun IconsSettingsScreen(
     iconsSettingsUiState: IconsSettingsUiState,
     iconPackCacheProgress: IconPackCacheProgress,
-    aiConnectionTestResult: AiConnectionTestResult?,
-    isTestingConnection: Boolean,
+    aiConnectionTestState: AiConnectionTestState,
     aiIconsGenerationUiState: AiIconsGenerationUiState,
     deleteErrorMessage: String?,
     modifier: Modifier = Modifier,
@@ -192,13 +192,19 @@ internal fun IconsSettingsScreen(
                 .padding(paddingValues),
         ) {
             if (iconsSettingsUiState is IconsSettingsUiState.Success) {
+                val displayedSanitizedAiIconsSettings =
+                    iconsSettingsUiState.iconsSettings.aiIconsSettings.sanitized()
+                val matchingConnectionTestState = aiConnectionTestState
+                    .takeIf { currentTestState ->
+                        currentTestState.settings == displayedSanitizedAiIconsSettings
+                    }
                 Success(
                     iconsSettings = iconsSettingsUiState.iconsSettings,
                     eblanIconPackInfos = iconsSettingsUiState.eblanIconPackInfos,
                     aiIconsList = iconsSettingsUiState.aiIconsList,
                     iconPackCacheProgress = iconPackCacheProgress,
-                    aiConnectionTestResult = aiConnectionTestResult,
-                    isTestingConnection = isTestingConnection,
+                    aiConnectionTestResult = matchingConnectionTestState?.result,
+                    isTestingConnection = matchingConnectionTestState?.isTesting == true,
                     aiIconsGenerationUiState = aiIconsGenerationUiState,
                     deleteErrorMessage = deleteErrorMessage,
                     onUpdateIconsSettings = onUpdateIconsSettings,
@@ -1375,6 +1381,7 @@ private fun AiIconsGenerationDialog(
 
                 if (selectedAiIconsPreviewItem != null) {
                     val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null ||
+                        aiIconsGenerationUiState.removingComponentName != null ||
                         aiIconsGenerationUiState.isPublished
 
                     Row(
@@ -1437,7 +1444,8 @@ private fun AiIconsGenerationDialog(
                     )
                 }
 
-                val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null
+                val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null ||
+                    aiIconsGenerationUiState.removingComponentName != null
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

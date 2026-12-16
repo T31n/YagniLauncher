@@ -51,6 +51,7 @@ internal sealed interface AiIconsGenerationUiState {
         val hasExistingSavedSet: Boolean = false,
         val removedComponentNames: Set<String> = emptySet(),
         val regeneratingComponentName: String? = null,
+        val removingComponentName: String? = null,
         val applyErrorMessage: String? = null,
         val isPublished: Boolean = false,
     ) : AiIconsGenerationUiState
