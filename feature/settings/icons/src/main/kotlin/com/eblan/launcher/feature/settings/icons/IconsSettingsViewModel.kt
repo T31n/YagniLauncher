@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
 import java.net.URISyntaxException
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 
@@ -77,9 +78,7 @@ internal class IconsSettingsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _iconPackCacheProgress = MutableStateFlow(IconPackCacheProgress())
 
-    private val _aiConnectionTestResult = MutableStateFlow<AiConnectionTestResult?>(null)
-
-    private val _isTestingConnection = MutableStateFlow(false)
+    private val _aiConnectionTestState = MutableStateFlow(AiConnectionTestState())
 
     private val _aiIconsGenerationUiState =
         MutableStateFlow<AiIconsGenerationUiState>(AiIconsGenerationUiState.Idle)
@@ -100,21 +99,18 @@ internal class IconsSettingsViewModel @Inject constructor(
 
     private val transientUiStateFlow = combine(
         _iconPackCacheProgress,
-        _aiConnectionTestResult,
-        _isTestingConnection,
+        _aiConnectionTestState,
         _aiIconsGenerationUiState,
         _deleteErrorMessage,
     ) {
             currentIconPackCacheProgress,
-            currentAiConnectionTestResult,
-            currentIsTestingConnection,
+            currentAiConnectionTestState,
             currentAiIconsGenerationUiState,
             currentDeleteErrorMessage,
         ->
         IconsTransientUiState(
             iconPackCacheProgress = currentIconPackCacheProgress,
-            aiConnectionTestResult = currentAiConnectionTestResult,
-            isTestingConnection = currentIsTestingConnection,
+            aiConnectionTestState = currentAiConnectionTestState,
             aiIconsGenerationUiState = currentAiIconsGenerationUiState,
             deleteErrorMessage = currentDeleteErrorMessage,
         )
@@ -124,13 +120,19 @@ internal class IconsSettingsViewModel @Inject constructor(
         repositoryDataFlow,
         transientUiStateFlow,
     ) { currentIconsRepositoryData, currentIconsTransientUiState ->
+        val currentSanitizedAiIconsSettings =
+            currentIconsRepositoryData.iconsSettings.aiIconsSettings.sanitized()
+        val matchingTestState = currentIconsTransientUiState.aiConnectionTestState
+            .takeIf { currentTestState ->
+                currentTestState.settings == currentSanitizedAiIconsSettings
+            }
         IconsSettingsUiState.Success(
             iconsSettings = currentIconsRepositoryData.iconsSettings,
             eblanIconPackInfos = currentIconsRepositoryData.eblanIconPackInfos,
             aiIconsList = currentIconsRepositoryData.aiIconsList,
             iconPackCacheProgress = currentIconsTransientUiState.iconPackCacheProgress,
-            aiConnectionTestResult = currentIconsTransientUiState.aiConnectionTestResult,
-            isTestingConnection = currentIconsTransientUiState.isTestingConnection,
+            aiConnectionTestResult = matchingTestState?.result,
+            isTestingConnection = matchingTestState?.isTesting == true,
             aiIconsGenerationUiState = currentIconsTransientUiState.aiIconsGenerationUiState,
             deleteErrorMessage = currentIconsTransientUiState.deleteErrorMessage,
         )
@@ -207,33 +209,41 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun testAiIconsConnection(aiIconsSettings: AiIconsSettings) {
-        val sanitizedAiIconsSettings = aiIconsSettings.copy(
-            baseUrl = aiIconsSettings.baseUrl.trim(),
-            model = aiIconsSettings.model.trim(),
-            apiKey = aiIconsSettings.apiKey.trim(),
-        )
+        val sanitizedAiIconsSettings = aiIconsSettings.sanitized()
         if (sanitizedAiIconsSettings.baseUrl.isEmpty() || sanitizedAiIconsSettings.model.isEmpty()) {
             return
         }
 
         testConnectionJob?.cancel()
         testConnectionJob = viewModelScope.launch {
-            _isTestingConnection.update { true }
-            _aiConnectionTestResult.update { null }
+            _aiConnectionTestState.update {
+                AiConnectionTestState(
+                    settings = sanitizedAiIconsSettings,
+                    isTesting = true,
+                    result = null,
+                )
+            }
 
             val aiConnectionTestResult = testAiIconsConnectionUseCase(
                 aiIconsSettings = sanitizedAiIconsSettings,
             )
 
-            _aiConnectionTestResult.update { aiConnectionTestResult }
-            _isTestingConnection.update { false }
+            _aiConnectionTestState.update { currentState ->
+                if (currentState.settings == sanitizedAiIconsSettings) {
+                    currentState.copy(
+                        isTesting = false,
+                        result = aiConnectionTestResult,
+                    )
+                } else {
+                    currentState
+                }
+            }
         }
     }
 
     fun resetAiConnectionTestResult() {
         testConnectionJob?.cancel()
-        _isTestingConnection.update { false }
-        _aiConnectionTestResult.update { null }
+        _aiConnectionTestState.update { AiConnectionTestState() }
     }
 
     fun generateAiIcons(
@@ -277,6 +287,12 @@ internal class IconsSettingsViewModel @Inject constructor(
             (iconsSettingsUiState.value as? IconsSettingsUiState.Success)
                 ?.aiIconsList
                 ?.any { currentAiIcons -> currentAiIcons.name == trimmedName } == true
+        val carriedRemovedComponentNames =
+            if (previewSessionId != null && currentState is AiIconsGenerationUiState.Preview) {
+                currentState.removedComponentNames
+            } else {
+                emptySet()
+            }
 
         generateAiIconsJob?.cancel()
         _aiIconsGenerationUiState.update {
@@ -286,6 +302,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                 isSample = isSample,
                 previewSessionId = resolvedPreviewSessionId,
                 hasExistingSavedSet = hasExistingSavedSetSnapshot,
+                removedComponentNames = carriedRemovedComponentNames,
             )
         }
         generateAiIconsJob = viewModelScope.launch(exceptionHandler) {
@@ -296,6 +313,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                 overwriteExisting = false,
                 saveMetadata = false,
                 previewSessionId = resolvedPreviewSessionId,
+                excludedComponentNames = carriedRemovedComponentNames,
                 onProgress = { currentAiIconsGenerationProgress ->
                     _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
                         if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Generating) {
@@ -329,6 +347,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                             aiIconsFailedItems = aiIconsGenerationResult.failedItems,
                             skippedCount = aiIconsGenerationResult.skippedCount,
                             hasExistingSavedSet = hasExistingSavedSet,
+                            removedComponentNames = carriedRemovedComponentNames,
                         )
                     }
                 }
@@ -371,6 +390,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                     aiIconsFailedItems = currentState.aiIconsGenerationProgress.failedItems,
                     skippedCount = 0,
                     hasExistingSavedSet = currentState.hasExistingSavedSet,
+                    removedComponentNames = currentState.removedComponentNames,
                 )
             }
         } else {
@@ -477,6 +497,10 @@ internal class IconsSettingsViewModel @Inject constructor(
             }
 
             updateAiIconsPreview { currentPreview ->
+                if (currentPreview.previewSessionId != aiIconsGenerationPreview.previewSessionId) {
+                    return@updateAiIconsPreview currentPreview
+                }
+
                 val removedComponentName = aiIconsPreviewItem.aiIconsGeneratedItem.componentName
                 currentPreview.copy(
                     aiIconsPreviewItems = currentPreview.aiIconsPreviewItems
@@ -650,10 +674,21 @@ internal class IconsSettingsViewModel @Inject constructor(
 
     private data class IconsTransientUiState(
         val iconPackCacheProgress: IconPackCacheProgress,
-        val aiConnectionTestResult: AiConnectionTestResult?,
-        val isTestingConnection: Boolean,
+        val aiConnectionTestState: AiConnectionTestState,
         val aiIconsGenerationUiState: AiIconsGenerationUiState,
         val deleteErrorMessage: String?,
+    )
+
+    private data class AiConnectionTestState(
+        val settings: AiIconsSettings? = null,
+        val isTesting: Boolean = false,
+        val result: AiConnectionTestResult? = null,
+    )
+
+    private fun AiIconsSettings.sanitized(): AiIconsSettings = copy(
+        baseUrl = baseUrl.trim(),
+        model = model.trim(),
+        apiKey = apiKey.trim(),
     )
 }
 
@@ -666,12 +701,23 @@ internal fun isValidPathSegment(value: String): Boolean = value.isNotBlank() &&
 
 internal fun isValidHttpUrl(value: String): Boolean = try {
     val uri = URI(value)
-    val scheme = uri.scheme?.lowercase()
-    (scheme == "http" || scheme == "https") &&
-        !uri.host.isNullOrBlank() &&
+    val scheme = uri.scheme?.lowercase(Locale.US)
+    val host = uri.host
+    val validScheme = scheme == "https" ||
+        (scheme == "http" && host != null && isLoopbackHost(host))
+    validScheme &&
+        !host.isNullOrBlank() &&
         (uri.port == -1 || uri.port in 1..65535)
 } catch (_: URISyntaxException) {
     false
+}
+
+private fun isLoopbackHost(host: String): Boolean {
+    val normalizedHost = host.lowercase(Locale.US).removePrefix("[").removeSuffix("]")
+    return normalizedHost == "localhost" ||
+        normalizedHost == "127.0.0.1" ||
+        normalizedHost == "::1" ||
+        normalizedHost == "0:0:0:0:0:0:0:1"
 }
 
 internal fun isValidHeaderValue(value: String): Boolean = value.all { currentChar ->

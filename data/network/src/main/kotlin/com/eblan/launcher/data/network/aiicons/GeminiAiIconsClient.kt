@@ -119,55 +119,44 @@ internal class GeminiAiIconsClient(
     private fun buildGeminiGenerateContentUrl(
         baseUrl: String,
         model: String,
-    ): String? {
-        val trimmed = baseUrl.trim().trimEnd('/')
-        if (trimmed.isEmpty()) return null
-
-        if (trimmed.endsWith(GEMINI_GENERATE_CONTENT_SUFFIX, ignoreCase = true)) {
-            return validateHttpUrl(trimmed)
+    ): String? = rewriteProviderUrl(baseUrl) { currentPath ->
+        if (currentPath.endsWith(GEMINI_GENERATE_CONTENT_SUFFIX, ignoreCase = true)) {
+            currentPath
+        } else {
+            val normalizedModel = normalizeGeminiModelName(model) ?: return@rewriteProviderUrl null
+            val rootPath = normalizeGeminiRootPath(currentPath)
+            "$rootPath$MODELS_SUFFIX/$normalizedModel$GEMINI_GENERATE_CONTENT_SUFFIX"
         }
-
-        val normalizedModel = normalizeGeminiModelName(model) ?: return null
-        val root = normalizeGeminiRootUrl(trimmed)
-        if (root.isEmpty()) return null
-
-        return validateHttpUrl("$root$MODELS_SUFFIX/$normalizedModel$GEMINI_GENERATE_CONTENT_SUFFIX")
     }
 
     private fun buildGeminiModelUrl(
         baseUrl: String,
         model: String,
-    ): String? {
-        val trimmed = baseUrl.trim().trimEnd('/')
-        if (trimmed.isEmpty()) return null
-
-        if (trimmed.endsWith(GEMINI_GENERATE_CONTENT_SUFFIX, ignoreCase = true)) {
-            val withoutAction = trimmed.dropLast(GEMINI_GENERATE_CONTENT_SUFFIX.length)
-            return validateHttpUrl(withoutAction)
+    ): String? = rewriteProviderUrl(baseUrl) { currentPath ->
+        if (currentPath.endsWith(GEMINI_GENERATE_CONTENT_SUFFIX, ignoreCase = true)) {
+            currentPath.dropLast(GEMINI_GENERATE_CONTENT_SUFFIX.length)
+        } else {
+            val normalizedModel = normalizeGeminiModelName(model) ?: return@rewriteProviderUrl null
+            val rootPath = normalizeGeminiRootPath(currentPath)
+            "$rootPath$MODELS_SUFFIX/$normalizedModel"
         }
-
-        val normalizedModel = normalizeGeminiModelName(model) ?: return null
-        val root = normalizeGeminiRootUrl(trimmed)
-        if (root.isEmpty()) return null
-
-        return validateHttpUrl("$root$MODELS_SUFFIX/$normalizedModel")
     }
 
-    private fun normalizeGeminiRootUrl(trimmedBaseUrl: String): String {
+    private fun normalizeGeminiRootPath(rawPath: String): String {
         var root = when {
-            trimmedBaseUrl.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
-                trimmedBaseUrl.dropLast(CHAT_COMPLETIONS_SUFFIX.length)
+            rawPath.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
+                rawPath.dropLast(CHAT_COMPLETIONS_SUFFIX.length)
             }
 
-            trimmedBaseUrl.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
-                trimmedBaseUrl.dropLast(IMAGE_EDITS_SUFFIX.length)
+            rawPath.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
+                rawPath.dropLast(IMAGE_EDITS_SUFFIX.length)
             }
 
-            trimmedBaseUrl.endsWith(MODELS_SUFFIX, ignoreCase = true) -> {
-                trimmedBaseUrl.dropLast(MODELS_SUFFIX.length)
+            rawPath.endsWith(MODELS_SUFFIX, ignoreCase = true) -> {
+                rawPath.dropLast(MODELS_SUFFIX.length)
             }
 
-            else -> trimmedBaseUrl
+            else -> rawPath
         }.trimEnd('/')
 
         if (root.endsWith(OPENAI_COMPAT_SUFFIX, ignoreCase = true)) {

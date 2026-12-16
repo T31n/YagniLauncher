@@ -981,6 +981,7 @@ class AiIconsUseCasesTest {
         val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
         createSourceIcon(iconsDir, "0_com.app.a/.Main")
         createSourceIcon(iconsDir, "0_com.app.b/.Main")
+        createSourceIcon(iconsDir, "0_com.app.c/.Main")
 
         val userDataRepository = fakeUserDataRepository(
             iconsSettings = IconsSettings(
@@ -994,6 +995,7 @@ class AiIconsUseCasesTest {
             listOf(
                 eblanApplicationInfo(componentName = "com.app.a/.Main", label = "Alpha"),
                 eblanApplicationInfo(componentName = "com.app.b/.Main", label = "Beta"),
+                eblanApplicationInfo(componentName = "com.app.c/.Main", label = "Gamma"),
             ),
         )
         val gridRepo = FakeApplicationInfoGridItemRepository(emptyList())
@@ -1013,7 +1015,7 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        // Initial published set has both Alpha and Beta.
+        // Initial published set has Alpha, Beta, and Gamma.
         generateAiIconsUseCase(
             name = "Minimal",
             stylePrompt = "v1",
@@ -1023,10 +1025,12 @@ class AiIconsUseCasesTest {
         val publishedDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR), "Minimal")
         val publishedAlphaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main"))
         val publishedBetaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
+        val publishedGammaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.c/.Main"))
         assertTrue(publishedAlphaFile.isFile)
         assertTrue(publishedBetaFile.isFile)
+        assertTrue(publishedGammaFile.isFile)
 
-        // Stage a partial preview missing Beta (without explicit removal): Beta must be preserved.
+        // Stage a partial preview missing Beta and Gamma (without explicit removal): both must be preserved.
         generationVersion = 2
         val partialSessionId = "session-partial"
         val partialPreviewResult = generateAiIconsUseCase(
@@ -1058,14 +1062,17 @@ class AiIconsUseCasesTest {
         assertEquals(2.toByte(), publishedAlphaFile.readBytes()[0])
         assertTrue(publishedBetaFile.isFile)
         assertEquals(1.toByte(), publishedBetaFile.readBytes()[0])
+        assertTrue(publishedGammaFile.isFile)
+        assertEquals(1.toByte(), publishedGammaFile.readBytes()[0])
 
-        // Stage a preview and explicitly remove Beta: only explicitly removed Beta is deleted.
+        // Stage a preview omitting Gamma and explicitly removing Beta:
+        // only explicitly removed Beta is deleted; untouched Gamma must survive.
         generationVersion = 3
         val explicitRemovalSessionId = "session-explicit-remove"
         val explicitRemovalPreviewResult = generateAiIconsUseCase(
             name = "Minimal",
             stylePrompt = "v3",
-            aiIconsScope = AiIconsScope.AllApps,
+            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main", "com.app.b/.Main")),
             overwriteExisting = false,
             saveMetadata = false,
             previewSessionId = explicitRemovalSessionId,
@@ -1089,10 +1096,16 @@ class AiIconsUseCasesTest {
         assertTrue(publishedAlphaFile.isFile)
         assertEquals(3.toByte(), publishedAlphaFile.readBytes()[0])
         assertFalse(publishedBetaFile.exists())
-        assertEquals(setOf(publishedAlphaFile.name), publishedDir.listFiles().orEmpty().map(File::getName).toSet())
+        assertTrue(publishedGammaFile.isFile)
+        assertEquals(1.toByte(), publishedGammaFile.readBytes()[0])
+        assertEquals(
+            setOf(publishedAlphaFile.name, publishedGammaFile.name),
+            publishedDir.listFiles().orEmpty().map(File::getName).toSet(),
+        )
         assertEquals(publishedAlphaFile.absolutePath, aiIconsRepository.getAiIconsByName("Minimal")?.previewIcon)
 
-        // Repopulate Beta, then run a confirmed full replacement (replaceExisting = true).
+        // Repopulate Beta, then run a confirmed full replacement (replaceExisting = true):
+        // both Beta and untouched Gamma must be deleted.
         File(publishedDir, publishedBetaFile.name).writeBytes(byteArrayOf(9, 9, 9))
         assertTrue(publishedBetaFile.isFile)
 
@@ -1120,7 +1133,89 @@ class AiIconsUseCasesTest {
         assertTrue(publishedAlphaFile.isFile)
         assertEquals(4.toByte(), publishedAlphaFile.readBytes()[0])
         assertFalse(publishedBetaFile.exists())
+        assertFalse(publishedGammaFile.exists())
         assertEquals(setOf(publishedAlphaFile.name), publishedDir.listFiles().orEmpty().map(File::getName).toSet())
+    }
+
+    @Test
+    fun `generateIcons excludes removed components and matches home screen items by profile serial`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        val personalMailBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x01)
+        val workMailBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x02)
+        createSourceIcon(iconsDir, "0_com.app.mail/.Main", personalMailBytes)
+        createSourceIcon(iconsDir, "10_com.app.mail/.Main", workMailBytes)
+        createSourceIcon(iconsDir, "0_com.app.excluded/.Main")
+
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "https://example.com/v1",
+                    model = "image-model",
+                ),
+            ),
+        )
+        val appInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo(
+                    componentName = "com.app.mail/.Main",
+                    label = "Personal Mail",
+                    serialNumber = 0L,
+                ),
+                eblanApplicationInfo(
+                    componentName = "com.app.mail/.Main",
+                    label = "Work Mail",
+                    serialNumber = 10L,
+                ),
+                eblanApplicationInfo(
+                    componentName = "com.app.excluded/.Main",
+                    label = "Excluded",
+                    serialNumber = 0L,
+                ),
+            ),
+        )
+        val gridRepo = FakeApplicationInfoGridItemRepository(
+            listOf(
+                applicationInfoGridItem(
+                    componentName = "com.app.mail/.Main",
+                    label = "Work Mail",
+                    serialNumber = 10L,
+                ),
+                applicationInfoGridItem(
+                    componentName = "com.app.excluded/.Main",
+                    label = "Excluded",
+                    serialNumber = 0L,
+                ),
+            ),
+        )
+        val aiIconsRepository = FakeAiIconsRepository()
+
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = appInfoRepository,
+            applicationInfoGridItemRepository = gridRepo,
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val result = generateAiIconsUseCase(
+            name = "WorkSet",
+            stylePrompt = "clean",
+            aiIconsScope = AiIconsScope.HomeScreen,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = "session-work",
+            excludedComponentNames = setOf("com.app.excluded/.Main"),
+        ) as AiIconsGenerationResult.Completed
+
+        assertEquals(listOf("Work Mail"), aiIconsRepository.requestedLabels)
+        assertEquals(1, aiIconsRepository.requestedSourceBytes.size)
+        assertTrue(workMailBytes.contentEquals(aiIconsRepository.requestedSourceBytes.single()))
+        assertEquals(listOf("com.app.mail/.Main"), result.generatedItems.map { item -> item.componentName })
     }
 
     private fun fakeUserDataRepository(
@@ -1236,8 +1331,12 @@ class AiIconsUseCasesTest {
         )
     }
 
-    private fun createSourceIcon(iconsDir: File, fileName: String) {
-        File(iconsDir, fileName.replace('/', '_')).writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47))
+    private fun createSourceIcon(
+        iconsDir: File,
+        fileName: String,
+        bytes: ByteArray = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47),
+    ) {
+        File(iconsDir, fileName.replace('/', '_')).writeBytes(bytes)
     }
 
     private fun eblanApplicationInfo(
@@ -1263,8 +1362,9 @@ class AiIconsUseCasesTest {
     private fun applicationInfoGridItem(
         componentName: String,
         label: String,
+        serialNumber: Long = 0L,
     ): ApplicationInfoGridItem = ApplicationInfoGridItem(
-        id = componentName,
+        id = "$serialNumber:$componentName",
         page = 0,
         startColumn = 0,
         startRow = 0,
@@ -1276,7 +1376,7 @@ class AiIconsUseCasesTest {
         icon = null,
         label = label,
         override = false,
-        serialNumber = 0L,
+        serialNumber = serialNumber,
         customIcon = null,
         customLabel = null,
         gridItemSettings = getGridItemSettings(),
@@ -1343,6 +1443,7 @@ class AiIconsUseCasesTest {
         private val flow = MutableStateFlow<List<AiIcons>>(emptyList())
 
         val requestedLabels = mutableListOf<String>()
+        val requestedSourceBytes = mutableListOf<ByteArray>()
         var lastBaseUrl: String? = null
         var lastModel: String? = null
         var lastApiKey: String? = null
@@ -1382,6 +1483,7 @@ class AiIconsUseCasesTest {
             lastModel = model
             lastApiKey = apiKey
             requestedLabels += appLabel
+            requestedSourceBytes += sourceIconBytes
             return networkHandler(appLabel)
         }
 

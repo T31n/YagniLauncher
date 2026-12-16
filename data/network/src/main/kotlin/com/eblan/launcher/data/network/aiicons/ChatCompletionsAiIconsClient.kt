@@ -126,21 +126,20 @@ internal class ChatCompletionsAiIconsClient(
         }
     }
 
-    private fun buildChatCompletionsUrl(baseUrl: String): String? {
-        val trimmed = baseUrl.trim().trimEnd('/')
-        if (trimmed.isEmpty()) return null
+    private fun buildChatCompletionsUrl(baseUrl: String): String? = rewriteProviderUrl(baseUrl) { currentPath ->
+        when {
+            currentPath.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> currentPath
 
-        val candidate = when {
-            trimmed.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> trimmed
-
-            trimmed.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
-                trimmed.dropLast(IMAGE_EDITS_SUFFIX.length) + CHAT_COMPLETIONS_SUFFIX
+            currentPath.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
+                currentPath.dropLast(IMAGE_EDITS_SUFFIX.length) + CHAT_COMPLETIONS_SUFFIX
             }
 
-            else -> "$trimmed$CHAT_COMPLETIONS_SUFFIX"
-        }
+            currentPath.endsWith(MODELS_SUFFIX, ignoreCase = true) -> {
+                currentPath.dropLast(MODELS_SUFFIX.length) + CHAT_COMPLETIONS_SUFFIX
+            }
 
-        return validateHttpUrl(candidate)
+            else -> "$currentPath$CHAT_COMPLETIONS_SUFFIX"
+        }
     }
 
     private fun buildChatCompletionsImageRequest(
@@ -232,6 +231,28 @@ internal class ChatCompletionsAiIconsClient(
     private fun hasValidChatChoices(responseBody: String): Boolean {
         val root = parseJsonObjectOrNull(responseBody)
         val firstChoice = (root?.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject
-        return firstChoice?.get("message") is JsonObject
+        val message = firstChoice?.get("message") as? JsonObject ?: return false
+
+        if (!imageResolver.extractTextSnippetFromMessage(message).isNullOrBlank()) {
+            return true
+        }
+
+        if (imageResolver.extractImageCandidatesFromMessage(message).isNotEmpty()) {
+            return true
+        }
+
+        val reasoning = message["reasoning"].stringOrNull()
+            ?: message["reasoning_content"].stringOrNull()
+        if (!reasoning.isNullOrBlank()) {
+            return true
+        }
+
+        val refusal = message["refusal"].stringOrNull()
+        if (!refusal.isNullOrBlank()) {
+            return true
+        }
+
+        val toolCalls = message["tool_calls"] as? JsonArray
+        return !toolCalls.isNullOrEmpty()
     }
 }

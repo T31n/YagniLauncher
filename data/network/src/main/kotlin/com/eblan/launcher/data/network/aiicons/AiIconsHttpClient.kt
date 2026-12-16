@@ -37,6 +37,7 @@ import okhttp3.Response
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.ProtocolException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -479,8 +480,38 @@ internal val aiIconsJson = Json {
 internal fun validateHttpUrl(candidate: String): String? {
     val parsedUrl = candidate.toHttpUrlOrNull() ?: return null
     val validScheme = parsedUrl.scheme.equals("https", ignoreCase = true) ||
-        parsedUrl.scheme.equals("http", ignoreCase = true)
+        (parsedUrl.scheme.equals("http", ignoreCase = true) && isLoopbackHost(parsedUrl.host))
     return if (validScheme) parsedUrl.toString() else null
+}
+
+internal fun rewriteProviderUrl(
+    baseUrl: String,
+    transformPath: (String) -> String?,
+): String? {
+    val trimmed = baseUrl.trim()
+    if (trimmed.isEmpty()) return null
+
+    val validatedUrl = validateHttpUrl(trimmed)?.toHttpUrlOrNull() ?: return null
+    val rawPath = validatedUrl.encodedPath.trimEnd('/')
+    val newPath = transformPath(rawPath) ?: return null
+    val normalizedPath = if (newPath.startsWith("/")) newPath else "/$newPath"
+
+    val updatedUrl = try {
+        validatedUrl.newBuilder()
+            .encodedPath(normalizedPath)
+            .build()
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    return validateHttpUrl(updatedUrl.toString())
+}
+
+private fun isLoopbackHost(host: String): Boolean {
+    val normalizedHost = host.lowercase(Locale.US).removePrefix("[").removeSuffix("]")
+    return normalizedHost == "localhost" ||
+        normalizedHost == "127.0.0.1" ||
+        normalizedHost == "::1" ||
+        normalizedHost == "0:0:0:0:0:0:0:1"
 }
 
 internal fun parseJsonObjectOrNull(text: String): JsonObject? = try {

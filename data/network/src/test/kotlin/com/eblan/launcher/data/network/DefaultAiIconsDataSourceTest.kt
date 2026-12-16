@@ -17,13 +17,19 @@
  */
 package com.eblan.launcher.data.network
 
+import com.eblan.launcher.data.network.aiicons.AiIconsHttpClient
+import com.eblan.launcher.data.network.aiicons.AiIconsImageResolver
 import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
+import com.eblan.launcher.data.network.aiicons.ImageCandidate
+import com.eblan.launcher.data.network.aiicons.validateHttpUrl
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -1290,6 +1296,7 @@ class DefaultAiIconsDataSourceTest {
         val testServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         testServer.executor = quickFailExecutor
         val stallRelease = CountDownLatch(1)
+        val slowFirstStarted = CountDownLatch(1)
         val secondSlowUrlHits = AtomicInteger(0)
         val testOrigin = "http://127.0.0.1:${testServer.address.port}"
 
@@ -1303,6 +1310,7 @@ class DefaultAiIconsDataSourceTest {
             exchange.responseBody.use { stream -> stream.write(generatedPngBytes) }
         }
         testServer.createContext("/slow-first.png") { exchange ->
+            slowFirstStarted.countDown()
             stallRelease.await(5, TimeUnit.SECONDS)
             exchange.close()
         }
@@ -1388,6 +1396,7 @@ class DefaultAiIconsDataSourceTest {
                 (quickFallbackResult as AiIconNetworkResult.Success).imageBytes,
             )
 
+            val downloadStartNanos = System.nanoTime()
             val exhaustedResult = boundedDataSource.generateIcon(
                 baseUrl = "$testOrigin/exhaust-deadline/v1beta",
                 model = "gemini-2.5-flash-image",
@@ -1397,7 +1406,11 @@ class DefaultAiIconsDataSourceTest {
                 appLabel = "Camera",
                 sourceIconBytes = samplePngBytes,
             )
+            val downloadElapsedMillis =
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - downloadStartNanos)
+            assertTrue(slowFirstStarted.await(1, TimeUnit.SECONDS))
             assertTrue(exhaustedResult is AiIconNetworkResult.Failure)
+            assertTrue(downloadElapsedMillis < 2_500L)
             assertEquals(0, secondSlowUrlHits.get())
 
             val generationCappedDataSource = DefaultAiIconsDataSource(
@@ -1616,7 +1629,7 @@ class DefaultAiIconsDataSourceTest {
     }
 
     @Test
-    fun `testConnection enforces outer deadline and cancellation during blocking DNS lookup`() = runTest {
+    fun `testConnection enforces end-to-end timeout and cancellation during blocking DNS lookup`() = runTest {
         val timeoutDnsStarted = CountDownLatch(1)
         val releaseTimeoutDns = CountDownLatch(1)
         val blockingTimeoutClient = OkHttpClient.Builder()
@@ -1647,7 +1660,7 @@ class DefaultAiIconsDataSourceTest {
 
             val timeoutStartNanos = System.nanoTime()
             val timeoutResult = timeoutDataSource.testConnection(
-                baseUrl = "http://blocked-dns.invalid/v1",
+                baseUrl = "https://blocked-dns.invalid/v1",
                 model = "gpt-image-1",
                 apiKey = "key",
                 apiFormat = AiImageApiFormat.OpenAiImageEdits,
@@ -1670,7 +1683,7 @@ class DefaultAiIconsDataSourceTest {
             val cancelStartNanos = System.nanoTime()
             val job = launch(Dispatchers.IO) {
                 cancellableDataSource.testConnection(
-                    baseUrl = "http://blocked-dns.invalid/v1",
+                    baseUrl = "https://blocked-dns.invalid/v1",
                     model = "gpt-image-1",
                     apiKey = "key",
                     apiFormat = AiImageApiFormat.OpenAiImageEdits,
@@ -1764,6 +1777,254 @@ class DefaultAiIconsDataSourceTest {
         } catch (_: IllegalArgumentException) {
             // Expected precondition failure
         }
+    }
+
+    @Test
+    fun `rejects cleartext http for remote provider urls while allowing https and loopback http`() = runTest {
+        assertNull(validateHttpUrl("http://api.example.com/v1"))
+        assertNull(validateHttpUrl("http://192.168.1.10:8080/v1"))
+        assertEquals("https://api.example.com/v1", validateHttpUrl("https://api.example.com/v1"))
+        assertEquals("http://127.0.0.1:8080/v1", validateHttpUrl("http://127.0.0.1:8080/v1"))
+        assertEquals("http://localhost:11434/v1", validateHttpUrl("http://localhost:11434/v1"))
+        assertEquals("http://[::1]:11434/v1", validateHttpUrl("http://[::1]:11434/v1"))
+
+        for (apiFormat in AiImageApiFormat.entries) {
+            val testResult = dataSource.testConnection(
+                baseUrl = "http://api.example.com/v1",
+                model = "img-model",
+                apiKey = "secret-key",
+                apiFormat = apiFormat,
+            )
+            assertTrue(testResult is AiConnectionTestResult.Failure)
+
+            val generateResult = dataSource.generateIcon(
+                baseUrl = "http://api.example.com/v1",
+                model = "img-model",
+                apiKey = "secret-key",
+                apiFormat = apiFormat,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = samplePngBytes,
+            )
+            assertTrue(generateResult is AiIconNetworkResult.Failure)
+        }
+    }
+
+    @Test
+    fun `resolveFirstValidCandidate honors coroutine cancellation before next candidate and before returning success`() = runTest {
+        val encodedPng = Base64.getEncoder().encodeToString(samplePngBytes)
+        val httpClient = AiIconsHttpClient(okHttpClient = OkHttpClient())
+
+        var failedLoopValidations = 0
+        var failedLoopJob: Job? = null
+        var failedLoopResult: AiIconNetworkResult? = null
+        val cancelOnFailureResolver = AiIconsImageResolver(
+            httpClient = httpClient,
+            imageValidator = {
+                failedLoopValidations++
+                failedLoopJob?.cancel()
+                false
+            },
+        )
+        failedLoopJob = launch {
+            failedLoopResult = cancelOnFailureResolver.resolveFirstValidCandidate(
+                candidates = listOf(
+                    ImageCandidate.RawBase64(encodedPng),
+                    ImageCandidate.RawBase64(encodedPng),
+                ),
+            )
+        }
+        failedLoopJob.join()
+        assertTrue(failedLoopJob.isCancelled)
+        assertEquals(1, failedLoopValidations)
+        assertNull(failedLoopResult)
+
+        var successLoopJob: Job? = null
+        var successLoopResult: AiIconNetworkResult? = null
+        var sawCancellation = false
+        val cancelOnSuccessResolver = AiIconsImageResolver(
+            httpClient = httpClient,
+            imageValidator = {
+                successLoopJob?.cancel()
+                true
+            },
+        )
+        successLoopJob = launch {
+            try {
+                successLoopResult = cancelOnSuccessResolver.resolveFirstValidCandidate(
+                    candidates = listOf(ImageCandidate.RawBase64(encodedPng)),
+                )
+            } catch (e: CancellationException) {
+                sawCancellation = true
+                throw e
+            }
+        }
+        successLoopJob.join()
+        assertTrue(successLoopJob.isCancelled)
+        assertTrue(sawCancellation)
+        assertNull(successLoopResult)
+    }
+
+    @Test
+    fun `preserves base url query parameters across providers and strips models suffix for image edits`() = runTest {
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+        val encodedPng = Base64.getEncoder().encodeToString(generatedPngBytes)
+        val observedQueries = mutableMapOf<String, String?>()
+
+        server.createContext("/qp-chat/v1/chat/completions") { exchange ->
+            observedQueries["chat"] = exchange.getRequestURI().rawQuery
+            val body = exchange.requestBody.bufferedReader().readText()
+            val responseJson = if (body.contains("Reply with OK")) {
+                """{"choices":[{"message":{"role":"assistant","content":"OK"}}]}"""
+            } else {
+                """
+                    {
+                      "choices": [
+                        {
+                          "message": {
+                            "content": [
+                              {
+                                "type": "image_url",
+                                "image_url": {
+                                  "url": "data:image/png;base64,$encodedPng"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                """.trimIndent()
+            }
+            exchange.sendJson(200, responseJson)
+        }
+        server.createContext("/qp-edits/v1/images/edits") { exchange ->
+            observedQueries["edits-generate"] = exchange.getRequestURI().rawQuery
+            exchange.sendJson(200, """{"data":[{"b64_json":"$encodedPng"}]}""")
+        }
+        server.createContext("/qp-edits/v1/models") { exchange ->
+            observedQueries["edits-models"] = exchange.getRequestURI().rawQuery
+            exchange.sendJson(200, """{"data":[{"id":"gpt-image-1"}]}""")
+        }
+        server.createContext("/qp-gemini/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            observedQueries["gemini-generate"] = exchange.getRequestURI().rawQuery
+            exchange.sendJson(
+                200,
+                """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$encodedPng"}}]}}]}""",
+            )
+        }
+        server.createContext("/qp-gemini/v1beta/models/gemini-2.5-flash-image") { exchange ->
+            observedQueries["gemini-test"] = exchange.getRequestURI().rawQuery
+            exchange.sendJson(200, """{"name":"models/gemini-2.5-flash-image"}""")
+        }
+
+        val chatGenerateResult = dataSource.generateIcon(
+            baseUrl = "$serverOrigin/qp-chat/v1?route=blue",
+            model = "gpt-image-chat",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(chatGenerateResult is AiIconNetworkResult.Success)
+        assertEquals("route=blue", observedQueries["chat"])
+
+        val chatTestResult = dataSource.testConnection(
+            baseUrl = "$serverOrigin/qp-chat/v1/models?route=green",
+            model = "gpt-image-chat",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+        )
+        assertEquals(AiConnectionTestResult.Success, chatTestResult)
+        assertEquals("route=green", observedQueries["chat"])
+
+        val editsGenerateResult = dataSource.generateIcon(
+            baseUrl = "$serverOrigin/qp-edits/v1/models?api-version=2025-01",
+            model = "gpt-image-1",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.OpenAiImageEdits,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(editsGenerateResult is AiIconNetworkResult.Success)
+        assertEquals("api-version=2025-01", observedQueries["edits-generate"])
+
+        val editsTestResult = dataSource.testConnection(
+            baseUrl = "$serverOrigin/qp-edits/v1/images/edits?api-version=2025-01",
+            model = "gpt-image-1",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.OpenAiImageEdits,
+        )
+        assertEquals(AiConnectionTestResult.Success, editsTestResult)
+        assertEquals("api-version=2025-01", observedQueries["edits-models"])
+
+        val geminiGenerateResult = dataSource.generateIcon(
+            baseUrl = "$serverOrigin/qp-gemini/v1beta?route=canary",
+            model = "gemini-2.5-flash-image",
+            apiKey = "AIza-key",
+            apiFormat = AiImageApiFormat.Gemini,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(geminiGenerateResult is AiIconNetworkResult.Success)
+        assertEquals("route=canary", observedQueries["gemini-generate"])
+
+        val geminiTestResult = dataSource.testConnection(
+            baseUrl = "$serverOrigin/qp-gemini/v1beta?route=canary",
+            model = "gemini-2.5-flash-image",
+            apiKey = "AIza-key",
+            apiFormat = AiImageApiFormat.Gemini,
+        )
+        assertEquals(AiConnectionTestResult.Success, geminiTestResult)
+        assertEquals("route=canary", observedQueries["gemini-test"])
+    }
+
+    @Test
+    fun `chatCompletions testConnection rejects empty message choice and accepts non-OK assistant responses`() = runTest {
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+
+        server.createContext("/empty-choice/v1/chat/completions") { exchange ->
+            exchange.sendJson(200, """{"choices":[{"message":{}}]}""")
+        }
+        server.createContext("/non-ok-choice/v1/chat/completions") { exchange ->
+            exchange.sendJson(
+                200,
+                """{"choices":[{"message":{"role":"assistant","content":"Ready"}}]}""",
+            )
+        }
+        server.createContext("/reasoning-choice/v1/chat/completions") { exchange ->
+            exchange.sendJson(
+                200,
+                """{"choices":[{"message":{"role":"assistant","reasoning":"Connectivity verified"}}]}""",
+            )
+        }
+
+        val emptyChoiceResult = dataSource.testConnection(
+            baseUrl = "$serverOrigin/empty-choice/v1",
+            model = "img-model",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+        )
+        assertTrue(emptyChoiceResult is AiConnectionTestResult.Failure)
+
+        val nonOkChoiceResult = dataSource.testConnection(
+            baseUrl = "$serverOrigin/non-ok-choice/v1",
+            model = "img-model",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+        )
+        assertEquals(AiConnectionTestResult.Success, nonOkChoiceResult)
+
+        val reasoningChoiceResult = dataSource.testConnection(
+            baseUrl = "$serverOrigin/reasoning-choice/v1",
+            model = "img-model",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+        )
+        assertEquals(AiConnectionTestResult.Success, reasoningChoiceResult)
     }
 
     private fun HttpExchange.sendJson(statusCode: Int, jsonBody: String) {

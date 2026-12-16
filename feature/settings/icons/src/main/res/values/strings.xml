@@ -60,7 +60,7 @@
     <string name="no_ai_icons">No AI icons generated yet</string>
     <string name="base_url">Base URL</string>
     <string name="base_url_placeholder">https://your-endpoint/v1</string>
-    <string name="base_url_error">Enter a valid http:// or https:// URL</string>
+    <string name="base_url_error">Enter a valid https:// URL (http:// is only allowed for localhost)</string>
     <string name="image_model">Image Model</string>
     <string name="image_model_placeholder">Image model identifier</string>
     <string name="api_key">API Key</string>

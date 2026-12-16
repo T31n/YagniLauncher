@@ -18,6 +18,8 @@
 package com.eblan.launcher.data.network.aiicons
 
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -174,13 +176,17 @@ internal class AiIconsImageResolver(
         var firstFailure: AiIconNetworkResult.Failure? = null
 
         for (candidate in candidates) {
+            currentCoroutineContext().ensureActive()
             when (
                 val resolved = resolveImageCandidate(
                     candidate = candidate,
                     downloadDeadlineNanos = downloadDeadlineNanos,
                 )
             ) {
-                is AiIconNetworkResult.Success -> return resolved
+                is AiIconNetworkResult.Success -> {
+                    currentCoroutineContext().ensureActive()
+                    return resolved
+                }
 
                 is AiIconNetworkResult.Failure -> {
                     if (firstFailure == null) {

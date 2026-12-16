@@ -107,45 +107,36 @@ internal class OpenAiImageEditsAiIconsClient(
         }
     }
 
-    private fun buildImageEditsUrl(baseUrl: String): String? {
-        val trimmed = baseUrl.trim().trimEnd('/')
-        if (trimmed.isEmpty()) return null
+    private fun buildImageEditsUrl(baseUrl: String): String? = rewriteProviderUrl(baseUrl) { currentPath ->
+        when {
+            currentPath.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> currentPath
 
-        val candidate = when {
-            trimmed.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> trimmed
-
-            trimmed.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
-                trimmed.dropLast(CHAT_COMPLETIONS_SUFFIX.length) + IMAGE_EDITS_SUFFIX
+            currentPath.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
+                currentPath.dropLast(CHAT_COMPLETIONS_SUFFIX.length) + IMAGE_EDITS_SUFFIX
             }
 
-            else -> "$trimmed$IMAGE_EDITS_SUFFIX"
-        }
+            currentPath.endsWith(MODELS_SUFFIX, ignoreCase = true) -> {
+                currentPath.dropLast(MODELS_SUFFIX.length) + IMAGE_EDITS_SUFFIX
+            }
 
-        return validateHttpUrl(candidate)
+            else -> "$currentPath$IMAGE_EDITS_SUFFIX"
+        }
     }
 
-    private fun buildModelsUrl(baseUrl: String): String? {
-        val trimmed = baseUrl.trim().trimEnd('/')
-        if (trimmed.isEmpty()) return null
+    private fun buildModelsUrl(baseUrl: String): String? = rewriteProviderUrl(baseUrl) { currentPath ->
+        when {
+            currentPath.endsWith(MODELS_SUFFIX, ignoreCase = true) -> currentPath
 
-        val root = when {
-            trimmed.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
-                trimmed.dropLast(CHAT_COMPLETIONS_SUFFIX.length)
+            currentPath.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
+                currentPath.dropLast(CHAT_COMPLETIONS_SUFFIX.length) + MODELS_SUFFIX
             }
 
-            trimmed.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
-                trimmed.dropLast(IMAGE_EDITS_SUFFIX.length)
+            currentPath.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
+                currentPath.dropLast(IMAGE_EDITS_SUFFIX.length) + MODELS_SUFFIX
             }
 
-            trimmed.endsWith(MODELS_SUFFIX, ignoreCase = true) -> {
-                return validateHttpUrl(trimmed)
-            }
-
-            else -> trimmed
-        }.trimEnd('/')
-
-        if (root.isEmpty()) return null
-        return validateHttpUrl("$root$MODELS_SUFFIX")
+            else -> "$currentPath$MODELS_SUFFIX"
+        }
     }
 
     private suspend fun parseImageEditsResponse(

@@ -90,6 +90,13 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
                 .filterNot { hashedName -> hashedName in targetHashedNames }
                 .toSet()
 
+            val requiresDeletion = replaceExisting || removedHashedNames.isNotEmpty()
+            val existingEntries = if (requiresDeletion) {
+                publishedDirectory.listFiles() ?: return@withContext null
+            } else {
+                null
+            }
+
             val publishedFilePathsByHashedName = LinkedHashMap<String, String>(stagedEntries.size)
             for ((hashedName, stagedByteArray) in stagedEntries) {
                 val publishedFilePath = fileManager.updateAndGetFilePath(
@@ -104,8 +111,8 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
             val resolvedPreviewIcon = publishedFilePathsByHashedName.values.firstOrNull()
                 ?: return@withContext null
 
-            if (replaceExisting || removedHashedNames.isNotEmpty()) {
-                publishedDirectory.listFiles().orEmpty().forEach { existingEntry ->
+            if (existingEntries != null) {
+                existingEntries.forEach { existingEntry ->
                     val shouldDelete = if (replaceExisting) {
                         existingEntry.name !in targetHashedNames
                     } else {

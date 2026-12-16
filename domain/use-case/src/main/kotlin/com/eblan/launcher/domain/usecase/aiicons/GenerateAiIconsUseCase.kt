@@ -66,6 +66,7 @@ class GenerateAiIconsUseCase @Inject constructor(
         overwriteExisting: Boolean = false,
         saveMetadata: Boolean = true,
         previewSessionId: String? = null,
+        excludedComponentNames: Set<String> = emptySet(),
         onProgress: (AiIconsGenerationProgress) -> Unit = {},
     ): AiIconsGenerationResult {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
@@ -89,7 +90,10 @@ class GenerateAiIconsUseCase @Inject constructor(
                 )
             }
 
-            val eblanApplicationInfoSourceIcons = resolveEblanApplicationInfoSourceIcons(aiIconsScope)
+            val eblanApplicationInfoSourceIcons = resolveEblanApplicationInfoSourceIcons(
+                aiIconsScope = aiIconsScope,
+                excludedComponentNames = excludedComponentNames,
+            )
             if (eblanApplicationInfoSourceIcons.isEmpty()) {
                 return@withContext AiIconsGenerationResult.Error(
                     "No eligible apps with cached icons were found for the selected scope.",
@@ -283,6 +287,7 @@ class GenerateAiIconsUseCase @Inject constructor(
 
     private suspend fun resolveEblanApplicationInfoSourceIcons(
         aiIconsScope: AiIconsScope,
+        excludedComponentNames: Set<String>,
     ): List<EblanApplicationInfoSourceIcon> {
         val iconsDirectory = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
         val includeHidden = aiIconsScope is AiIconsScope.Selected
@@ -290,7 +295,8 @@ class GenerateAiIconsUseCase @Inject constructor(
         val eligibleEblanApplicationInfoSourceIcons = eblanApplicationInfoRepository
             .getEblanApplicationInfos()
             .filter { currentEblanApplicationInfo ->
-                includeHidden || !currentEblanApplicationInfo.isHidden
+                (includeHidden || !currentEblanApplicationInfo.isHidden) &&
+                    currentEblanApplicationInfo.componentName !in excludedComponentNames
             }
             .sortedWith(
                 compareBy<EblanApplicationInfo> { currentEblanApplicationInfo ->
@@ -306,50 +312,72 @@ class GenerateAiIconsUseCase @Inject constructor(
                 ) ?: return@mapNotNull null
 
                 EblanApplicationInfoSourceIcon(
+                    serialNumber = currentEblanApplicationInfo.serialNumber,
                     componentName = currentEblanApplicationInfo.componentName,
                     label = currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label,
                     sourceIconFile = sourceIconFile,
                 )
             }
-            .distinctBy { currentEblanApplicationInfoSourceIcon ->
-                currentEblanApplicationInfoSourceIcon.componentName
-            }
 
         return when (aiIconsScope) {
-            AiIconsScope.AllApps -> eligibleEblanApplicationInfoSourceIcons
+            AiIconsScope.AllApps -> {
+                eligibleEblanApplicationInfoSourceIcons.distinctBy { currentEblanApplicationInfoSourceIcon ->
+                    currentEblanApplicationInfoSourceIcon.componentName
+                }
+            }
 
             AiIconsScope.HomeScreen -> {
-                val homeScreenComponentNames = applicationInfoGridItemRepository
+                val homeScreenActivityKeys = applicationInfoGridItemRepository
                     .getApplicationInfoGridItems()
                     .mapTo(hashSetOf()) { currentApplicationInfoGridItem ->
-                        currentApplicationInfoGridItem.componentName
+                        currentApplicationInfoGridItem.serialNumber to
+                            currentApplicationInfoGridItem.componentName
                     }
 
-                eligibleEblanApplicationInfoSourceIcons.filter { currentEblanApplicationInfoSourceIcon ->
-                    currentEblanApplicationInfoSourceIcon.componentName in homeScreenComponentNames
-                }
+                eligibleEblanApplicationInfoSourceIcons
+                    .filter { currentEblanApplicationInfoSourceIcon ->
+                        (
+                            currentEblanApplicationInfoSourceIcon.serialNumber to
+                                currentEblanApplicationInfoSourceIcon.componentName
+                            ) in homeScreenActivityKeys
+                    }
+                    .distinctBy { currentEblanApplicationInfoSourceIcon ->
+                        currentEblanApplicationInfoSourceIcon.componentName
+                    }
             }
 
             is AiIconsScope.Sample -> {
                 val sampleCount = aiIconsScope.count.coerceAtLeast(1)
-                val homeScreenComponentNames = applicationInfoGridItemRepository
+                val homeScreenActivityKeys = applicationInfoGridItemRepository
                     .getApplicationInfoGridItems()
                     .mapTo(hashSetOf()) { currentApplicationInfoGridItem ->
-                        currentApplicationInfoGridItem.componentName
+                        currentApplicationInfoGridItem.serialNumber to
+                            currentApplicationInfoGridItem.componentName
                     }
 
                 val (homeScreenSourceIcons, otherSourceIcons) =
                     eligibleEblanApplicationInfoSourceIcons.partition { currentEblanApplicationInfoSourceIcon ->
-                        currentEblanApplicationInfoSourceIcon.componentName in homeScreenComponentNames
+                        (
+                            currentEblanApplicationInfoSourceIcon.serialNumber to
+                                currentEblanApplicationInfoSourceIcon.componentName
+                            ) in homeScreenActivityKeys
                     }
 
-                (homeScreenSourceIcons + otherSourceIcons).take(sampleCount)
+                (homeScreenSourceIcons + otherSourceIcons)
+                    .distinctBy { currentEblanApplicationInfoSourceIcon ->
+                        currentEblanApplicationInfoSourceIcon.componentName
+                    }
+                    .take(sampleCount)
             }
 
             is AiIconsScope.Selected -> {
-                eligibleEblanApplicationInfoSourceIcons.filter { currentEblanApplicationInfoSourceIcon ->
-                    currentEblanApplicationInfoSourceIcon.componentName in aiIconsScope.componentNames
-                }
+                eligibleEblanApplicationInfoSourceIcons
+                    .filter { currentEblanApplicationInfoSourceIcon ->
+                        currentEblanApplicationInfoSourceIcon.componentName in aiIconsScope.componentNames
+                    }
+                    .distinctBy { currentEblanApplicationInfoSourceIcon ->
+                        currentEblanApplicationInfoSourceIcon.componentName
+                    }
             }
         }
     }
@@ -376,6 +404,7 @@ class GenerateAiIconsUseCase @Inject constructor(
     }
 
     private data class EblanApplicationInfoSourceIcon(
+        val serialNumber: Long,
         val componentName: String,
         val label: String,
         val sourceIconFile: File,
