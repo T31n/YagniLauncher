@@ -29,27 +29,47 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/** Deletes an icon pack from Room, clears it if active, and removes its cached directory. */
+/**
+ * Deletes an icon pack's cached directory first, then removes its Room entry and clears it if
+ * active. Retains the Room entry and returns `false` when file cleanup fails so deletion can be
+ * retried.
+ */
 class DeleteIconPackUseCase @Inject constructor(
     private val eblanIconPackInfoRepository: EblanIconPackInfoRepository,
     private val userDataRepository: UserDataRepository,
     private val fileManager: FileManager,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(eblanIconPackInfo: EblanIconPackInfo) = withContext(ioDispatcher) {
+    suspend operator fun invoke(eblanIconPackInfo: EblanIconPackInfo): Boolean = withContext(ioDispatcher) {
+        val packageName = eblanIconPackInfo.packageName.trim()
+        if (packageName.isEmpty() ||
+            packageName == "." ||
+            packageName == ".." ||
+            packageName.contains('/') ||
+            packageName.contains('\\')
+        ) {
+            return@withContext false
+        }
+
+        val iconPackDirectory = File(
+            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+            packageName,
+        )
+        val directoryCleanedUp = !iconPackDirectory.exists() ||
+            fileManager.deleteDirectory(iconPackDirectory)
+        if (!directoryCleanedUp) {
+            return@withContext false
+        }
+
         eblanIconPackInfoRepository.deleteEblanIconPackInfo(eblanIconPackInfo)
 
         val iconsSettings = userDataRepository.userDataFlow.first().iconsSettings
-        if (iconsSettings.iconPackPackageName == eblanIconPackInfo.packageName) {
+        if (iconsSettings.iconPackPackageName == packageName) {
             userDataRepository.updateIconsSettings(
                 iconsSettings.copy(iconPackPackageName = ""),
             )
         }
 
-        val iconPackDirectory = File(
-            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
-            eblanIconPackInfo.packageName,
-        )
-        fileManager.deleteDirectory(iconPackDirectory)
+        true
     }
 }

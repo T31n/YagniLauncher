@@ -215,6 +215,305 @@ class AiIconsUseCasesTest {
             },
         )
         assertNull(aiIconsRepository.getAiIconsByName("Preview"))
+        val publishedPreviewDir = File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
+            "Preview",
+        )
+        assertFalse(publishedPreviewDir.exists())
+    }
+
+    @Test
+    fun `preview generation isolates reused and regenerated icons from saved set and discard leaves saved set intact`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        createSourceIcon(iconsDir, "0_com.app.a/.Main")
+        createSourceIcon(iconsDir, "0_com.app.b/.Main")
+
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "https://example.com/v1",
+                    model = "img-model",
+                    apiKey = "key",
+                ),
+            ),
+        )
+        val eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo("com.app.a/.Main", "Alpha"),
+                eblanApplicationInfo("com.app.b/.Main", "Beta"),
+            ),
+        )
+
+        var generationVersion = 1
+        val aiIconsRepository = FakeAiIconsRepository(
+            networkHandler = { label ->
+                AiIconNetworkResult.Success(byteArrayOf(generationVersion.toByte(), label.first().code.toByte()))
+            },
+        )
+
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = eblanApplicationInfoRepository,
+            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        generateAiIconsUseCase(
+            name = "SavedSet",
+            stylePrompt = "original",
+            aiIconsScope = AiIconsScope.AllApps,
+        )
+
+        val publishedDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR), "SavedSet")
+        val publishedAlphaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main"))
+        val publishedBetaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
+        val originalAlphaBytes = publishedAlphaFile.readBytes()
+        val originalBetaBytes = publishedBetaFile.readBytes()
+
+        generationVersion = 2
+        val sessionId = "session-discard"
+        val previewDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR), sessionId)
+
+        val previewResult = generateAiIconsUseCase(
+            name = "SavedSet",
+            stylePrompt = "original",
+            aiIconsScope = AiIconsScope.AllApps,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = sessionId,
+        ) as AiIconsGenerationResult.Completed
+
+        assertEquals(2, previewResult.skippedCount)
+        assertTrue(
+            previewResult.generatedItems.all { currentItem ->
+                File(currentItem.filePath).parentFile == previewDir
+            },
+        )
+
+        val regeneratedResult = generateAiIconsUseCase(
+            name = "SavedSet",
+            stylePrompt = "original",
+            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main")),
+            overwriteExisting = true,
+            saveMetadata = false,
+            previewSessionId = sessionId,
+        ) as AiIconsGenerationResult.Completed
+
+        val regeneratedAlphaFile = File(regeneratedResult.generatedItems.single().filePath)
+        assertEquals(previewDir, regeneratedAlphaFile.parentFile)
+        assertEquals(2.toByte(), regeneratedAlphaFile.readBytes()[0])
+        assertEquals(originalAlphaBytes.toList(), publishedAlphaFile.readBytes().toList())
+
+        File(previewDir, iconKeyGenerator.getHashedName("com.app.b/.Main")).delete()
+        generateAiIconsUseCase.discardPreview(sessionId)
+
+        assertFalse(previewDir.exists())
+        assertTrue(publishedAlphaFile.isFile)
+        assertTrue(publishedBetaFile.isFile)
+        assertEquals(originalAlphaBytes.toList(), publishedAlphaFile.readBytes().toList())
+        assertEquals(originalBetaBytes.toList(), publishedBetaFile.readBytes().toList())
+        assertEquals("original", aiIconsRepository.getAiIconsByName("SavedSet")?.stylePrompt)
+    }
+
+    @Test
+    fun `generateAiIcons does not reuse saved icons when style prompt changes`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        createSourceIcon(iconsDir, "0_com.app.a/.Main")
+        createSourceIcon(iconsDir, "0_com.app.b/.Main")
+
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "https://example.com/v1",
+                    model = "img-model",
+                    apiKey = "key",
+                ),
+            ),
+        )
+        val eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo("com.app.a/.Main", "Alpha"),
+                eblanApplicationInfo("com.app.b/.Main", "Beta"),
+            ),
+        )
+        val aiIconsRepository = FakeAiIconsRepository()
+
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = eblanApplicationInfoRepository,
+            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        generateAiIconsUseCase(
+            name = "StyledSet",
+            stylePrompt = "flat monochrome",
+            aiIconsScope = AiIconsScope.AllApps,
+        )
+        aiIconsRepository.requestedLabels.clear()
+
+        val changedPromptPreview = generateAiIconsUseCase(
+            name = "StyledSet",
+            stylePrompt = "3d clay neon",
+            aiIconsScope = AiIconsScope.AllApps,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = "session-new-prompt",
+        ) as AiIconsGenerationResult.Completed
+
+        assertEquals(0, changedPromptPreview.skippedCount)
+        assertEquals(listOf("Alpha", "Beta"), aiIconsRepository.requestedLabels)
+
+        aiIconsRepository.requestedLabels.clear()
+        val samePromptExtension = generateAiIconsUseCase(
+            name = "StyledSet",
+            stylePrompt = "flat monochrome",
+            aiIconsScope = AiIconsScope.AllApps,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = "session-same-prompt",
+        ) as AiIconsGenerationResult.Completed
+
+        assertEquals(2, samePromptExtension.skippedCount)
+        assertTrue(aiIconsRepository.requestedLabels.isEmpty())
+    }
+
+    @Test
+    fun `generateAiIcons falls back to profile copy with usable icon and prefers personal profile when both exist`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        // Only work profile (serial 10) has a cached icon for com.app.a/.Main
+        createSourceIcon(iconsDir, "10_com.app.a/.Main")
+        // Both personal (0) and work (10) have cached icons for com.app.b/.Main
+        createSourceIcon(iconsDir, "0_com.app.b/.Main")
+        createSourceIcon(iconsDir, "10_com.app.b/.Main")
+
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "https://example.com/v1",
+                    model = "img-model",
+                    apiKey = "key",
+                ),
+            ),
+        )
+        val eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo("com.app.a/.Main", "Alpha Personal", serialNumber = 0L),
+                eblanApplicationInfo("com.app.a/.Main", "Alpha Work", serialNumber = 10L),
+                eblanApplicationInfo("com.app.b/.Main", "Beta Work", serialNumber = 10L),
+                eblanApplicationInfo("com.app.b/.Main", "Beta Personal", serialNumber = 0L),
+            ),
+        )
+        val aiIconsRepository = FakeAiIconsRepository()
+
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = eblanApplicationInfoRepository,
+            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val result = generateAiIconsUseCase(
+            name = "Profiles",
+            stylePrompt = "minimal",
+            aiIconsScope = AiIconsScope.AllApps,
+        ) as AiIconsGenerationResult.Completed
+
+        assertEquals(
+            listOf("Beta Personal", "Alpha Work"),
+            result.generatedItems.map { currentItem -> currentItem.label },
+        )
+    }
+
+    @Test
+    fun `publishPreview writes staged icons to published directory updates metadata and cleans up staging`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        createSourceIcon(iconsDir, "0_com.app.a/.Main")
+        createSourceIcon(iconsDir, "0_com.app.b/.Main")
+
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "https://example.com/v1",
+                    model = "img-model",
+                    apiKey = "key",
+                ),
+            ),
+        )
+        val eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo("com.app.a/.Main", "Alpha"),
+                eblanApplicationInfo("com.app.b/.Main", "Beta"),
+            ),
+        )
+        val aiIconsRepository = FakeAiIconsRepository(
+            networkHandler = { label ->
+                AiIconNetworkResult.Success(byteArrayOf(7, label.first().code.toByte()))
+            },
+        )
+
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = eblanApplicationInfoRepository,
+            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val sessionId = "session-publish"
+        val previewDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR), sessionId)
+        val publishedDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR), "Pastel")
+
+        val previewResult = generateAiIconsUseCase(
+            name = "Pastel",
+            stylePrompt = "soft pastel",
+            aiIconsScope = AiIconsScope.AllApps,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = sessionId,
+        ) as AiIconsGenerationResult.Completed
+
+        assertFalse(publishedDir.exists())
+        assertNull(aiIconsRepository.getAiIconsByName("Pastel"))
+
+        val published = generateAiIconsUseCase.publishPreview(
+            name = "Pastel",
+            stylePrompt = "soft pastel",
+            previewSessionId = sessionId,
+            generatedItems = previewResult.generatedItems,
+        )
+
+        assertTrue(published)
+        assertFalse(previewDir.exists())
+        assertTrue(File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main")).isFile)
+        assertTrue(File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main")).isFile)
+
+        val savedMetadata = aiIconsRepository.getAiIconsByName("Pastel")
+        assertEquals("soft pastel", savedMetadata?.stylePrompt)
+        assertEquals(publishedDir, File(savedMetadata?.previewIcon.orEmpty()).parentFile)
     }
 
     @Test
@@ -347,24 +646,93 @@ class AiIconsUseCasesTest {
 
     @Test
     fun `generateAiIcons rejects path traversal ai icons names`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        createSourceIcon(iconsDir, "0_com.app.a/.Main")
+
+        val aiIconsRepository = FakeAiIconsRepository()
         val generateAiIconsUseCase = GenerateAiIconsUseCase(
-            userDataRepository = fakeUserDataRepository(),
-            eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(emptyList()),
+            userDataRepository = fakeUserDataRepository(
+                iconsSettings = IconsSettings(
+                    aiIconsSettings = AiIconsSettings(
+                        baseUrl = "https://example.com/v1",
+                        model = "img-model",
+                        apiKey = "key",
+                    ),
+                ),
+            ),
+            eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+                listOf(eblanApplicationInfo("com.app.a/.Main", "Alpha")),
+            ),
             applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
-            aiIconsRepository = FakeAiIconsRepository(),
-            fileManager = TempFileManager(tempDir),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
             imageSerializer = FakeImageSerializer(),
             iconKeyGenerator = SimpleIconKeyGenerator(),
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        val aiIconsGenerationResult = generateAiIconsUseCase(
+        val invalidNameResult = generateAiIconsUseCase(
             name = "../escape",
             stylePrompt = "minimal",
             aiIconsScope = AiIconsScope.AllApps,
         )
 
+        assertEquals(
+            AiIconsGenerationResult.Error("AI icons name contains invalid characters."),
+            invalidNameResult,
+        )
+        assertTrue(aiIconsRepository.requestedLabels.isEmpty())
+
+        val validNameResult = generateAiIconsUseCase(
+            name = "ValidSet",
+            stylePrompt = "minimal",
+            aiIconsScope = AiIconsScope.AllApps,
+        )
+
+        assertTrue(validNameResult is AiIconsGenerationResult.Completed)
+    }
+
+    @Test
+    fun `generateAiIcons returns error before provider calls when output path is not a usable directory`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        createSourceIcon(iconsDir, "0_com.app.a/.Main")
+
+        val aiIconsRootDirectory = fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR)
+        File(aiIconsRootDirectory, "Blocked").writeBytes(byteArrayOf(1, 2, 3))
+
+        val aiIconsRepository = FakeAiIconsRepository()
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = fakeUserDataRepository(
+                iconsSettings = IconsSettings(
+                    aiIconsSettings = AiIconsSettings(
+                        baseUrl = "https://example.com/v1",
+                        model = "img-model",
+                        apiKey = "key",
+                    ),
+                ),
+            ),
+            eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+                listOf(eblanApplicationInfo("com.app.a/.Main", "Alpha")),
+            ),
+            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val aiIconsGenerationResult = generateAiIconsUseCase(
+            name = "Blocked",
+            stylePrompt = "minimal",
+            aiIconsScope = AiIconsScope.AllApps,
+        )
+
         assertTrue(aiIconsGenerationResult is AiIconsGenerationResult.Error)
+        assertTrue(aiIconsRepository.requestedLabels.isEmpty())
     }
 
     @Test
@@ -395,11 +763,59 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        deleteAiIconsUseCase("Neon")
+        val deleted = deleteAiIconsUseCase("Neon")
 
+        assertTrue(deleted)
         assertNull(aiIconsRepository.getAiIconsByName("Neon"))
         assertFalse(aiIconsDirectory.exists())
         assertEquals("", userDataRepository.userDataFlow.first().iconsSettings.aiIconsName)
+    }
+
+    @Test
+    fun `deleteAiIcons retains room entry when directory deletion fails and succeeds when directory is already missing`() = runTest {
+        val failingFileManager = TempFileManager(tempDir, failDeleteDirectory = true)
+        val aiIconsRootDirectory = failingFileManager.getFilesDirectory(FileManager.AI_ICONS_DIR)
+        val existingDir = File(aiIconsRootDirectory, "Locked").apply { mkdirs() }
+        File(existingDir, "icon1").writeBytes(byteArrayOf(1, 2, 3))
+
+        val aiIconsRepository = FakeAiIconsRepository().apply {
+            upsertAiIcons(
+                AiIcons(
+                    name = "Locked",
+                    stylePrompt = "locked",
+                    previewIcon = File(existingDir, "icon1").absolutePath,
+                    createdAt = 100L,
+                ),
+            )
+            upsertAiIcons(
+                AiIcons(
+                    name = "MissingDir",
+                    stylePrompt = "missing",
+                    previewIcon = "",
+                    createdAt = 200L,
+                ),
+            )
+        }
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(aiIconsName = "Locked"),
+        )
+
+        val deleteAiIconsUseCase = DeleteAiIconsUseCase(
+            aiIconsRepository = aiIconsRepository,
+            userDataRepository = userDataRepository,
+            fileManager = failingFileManager,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val lockedDeleted = deleteAiIconsUseCase("Locked")
+        assertFalse(lockedDeleted)
+        assertTrue(existingDir.exists())
+        assertEquals("Locked", aiIconsRepository.getAiIconsByName("Locked")?.name)
+        assertEquals("Locked", userDataRepository.userDataFlow.first().iconsSettings.aiIconsName)
+
+        val missingDirDeleted = deleteAiIconsUseCase("MissingDir")
+        assertTrue(missingDirDeleted)
+        assertNull(aiIconsRepository.getAiIconsByName("MissingDir"))
     }
 
     @Test
@@ -596,9 +1012,10 @@ class AiIconsUseCasesTest {
     private fun eblanApplicationInfo(
         componentName: String,
         label: String,
+        serialNumber: Long = 0L,
     ): EblanApplicationInfo = EblanApplicationInfo(
         componentName = componentName,
-        serialNumber = 0L,
+        serialNumber = serialNumber,
         packageName = componentName.substringBefore('/'),
         icon = null,
         label = label,
@@ -639,7 +1056,10 @@ class AiIconsUseCasesTest {
         folderId = null,
     )
 
-    private class TempFileManager(private val rootDir: File) : FileManager {
+    private class TempFileManager(
+        private val rootDir: File,
+        private val failDeleteDirectory: Boolean = false,
+    ) : FileManager {
         override suspend fun getFilesDirectory(name: String): File = File(rootDir, name).apply { if (!exists()) mkdirs() }
 
         override suspend fun updateAndGetFilePath(
@@ -653,7 +1073,11 @@ class AiIconsUseCasesTest {
             return file.absolutePath
         }
 
-        override suspend fun deleteDirectory(directory: File): Boolean = if (!directory.exists()) true else directory.deleteRecursively()
+        override suspend fun deleteDirectory(directory: File): Boolean = when {
+            !directory.exists() -> true
+            failDeleteDirectory -> false
+            else -> directory.deleteRecursively()
+        }
     }
 
     private class SimpleIconKeyGenerator : IconKeyGenerator {

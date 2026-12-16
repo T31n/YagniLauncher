@@ -104,8 +104,9 @@ class DeleteIconPackUseCaseTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        deleteIconPackUseCase(eblanIconPackInfo)
+        val deleted = deleteIconPackUseCase(eblanIconPackInfo)
 
+        assertTrue(deleted)
         assertEquals(listOf(otherEblanIconPackInfo), eblanIconPackInfoRepository.getEblanIconPacks())
         assertEquals("", userDataRepository.userDataFlow.first().iconsSettings.iconPackPackageName)
         assertFalse(iconPackDirectory.exists())
@@ -143,13 +144,71 @@ class DeleteIconPackUseCaseTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        deleteIconPackUseCase(inactiveEblanIconPackInfo)
+        val deleted = deleteIconPackUseCase(inactiveEblanIconPackInfo)
 
+        assertTrue(deleted)
         assertEquals(
             "com.example.active",
             userDataRepository.userDataFlow.first().iconsSettings.iconPackPackageName,
         )
         assertFalse(inactiveIconPackDirectory.exists())
+    }
+
+    @Test
+    fun `retains room entry when directory deletion fails and succeeds when directory is already missing`() = runTest {
+        val lockedIconPackInfo = EblanIconPackInfo(
+            packageName = "com.example.locked",
+            icon = null,
+            label = "Locked Pack",
+        )
+        val missingDirIconPackInfo = EblanIconPackInfo(
+            packageName = "com.example.missing",
+            icon = null,
+            label = "Missing Dir Pack",
+        )
+
+        val eblanIconPackInfoRepository = FakeEblanIconPackInfoRepository(
+            mutableListOf(lockedIconPackInfo, missingDirIconPackInfo),
+        )
+        val userDataRepository = FakeUserDataRepository(
+            defaultUserData(
+                iconsSettings = IconsSettings(
+                    iconPackPackageName = lockedIconPackInfo.packageName,
+                ),
+            ),
+        )
+        val fileManager = TestFileManager(tempDir, failDeleteDirectory = true)
+        val lockedDirectory = File(
+            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+            lockedIconPackInfo.packageName,
+        ).apply { mkdirs() }
+        File(lockedDirectory, "icon_1").writeBytes(byteArrayOf(1, 2, 3))
+
+        val deleteIconPackUseCase = DeleteIconPackUseCase(
+            eblanIconPackInfoRepository = eblanIconPackInfoRepository,
+            userDataRepository = userDataRepository,
+            fileManager = fileManager,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        val lockedDeleted = deleteIconPackUseCase(lockedIconPackInfo)
+        assertFalse(lockedDeleted)
+        assertTrue(lockedDirectory.exists())
+        assertEquals(
+            listOf(lockedIconPackInfo, missingDirIconPackInfo),
+            eblanIconPackInfoRepository.getEblanIconPacks(),
+        )
+        assertEquals(
+            lockedIconPackInfo.packageName,
+            userDataRepository.userDataFlow.first().iconsSettings.iconPackPackageName,
+        )
+
+        val missingDirDeleted = deleteIconPackUseCase(missingDirIconPackInfo)
+        assertTrue(missingDirDeleted)
+        assertEquals(
+            listOf(lockedIconPackInfo),
+            eblanIconPackInfoRepository.getEblanIconPacks(),
+        )
     }
 
     private class FakeEblanIconPackInfoRepository(
@@ -181,7 +240,10 @@ class DeleteIconPackUseCaseTest {
         }
     }
 
-    private class TestFileManager(private val rootDirectory: File) : FileManager {
+    private class TestFileManager(
+        private val rootDirectory: File,
+        private val failDeleteDirectory: Boolean = false,
+    ) : FileManager {
         override suspend fun getFilesDirectory(name: String): File = File(rootDirectory, name).apply { if (!exists()) mkdirs() }
 
         override suspend fun updateAndGetFilePath(
@@ -194,7 +256,11 @@ class DeleteIconPackUseCaseTest {
             return file.absolutePath
         }
 
-        override suspend fun deleteDirectory(directory: File): Boolean = directory.deleteRecursively()
+        override suspend fun deleteDirectory(directory: File): Boolean = when {
+            !directory.exists() -> true
+            failDeleteDirectory -> false
+            else -> directory.deleteRecursively()
+        }
     }
 
     private fun defaultUserData(iconsSettings: IconsSettings): UserData {

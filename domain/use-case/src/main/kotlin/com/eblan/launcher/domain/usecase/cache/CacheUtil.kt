@@ -18,6 +18,7 @@
 package com.eblan.launcher.domain.usecase.cache
 
 import com.eblan.launcher.domain.platform.FileManager
+import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.FileReferenceRepository
 import java.io.File
 
@@ -44,19 +45,20 @@ private val legacyReferenceCheckedDirectoryNames = listOf(
  * @property totalSize Total size in bytes of all files in the managed cache directories.
  * @property reclaimableSize Total size in bytes of unreferenced files that can be deleted.
  * @property unreferencedFiles The files that are not used anymore and can be deleted.
- * @property legacyDirectories Existing legacy cache directories that can be removed once empty.
+ * @property removableDirectories Legacy and abandoned cache directories that can be removed once empty.
  */
 internal data class CacheSnapshot(
     val totalSize: Long,
     val reclaimableSize: Long,
     val unreferencedFiles: List<File>,
-    val legacyDirectories: List<File>,
+    val removableDirectories: List<File>,
 )
 
 /** Loads everything [scanCache] needs from the file system and the database. */
 internal suspend fun getCacheSnapshot(
     fileManager: FileManager,
     fileReferenceRepository: FileReferenceRepository,
+    eblanIconPackInfoRepository: EblanIconPackInfoRepository,
 ): CacheSnapshot {
     val referenceCheckedDirectories = referenceCheckedDirectoryNames.map { currentDirectoryName ->
         fileManager.getFilesDirectory(currentDirectoryName)
@@ -69,9 +71,33 @@ internal suspend fun getCacheSnapshot(
             ?.takeIf(File::isDirectory)
     }
 
+    val storedIconPackPackageNames = eblanIconPackInfoRepository
+        .getEblanIconPacks()
+        .mapTo(hashSetOf()) { currentEblanIconPackInfo ->
+            currentEblanIconPackInfo.packageName
+        }
+
+    val iconPacksRoot = filesRoot
+        ?.let { currentRoot -> File(currentRoot, FileManager.ICON_PACKS_DIR) }
+        ?.takeIf(File::isDirectory)
+
+    val abandonedIconPackDirectories = iconPacksRoot
+        ?.listFiles()
+        ?.filter { currentEntry ->
+            currentEntry.isDirectory && currentEntry.name !in storedIconPackPackageNames
+        }
+        .orEmpty()
+
+    val abandonedIconPackSubdirectories = abandonedIconPackDirectories.flatMap { currentAbandonedDirectory ->
+        currentAbandonedDirectory.walkBottomUp()
+            .filter(File::isDirectory)
+            .toList()
+    }
+
     return scanCache(
         referenceCheckedDirectories = referenceCheckedDirectories + legacyDirectories,
-        legacyDirectories = legacyDirectories,
+        abandonedIconPackDirectories = abandonedIconPackDirectories,
+        removableDirectories = legacyDirectories + abandonedIconPackSubdirectories,
         referencedPaths = fileReferenceRepository.getReferencedFilePaths(),
     )
 }
@@ -80,12 +106,14 @@ internal suspend fun getCacheSnapshot(
  * Splits the cached files into the ones that are still in use and the ones that can be deleted.
  *
  * @param referenceCheckedDirectories Flat directories whose files are tracked by the database.
- * @param legacyDirectories Existing legacy cache directories that can be removed once empty.
+ * @param abandonedIconPackDirectories Icon-pack directories with no stored pack row in the database.
+ * @param removableDirectories Legacy and abandoned cache directories that can be removed once empty.
  * @param referencedPaths File paths that are referenced by the database.
  */
 private fun scanCache(
     referenceCheckedDirectories: List<File>,
-    legacyDirectories: List<File>,
+    abandonedIconPackDirectories: List<File>,
+    removableDirectories: List<File>,
     referencedPaths: Collection<String>,
 ): CacheSnapshot {
     fun File.toCacheKey(): String = "${parentFile?.name.orEmpty()}/$name"
@@ -112,10 +140,21 @@ private fun scanCache(
         }
     }
 
+    abandonedIconPackDirectories.forEach { currentAbandonedDirectory ->
+        currentAbandonedDirectory.walkBottomUp()
+            .filter(File::isFile)
+            .forEach { currentFile ->
+                val fileSize = currentFile.length()
+                totalSize += fileSize
+                reclaimableSize += fileSize
+                unreferencedFiles += currentFile
+            }
+    }
+
     return CacheSnapshot(
         totalSize = totalSize,
         reclaimableSize = reclaimableSize,
         unreferencedFiles = unreferencedFiles,
-        legacyDirectories = legacyDirectories,
+        removableDirectories = removableDirectories,
     )
 }

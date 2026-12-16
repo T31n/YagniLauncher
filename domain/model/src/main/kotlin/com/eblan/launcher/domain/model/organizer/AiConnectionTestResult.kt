@@ -20,5 +20,7 @@ package com.eblan.launcher.domain.model.organizer
 sealed interface AiConnectionTestResult {
     data object Success : AiConnectionTestResult
 
+    data object EndpointConnected : AiConnectionTestResult
+
     data class Failure(val message: String) : AiConnectionTestResult
 }

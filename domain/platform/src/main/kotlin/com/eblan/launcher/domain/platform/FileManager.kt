@@ -37,6 +37,7 @@ interface FileManager {
         const val SHORTCUTS_DIR = "shortcuts"
         const val ICON_PACKS_DIR = "iconpacks"
         const val AI_ICONS_DIR = "ai_icons"
+        const val AI_ICONS_PREVIEW_DIR = "ai_icons_preview"
         const val SHORTCUT_INTENT_ICONS_DIR = "shortcutsintenticons"
         const val CUSTOM_ICONS_DIR = "customicons"
     }

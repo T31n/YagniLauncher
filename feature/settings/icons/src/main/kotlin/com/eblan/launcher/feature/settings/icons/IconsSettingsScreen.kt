@@ -139,7 +139,7 @@ internal fun IconsSettingsScreen(
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
     onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
-    onGenerateAiIcons: (String, String, AiIconsScope, Boolean?) -> Unit,
+    onGenerateAiIcons: (String, String, AiIconsScope, String?) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
     onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
@@ -216,7 +216,7 @@ private fun Success(
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
     onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
-    onGenerateAiIcons: (String, String, AiIconsScope, Boolean?) -> Unit,
+    onGenerateAiIcons: (String, String, AiIconsScope, String?) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
     onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
@@ -501,7 +501,7 @@ private fun Success(
                     currentAiIconsGenerationPreview.name,
                     currentAiIconsGenerationPreview.stylePrompt,
                     AiIconsScope.HomeScreen,
-                    currentAiIconsGenerationPreview.existedBeforeGeneration,
+                    currentAiIconsGenerationPreview.previewSessionId,
                 )
             },
             onDiscardPreview = onDiscardAiIconsPreview,
@@ -620,6 +620,10 @@ private fun AiIconsTestConnectionItem(
             stringResource(R.string.test_connection_success)
         }
 
+        aiConnectionTestResult is AiConnectionTestResult.EndpointConnected -> {
+            stringResource(R.string.test_connection_endpoint_only)
+        }
+
         aiConnectionTestResult is AiConnectionTestResult.Failure -> aiConnectionTestResult.message
 
         isProviderConfigured -> stringResource(R.string.test_connection_idle)
@@ -629,8 +633,14 @@ private fun AiIconsTestConnectionItem(
 
     val subtitleColor = when {
         isTestingConnection -> MaterialTheme.colorScheme.onSurfaceVariant
-        aiConnectionTestResult is AiConnectionTestResult.Success -> MaterialTheme.colorScheme.primary
+
+        aiConnectionTestResult is AiConnectionTestResult.Success ||
+            aiConnectionTestResult is AiConnectionTestResult.EndpointConnected -> {
+            MaterialTheme.colorScheme.primary
+        }
+
         aiConnectionTestResult is AiConnectionTestResult.Failure -> MaterialTheme.colorScheme.error
+
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -661,7 +671,8 @@ private fun AiIconsTestConnectionItem(
                 )
             }
 
-            aiConnectionTestResult is AiConnectionTestResult.Success -> {
+            aiConnectionTestResult is AiConnectionTestResult.Success ||
+                aiConnectionTestResult is AiConnectionTestResult.EndpointConnected -> {
                 Icon(
                     imageVector = EblanLauncherIcons.Done,
                     contentDescription = null,
@@ -1385,7 +1396,6 @@ private fun AiIconsGenerationDialog(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(
-                        enabled = !isBusy,
                         onClick = { onDiscardPreview(aiIconsGenerationUiState) },
                     ) {
                         Text(text = stringResource(R.string.discard))

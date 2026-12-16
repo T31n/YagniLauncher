@@ -20,6 +20,7 @@ package com.eblan.launcher.domain.usecase.cache
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.platform.FileManager
+import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.FileReferenceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,13 +32,15 @@ import javax.inject.Inject
 class CleanUpCacheUseCase @Inject constructor(
     private val fileManager: FileManager,
     private val fileReferenceRepository: FileReferenceRepository,
+    private val eblanIconPackInfoRepository: EblanIconPackInfoRepository,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    /** Deletes the unreferenced files. */
+    /** Deletes the unreferenced files and empty legacy or abandoned icon-pack directories. */
     suspend operator fun invoke() = withContext(ioDispatcher) {
         val cacheSnapshot = getCacheSnapshot(
             fileManager = fileManager,
             fileReferenceRepository = fileReferenceRepository,
+            eblanIconPackInfoRepository = eblanIconPackInfoRepository,
         )
 
         cacheSnapshot.unreferencedFiles.forEach { currentFile ->
@@ -46,7 +49,7 @@ class CleanUpCacheUseCase @Inject constructor(
             currentFile.delete()
         }
 
-        cacheSnapshot.legacyDirectories
+        cacheSnapshot.removableDirectories
             .filter { currentDirectory -> currentDirectory.list().isNullOrEmpty() }
             .forEach { currentDirectory -> currentDirectory.delete() }
     }

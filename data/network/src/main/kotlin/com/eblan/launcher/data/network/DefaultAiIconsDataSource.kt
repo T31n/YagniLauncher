@@ -32,9 +32,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.Callback
@@ -128,6 +125,7 @@ internal class DefaultAiIconsDataSource(
 
             AiImageApiFormat.OpenAiImageEdits -> testModelsEndpointConnection(
                 baseUrl = baseUrl,
+                model = trimmedModel,
                 apiKey = apiKey,
             )
 
@@ -326,6 +324,7 @@ internal class DefaultAiIconsDataSource(
 
     private suspend fun testModelsEndpointConnection(
         baseUrl: String,
+        model: String,
         apiKey: String,
     ): AiConnectionTestResult {
         val endpointUrl = buildModelsUrl(baseUrl)
@@ -361,11 +360,20 @@ internal class DefaultAiIconsDataSource(
             is HttpExecutionResult.Success -> {
                 val bodyText = httpResult.bytes.toString(Charsets.UTF_8)
                 val providerError = extractProviderErrorMessage(bodyText)
+                val listedModels = parseModelsResponse(bodyText)
 
-                if (!providerError.isNullOrBlank()) {
-                    AiConnectionTestResult.Failure(providerError)
-                } else {
-                    AiConnectionTestResult.Success
+                when {
+                    !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
+
+                    listedModels == null -> AiConnectionTestResult.Failure(
+                        "Endpoint did not return a valid models response. Check your base URL.",
+                    )
+
+                    containsModel(listedModels = listedModels, targetModel = model) -> {
+                        AiConnectionTestResult.Success
+                    }
+
+                    else -> AiConnectionTestResult.EndpointConnected
                 }
             }
         }
@@ -412,10 +420,14 @@ internal class DefaultAiIconsDataSource(
                 val bodyText = httpResult.bytes.toString(Charsets.UTF_8)
                 val providerError = extractProviderErrorMessage(bodyText)
 
-                if (!providerError.isNullOrBlank()) {
-                    AiConnectionTestResult.Failure(providerError)
-                } else {
-                    AiConnectionTestResult.Success
+                when {
+                    !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
+
+                    !hasValidGeminiModelResponse(bodyText) -> AiConnectionTestResult.Failure(
+                        "Endpoint did not return a valid Gemini model response. Check your base URL and model.",
+                    )
+
+                    else -> AiConnectionTestResult.Success
                 }
             }
         }
@@ -582,12 +594,12 @@ internal class DefaultAiIconsDataSource(
         val firstItem = (root["data"] as? JsonArray)?.firstOrNull() as? JsonObject
             ?: return AiIconNetworkResult.Failure("AI response did not contain image data.")
 
-        val b64Json = firstItem["b64_json"]?.jsonPrimitive?.contentOrNull
+        val b64Json = firstItem["b64_json"].stringOrNull()
         if (!b64Json.isNullOrBlank()) {
             return decodeBase64Image(b64Json)
         }
 
-        val url = firstItem["url"]?.jsonPrimitive?.contentOrNull
+        val url = firstItem["url"].stringOrNull()
         if (!url.isNullOrBlank()) {
             return resolveImageReference(url)
         }
@@ -621,8 +633,7 @@ internal class DefaultAiIconsDataSource(
             for (candidateElement in candidates) {
                 val candidateObject = candidateElement as? JsonObject ?: continue
                 if (fallbackFinishReason == null) {
-                    fallbackFinishReason =
-                        candidateObject["finishReason"]?.jsonPrimitive?.contentOrNull
+                    fallbackFinishReason = candidateObject["finishReason"].stringOrNull()
                 }
 
                 val content = candidateObject["content"] as? JsonObject ?: continue
@@ -634,7 +645,7 @@ internal class DefaultAiIconsDataSource(
                     }
 
                     if (fallbackTextSnippet == null && part is JsonObject) {
-                        val partText = part["text"]?.jsonPrimitive?.contentOrNull?.trim()
+                        val partText = part["text"].stringOrNull()?.trim()
                         if (!partText.isNullOrEmpty()) {
                             fallbackTextSnippet = partText.take(MAX_TEXT_SNIPPET_LENGTH)
                         }
@@ -645,8 +656,7 @@ internal class DefaultAiIconsDataSource(
 
         val blockReason = (root["promptFeedback"] as? JsonObject)
             ?.get("blockReason")
-            ?.jsonPrimitive
-            ?.contentOrNull
+            .stringOrNull()
 
         return when {
             !blockReason.isNullOrBlank() -> {
@@ -736,7 +746,7 @@ internal class DefaultAiIconsDataSource(
         is JsonObject -> {
             val imageUrlElement = element["image_url"]
             val imageUrlString = when (imageUrlElement) {
-                is JsonObject -> imageUrlElement["url"]?.jsonPrimitive?.contentOrNull
+                is JsonObject -> imageUrlElement["url"].stringOrNull()
                 is JsonPrimitive -> imageUrlElement.contentOrNull
                 else -> null
             }
@@ -744,12 +754,12 @@ internal class DefaultAiIconsDataSource(
                 return ImageCandidate.Reference(imageUrlString.trim())
             }
 
-            val directUrl = element["url"]?.jsonPrimitive?.contentOrNull
+            val directUrl = element["url"].stringOrNull()
             if (!directUrl.isNullOrBlank()) {
                 return ImageCandidate.Reference(directUrl.trim())
             }
 
-            val b64Json = element["b64_json"]?.jsonPrimitive?.contentOrNull
+            val b64Json = element["b64_json"].stringOrNull()
             if (!b64Json.isNullOrBlank()) {
                 return ImageCandidate.RawBase64(b64Json)
             }
@@ -757,9 +767,9 @@ internal class DefaultAiIconsDataSource(
             val inlineData = (element["inline_data"] as? JsonObject)
                 ?: (element["inlineData"] as? JsonObject)
             if (inlineData != null) {
-                val mimeType = inlineData["mime_type"]?.jsonPrimitive?.contentOrNull
-                    ?: inlineData["mimeType"]?.jsonPrimitive?.contentOrNull
-                val data = inlineData["data"]?.jsonPrimitive?.contentOrNull
+                val mimeType = inlineData["mime_type"].stringOrNull()
+                    ?: inlineData["mimeType"].stringOrNull()
+                val data = inlineData["data"].stringOrNull()
                 if (!data.isNullOrBlank()) {
                     return ImageCandidate.RawBase64(
                         base64 = data,
@@ -768,12 +778,12 @@ internal class DefaultAiIconsDataSource(
                 }
             }
 
-            val dataField = element["data"]?.jsonPrimitive?.contentOrNull
+            val dataField = element["data"].stringOrNull()
             if (!dataField.isNullOrBlank()) {
                 return ImageCandidate.RawBase64(dataField)
             }
 
-            val textField = element["text"]?.jsonPrimitive?.contentOrNull
+            val textField = element["text"].stringOrNull()
             if (!textField.isNullOrBlank()) {
                 extractImageReferenceFromText(textField)?.let {
                     return ImageCandidate.Reference(it)
@@ -794,7 +804,7 @@ internal class DefaultAiIconsDataSource(
 
         DATA_URI_REGEX.find(trimmed)?.value?.let { return it }
 
-        MARKDOWN_IMAGE_URL_REGEX.find(trimmed)?.groupValues?.getOrNull(1)?.let { return it }
+        extractMarkdownImageUrl(trimmed)?.let { return it }
 
         if ((
                 trimmed.startsWith("https://", ignoreCase = true) ||
@@ -808,12 +818,52 @@ internal class DefaultAiIconsDataSource(
         return null
     }
 
+    private fun extractMarkdownImageUrl(text: String): String? {
+        var searchIndex = 0
+        while (searchIndex < text.length) {
+            val openAltIndex = text.indexOf("![", startIndex = searchIndex)
+            if (openAltIndex == -1) return null
+
+            val closeAltIndex = text.indexOf(']', startIndex = openAltIndex + 2)
+            if (closeAltIndex == -1) return null
+
+            if (closeAltIndex + 1 < text.length && text[closeAltIndex + 1] == '(') {
+                val urlStartIndex = closeAltIndex + 2
+                val closeParenIndex = text.indexOf(')', startIndex = urlStartIndex)
+                if (closeParenIndex == -1) return null
+
+                val url = text.substring(urlStartIndex, closeParenIndex)
+                val hasValidHttpUrl = (
+                    (
+                        url.startsWith("https://", ignoreCase = true) &&
+                            url.length > "https://".length
+                        ) ||
+                        (
+                            url.startsWith("http://", ignoreCase = true) &&
+                                url.length > "http://".length
+                            )
+                    ) &&
+                    url.none(Char::isWhitespace)
+
+                if (hasValidHttpUrl) {
+                    return url
+                }
+
+                searchIndex = closeParenIndex + 1
+            } else {
+                searchIndex = closeAltIndex + 1
+            }
+        }
+
+        return null
+    }
+
     private fun extractTextSnippetFromMessage(message: JsonObject): String? {
         val rawText = when (val content = message["content"]) {
             is JsonPrimitive -> content.contentOrNull
 
             is JsonArray -> content.mapNotNull { part ->
-                (part as? JsonObject)?.get("text")?.jsonPrimitive?.contentOrNull
+                (part as? JsonObject)?.get("text").stringOrNull()
             }.joinToString(separator = " ")
 
             else -> null
@@ -1246,9 +1296,51 @@ internal class DefaultAiIconsDataSource(
     }
 
     private fun hasValidChatChoices(responseBody: String): Boolean = try {
-        val root = json.parseToJsonElement(responseBody).jsonObject
-        val firstChoice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject
+        val root = json.parseToJsonElement(responseBody) as? JsonObject
+        val firstChoice = (root?.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject
         firstChoice?.get("message") is JsonObject
+    } catch (_: SerializationException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
+    }
+
+    private fun parseModelsResponse(responseBody: String): Set<String>? = try {
+        val root = json.parseToJsonElement(responseBody) as? JsonObject ?: return null
+        val modelsArray = (root["data"] as? JsonArray) ?: (root["models"] as? JsonArray)
+            ?: return null
+
+        val modelIdentifiers = mutableSetOf<String>()
+        for (element in modelsArray) {
+            if (element !is JsonObject) return null
+            val id = element["id"].stringOrNull()?.trim().orEmpty()
+            val name = element["name"].stringOrNull()?.trim().orEmpty()
+            if (id.isEmpty() && name.isEmpty()) return null
+            if (id.isNotEmpty()) modelIdentifiers += id
+            if (name.isNotEmpty()) modelIdentifiers += name
+        }
+        modelIdentifiers
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private fun containsModel(
+        listedModels: Set<String>,
+        targetModel: String,
+    ): Boolean {
+        val normalizedTarget = targetModel.removePrefix("models/")
+        return listedModels.any { listedModel ->
+            listedModel.equals(targetModel, ignoreCase = true) ||
+                listedModel.removePrefix("models/").equals(normalizedTarget, ignoreCase = true)
+        }
+    }
+
+    private fun hasValidGeminiModelResponse(responseBody: String): Boolean = try {
+        val root = json.parseToJsonElement(responseBody) as? JsonObject
+        val modelName = root?.get("name").stringOrNull()
+        !modelName.isNullOrBlank()
     } catch (_: SerializationException) {
         false
     } catch (_: IllegalArgumentException) {
@@ -1280,10 +1372,12 @@ internal class DefaultAiIconsDataSource(
     }
 
     private fun extractProviderErrorMessage(root: JsonObject?): String? = when (val errorElement = root?.get("error")) {
-        is JsonObject -> errorElement["message"]?.jsonPrimitive?.contentOrNull
+        is JsonObject -> errorElement["message"].stringOrNull()
         is JsonPrimitive -> errorElement.contentOrNull
         else -> null
     }
+
+    private fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.contentOrNull
 
     private sealed interface ImageCandidate {
         data class Reference(val value: String) : ImageCandidate
@@ -1338,10 +1432,6 @@ internal class DefaultAiIconsDataSource(
 
         val DATA_URI_REGEX = Regex(
             pattern = """data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+""",
-            option = RegexOption.IGNORE_CASE,
-        )
-        val MARKDOWN_IMAGE_URL_REGEX = Regex(
-            pattern = """!\[[^]]*]\((https?://[^)\s]+)\)""",
             option = RegexOption.IGNORE_CASE,
         )
 

@@ -28,16 +28,37 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/** Deletes an AI icons set from Room, clears it if active, and removes its cached directory. */
+/**
+ * Deletes an AI icons set's cached directory first, then removes its Room entry and clears it if
+ * active. Retains the Room entry and returns `false` when file cleanup fails so deletion can be
+ * retried.
+ */
 class DeleteAiIconsUseCase @Inject constructor(
     private val aiIconsRepository: AiIconsRepository,
     private val userDataRepository: UserDataRepository,
     private val fileManager: FileManager,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(name: String) = withContext(ioDispatcher) {
+    suspend operator fun invoke(name: String): Boolean = withContext(ioDispatcher) {
         val trimmedName = name.trim()
-        if (trimmedName.isEmpty()) return@withContext
+        if (trimmedName.isEmpty() ||
+            trimmedName == "." ||
+            trimmedName == ".." ||
+            trimmedName.contains('/') ||
+            trimmedName.contains('\\')
+        ) {
+            return@withContext false
+        }
+
+        val aiIconsDirectory = File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
+            trimmedName,
+        )
+        val directoryCleanedUp = !aiIconsDirectory.exists() ||
+            fileManager.deleteDirectory(aiIconsDirectory)
+        if (!directoryCleanedUp) {
+            return@withContext false
+        }
 
         aiIconsRepository.deleteAiIconsByName(trimmedName)
 
@@ -48,10 +69,6 @@ class DeleteAiIconsUseCase @Inject constructor(
             )
         }
 
-        val aiIconsDirectory = File(
-            fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
-            trimmedName,
-        )
-        fileManager.deleteDirectory(aiIconsDirectory)
+        true
     }
 }

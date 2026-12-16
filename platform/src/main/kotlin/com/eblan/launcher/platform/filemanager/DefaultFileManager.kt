@@ -26,8 +26,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 
 internal class DefaultFileManager @Inject constructor(
@@ -45,35 +48,55 @@ internal class DefaultFileManager @Inject constructor(
         name: String,
         byteArray: ByteArray,
     ): String? = withContext(ioDispatcher) {
-        if (!directory.exists() && !directory.mkdirs()) {
+        val file = File(directory, name)
+        val targetDirectory = file.parentFile ?: directory
+        if (!targetDirectory.exists() && !targetDirectory.mkdirs()) {
             return@withContext null
         }
 
-        val file = File(directory, name)
+        if (!targetDirectory.isDirectory || file.isDirectory) {
+            return@withContext null
+        }
+
         val oldFile = readFileBytes(file)
 
         if (oldFile.contentEquals(byteArray)) {
             file.absolutePath
         } else {
-            val tempFile = File(directory, "$name.tmp")
+            var tempPath: Path? = null
+            var moved = false
 
             try {
-                FileOutputStream(tempFile).use { fos ->
-                    fos.write(byteArray)
-                    fos.flush()
+                tempPath = Files.createTempFile(targetDirectory.toPath(), ".tmp-", ".tmp")
+                Files.write(tempPath, byteArray)
+
+                try {
+                    Files.move(
+                        tempPath,
+                        file.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(
+                        tempPath,
+                        file.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
                 }
 
-                if (tempFile.renameTo(file)) {
-                    file.absolutePath
-                } else if (file.exists() && file.delete() && tempFile.renameTo(file)) {
-                    file.absolutePath
-                } else {
-                    tempFile.delete()
-                    null
-                }
+                moved = true
+                file.absolutePath
             } catch (_: IOException) {
-                tempFile.delete()
                 null
+            } finally {
+                if (!moved && tempPath != null) {
+                    try {
+                        Files.deleteIfExists(tempPath)
+                    } catch (_: IOException) {
+                        // Best-effort cleanup of the temporary file.
+                    }
+                }
             }
         }
     }

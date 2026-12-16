@@ -75,6 +75,7 @@
     <string name="test_connection_idle">Verify your endpoint, model, and API key</string>
     <string name="test_connection_testing">Testing connection…</string>
     <string name="test_connection_success">Connection successful</string>
+    <string name="test_connection_endpoint_only">Endpoint reachable (model not verified)</string>
     <string name="test_connection_missing_fields">Set Base URL and Image Model first</string>
     <string name="toggle_api_key_visibility">Toggle API key visibility</string>
     <string name="ai_icons_privacy_notice">Bring your own AI image endpoint. When generating, your style prompt, app names, and cached source app icons are sent to your configured endpoint. Launcher icon tint and shape are not applied to AI icons.</string>

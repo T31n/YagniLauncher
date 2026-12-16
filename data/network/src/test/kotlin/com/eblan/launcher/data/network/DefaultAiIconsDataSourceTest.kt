@@ -418,6 +418,14 @@ class DefaultAiIconsDataSourceTest {
         )
         assertEquals(AiConnectionTestResult.Success, imageEditsResult)
         assertTrue(modelsRequested)
+
+        val unverifiedModelResult = dataSource.testConnection(
+            baseUrl = "$baseUrl/images/edits",
+            model = "unlisted-image-model",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.OpenAiImageEdits,
+        )
+        assertEquals(AiConnectionTestResult.EndpointConnected, unverifiedModelResult)
     }
 
     @Test
@@ -497,6 +505,206 @@ class DefaultAiIconsDataSourceTest {
         assertEquals(AiConnectionTestResult.Success, result)
         assertEquals("GET", capturedMethod)
         assertEquals("AIza-test-key", capturedApiKeyHeader)
+    }
+
+    @Test
+    fun `testConnection rejects html empty body and unrelated json for models and Gemini endpoints`() = runTest {
+        server.createContext("/html/models") { exchange ->
+            val html = "<html><body>Login</body></html>".toByteArray(Charsets.UTF_8)
+            exchange.responseHeaders.add("Content-Type", "text/html")
+            exchange.sendResponseHeaders(200, html.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(html) }
+        }
+        server.createContext("/empty/models") { exchange ->
+            exchange.sendResponseHeaders(200, -1)
+            exchange.responseBody.close()
+        }
+        server.createContext("/unrelated/models") { exchange ->
+            exchange.sendJson(200, """{"status":"ok"}""")
+        }
+        server.createContext("/gemini-bad/models/gemini-2.5-flash-image") { exchange ->
+            exchange.sendJson(200, """{"status":"ok"}""")
+        }
+
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+
+        assertTrue(
+            dataSource.testConnection(
+                baseUrl = "$serverOrigin/html",
+                model = "gpt-image-1",
+                apiKey = "key",
+                apiFormat = AiImageApiFormat.OpenAiImageEdits,
+            ) is AiConnectionTestResult.Failure,
+        )
+        assertTrue(
+            dataSource.testConnection(
+                baseUrl = "$serverOrigin/empty",
+                model = "gpt-image-1",
+                apiKey = "key",
+                apiFormat = AiImageApiFormat.OpenAiImageEdits,
+            ) is AiConnectionTestResult.Failure,
+        )
+        assertTrue(
+            dataSource.testConnection(
+                baseUrl = "$serverOrigin/unrelated",
+                model = "gpt-image-1",
+                apiKey = "key",
+                apiFormat = AiImageApiFormat.OpenAiImageEdits,
+            ) is AiConnectionTestResult.Failure,
+        )
+        assertTrue(
+            dataSource.testConnection(
+                baseUrl = "$serverOrigin/gemini-bad",
+                model = "gemini-2.5-flash-image",
+                apiKey = "AIza-test-key",
+                apiFormat = AiImageApiFormat.Gemini,
+            ) is AiConnectionTestResult.Failure,
+        )
+    }
+
+    @Test
+    fun `returns Failure instead of throwing on wrong-type json fields across all formats`() = runTest {
+        server.createContext("/malformed/chat/completions") { exchange ->
+            val responseJson = """
+                {
+                  "error": { "message": { "nested": "object" } },
+                  "choices": [
+                    {
+                      "message": {
+                        "content": [
+                          { "image_url": { "url": ["not-a-string"] } },
+                          { "data": { "nested": true } },
+                          { "text": { "unexpected": 123 } }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+        server.createContext("/malformed/images/edits") { exchange ->
+            val responseJson = """
+                {
+                  "error": { "message": ["array-error"] },
+                  "data": [
+                    { "b64_json": { "bad": true }, "url": ["not-a-url"] }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+        server.createContext("/malformed/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            val responseJson = """
+                {
+                  "promptFeedback": { "blockReason": { "nested": true } },
+                  "candidates": [
+                    {
+                      "finishReason": ["STOP"],
+                      "content": {
+                        "parts": [
+                          { "inlineData": { "mimeType": {}, "data": [] } },
+                          { "text": { "bad": true } }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+
+        val malformedBaseUrl = "http://127.0.0.1:${server.address.port}/malformed"
+
+        assertTrue(
+            dataSource.generateIcon(
+                baseUrl = malformedBaseUrl,
+                model = "model",
+                apiKey = "key",
+                apiFormat = AiImageApiFormat.ChatCompletions,
+                stylePrompt = "flat",
+                appLabel = "Notes",
+                sourceIconBytes = samplePngBytes,
+            ) is AiIconNetworkResult.Failure,
+        )
+        assertTrue(
+            dataSource.generateIcon(
+                baseUrl = malformedBaseUrl,
+                model = "gpt-image-1",
+                apiKey = "key",
+                apiFormat = AiImageApiFormat.OpenAiImageEdits,
+                stylePrompt = "flat",
+                appLabel = "Notes",
+                sourceIconBytes = samplePngBytes,
+            ) is AiIconNetworkResult.Failure,
+        )
+        assertTrue(
+            dataSource.generateIcon(
+                baseUrl = malformedBaseUrl,
+                model = "gemini-2.5-flash-image",
+                apiKey = "AIza-test-key",
+                apiFormat = AiImageApiFormat.Gemini,
+                stylePrompt = "flat",
+                appLabel = "Notes",
+                sourceIconBytes = samplePngBytes,
+            ) is AiIconNetworkResult.Failure,
+        )
+    }
+
+    @Test
+    fun `extracts markdown image URL and handles repeated open markers in linear time`() = runTest {
+        val expectedBytes = byteArrayOf(7, 8, 9, 10)
+        val imageUrl = "http://127.0.0.1:${server.address.port}/cdn/md-icon.png"
+
+        server.createContext("/cdn/md-icon.png") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, expectedBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(expectedBytes) }
+        }
+        server.createContext("/markdown-ok/chat/completions") { exchange ->
+            val responseJson = """
+                {
+                  "choices": [
+                    {
+                      "message": {
+                        "content": "![not-a-link] ![bad](ftp://skip) ![icon]($imageUrl)"
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+        server.createContext("/markdown-markers/chat/completions") { exchange ->
+            val repeatedMarkers = "![".repeat(50_000)
+            val responseJson = """{"choices":[{"message":{"content":"$repeatedMarkers"}}]}"""
+            exchange.sendJson(200, responseJson)
+        }
+
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+
+        val okResult = dataSource.generateIcon(
+            baseUrl = "$serverOrigin/markdown-ok",
+            model = "model",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+            stylePrompt = "flat",
+            appLabel = "Browser",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(okResult is AiIconNetworkResult.Success)
+        assertArrayEquals(expectedBytes, (okResult as AiIconNetworkResult.Success).imageBytes)
+
+        val markersResult = dataSource.generateIcon(
+            baseUrl = "$serverOrigin/markdown-markers",
+            model = "model",
+            apiKey = "key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+            stylePrompt = "flat",
+            appLabel = "Browser",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(markersResult is AiIconNetworkResult.Failure)
     }
 
     private fun HttpExchange.sendJson(statusCode: Int, jsonBody: String) {

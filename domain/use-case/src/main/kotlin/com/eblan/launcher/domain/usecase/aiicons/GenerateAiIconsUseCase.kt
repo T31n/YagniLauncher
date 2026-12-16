@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -64,6 +65,7 @@ class GenerateAiIconsUseCase @Inject constructor(
         aiIconsScope: AiIconsScope,
         overwriteExisting: Boolean = false,
         saveMetadata: Boolean = true,
+        previewSessionId: String? = null,
         onProgress: (AiIconsGenerationProgress) -> Unit = {},
     ): AiIconsGenerationResult = withContext(ioDispatcher) {
         val trimmedName = name.trim()
@@ -94,12 +96,35 @@ class GenerateAiIconsUseCase @Inject constructor(
             )
         }
 
-        val aiIconsDirectory = File(
+        val publishedAiIconsDirectory = File(
             fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
             trimmedName,
-        ).apply {
-            if (!exists()) mkdirs()
+        )
+        val usePreviewDirectory = previewSessionId != null || !saveMetadata
+        val aiIconsDirectory = if (usePreviewDirectory) {
+            val resolvedPreviewSessionId = previewSessionId?.trim()
+                ?.takeIf(String::isNotEmpty)
+                ?: UUID.randomUUID().toString()
+            val previewValidationError = validateAiIconsName(resolvedPreviewSessionId)
+            if (previewValidationError != null) {
+                return@withContext AiIconsGenerationResult.Error(previewValidationError)
+            }
+
+            File(
+                fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR),
+                resolvedPreviewSessionId,
+            )
+        } else {
+            publishedAiIconsDirectory
         }
+        if (!ensureUsableDirectory(aiIconsDirectory)) {
+            return@withContext AiIconsGenerationResult.Error(
+                "Failed to prepare AI icons output directory.",
+            )
+        }
+
+        val existingSavedAiIcons = aiIconsRepository.getAiIconsByName(trimmedName)
+        val canReusePublishedIcons = existingSavedAiIcons?.stylePrompt?.trim() == trimmedStylePrompt
 
         val aiIconsGeneratedItems = mutableListOf<AiIconsGeneratedItem>()
         val aiIconsFailedItems = mutableListOf<AiIconsFailedItem>()
@@ -122,13 +147,42 @@ class GenerateAiIconsUseCase @Inject constructor(
                 currentEblanApplicationInfoSourceIcon.componentName,
             )
             val existingAiIconFile = File(aiIconsDirectory, hashedName)
+            val publishedAiIconFile = File(publishedAiIconsDirectory, hashedName)
 
-            if (!overwriteExisting && existingAiIconFile.isFile && existingAiIconFile.length() > 0L) {
+            val canReuseTargetFile = usePreviewDirectory || canReusePublishedIcons
+            val reusedFilePath = when {
+                !overwriteExisting &&
+                    canReuseTargetFile &&
+                    existingAiIconFile.isFile &&
+                    existingAiIconFile.length() > 0L -> {
+                    existingAiIconFile.absolutePath
+                }
+
+                !overwriteExisting &&
+                    usePreviewDirectory &&
+                    canReusePublishedIcons &&
+                    publishedAiIconFile.isFile &&
+                    publishedAiIconFile.length() > 0L -> {
+                    readFileBytesSafely(publishedAiIconFile)
+                        ?.takeIf(ByteArray::isNotEmpty)
+                        ?.let { publishedIconByteArray ->
+                            fileManager.updateAndGetFilePath(
+                                directory = aiIconsDirectory,
+                                name = hashedName,
+                                byteArray = publishedIconByteArray,
+                            )
+                        }
+                }
+
+                else -> null
+            }
+
+            if (reusedFilePath != null) {
                 skippedCount++
                 aiIconsGeneratedItems += AiIconsGeneratedItem(
                     componentName = currentEblanApplicationInfoSourceIcon.componentName,
                     label = currentEblanApplicationInfoSourceIcon.label,
-                    filePath = existingAiIconFile.absolutePath,
+                    filePath = reusedFilePath,
                 )
             } else {
                 val sourceIconByteArray = readFileBytesSafely(
@@ -208,7 +262,7 @@ class GenerateAiIconsUseCase @Inject constructor(
             )
         }
 
-        if (saveMetadata && aiIconsGeneratedItems.isNotEmpty()) {
+        if (saveMetadata && !usePreviewDirectory && aiIconsGeneratedItems.isNotEmpty()) {
             val existingAiIcons = aiIconsRepository.getAiIconsByName(trimmedName)
             val previewIcon = existingAiIcons?.previewIcon
                 ?.takeIf { currentPreviewIcon -> File(currentPreviewIcon).isFile }
@@ -232,13 +286,89 @@ class GenerateAiIconsUseCase @Inject constructor(
         )
     }
 
+    /**
+     * Publishes staged preview icons from [previewSessionId] into the published [name] directory,
+     * saves Room metadata pointing to the published icon files, and cleans up the preview folder.
+     */
+    suspend fun publishPreview(
+        name: String,
+        stylePrompt: String,
+        previewSessionId: String,
+        generatedItems: List<AiIconsGeneratedItem>,
+    ): Boolean = withContext(ioDispatcher) {
+        val trimmedName = name.trim()
+        val trimmedPreviewSessionId = previewSessionId.trim()
+        if (validateAiIconsName(trimmedName) != null ||
+            validateAiIconsName(trimmedPreviewSessionId) != null ||
+            generatedItems.isEmpty()
+        ) {
+            return@withContext false
+        }
+
+        val previewDirectory = File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR),
+            trimmedPreviewSessionId,
+        )
+        val publishedDirectory = File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
+            trimmedName,
+        )
+        if (!ensureUsableDirectory(publishedDirectory)) {
+            return@withContext false
+        }
+
+        var firstPublishedIconPath: String? = null
+        generatedItems.forEach { currentGeneratedItem ->
+            val hashedName = iconKeyGenerator.getHashedName(currentGeneratedItem.componentName)
+            val stagedFile = File(previewDirectory, hashedName)
+            val stagedByteArray = readFileBytesSafely(stagedFile)?.takeIf(ByteArray::isNotEmpty)
+                ?: return@forEach
+
+            val publishedFilePath = fileManager.updateAndGetFilePath(
+                directory = publishedDirectory,
+                name = hashedName,
+                byteArray = stagedByteArray,
+            )
+            if (publishedFilePath != null && firstPublishedIconPath == null) {
+                firstPublishedIconPath = publishedFilePath
+            }
+        }
+
+        val resolvedPreviewIcon = firstPublishedIconPath ?: return@withContext false
+        val existingAiIcons = aiIconsRepository.getAiIconsByName(trimmedName)
+
+        aiIconsRepository.upsertAiIcons(
+            AiIcons(
+                name = trimmedName,
+                stylePrompt = stylePrompt.trim(),
+                previewIcon = resolvedPreviewIcon,
+                createdAt = existingAiIcons?.createdAt ?: System.currentTimeMillis(),
+            ),
+        )
+
+        fileManager.deleteDirectory(previewDirectory)
+        true
+    }
+
+    /** Deletes only the temporary staging directory for [previewSessionId]. */
+    suspend fun discardPreview(previewSessionId: String) = withContext(ioDispatcher) {
+        val trimmedPreviewSessionId = previewSessionId.trim()
+        if (validateAiIconsName(trimmedPreviewSessionId) != null) return@withContext
+
+        val previewDirectory = File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR),
+            trimmedPreviewSessionId,
+        )
+        fileManager.deleteDirectory(previewDirectory)
+    }
+
     private suspend fun resolveEblanApplicationInfoSourceIcons(
         aiIconsScope: AiIconsScope,
     ): List<EblanApplicationInfoSourceIcon> {
         val iconsDirectory = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
         val includeHidden = aiIconsScope is AiIconsScope.Selected
 
-        val deduplicatedEblanApplicationInfos = eblanApplicationInfoRepository
+        val eligibleEblanApplicationInfoSourceIcons = eblanApplicationInfoRepository
             .getEblanApplicationInfos()
             .filter { currentEblanApplicationInfo ->
                 includeHidden || !currentEblanApplicationInfo.isHidden
@@ -250,22 +380,21 @@ class GenerateAiIconsUseCase @Inject constructor(
                     currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label
                 },
             )
-            .distinctBy { currentEblanApplicationInfo ->
-                currentEblanApplicationInfo.componentName
+            .mapNotNull { currentEblanApplicationInfo ->
+                val sourceIconFile = resolveSourceIconFile(
+                    iconsDirectory = iconsDirectory,
+                    eblanApplicationInfo = currentEblanApplicationInfo,
+                ) ?: return@mapNotNull null
+
+                EblanApplicationInfoSourceIcon(
+                    componentName = currentEblanApplicationInfo.componentName,
+                    label = currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label,
+                    sourceIconFile = sourceIconFile,
+                )
             }
-
-        val eligibleEblanApplicationInfoSourceIcons = deduplicatedEblanApplicationInfos.mapNotNull { currentEblanApplicationInfo ->
-            val sourceIconFile = resolveSourceIconFile(
-                iconsDirectory = iconsDirectory,
-                eblanApplicationInfo = currentEblanApplicationInfo,
-            ) ?: return@mapNotNull null
-
-            EblanApplicationInfoSourceIcon(
-                componentName = currentEblanApplicationInfo.componentName,
-                label = currentEblanApplicationInfo.customLabel ?: currentEblanApplicationInfo.label,
-                sourceIconFile = sourceIconFile,
-            )
-        }
+            .distinctBy { currentEblanApplicationInfoSourceIcon ->
+                currentEblanApplicationInfoSourceIcon.componentName
+            }
 
         return when (aiIconsScope) {
             AiIconsScope.AllApps -> eligibleEblanApplicationInfoSourceIcons
@@ -335,6 +464,15 @@ class GenerateAiIconsUseCase @Inject constructor(
         }
 
         else -> null
+    }
+
+    private fun ensureUsableDirectory(directory: File): Boolean {
+        val existsAsDirectory = when {
+            directory.isDirectory -> true
+            directory.exists() -> false
+            else -> directory.mkdirs() || directory.isDirectory
+        }
+        return existsAsDirectory && directory.canWrite()
     }
 
     private fun readFileBytesSafely(file: File): ByteArray? = try {

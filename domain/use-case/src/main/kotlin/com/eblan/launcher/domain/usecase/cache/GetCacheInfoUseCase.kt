@@ -21,6 +21,7 @@ import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.cache.CacheInfo
 import com.eblan.launcher.domain.platform.FileManager
+import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.FileReferenceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -30,6 +31,7 @@ import javax.inject.Inject
 class GetCacheInfoUseCase @Inject constructor(
     private val fileManager: FileManager,
     private val fileReferenceRepository: FileReferenceRepository,
+    private val eblanIconPackInfoRepository: EblanIconPackInfoRepository,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
     /** Returns the total cache size and the size that [CleanUpCacheUseCase] would free. */
@@ -37,6 +39,7 @@ class GetCacheInfoUseCase @Inject constructor(
         val cacheSnapshot = getCacheSnapshot(
             fileManager = fileManager,
             fileReferenceRepository = fileReferenceRepository,
+            eblanIconPackInfoRepository = eblanIconPackInfoRepository,
         )
 
         CacheInfo(
