@@ -19,7 +19,6 @@ package com.eblan.launcher.feature.settings.icons.model
 
 import com.eblan.launcher.domain.model.aiicons.AiIcons
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
-import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 
 internal sealed interface IconsSettingsUiState {
@@ -29,10 +28,5 @@ internal sealed interface IconsSettingsUiState {
         val iconsSettings: IconsSettings,
         val eblanIconPackInfos: List<EblanIconPackInfo>,
         val aiIconsList: List<AiIcons>,
-        val iconPackCacheProgress: IconPackCacheProgress,
-        val aiConnectionTestResult: AiConnectionTestResult?,
-        val isTestingConnection: Boolean,
-        val aiIconsGenerationUiState: AiIconsGenerationUiState,
-        val deleteErrorMessage: String? = null,
     ) : IconsSettingsUiState
 }

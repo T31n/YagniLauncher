@@ -163,9 +163,22 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
     }
 
     fun applyAppOrganizationPlan(appOrganizationPlan: AppOrganizationPlan) {
-        launchAiOrganizerMutation(
-            failedAction = AiOrganizerFailedAction.Apply(appOrganizationPlan),
-        ) {
+        if (aiOrganizerApplyJob?.isActive == true) return
+
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.ApplyFailed(
+                    message = throwable.message.orEmpty(),
+                    failedAction = AiOrganizerFailedAction.Apply(appOrganizationPlan),
+                )
+            }
+        }
+
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+        aiOrganizerApplyJob = viewModelScope.launch(exceptionHandler) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
+
             when (appOrganizationPlan) {
                 is AppOrganizationPlan.Tags -> {
                     applyTagOrganizationPlanUseCase(appOrganizationPlan)
@@ -175,6 +188,8 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
                     applyFolderOrganizationPlanUseCase(appOrganizationPlan)
                 }
             }
+
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
         }
     }
 
@@ -191,30 +206,16 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
         clearTags: Boolean,
         clearFolders: Boolean,
     ) {
-        launchAiOrganizerMutation(
-            failedAction = AiOrganizerFailedAction.Clear(
-                clearTags = clearTags,
-                clearFolders = clearFolders,
-            ),
-        ) {
-            clearAppDrawerOrganizationUseCase(
-                clearTags = clearTags,
-                clearFolders = clearFolders,
-            )
-        }
-    }
-
-    private fun launchAiOrganizerMutation(
-        failedAction: AiOrganizerFailedAction,
-        block: suspend () -> Unit,
-    ) {
         if (aiOrganizerApplyJob?.isActive == true) return
 
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             _aiOrganizerUiState.update {
                 AiOrganizerUiState.ApplyFailed(
                     message = throwable.message.orEmpty(),
-                    failedAction = failedAction,
+                    failedAction = AiOrganizerFailedAction.Clear(
+                        clearTags = clearTags,
+                        clearFolders = clearFolders,
+                    ),
                 )
             }
         }
@@ -224,7 +225,10 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
         aiOrganizerApplyJob = viewModelScope.launch(exceptionHandler) {
             _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
 
-            block()
+            clearAppDrawerOrganizationUseCase(
+                clearTags = clearTags,
+                clearFolders = clearFolders,
+            )
 
             _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
         }

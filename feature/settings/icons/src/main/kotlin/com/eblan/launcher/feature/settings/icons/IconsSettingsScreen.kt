@@ -92,6 +92,9 @@ import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
 import com.eblan.launcher.feature.settings.icons.model.AiIconsPreviewItem
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
 import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
+import com.eblan.launcher.feature.settings.icons.util.isValidHeaderValue
+import com.eblan.launcher.feature.settings.icons.util.isValidHttpUrl
+import com.eblan.launcher.feature.settings.icons.util.isValidPathSegment
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsItemCard
@@ -106,9 +109,18 @@ internal fun IconsSettingsRoute(
     onNavigateUp: () -> Unit,
 ) {
     val iconsSettingsUiState by viewModel.iconsSettingsUiState.collectAsStateWithLifecycle()
+    val iconPackCacheProgress by viewModel.iconPackCacheProgress.collectAsStateWithLifecycle()
+    val aiConnectionTestState by viewModel.aiConnectionTestState.collectAsStateWithLifecycle()
+    val aiIconsGenerationUiState by viewModel.aiIconsGenerationUiState.collectAsStateWithLifecycle()
+    val deleteErrorMessage by viewModel.deleteErrorMessage.collectAsStateWithLifecycle()
 
     IconsSettingsScreen(
         iconsSettingsUiState = iconsSettingsUiState,
+        iconPackCacheProgress = iconPackCacheProgress,
+        aiConnectionTestResult = aiConnectionTestState.result,
+        isTestingConnection = aiConnectionTestState.isTesting,
+        aiIconsGenerationUiState = aiIconsGenerationUiState,
+        deleteErrorMessage = deleteErrorMessage,
         modifier = modifier,
         onNavigateUp = onNavigateUp,
         onUpdateIconsSettings = viewModel::updateIconsSettings,
@@ -133,6 +145,11 @@ internal fun IconsSettingsRoute(
 @Composable
 internal fun IconsSettingsScreen(
     iconsSettingsUiState: IconsSettingsUiState,
+    iconPackCacheProgress: IconPackCacheProgress,
+    aiConnectionTestResult: AiConnectionTestResult?,
+    isTestingConnection: Boolean,
+    aiIconsGenerationUiState: AiIconsGenerationUiState,
+    deleteErrorMessage: String?,
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit,
     onUpdateIconsSettings: (IconsSettings) -> Unit,
@@ -179,11 +196,11 @@ internal fun IconsSettingsScreen(
                     iconsSettings = iconsSettingsUiState.iconsSettings,
                     eblanIconPackInfos = iconsSettingsUiState.eblanIconPackInfos,
                     aiIconsList = iconsSettingsUiState.aiIconsList,
-                    iconPackCacheProgress = iconsSettingsUiState.iconPackCacheProgress,
-                    aiConnectionTestResult = iconsSettingsUiState.aiConnectionTestResult,
-                    isTestingConnection = iconsSettingsUiState.isTestingConnection,
-                    aiIconsGenerationUiState = iconsSettingsUiState.aiIconsGenerationUiState,
-                    deleteErrorMessage = iconsSettingsUiState.deleteErrorMessage,
+                    iconPackCacheProgress = iconPackCacheProgress,
+                    aiConnectionTestResult = aiConnectionTestResult,
+                    isTestingConnection = isTestingConnection,
+                    aiIconsGenerationUiState = aiIconsGenerationUiState,
+                    deleteErrorMessage = deleteErrorMessage,
                     onUpdateIconsSettings = onUpdateIconsSettings,
                     onUpdateIconPackInfo = onUpdateIconPackInfo,
                     onCancelUpdateIconPackInfo = onCancelUpdateIconPackInfo,

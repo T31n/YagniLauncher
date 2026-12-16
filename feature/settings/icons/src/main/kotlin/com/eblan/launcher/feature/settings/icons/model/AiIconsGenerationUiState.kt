@@ -36,6 +36,7 @@ internal sealed interface AiIconsGenerationUiState {
         val previewSessionId: String,
         val hasExistingSavedSet: Boolean = false,
         val removedComponentNames: Set<String> = emptySet(),
+        val priorPreview: Preview? = null,
         val aiIconsGenerationProgress: AiIconsGenerationProgress = AiIconsGenerationProgress(),
     ) : AiIconsGenerationUiState
 
