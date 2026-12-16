@@ -97,6 +97,14 @@ internal class DefaultAiIconsDataSource(
                 prompt = prompt,
                 sourceIconBytes = sourceIconBytes,
             )
+
+            AiImageApiFormat.Gemini -> generateViaGemini(
+                baseUrl = baseUrl,
+                model = trimmedModel,
+                apiKey = apiKey,
+                prompt = prompt,
+                sourceIconBytes = sourceIconBytes,
+            )
         }
     }
 
@@ -120,6 +128,12 @@ internal class DefaultAiIconsDataSource(
 
             AiImageApiFormat.OpenAiImageEdits -> testModelsEndpointConnection(
                 baseUrl = baseUrl,
+                apiKey = apiKey,
+            )
+
+            AiImageApiFormat.Gemini -> testGeminiConnection(
+                baseUrl = baseUrl,
+                model = trimmedModel,
                 apiKey = apiKey,
             )
         }
@@ -203,6 +217,44 @@ internal class DefaultAiIconsDataSource(
         return when (httpResult) {
             is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
             is HttpExecutionResult.Success -> parseImageEditsResponse(httpResult)
+        }
+    }
+
+    private suspend fun generateViaGemini(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        prompt: String,
+        sourceIconBytes: ByteArray,
+    ): AiIconNetworkResult {
+        val endpointUrl = buildGeminiGenerateContentUrl(
+            baseUrl = baseUrl,
+            model = model,
+        ) ?: return AiIconNetworkResult.Failure("Invalid base URL or model")
+
+        val encodedSourceIcon = Base64.getEncoder().encodeToString(sourceIconBytes)
+        val requestBodyJson = buildGeminiGenerateContentRequest(
+            prompt = prompt,
+            encodedSourceIcon = encodedSourceIcon,
+        )
+
+        val request = buildGeminiPostRequest(
+            endpointUrl = endpointUrl,
+            apiKey = apiKey,
+            requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
+        ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
+
+        val httpResult = executeRequest(
+            request = request,
+            connectTimeoutSeconds = GENERATE_CONNECT_TIMEOUT_SECONDS,
+            readTimeoutSeconds = GENERATE_READ_TIMEOUT_SECONDS,
+            writeTimeoutSeconds = GENERATE_WRITE_TIMEOUT_SECONDS,
+            maxResponseBytes = MAX_JSON_RESPONSE_BYTES,
+        )
+
+        return when (httpResult) {
+            is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
+            is HttpExecutionResult.Success -> parseGeminiGenerateContentResponse(httpResult)
         }
     }
 
@@ -319,6 +371,56 @@ internal class DefaultAiIconsDataSource(
         }
     }
 
+    private suspend fun testGeminiConnection(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+    ): AiConnectionTestResult {
+        val endpointUrl = buildGeminiModelUrl(
+            baseUrl = baseUrl,
+            model = model,
+        ) ?: return AiConnectionTestResult.Failure("Invalid base URL or model")
+
+        val trimmedApiKey = apiKey.trim()
+        val request = try {
+            Request.Builder()
+                .url(endpointUrl)
+                .header("Accept", JSON_MEDIA_TYPE)
+                .get()
+                .apply {
+                    if (trimmedApiKey.isNotEmpty()) {
+                        header(GEMINI_API_KEY_HEADER, trimmedApiKey)
+                    }
+                }
+                .build()
+        } catch (_: IllegalArgumentException) {
+            return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
+        }
+
+        val httpResult = executeRequest(
+            request = request,
+            connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
+            readTimeoutSeconds = TEST_READ_TIMEOUT_SECONDS,
+            writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
+            maxResponseBytes = MAX_TEST_RESPONSE_BYTES,
+        )
+
+        return when (httpResult) {
+            is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
+
+            is HttpExecutionResult.Success -> {
+                val bodyText = httpResult.bytes.toString(Charsets.UTF_8)
+                val providerError = extractProviderErrorMessage(bodyText)
+
+                if (!providerError.isNullOrBlank()) {
+                    AiConnectionTestResult.Failure(providerError)
+                } else {
+                    AiConnectionTestResult.Success
+                }
+            }
+        }
+    }
+
     private fun buildPrompt(
         appLabel: String,
         stylePrompt: String,
@@ -369,6 +471,54 @@ internal class DefaultAiIconsDataSource(
                                 )
                             },
                         )
+                    },
+                )
+            },
+        )
+    }.toString()
+
+    private fun buildGeminiGenerateContentRequest(
+        prompt: String,
+        encodedSourceIcon: String,
+    ): String = buildJsonObject {
+        put(
+            "contents",
+            buildJsonArray {
+                add(
+                    buildJsonObject {
+                        put(
+                            "parts",
+                            buildJsonArray {
+                                add(
+                                    buildJsonObject {
+                                        put("text", prompt)
+                                    },
+                                )
+                                add(
+                                    buildJsonObject {
+                                        put(
+                                            "inlineData",
+                                            buildJsonObject {
+                                                put("mimeType", PNG_MEDIA_TYPE)
+                                                put("data", encodedSourceIcon)
+                                            },
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        put(
+            "generationConfig",
+            buildJsonObject {
+                put(
+                    "responseModalities",
+                    buildJsonArray {
+                        add(JsonPrimitive("TEXT"))
+                        add(JsonPrimitive("IMAGE"))
                     },
                 )
             },
@@ -443,6 +593,85 @@ internal class DefaultAiIconsDataSource(
         }
 
         return AiIconNetworkResult.Failure("AI response did not contain b64_json or url image data.")
+    }
+
+    private suspend fun parseGeminiGenerateContentResponse(
+        httpResult: HttpExecutionResult.Success,
+    ): AiIconNetworkResult {
+        extractDirectImageResult(httpResult)?.let { return it }
+
+        val responseText = httpResult.bytes.toString(Charsets.UTF_8)
+        val root = try {
+            json.parseToJsonElement(responseText) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        } ?: return AiIconNetworkResult.Failure("AI response was not valid JSON or image data.")
+
+        extractProviderErrorMessage(root)?.let { errorMessage ->
+            return AiIconNetworkResult.Failure(errorMessage)
+        }
+
+        val candidates = root["candidates"] as? JsonArray
+        var fallbackTextSnippet: String? = null
+        var fallbackFinishReason: String? = null
+
+        if (candidates != null) {
+            for (candidateElement in candidates) {
+                val candidateObject = candidateElement as? JsonObject ?: continue
+                if (fallbackFinishReason == null) {
+                    fallbackFinishReason =
+                        candidateObject["finishReason"]?.jsonPrimitive?.contentOrNull
+                }
+
+                val content = candidateObject["content"] as? JsonObject ?: continue
+                val parts = content["parts"] as? JsonArray ?: continue
+
+                for (part in parts) {
+                    extractImageCandidateFromElement(part)?.let { imageCandidate ->
+                        return resolveImageCandidate(imageCandidate)
+                    }
+
+                    if (fallbackTextSnippet == null && part is JsonObject) {
+                        val partText = part["text"]?.jsonPrimitive?.contentOrNull?.trim()
+                        if (!partText.isNullOrEmpty()) {
+                            fallbackTextSnippet = partText.take(MAX_TEXT_SNIPPET_LENGTH)
+                        }
+                    }
+                }
+            }
+        }
+
+        val blockReason = (root["promptFeedback"] as? JsonObject)
+            ?.get("blockReason")
+            ?.jsonPrimitive
+            ?.contentOrNull
+
+        return when {
+            !blockReason.isNullOrBlank() -> {
+                AiIconNetworkResult.Failure("Gemini blocked the request: $blockReason")
+            }
+
+            !fallbackTextSnippet.isNullOrBlank() -> {
+                AiIconNetworkResult.Failure(
+                    "AI returned text instead of an image: $fallbackTextSnippet",
+                )
+            }
+
+            !fallbackFinishReason.isNullOrBlank() &&
+                !fallbackFinishReason.equals("STOP", ignoreCase = true) -> {
+                AiIconNetworkResult.Failure(
+                    "Gemini did not return an image (finishReason: $fallbackFinishReason).",
+                )
+            }
+
+            else -> {
+                AiIconNetworkResult.Failure(
+                    "AI response did not contain an image. Check that your model supports image generation.",
+                )
+            }
+        }
     }
 
     private fun extractDirectImageResult(
@@ -741,6 +970,28 @@ internal class DefaultAiIconsDataSource(
         }
     }
 
+    private fun buildGeminiPostRequest(
+        endpointUrl: String,
+        apiKey: String,
+        requestBody: RequestBody,
+    ): Request? {
+        val trimmedApiKey = apiKey.trim()
+        return try {
+            Request.Builder()
+                .url(endpointUrl)
+                .header("Accept", "$JSON_MEDIA_TYPE, image/*")
+                .post(requestBody)
+                .apply {
+                    if (trimmedApiKey.isNotEmpty()) {
+                        header(GEMINI_API_KEY_HEADER, trimmedApiKey)
+                    }
+                }
+                .build()
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
     private suspend fun executeRequest(
         request: Request,
         connectTimeoutSeconds: Long,
@@ -911,6 +1162,82 @@ internal class DefaultAiIconsDataSource(
         return validateHttpUrl("$root$MODELS_SUFFIX")
     }
 
+    private fun buildGeminiGenerateContentUrl(
+        baseUrl: String,
+        model: String,
+    ): String? {
+        val trimmed = baseUrl.trim().trimEnd('/')
+        if (trimmed.isEmpty()) return null
+
+        if (trimmed.endsWith(GEMINI_GENERATE_CONTENT_SUFFIX, ignoreCase = true)) {
+            return validateHttpUrl(trimmed)
+        }
+
+        val normalizedModel = normalizeGeminiModelName(model) ?: return null
+        val root = normalizeGeminiRootUrl(trimmed)
+        if (root.isEmpty()) return null
+
+        return validateHttpUrl("$root$MODELS_SUFFIX/$normalizedModel$GEMINI_GENERATE_CONTENT_SUFFIX")
+    }
+
+    private fun buildGeminiModelUrl(
+        baseUrl: String,
+        model: String,
+    ): String? {
+        val trimmed = baseUrl.trim().trimEnd('/')
+        if (trimmed.isEmpty()) return null
+
+        if (trimmed.endsWith(GEMINI_GENERATE_CONTENT_SUFFIX, ignoreCase = true)) {
+            val withoutAction = trimmed.dropLast(GEMINI_GENERATE_CONTENT_SUFFIX.length)
+            return validateHttpUrl(withoutAction)
+        }
+
+        val normalizedModel = normalizeGeminiModelName(model) ?: return null
+        val root = normalizeGeminiRootUrl(trimmed)
+        if (root.isEmpty()) return null
+
+        return validateHttpUrl("$root$MODELS_SUFFIX/$normalizedModel")
+    }
+
+    private fun normalizeGeminiRootUrl(trimmedBaseUrl: String): String {
+        var root = when {
+            trimmedBaseUrl.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> {
+                trimmedBaseUrl.dropLast(CHAT_COMPLETIONS_SUFFIX.length)
+            }
+
+            trimmedBaseUrl.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
+                trimmedBaseUrl.dropLast(IMAGE_EDITS_SUFFIX.length)
+            }
+
+            trimmedBaseUrl.endsWith(MODELS_SUFFIX, ignoreCase = true) -> {
+                trimmedBaseUrl.dropLast(MODELS_SUFFIX.length)
+            }
+
+            else -> trimmedBaseUrl
+        }.trimEnd('/')
+
+        if (root.endsWith(OPENAI_COMPAT_SUFFIX, ignoreCase = true)) {
+            root = root.dropLast(OPENAI_COMPAT_SUFFIX.length).trimEnd('/')
+        }
+
+        return root
+    }
+
+    private fun normalizeGeminiModelName(model: String): String? {
+        val normalized = model.trim().removePrefix("models/")
+        if (normalized.isEmpty()) return null
+        if (normalized.any { character ->
+                character.isWhitespace() ||
+                    character == '/' ||
+                    character == '?' ||
+                    character == '#'
+            }
+        ) {
+            return null
+        }
+        return normalized
+    }
+
     private fun validateHttpUrl(candidate: String): String? {
         val parsedUrl = candidate.toHttpUrlOrNull() ?: return null
         val validScheme = parsedUrl.scheme.equals("https", ignoreCase = true) ||
@@ -980,6 +1307,9 @@ internal class DefaultAiIconsDataSource(
         const val CHAT_COMPLETIONS_SUFFIX = "/chat/completions"
         const val IMAGE_EDITS_SUFFIX = "/images/edits"
         const val MODELS_SUFFIX = "/models"
+        const val OPENAI_COMPAT_SUFFIX = "/openai"
+        const val GEMINI_GENERATE_CONTENT_SUFFIX = ":generateContent"
+        const val GEMINI_API_KEY_HEADER = "x-goog-api-key"
         const val JSON_MEDIA_TYPE = "application/json"
         const val PNG_MEDIA_TYPE = "image/png"
         const val DEFAULT_IMAGE_SIZE = "1024x1024"

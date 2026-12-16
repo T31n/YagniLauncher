@@ -6,8 +6,8 @@ option java_package = "com.eblan.launcher.data.datastore.proto.aiicons";
 option java_multiple_files = true;
 
 message AiIconsSettingsProto {
+  reserved 2;
   optional bool enableAiIcons = 1;
-  optional bool useOrganizerCredentials = 2;
   optional string baseUrl = 3;
   optional string model = 4;
   optional string apiKey = 5;

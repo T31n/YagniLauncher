@@ -420,6 +420,85 @@ class DefaultAiIconsDataSourceTest {
         assertTrue(modelsRequested)
     }
 
+    @Test
+    fun `generateIcon with Gemini format sends x-goog-api-key and parses inlineData response`() = runTest {
+        val expectedBytes = byteArrayOf(11, 22, 33, 44)
+        val encodedExpected = Base64.getEncoder().encodeToString(expectedBytes)
+        var capturedApiKeyHeader: String? = null
+        var capturedAuthHeader: String? = null
+        var capturedBody = ""
+
+        server.createContext("/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            capturedApiKeyHeader = exchange.requestHeaders.getFirst("x-goog-api-key")
+            capturedAuthHeader = exchange.requestHeaders.getFirst("Authorization")
+            capturedBody = exchange.requestBody.readBytes().toString(Charsets.UTF_8)
+
+            val responseJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          { "text": "Here is the redesigned icon." },
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedExpected"
+                            }
+                          }
+                        ]
+                      },
+                      "finishReason": "STOP"
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+
+        val geminiOpenAiCompatBaseUrl = "http://127.0.0.1:${server.address.port}/v1beta/openai"
+        val result = dataSource.generateIcon(
+            baseUrl = geminiOpenAiCompatBaseUrl,
+            model = "models/gemini-2.5-flash-image",
+            apiKey = "AIza-test-key",
+            apiFormat = AiImageApiFormat.Gemini,
+            stylePrompt = "glassmorphism",
+            appLabel = "Photos",
+            sourceIconBytes = samplePngBytes,
+        )
+
+        assertTrue(result is AiIconNetworkResult.Success)
+        assertArrayEquals(expectedBytes, (result as AiIconNetworkResult.Success).imageBytes)
+        assertEquals("AIza-test-key", capturedApiKeyHeader)
+        assertEquals(null, capturedAuthHeader)
+        assertTrue(capturedBody.contains("\"responseModalities\":[\"TEXT\",\"IMAGE\"]"))
+        assertTrue(capturedBody.contains("\"inlineData\""))
+    }
+
+    @Test
+    fun `testConnection with Gemini format verifies model endpoint with x-goog-api-key`() = runTest {
+        var capturedApiKeyHeader: String? = null
+        var capturedMethod: String? = null
+
+        server.createContext("/v1beta/models/gemini-2.5-flash-image") { exchange ->
+            capturedApiKeyHeader = exchange.requestHeaders.getFirst("x-goog-api-key")
+            capturedMethod = exchange.requestMethod
+            exchange.sendJson(200, """{"name":"models/gemini-2.5-flash-image"}""")
+        }
+
+        val geminiBaseUrl = "http://127.0.0.1:${server.address.port}/v1beta"
+        val result = dataSource.testConnection(
+            baseUrl = geminiBaseUrl,
+            model = "gemini-2.5-flash-image",
+            apiKey = "AIza-test-key",
+            apiFormat = AiImageApiFormat.Gemini,
+        )
+
+        assertEquals(AiConnectionTestResult.Success, result)
+        assertEquals("GET", capturedMethod)
+        assertEquals("AIza-test-key", capturedApiKeyHeader)
+    }
+
     private fun HttpExchange.sendJson(statusCode: Int, jsonBody: String) {
         val bytes = jsonBody.toByteArray(Charsets.UTF_8)
         responseHeaders.add("Content-Type", "application/json")

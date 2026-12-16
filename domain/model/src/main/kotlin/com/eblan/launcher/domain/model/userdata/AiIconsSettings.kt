@@ -19,7 +19,6 @@ package com.eblan.launcher.domain.model.userdata
 
 data class AiIconsSettings(
     val enableAiIcons: Boolean = false,
-    val useOrganizerCredentials: Boolean = true,
     val baseUrl: String = "",
     val model: String = "",
     val apiKey: String = "",
@@ -29,4 +28,5 @@ data class AiIconsSettings(
 enum class AiImageApiFormat {
     ChatCompletions,
     OpenAiImageEdits,
+    Gemini,
 }

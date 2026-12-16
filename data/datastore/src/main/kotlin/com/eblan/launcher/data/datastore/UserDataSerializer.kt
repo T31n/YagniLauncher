@@ -213,7 +213,6 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
 
     private val defaultAiIconsSettingsProto = AiIconsSettingsProto.newBuilder().apply {
         enableAiIcons = false
-        useOrganizerCredentials = true
         baseUrl = ""
         model = ""
         apiKey = ""

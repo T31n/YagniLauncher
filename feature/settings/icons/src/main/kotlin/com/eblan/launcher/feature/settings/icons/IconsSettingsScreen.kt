@@ -84,7 +84,6 @@ import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
-import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
@@ -138,7 +137,7 @@ internal fun IconsSettingsScreen(
     onUpdateIconPackInfo: (String) -> Unit,
     onCancelUpdateIconPackInfo: () -> Unit,
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
-    onTestAiIconsConnection: (AiIconsSettings, AiOrganizerSettings) -> Unit,
+    onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
     onGenerateAiIcons: (String, String, AiIconsScope, Boolean?) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
@@ -175,7 +174,6 @@ internal fun IconsSettingsScreen(
             if (iconsSettingsUiState is IconsSettingsUiState.Success) {
                 Success(
                     iconsSettings = iconsSettingsUiState.iconsSettings,
-                    aiOrganizerSettings = iconsSettingsUiState.aiOrganizerSettings,
                     eblanIconPackInfos = iconsSettingsUiState.eblanIconPackInfos,
                     aiIconsList = iconsSettingsUiState.aiIconsList,
                     iconPackCacheProgress = iconsSettingsUiState.iconPackCacheProgress,
@@ -205,7 +203,6 @@ internal fun IconsSettingsScreen(
 @Composable
 private fun Success(
     iconsSettings: IconsSettings,
-    aiOrganizerSettings: AiOrganizerSettings,
     eblanIconPackInfos: List<EblanIconPackInfo>,
     aiIconsList: List<AiIcons>,
     iconPackCacheProgress: IconPackCacheProgress,
@@ -217,7 +214,7 @@ private fun Success(
     onUpdateIconPackInfo: (String) -> Unit,
     onCancelUpdateIconPackInfo: () -> Unit,
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
-    onTestAiIconsConnection: (AiIconsSettings, AiOrganizerSettings) -> Unit,
+    onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
     onGenerateAiIcons: (String, String, AiIconsScope, Boolean?) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
@@ -252,27 +249,14 @@ private fun Success(
         stringResource(R.string.default_icon_pack)
     }
 
-    val effectiveBaseUrl = if (aiIconsSettings.useOrganizerCredentials) {
-        aiOrganizerSettings.baseUrl
-    } else {
-        aiIconsSettings.baseUrl
-    }.trim()
-
-    val effectiveModel = aiIconsSettings.model.trim().ifEmpty {
-        if (aiIconsSettings.useOrganizerCredentials) {
-            aiOrganizerSettings.model.trim()
-        } else {
-            ""
-        }
-    }
-
-    val isProviderConfigured = effectiveBaseUrl.isNotEmpty() && effectiveModel.isNotEmpty()
+    val isProviderConfigured = aiIconsSettings.baseUrl.isNotBlank() &&
+        aiIconsSettings.model.isNotBlank()
 
     val baseUrlSubtitle = aiIconsSettings.baseUrl.ifBlank {
         stringResource(R.string.not_set)
     }
 
-    val modelSubtitle = effectiveModel.ifBlank {
+    val modelSubtitle = aiIconsSettings.model.ifBlank {
         stringResource(R.string.not_set)
     }
 
@@ -379,48 +363,19 @@ private fun Success(
                 },
             )
 
-            SettingsSwitchItem(
-                title = stringResource(R.string.use_organizer_credentials),
-                subtitle = stringResource(R.string.use_organizer_credentials_subtitle),
-                checked = aiIconsSettings.useOrganizerCredentials,
+            SettingsColumnItem(
+                title = stringResource(R.string.base_url),
+                subtitle = baseUrlSubtitle,
                 shape = EblanShapes.middle,
-                onClick = {
-                    onResetAiConnectionTestResult()
-                    onUpdateIconsSettings(
-                        iconsSettings.copy(
-                            aiIconsSettings = aiIconsSettings.copy(
-                                useOrganizerCredentials = !aiIconsSettings.useOrganizerCredentials,
-                            ),
-                        ),
-                    )
-                },
-                onCheckedChange = { currentUseOrganizerCredentials ->
-                    onResetAiConnectionTestResult()
-                    onUpdateIconsSettings(
-                        iconsSettings.copy(
-                            aiIconsSettings = aiIconsSettings.copy(
-                                useOrganizerCredentials = currentUseOrganizerCredentials,
-                            ),
-                        ),
-                    )
-                },
+                onClick = { showBaseUrlDialog = true },
             )
 
-            if (!aiIconsSettings.useOrganizerCredentials) {
-                SettingsColumnItem(
-                    title = stringResource(R.string.base_url),
-                    subtitle = baseUrlSubtitle,
-                    shape = EblanShapes.middle,
-                    onClick = { showBaseUrlDialog = true },
-                )
-
-                SettingsColumnItem(
-                    title = stringResource(R.string.api_key),
-                    subtitle = apiKeySubtitle,
-                    shape = EblanShapes.middle,
-                    onClick = { showApiKeyDialog = true },
-                )
-            }
+            SettingsColumnItem(
+                title = stringResource(R.string.api_key),
+                subtitle = apiKeySubtitle,
+                shape = EblanShapes.middle,
+                onClick = { showApiKeyDialog = true },
+            )
 
             SettingsColumnItem(
                 title = stringResource(R.string.image_model),
@@ -455,7 +410,7 @@ private fun Success(
                 isTestingConnection = isTestingConnection,
                 onClick = {
                     if (!isTestingConnection) {
-                        onTestAiIconsConnection(aiIconsSettings, aiOrganizerSettings)
+                        onTestAiIconsConnection(aiIconsSettings)
                     }
                 },
             )
@@ -648,6 +603,7 @@ private fun IconShape.getTitle() = when (this) {
 private fun AiImageApiFormat.getTitle() = when (this) {
     AiImageApiFormat.ChatCompletions -> stringResource(R.string.api_format_chat_completions)
     AiImageApiFormat.OpenAiImageEdits -> stringResource(R.string.api_format_openai_image_edits)
+    AiImageApiFormat.Gemini -> stringResource(R.string.api_format_gemini)
 }
 
 @Composable

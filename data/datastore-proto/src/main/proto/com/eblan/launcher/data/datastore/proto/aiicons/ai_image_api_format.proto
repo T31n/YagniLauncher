@@ -6,4 +6,5 @@ option java_multiple_files = true;
 enum AiImageApiFormatProto {
   AiImageApiFormatChatCompletions = 0;
   AiImageApiFormatOpenAiImageEdits = 1;
+  AiImageApiFormatGemini = 2;
 }

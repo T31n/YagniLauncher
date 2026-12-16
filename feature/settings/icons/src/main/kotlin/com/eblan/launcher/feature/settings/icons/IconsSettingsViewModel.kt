@@ -27,7 +27,6 @@ import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
-import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
@@ -84,7 +83,6 @@ internal class IconsSettingsViewModel @Inject constructor(
     ) { currentUserData, currentEblanIconPackInfos, currentAiIconsList ->
         IconsRepositoryData(
             iconsSettings = currentUserData.iconsSettings,
-            aiOrganizerSettings = currentUserData.aiOrganizerSettings,
             eblanIconPackInfos = currentEblanIconPackInfos,
             aiIconsList = currentAiIconsList,
         )
@@ -115,7 +113,6 @@ internal class IconsSettingsViewModel @Inject constructor(
     ) { currentIconsRepositoryData, currentIconsTransientUiState ->
         IconsSettingsUiState.Success(
             iconsSettings = currentIconsRepositoryData.iconsSettings,
-            aiOrganizerSettings = currentIconsRepositoryData.aiOrganizerSettings,
             eblanIconPackInfos = currentIconsRepositoryData.eblanIconPackInfos,
             aiIconsList = currentIconsRepositoryData.aiIconsList,
             iconPackCacheProgress = currentIconsTransientUiState.iconPackCacheProgress,
@@ -177,10 +174,7 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun testAiIconsConnection(
-        aiIconsSettings: AiIconsSettings,
-        aiOrganizerSettings: AiOrganizerSettings,
-    ) {
+    fun testAiIconsConnection(aiIconsSettings: AiIconsSettings) {
         testConnectionJob?.cancel()
         testConnectionJob = viewModelScope.launch {
             _isTestingConnection.update { true }
@@ -188,7 +182,6 @@ internal class IconsSettingsViewModel @Inject constructor(
 
             val aiConnectionTestResult = testAiIconsConnectionUseCase(
                 aiIconsSettings = aiIconsSettings,
-                aiOrganizerSettings = aiOrganizerSettings,
             )
 
             _aiConnectionTestResult.update { aiConnectionTestResult }
@@ -474,7 +467,6 @@ internal class IconsSettingsViewModel @Inject constructor(
 
     private data class IconsRepositoryData(
         val iconsSettings: IconsSettings,
-        val aiOrganizerSettings: AiOrganizerSettings,
         val eblanIconPackInfos: List<EblanIconPackInfo>,
         val aiIconsList: List<AiIcons>,
     )

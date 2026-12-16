@@ -77,12 +77,11 @@ class GenerateAiIconsUseCase @Inject constructor(
             return@withContext AiIconsGenerationResult.Error("Style prompt cannot be empty.")
         }
 
-        val userData = userDataRepository.userDataFlow.first()
-        val resolvedAiIconsCredentials = resolveAiIconsCredentials(
-            aiIconsSettings = userData.iconsSettings.aiIconsSettings,
-            aiOrganizerSettings = userData.aiOrganizerSettings,
-        )
-        if (resolvedAiIconsCredentials.baseUrl.isEmpty() || resolvedAiIconsCredentials.model.isEmpty()) {
+        val aiIconsSettings = userDataRepository.userDataFlow.first().iconsSettings.aiIconsSettings
+        val baseUrl = aiIconsSettings.baseUrl.trim()
+        val model = aiIconsSettings.model.trim()
+        val apiKey = aiIconsSettings.apiKey.trim()
+        if (baseUrl.isEmpty() || model.isEmpty()) {
             return@withContext AiIconsGenerationResult.Error(
                 "AI Icons base URL and model must be configured first.",
             )
@@ -144,10 +143,10 @@ class GenerateAiIconsUseCase @Inject constructor(
                 } else {
                     when (
                         val aiIconNetworkResult = aiIconsRepository.generateIcon(
-                            baseUrl = resolvedAiIconsCredentials.baseUrl,
-                            model = resolvedAiIconsCredentials.model,
-                            apiKey = resolvedAiIconsCredentials.apiKey,
-                            apiFormat = resolvedAiIconsCredentials.apiFormat,
+                            baseUrl = baseUrl,
+                            model = model,
+                            apiKey = apiKey,
+                            apiFormat = aiIconsSettings.apiFormat,
                             stylePrompt = trimmedStylePrompt,
                             appLabel = currentEblanApplicationInfoSourceIcon.label,
                             sourceIconBytes = sourceIconByteArray,

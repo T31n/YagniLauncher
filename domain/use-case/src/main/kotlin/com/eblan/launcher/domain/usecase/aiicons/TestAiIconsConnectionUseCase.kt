@@ -21,7 +21,6 @@ import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
-import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -32,28 +31,23 @@ class TestAiIconsConnectionUseCase @Inject constructor(
     private val aiIconsRepository: AiIconsRepository,
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    /**
-     * Resolves effective credentials from [aiIconsSettings] (falling back to [aiOrganizerSettings]
-     * when credential reuse is enabled) and tests connectivity.
-     */
+    /** Validates [aiIconsSettings] and tests connectivity against the configured image endpoint. */
     suspend operator fun invoke(
         aiIconsSettings: AiIconsSettings,
-        aiOrganizerSettings: AiOrganizerSettings,
     ): AiConnectionTestResult = withContext(defaultDispatcher) {
-        val resolvedAiIconsCredentials = resolveAiIconsCredentials(
-            aiIconsSettings = aiIconsSettings,
-            aiOrganizerSettings = aiOrganizerSettings,
-        )
+        val baseUrl = aiIconsSettings.baseUrl.trim()
+        val model = aiIconsSettings.model.trim()
+        val apiKey = aiIconsSettings.apiKey.trim()
 
-        if (resolvedAiIconsCredentials.baseUrl.isEmpty() || resolvedAiIconsCredentials.model.isEmpty()) {
+        if (baseUrl.isEmpty() || model.isEmpty()) {
             return@withContext AiConnectionTestResult.Failure("Base URL and model are required")
         }
 
         aiIconsRepository.testConnection(
-            baseUrl = resolvedAiIconsCredentials.baseUrl,
-            model = resolvedAiIconsCredentials.model,
-            apiKey = resolvedAiIconsCredentials.apiKey,
-            apiFormat = resolvedAiIconsCredentials.apiFormat,
+            baseUrl = baseUrl,
+            model = model,
+            apiKey = apiKey,
+            apiFormat = aiIconsSettings.apiFormat,
         )
     }
 }

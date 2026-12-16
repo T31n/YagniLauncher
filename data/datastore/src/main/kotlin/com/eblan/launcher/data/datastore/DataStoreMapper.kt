@@ -409,7 +409,6 @@ internal fun IconsSettings.toIconsSettingsProto(): IconsSettingsProto = IconsSet
 
 internal fun AiIconsSettingsProto.toAiIconsSettings(): AiIconsSettings = AiIconsSettings(
     enableAiIcons = enableAiIcons,
-    useOrganizerCredentials = useOrganizerCredentials,
     baseUrl = baseUrl,
     model = model,
     apiKey = apiKey,
@@ -418,7 +417,6 @@ internal fun AiIconsSettingsProto.toAiIconsSettings(): AiIconsSettings = AiIcons
 
 internal fun AiIconsSettings.toAiIconsSettingsProto(): AiIconsSettingsProto = AiIconsSettingsProto.newBuilder().also { builder ->
     builder.enableAiIcons = enableAiIcons
-    builder.useOrganizerCredentials = useOrganizerCredentials
     builder.baseUrl = baseUrl
     builder.model = model
     builder.apiKey = apiKey
@@ -854,9 +852,12 @@ private fun AiImageApiFormatProto.toAiImageApiFormat(): AiImageApiFormat = when 
     -> AiImageApiFormat.ChatCompletions
 
     AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits -> AiImageApiFormat.OpenAiImageEdits
+
+    AiImageApiFormatProto.AiImageApiFormatGemini -> AiImageApiFormat.Gemini
 }
 
 private fun AiImageApiFormat.toAiImageApiFormatProto(): AiImageApiFormatProto = when (this) {
     AiImageApiFormat.ChatCompletions -> AiImageApiFormatProto.AiImageApiFormatChatCompletions
     AiImageApiFormat.OpenAiImageEdits -> AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits
+    AiImageApiFormat.Gemini -> AiImageApiFormatProto.AiImageApiFormatGemini
 }

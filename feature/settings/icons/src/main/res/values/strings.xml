@@ -58,8 +58,6 @@
     <string name="generate_ai_icons_subtitle">Create a new AI icons set from your app icons</string>
     <string name="select_ai_icons">Select AI Icons</string>
     <string name="no_ai_icons">No AI icons generated yet</string>
-    <string name="use_organizer_credentials">Use AI Organizer Credentials</string>
-    <string name="use_organizer_credentials_subtitle">Reuse Base URL and API Key from AI Organizer</string>
     <string name="base_url">Base URL</string>
     <string name="base_url_placeholder">https://your-endpoint/v1</string>
     <string name="base_url_error">Enter a valid http:// or https:// URL</string>
@@ -72,13 +70,14 @@
     <string name="api_format">API Format</string>
     <string name="api_format_chat_completions">Chat Completions</string>
     <string name="api_format_openai_image_edits">OpenAI Image Edits</string>
+    <string name="api_format_gemini" translatable="false">Gemini</string>
     <string name="test_connection">Test Connection</string>
     <string name="test_connection_idle">Verify your endpoint, model, and API key</string>
     <string name="test_connection_testing">Testing connection…</string>
     <string name="test_connection_success">Connection successful</string>
     <string name="test_connection_missing_fields">Set Base URL and Image Model first</string>
     <string name="toggle_api_key_visibility">Toggle API key visibility</string>
-    <string name="ai_icons_privacy_notice">Bring your own OpenAI-compatible image endpoint. When generating, your style prompt, app names, and cached source app icons are sent to your configured endpoint. Launcher icon tint and shape are not applied to AI icons.</string>
+    <string name="ai_icons_privacy_notice">Bring your own AI image endpoint. When generating, your style prompt, app names, and cached source app icons are sent to your configured endpoint. Launcher icon tint and shape are not applied to AI icons.</string>
 
     <string name="ai_icons_name">Name</string>
     <string name="ai_icons_name_placeholder">e.g. Minimal Pastel</string>

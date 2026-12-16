@@ -92,16 +92,12 @@ class AiIconsUseCasesTest {
         createSourceIcon(iconsDir, "0_com.app.c/.Main")
 
         val userDataRepository = fakeUserDataRepository(
-            aiOrganizerSettings = AiOrganizerSettings(
-                baseUrl = "https://openrouter.ai/api/v1",
-                model = "text-model",
-                apiKey = "org-key",
-            ),
             iconsSettings = IconsSettings(
                 aiIconsSettings = AiIconsSettings(
                     enableAiIcons = true,
-                    useOrganizerCredentials = true,
+                    baseUrl = "https://openrouter.ai/api/v1",
                     model = "google/gemini-2.5-flash-image-preview",
+                    apiKey = "ai-icons-key",
                     apiFormat = AiImageApiFormat.ChatCompletions,
                 ),
             ),
@@ -151,7 +147,7 @@ class AiIconsUseCasesTest {
         assertTrue(completed.failedItems.isEmpty())
         assertEquals(listOf("Alpha", "Beta"), aiIconsRepository.requestedLabels)
         assertEquals("https://openrouter.ai/api/v1", aiIconsRepository.lastBaseUrl)
-        assertEquals("org-key", aiIconsRepository.lastApiKey)
+        assertEquals("ai-icons-key", aiIconsRepository.lastApiKey)
         assertEquals("google/gemini-2.5-flash-image-preview", aiIconsRepository.lastModel)
 
         val savedAiIcons = aiIconsRepository.getAiIconsByName("Glass")
@@ -173,7 +169,6 @@ class AiIconsUseCasesTest {
         val userDataRepository = fakeUserDataRepository(
             iconsSettings = IconsSettings(
                 aiIconsSettings = AiIconsSettings(
-                    useOrganizerCredentials = false,
                     baseUrl = "https://api.openai.com/v1",
                     model = "gpt-image-1",
                     apiKey = "custom-key",
@@ -233,7 +228,6 @@ class AiIconsUseCasesTest {
         val userDataRepository = fakeUserDataRepository(
             iconsSettings = IconsSettings(
                 aiIconsSettings = AiIconsSettings(
-                    useOrganizerCredentials = false,
                     baseUrl = "https://example.com/v1",
                     model = "img-model",
                     apiKey = "key",
@@ -295,7 +289,6 @@ class AiIconsUseCasesTest {
         val userDataRepository = fakeUserDataRepository(
             iconsSettings = IconsSettings(
                 aiIconsSettings = AiIconsSettings(
-                    useOrganizerCredentials = false,
                     baseUrl = "https://example.com/v1",
                     model = "img-model",
                     apiKey = "key",
@@ -410,7 +403,7 @@ class AiIconsUseCasesTest {
     }
 
     @Test
-    fun `testAiIconsConnection resolves credentials and validates required fields`() = runTest {
+    fun `testAiIconsConnection trims credentials and validates required fields`() = runTest {
         val aiIconsRepository = FakeAiIconsRepository()
         val testUseCase = TestAiIconsConnectionUseCase(
             aiIconsRepository = aiIconsRepository,
@@ -418,26 +411,22 @@ class AiIconsUseCasesTest {
         )
 
         val missingResult = testUseCase(
-            aiIconsSettings = AiIconsSettings(useOrganizerCredentials = false),
-            aiOrganizerSettings = AiOrganizerSettings(),
+            aiIconsSettings = AiIconsSettings(),
         )
         assertTrue(missingResult is AiConnectionTestResult.Failure)
 
-        val reusedResult = testUseCase(
+        val configuredResult = testUseCase(
             aiIconsSettings = AiIconsSettings(
-                useOrganizerCredentials = true,
-                model = "google/gemini-2.5-flash-image-preview",
-                apiFormat = AiImageApiFormat.ChatCompletions,
-            ),
-            aiOrganizerSettings = AiOrganizerSettings(
-                baseUrl = "https://openrouter.ai/api/v1",
-                apiKey = "org-secret",
+                baseUrl = " https://generativelanguage.googleapis.com/v1beta ",
+                model = " gemini-2.5-flash-image ",
+                apiKey = " gemini-secret ",
+                apiFormat = AiImageApiFormat.Gemini,
             ),
         )
-        assertEquals(AiConnectionTestResult.Success, reusedResult)
-        assertEquals("https://openrouter.ai/api/v1", aiIconsRepository.lastBaseUrl)
-        assertEquals("org-secret", aiIconsRepository.lastApiKey)
-        assertEquals("google/gemini-2.5-flash-image-preview", aiIconsRepository.lastModel)
+        assertEquals(AiConnectionTestResult.Success, configuredResult)
+        assertEquals("https://generativelanguage.googleapis.com/v1beta", aiIconsRepository.lastBaseUrl)
+        assertEquals("gemini-secret", aiIconsRepository.lastApiKey)
+        assertEquals("gemini-2.5-flash-image", aiIconsRepository.lastModel)
     }
 
     @Test
