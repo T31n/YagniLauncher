@@ -48,6 +48,7 @@ import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalAlignmentProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
+import com.eblan.launcher.data.datastore.proto.icons.IconSourceProto
 import com.eblan.launcher.data.datastore.proto.icons.IconsSettingsProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
@@ -79,6 +80,7 @@ import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
@@ -392,6 +394,7 @@ internal fun AiOrganizerSettings.toAiOrganizerSettingsProto(): AiOrganizerSettin
 }.build()
 
 internal fun IconsSettingsProto.toIconsSettings(): IconsSettings = IconsSettings(
+    iconSource = iconSourceProto.toIconSource(),
     iconPackPackageName = iconPackPackageName,
     aiIconsName = aiIconsName,
     iconTint = iconTint,
@@ -400,6 +403,7 @@ internal fun IconsSettingsProto.toIconsSettings(): IconsSettings = IconsSettings
 )
 
 internal fun IconsSettings.toIconsSettingsProto(): IconsSettingsProto = IconsSettingsProto.newBuilder().also { builder ->
+    builder.iconSourceProto = iconSource.toIconSourceProto()
     builder.iconPackPackageName = iconPackPackageName
     builder.aiIconsName = aiIconsName
     builder.iconTint = iconTint
@@ -408,7 +412,6 @@ internal fun IconsSettings.toIconsSettingsProto(): IconsSettingsProto = IconsSet
 }.build()
 
 internal fun AiIconsSettingsProto.toAiIconsSettings(): AiIconsSettings = AiIconsSettings(
-    enableAiIcons = enableAiIcons,
     baseUrl = baseUrl,
     model = model,
     apiKey = apiKey,
@@ -416,7 +419,6 @@ internal fun AiIconsSettingsProto.toAiIconsSettings(): AiIconsSettings = AiIcons
 )
 
 internal fun AiIconsSettings.toAiIconsSettingsProto(): AiIconsSettingsProto = AiIconsSettingsProto.newBuilder().also { builder ->
-    builder.enableAiIcons = enableAiIcons
     builder.baseUrl = baseUrl
     builder.model = model
     builder.apiKey = apiKey
@@ -860,4 +862,20 @@ private fun AiImageApiFormat.toAiImageApiFormatProto(): AiImageApiFormatProto = 
     AiImageApiFormat.ChatCompletions -> AiImageApiFormatProto.AiImageApiFormatChatCompletions
     AiImageApiFormat.OpenAiImageEdits -> AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits
     AiImageApiFormat.Gemini -> AiImageApiFormatProto.AiImageApiFormatGemini
+}
+
+private fun IconSourceProto.toIconSource(): IconSource = when (this) {
+    IconSourceProto.IconSourceDefault,
+    IconSourceProto.UNRECOGNIZED,
+    -> IconSource.Default
+
+    IconSourceProto.IconSourceIconPack -> IconSource.IconPack
+
+    IconSourceProto.IconSourceAiIcons -> IconSource.AiIcons
+}
+
+private fun IconSource.toIconSourceProto(): IconSourceProto = when (this) {
+    IconSource.Default -> IconSourceProto.IconSourceDefault
+    IconSource.IconPack -> IconSourceProto.IconSourceIconPack
+    IconSource.AiIcons -> IconSourceProto.IconSourceAiIcons
 }

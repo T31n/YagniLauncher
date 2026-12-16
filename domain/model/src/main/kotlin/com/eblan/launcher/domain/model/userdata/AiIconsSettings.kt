@@ -18,7 +18,6 @@
 package com.eblan.launcher.domain.model.userdata
 
 data class AiIconsSettings(
-    val enableAiIcons: Boolean = false,
     val baseUrl: String = "",
     val model: String = "",
     val apiKey: String = "",

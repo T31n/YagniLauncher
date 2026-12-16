@@ -16,6 +16,10 @@
   ~
   -->
 <resources>
+    <string name="icon_source">Icon Source</string>
+    <string name="icon_source_default">Default</string>
+    <string name="icon_source_icon_pack">Icon Pack</string>
+    <string name="icon_source_ai_icons">AI Icons (Experimental)</string>
     <string name="import_icon_pack">Import Icon Pack</string>
     <string name="apply_icons_from_supported_icon_packs">Apply icons from supported icon packs</string>
     <string name="caching_icon_pack">Caching Icon Pack</string>
@@ -24,7 +28,6 @@
     <string name="select_icon_pack">Select Icon Pack</string>
     <string name="please_import_an_icon_pack_first">Please import an icon pack first</string>
     <string name="reset">Reset</string>
-    <string name="default_icon_pack">Default</string>
     <string name="icon_tint">Icon Tint</string>
     <string name="tint_icons_using_the_selected_color_source">Tint icons using the selected color source</string>
     <string name="icon_shape">Icon Shape</string>
@@ -51,9 +54,6 @@
     <string name="ghost">Ghost</string>
     <string name="pac_man">Pac-Man</string>
 
-    <string name="ai_icons_experimental">AI Icons (Experimental)</string>
-    <string name="enable_ai_icons">Enable AI Icons</string>
-    <string name="enable_ai_icons_subtitle">Generate custom icons using your own AI image endpoint</string>
     <string name="generate_ai_icons">Generate AI Icons</string>
     <string name="generate_ai_icons_subtitle">Create a new AI icons set from your app icons</string>
     <string name="select_ai_icons">Select AI Icons</string>

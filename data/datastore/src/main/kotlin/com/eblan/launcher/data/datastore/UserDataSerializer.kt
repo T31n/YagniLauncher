@@ -47,6 +47,7 @@ import com.eblan.launcher.data.datastore.proto.home.PagerTransitionEffectProto
 import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
+import com.eblan.launcher.data.datastore.proto.icons.IconSourceProto
 import com.eblan.launcher.data.datastore.proto.icons.IconsSettingsProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
@@ -212,7 +213,6 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
     }.build()
 
     private val defaultAiIconsSettingsProto = AiIconsSettingsProto.newBuilder().apply {
-        enableAiIcons = false
         baseUrl = ""
         model = ""
         apiKey = ""
@@ -220,6 +220,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
     }.build()
 
     private val defaultIconsSettingsProto = IconsSettingsProto.newBuilder().apply {
+        iconSourceProto = IconSourceProto.IconSourceDefault
         iconPackPackageName = ""
         aiIconsName = ""
         iconTint = false

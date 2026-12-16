@@ -47,6 +47,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
@@ -94,7 +95,6 @@ class AiIconsUseCasesTest {
         val userDataRepository = fakeUserDataRepository(
             iconsSettings = IconsSettings(
                 aiIconsSettings = AiIconsSettings(
-                    enableAiIcons = true,
                     baseUrl = "https://openrouter.ai/api/v1",
                     model = "google/gemini-2.5-flash-image-preview",
                     apiKey = "ai-icons-key",
@@ -890,6 +890,35 @@ class AiIconsUseCasesTest {
         )
         assertEquals(aiIconFile.absolutePath, aiPaths["com.app.a/.Main"])
         assertNull(aiPaths["com.app.missing/.Main"])
+    }
+
+    @Test
+    fun `iconsSettings activeIconSource follows persisted iconSource while preserving selections`() {
+        val baseSettings = IconsSettings(
+            iconPackPackageName = "com.pack.one",
+            aiIconsName = "Cyber",
+        )
+
+        assertEquals(
+            ActiveIconSource.Default,
+            baseSettings.copy(iconSource = IconSource.Default).activeIconSource,
+        )
+        assertEquals(
+            ActiveIconSource.IconPack("com.pack.one"),
+            baseSettings.copy(iconSource = IconSource.IconPack).activeIconSource,
+        )
+        assertEquals(
+            ActiveIconSource.AiIcons("Cyber"),
+            baseSettings.copy(iconSource = IconSource.AiIcons).activeIconSource,
+        )
+        assertEquals(
+            ActiveIconSource.Default,
+            IconsSettings(iconSource = IconSource.IconPack, iconPackPackageName = "").activeIconSource,
+        )
+        assertEquals(
+            ActiveIconSource.Default,
+            IconsSettings(iconSource = IconSource.AiIcons, aiIconsName = "").activeIconSource,
+        )
     }
 
     private fun fakeUserDataRepository(

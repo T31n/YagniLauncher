@@ -20,6 +20,7 @@ package com.eblan.launcher.domain.model.userdata
 import com.eblan.launcher.domain.model.aiicons.ActiveIconSource
 
 data class IconsSettings(
+    val iconSource: IconSource = IconSource.Default,
     val iconPackPackageName: String = "",
     val aiIconsName: String = "",
     val iconTint: Boolean = false,
@@ -27,9 +28,19 @@ data class IconsSettings(
     val aiIconsSettings: AiIconsSettings = AiIconsSettings(),
 ) {
     val activeIconSource: ActiveIconSource
-        get() = when {
-            iconPackPackageName.isNotEmpty() -> ActiveIconSource.IconPack(iconPackPackageName)
-            aiIconsName.isNotEmpty() -> ActiveIconSource.AiIcons(aiIconsName)
-            else -> ActiveIconSource.Default
+        get() = when (iconSource) {
+            IconSource.Default -> ActiveIconSource.Default
+
+            IconSource.IconPack -> if (iconPackPackageName.isNotEmpty()) {
+                ActiveIconSource.IconPack(iconPackPackageName)
+            } else {
+                ActiveIconSource.Default
+            }
+
+            IconSource.AiIcons -> if (aiIconsName.isNotEmpty()) {
+                ActiveIconSource.AiIcons(aiIconsName)
+            } else {
+                ActiveIconSource.Default
+            }
         }
 }

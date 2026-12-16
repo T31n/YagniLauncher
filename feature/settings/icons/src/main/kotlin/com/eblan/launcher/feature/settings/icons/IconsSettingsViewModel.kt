@@ -27,6 +27,7 @@ import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
@@ -441,8 +442,8 @@ internal class IconsSettingsViewModel @Inject constructor(
                 val currentIconsSettings = userDataRepository.userDataFlow.first().iconsSettings
                 userDataRepository.updateIconsSettings(
                     currentIconsSettings.copy(
+                        iconSource = IconSource.AiIcons,
                         aiIconsName = aiIconsGenerationPreview.name,
-                        iconPackPackageName = "",
                     ),
                 )
             }

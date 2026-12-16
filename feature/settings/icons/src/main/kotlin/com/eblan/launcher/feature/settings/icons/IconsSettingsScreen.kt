@@ -85,12 +85,12 @@ import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
 import com.eblan.launcher.feature.settings.icons.model.AiIconsPreviewItem
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
 import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
-import com.eblan.launcher.ui.settings.SettingsCategoryText
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsItemCard
@@ -242,11 +242,11 @@ private fun Success(
         ?.label
         ?.takeIf { currentLabel -> currentLabel.isNotBlank() }
         ?: iconsSettings.iconPackPackageName.ifEmpty {
-            stringResource(R.string.default_icon_pack)
+            stringResource(R.string.not_set)
         }
 
     val selectedAiIconsSubtitle = iconsSettings.aiIconsName.ifEmpty {
-        stringResource(R.string.default_icon_pack)
+        stringResource(R.string.not_set)
     }
 
     val isProviderConfigured = aiIconsSettings.baseUrl.isNotBlank() &&
@@ -273,78 +273,66 @@ private fun Success(
             .padding(EblanSpacing.large),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        SettingsColumnItem(
-            title = stringResource(R.string.import_icon_pack),
-            subtitle = stringResource(R.string.apply_icons_from_supported_icon_packs),
-            shape = EblanShapes.first,
-            onClick = {
-                showImportIconPackDialog = true
-            },
-        )
-
-        SettingsColumnItem(
-            title = stringResource(R.string.select_icon_pack),
-            subtitle = selectedIconPackSubtitle,
-            shape = EblanShapes.middle,
-            onClick = {
-                showSelectIconPackDialog = true
-            },
-        )
-
-        SettingsSwitchItem(
-            title = stringResource(R.string.icon_tint),
-            subtitle = stringResource(R.string.tint_icons_using_the_selected_color_source),
-            checked = iconsSettings.iconTint,
-            shape = EblanShapes.middle,
-            onClick = {
-                onUpdateIconsSettings(iconsSettings.copy(iconTint = !iconsSettings.iconTint))
-            },
-            onCheckedChange = { currentIconTint ->
-                onUpdateIconsSettings(iconsSettings.copy(iconTint = currentIconTint))
-            },
-        )
-
         SettingsDropdownItem(
-            title = stringResource(R.string.icon_shape),
-            options = IconShape.entries,
-            selected = iconsSettings.iconShape,
-            label = { currentIconShape ->
-                currentIconShape.getTitle()
+            title = stringResource(R.string.icon_source),
+            options = IconSource.entries,
+            selected = iconsSettings.iconSource,
+            label = { currentIconSource ->
+                currentIconSource.getTitle()
             },
-            shape = EblanShapes.last,
-            onSelectedChange = { currentIconShape ->
-                onUpdateIconsSettings(iconsSettings.copy(iconShape = currentIconShape))
-            },
-        )
-
-        SettingsCategoryText(text = stringResource(R.string.ai_icons_experimental))
-
-        SettingsSwitchItem(
-            title = stringResource(R.string.enable_ai_icons),
-            subtitle = stringResource(R.string.enable_ai_icons_subtitle),
-            checked = aiIconsSettings.enableAiIcons,
-            shape = if (aiIconsSettings.enableAiIcons) EblanShapes.first else EblanShapes.single,
-            onClick = {
-                onUpdateIconsSettings(
-                    iconsSettings.copy(
-                        aiIconsSettings = aiIconsSettings.copy(
-                            enableAiIcons = !aiIconsSettings.enableAiIcons,
-                        ),
-                    ),
-                )
-            },
-            onCheckedChange = { currentEnableAiIcons ->
-                onUpdateIconsSettings(
-                    iconsSettings.copy(
-                        aiIconsSettings = aiIconsSettings.copy(
-                            enableAiIcons = currentEnableAiIcons,
-                        ),
-                    ),
-                )
+            shape = EblanShapes.first,
+            onSelectedChange = { currentIconSource ->
+                onUpdateIconsSettings(iconsSettings.copy(iconSource = currentIconSource))
             },
         )
 
-        if (aiIconsSettings.enableAiIcons) {
+        if (iconsSettings.iconSource == IconSource.IconPack) {
+            SettingsColumnItem(
+                title = stringResource(R.string.import_icon_pack),
+                subtitle = stringResource(R.string.apply_icons_from_supported_icon_packs),
+                shape = EblanShapes.middle,
+                onClick = {
+                    showImportIconPackDialog = true
+                },
+            )
+
+            SettingsColumnItem(
+                title = stringResource(R.string.select_icon_pack),
+                subtitle = selectedIconPackSubtitle,
+                shape = EblanShapes.middle,
+                onClick = {
+                    showSelectIconPackDialog = true
+                },
+            )
+        }
+
+        if (iconsSettings.iconSource != IconSource.AiIcons) {
+            SettingsSwitchItem(
+                title = stringResource(R.string.icon_tint),
+                subtitle = stringResource(R.string.tint_icons_using_the_selected_color_source),
+                checked = iconsSettings.iconTint,
+                shape = EblanShapes.middle,
+                onClick = {
+                    onUpdateIconsSettings(iconsSettings.copy(iconTint = !iconsSettings.iconTint))
+                },
+                onCheckedChange = { currentIconTint ->
+                    onUpdateIconsSettings(iconsSettings.copy(iconTint = currentIconTint))
+                },
+            )
+
+            SettingsDropdownItem(
+                title = stringResource(R.string.icon_shape),
+                options = IconShape.entries,
+                selected = iconsSettings.iconShape,
+                label = { currentIconShape ->
+                    currentIconShape.getTitle()
+                },
+                shape = EblanShapes.last,
+                onSelectedChange = { currentIconShape ->
+                    onUpdateIconsSettings(iconsSettings.copy(iconShape = currentIconShape))
+                },
+            )
+        } else {
             SettingsColumnItem(
                 title = stringResource(R.string.generate_ai_icons),
                 subtitle = stringResource(R.string.generate_ai_icons_subtitle),
@@ -452,8 +440,8 @@ private fun Success(
             onUpdateIconPackPackageName = { currentIconPackPackageName ->
                 onUpdateIconsSettings(
                     iconsSettings.copy(
+                        iconSource = IconSource.IconPack,
                         iconPackPackageName = currentIconPackPackageName,
-                        aiIconsName = "",
                     ),
                 )
             },
@@ -472,8 +460,8 @@ private fun Success(
             onSelectAiIcons = { currentAiIcons ->
                 onUpdateIconsSettings(
                     iconsSettings.copy(
+                        iconSource = IconSource.AiIcons,
                         aiIconsName = currentAiIcons.name,
-                        iconPackPackageName = "",
                     ),
                 )
             },
@@ -597,6 +585,13 @@ private fun IconShape.getTitle() = when (this) {
     IconShape.Cat -> stringResource(R.string.cat)
     IconShape.Ghost -> stringResource(R.string.ghost)
     IconShape.PacMan -> stringResource(R.string.pac_man)
+}
+
+@Composable
+private fun IconSource.getTitle() = when (this) {
+    IconSource.Default -> stringResource(R.string.icon_source_default)
+    IconSource.IconPack -> stringResource(R.string.icon_source_icon_pack)
+    IconSource.AiIcons -> stringResource(R.string.icon_source_ai_icons)
 }
 
 @Composable
