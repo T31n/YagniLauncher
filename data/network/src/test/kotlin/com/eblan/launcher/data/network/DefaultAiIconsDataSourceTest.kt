@@ -27,10 +27,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -41,12 +45,17 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
 
 class DefaultAiIconsDataSourceTest {
     private lateinit var server: HttpServer
@@ -439,7 +448,7 @@ class DefaultAiIconsDataSourceTest {
 
     @Test
     fun `generateIcon with Gemini format sends x-goog-api-key and parses inlineData response`() = runTest {
-        val expectedBytes = byteArrayOf(11, 22, 33, 44)
+        val expectedBytes = generatedPngBytes + byteArrayOf(11, 22, 33, 44)
         val encodedExpected = Base64.getEncoder().encodeToString(expectedBytes)
         var capturedApiKeyHeader: String? = null
         var capturedAuthHeader: String? = null
@@ -662,7 +671,7 @@ class DefaultAiIconsDataSourceTest {
 
     @Test
     fun `extracts markdown image URL and handles repeated open markers in linear time`() = runTest {
-        val expectedBytes = byteArrayOf(7, 8, 9, 10)
+        val expectedBytes = generatedPngBytes + byteArrayOf(7, 8, 9, 10)
         val imageUrl = "http://127.0.0.1:${server.address.port}/cdn/md-icon.png"
 
         server.createContext("/cdn/md-icon.png") { exchange ->
@@ -746,20 +755,31 @@ class DefaultAiIconsDataSourceTest {
     }
 
     @Test
+    @Timeout(value = 15, unit = TimeUnit.SECONDS)
     fun `overall call deadline settles continuation when slow-drip response body outlives deadline`() = runTest {
         val executor = Executors.newCachedThreadPool()
         val slowServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         slowServer.executor = executor
+        val testRequestStarted = CountDownLatch(1)
+        val testResponseGate = CountDownLatch(1)
+        val generateRequestStarted = CountDownLatch(1)
+        val generateResponseGate = CountDownLatch(1)
 
-        val trickleHandler: (HttpExchange) -> Unit = { exchange ->
+        fun createGatedTrickleHandler(
+            startedLatch: CountDownLatch,
+            releaseGate: CountDownLatch,
+        ): (HttpExchange) -> Unit = { exchange ->
             exchange.responseHeaders.add("Content-Type", "application/json")
             exchange.sendResponseHeaders(200, 0)
+            val safetyDeadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
             try {
                 exchange.responseBody.use { stream ->
                     stream.write("{".toByteArray(Charsets.UTF_8))
                     stream.flush()
-                    repeat(100) {
-                        Thread.sleep(40)
+                    startedLatch.countDown()
+                    while (System.nanoTime() < safetyDeadlineNanos &&
+                        !releaseGate.await(40, TimeUnit.MILLISECONDS)
+                    ) {
                         stream.write(" ".toByteArray(Charsets.UTF_8))
                         stream.flush()
                     }
@@ -771,8 +791,20 @@ class DefaultAiIconsDataSourceTest {
             }
         }
 
-        slowServer.createContext("/v1/models", trickleHandler)
-        slowServer.createContext("/v1/chat/completions", trickleHandler)
+        slowServer.createContext(
+            "/v1/models",
+            createGatedTrickleHandler(
+                startedLatch = testRequestStarted,
+                releaseGate = testResponseGate,
+            ),
+        )
+        slowServer.createContext(
+            "/v1/chat/completions",
+            createGatedTrickleHandler(
+                startedLatch = generateRequestStarted,
+                releaseGate = generateResponseGate,
+            ),
+        )
         slowServer.start()
 
         try {
@@ -786,39 +818,64 @@ class DefaultAiIconsDataSourceTest {
             )
             val slowBaseUrl = "http://127.0.0.1:${slowServer.address.port}/v1"
 
-            val testResult = shortDeadlineDataSource.testConnection(
-                baseUrl = slowBaseUrl,
-                model = "gpt-image-1",
-                apiKey = "key",
-                apiFormat = AiImageApiFormat.OpenAiImageEdits,
-            )
-            assertTrue(testResult is AiConnectionTestResult.Failure)
-            assertTrue((testResult as AiConnectionTestResult.Failure).message.isNotBlank())
+            val testResult = withContext(Dispatchers.IO) {
+                withTimeout(5.seconds) {
+                    shortDeadlineDataSource.testConnection(
+                        baseUrl = slowBaseUrl,
+                        model = "gpt-image-1",
+                        apiKey = "key",
+                        apiFormat = AiImageApiFormat.OpenAiImageEdits,
+                    )
+                }
+            }
+            assertTrue(testRequestStarted.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, testResponseGate.count)
+            assertEquals(AiConnectionTestResult.Failure("Request timed out."), testResult)
+            testResponseGate.countDown()
 
-            val generateResult = shortDeadlineDataSource.generateIcon(
-                baseUrl = slowBaseUrl,
-                model = "model",
-                apiKey = "key",
-                apiFormat = AiImageApiFormat.ChatCompletions,
-                stylePrompt = "flat",
-                appLabel = "Camera",
-                sourceIconBytes = samplePngBytes,
-            )
-            assertTrue(generateResult is AiIconNetworkResult.Failure)
-            assertTrue((generateResult as AiIconNetworkResult.Failure).message.isNotBlank())
+            val generateResult = withContext(Dispatchers.IO) {
+                withTimeout(5.seconds) {
+                    shortDeadlineDataSource.generateIcon(
+                        baseUrl = slowBaseUrl,
+                        model = "model",
+                        apiKey = "key",
+                        apiFormat = AiImageApiFormat.ChatCompletions,
+                        stylePrompt = "flat",
+                        appLabel = "Camera",
+                        sourceIconBytes = samplePngBytes,
+                    )
+                }
+            }
+            assertTrue(generateRequestStarted.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, generateResponseGate.count)
+            assertEquals(AiIconNetworkResult.Failure("Request timed out."), generateResult)
+            generateResponseGate.countDown()
         } finally {
+            testResponseGate.countDown()
+            generateResponseGate.countDown()
             slowServer.stop(0)
             executor.shutdownNow()
         }
     }
 
     @Test
+    @Timeout(value = 15, unit = TimeUnit.SECONDS)
     fun `manual coroutine cancellation cancels in-flight body read without resuming failure`() = runTest {
         val executor = Executors.newCachedThreadPool()
         val stallServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         stallServer.executor = executor
         val bodyStreamingStarted = CountDownLatch(1)
         val releaseServer = CountDownLatch(1)
+        val callCanceled = CountDownLatch(1)
+        val observableClient = OkHttpClient.Builder()
+            .eventListener(
+                object : EventListener() {
+                    override fun canceled(call: Call) {
+                        callCanceled.countDown()
+                    }
+                },
+            )
+            .build()
 
         stallServer.createContext("/v1/chat/completions") { exchange ->
             exchange.responseHeaders.add("Content-Type", "application/json")
@@ -841,13 +898,13 @@ class DefaultAiIconsDataSourceTest {
         try {
             val cancellableDataSource = DefaultAiIconsDataSource(
                 promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
-                okHttpClient = OkHttpClient(),
+                okHttpClient = observableClient,
                 ioDispatcher = Dispatchers.IO,
                 generateCallTimeoutMillis = 10_000L,
             )
             val stallBaseUrl = "http://127.0.0.1:${stallServer.address.port}/v1"
 
-            var completedWithResult = false
+            val completedWithResult = AtomicBoolean(false)
             val job = launch(Dispatchers.IO) {
                 cancellableDataSource.generateIcon(
                     baseUrl = stallBaseUrl,
@@ -858,18 +915,21 @@ class DefaultAiIconsDataSourceTest {
                     appLabel = "Camera",
                     sourceIconBytes = samplePngBytes,
                 )
-                completedWithResult = true
+                completedWithResult.set(true)
             }
 
             assertTrue(bodyStreamingStarted.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, callCanceled.count)
             job.cancelAndJoin()
 
+            assertTrue(callCanceled.await(5, TimeUnit.SECONDS))
             assertTrue(job.isCancelled)
-            assertFalse(completedWithResult)
+            assertFalse(completedWithResult.get())
         } finally {
             releaseServer.countDown()
             stallServer.stop(0)
             executor.shutdownNow()
+            observableClient.dispatcher.executorService.shutdownNow()
         }
     }
 
@@ -1023,7 +1083,7 @@ class DefaultAiIconsDataSourceTest {
         var brokenUrlHits = 0
         val encodedGenerated = Base64.getEncoder().encodeToString(generatedPngBytes)
         val encodedSvg = Base64.getEncoder().encodeToString("<svg></svg>".toByteArray(Charsets.UTF_8))
-        val fallbackImageBytes = byteArrayOf(11, 12, 13, 14)
+        val fallbackImageBytes = generatedPngBytes + byteArrayOf(11, 12, 13, 14)
 
         val serverOrigin = "http://127.0.0.1:${server.address.port}"
         val brokenImageUrl = "$serverOrigin/broken-preview.png"
@@ -1112,6 +1172,526 @@ class DefaultAiIconsDataSourceTest {
         )
         assertTrue(fallbackResult is AiIconNetworkResult.Success)
         assertArrayEquals(fallbackImageBytes, (fallbackResult as AiIconNetworkResult.Success).imageBytes)
+    }
+
+    @Test
+    fun `gemini falls back to explicit field on same part when inlineData is unusable`() = runTest {
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+        val encodedSvg = Base64.getEncoder().encodeToString("<svg/>".toByteArray(Charsets.UTF_8))
+        val explicitImageUrl = "$serverOrigin/same-part-explicit.png"
+        val brokenTextUrl = "$serverOrigin/same-part-broken-text.png"
+        var brokenTextHits = 0
+
+        server.createContext("/same-part-explicit.png") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, generatedPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(generatedPngBytes) }
+        }
+        server.createContext("/same-part-broken-text.png") { exchange ->
+            brokenTextHits += 1
+            exchange.sendResponseHeaders(500, -1)
+            exchange.close()
+        }
+        server.createContext("/same-part/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            val responseJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "inlineData": {
+                              "mimeType": "image/svg+xml",
+                              "data": "$encodedSvg"
+                            },
+                            "image_url": {
+                              "url": "$explicitImageUrl"
+                            },
+                            "text": "![icon]($brokenTextUrl)"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+
+        val result = dataSource.generateIcon(
+            baseUrl = "$serverOrigin/same-part/v1beta",
+            model = "gemini-2.5-flash-image",
+            apiKey = "AIza-test-key",
+            apiFormat = AiImageApiFormat.Gemini,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+
+        assertTrue(result is AiIconNetworkResult.Success)
+        assertArrayEquals(generatedPngBytes, (result as AiIconNetworkResult.Success).imageBytes)
+        assertEquals(0, brokenTextHits)
+    }
+
+    @Test
+    fun `chatCompletions resolves explicit image_url even when unusable inline svg is on same element`() = runTest {
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+        val encodedSvg = Base64.getEncoder().encodeToString("<svg/>".toByteArray(Charsets.UTF_8))
+        val explicitImageUrl = "$serverOrigin/chat-explicit.png"
+
+        server.createContext("/chat-explicit.png") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, generatedPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(generatedPngBytes) }
+        }
+        server.createContext("/v1/chat/completions") { exchange ->
+            val responseJson = """
+                {
+                  "choices": [
+                    {
+                      "message": {
+                        "role": "assistant",
+                        "content": [
+                          {
+                            "inline_data": {
+                              "mime_type": "image/svg+xml",
+                              "data": "$encodedSvg"
+                            },
+                            "image_url": {
+                              "url": "$explicitImageUrl"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+
+        val result = dataSource.generateIcon(
+            baseUrl = baseUrl,
+            model = "gpt-image",
+            apiKey = "test-key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+
+        assertTrue(result is AiIconNetworkResult.Success)
+        assertArrayEquals(generatedPngBytes, (result as AiIconNetworkResult.Success).imageBytes)
+    }
+
+    @Test
+    fun `fallback downloads share one deadline and continue after quick failures`() = runTest {
+        val quickFailExecutor = Executors.newCachedThreadPool()
+        val testServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        testServer.executor = quickFailExecutor
+        val stallRelease = CountDownLatch(1)
+        val secondSlowUrlHits = AtomicInteger(0)
+        val testOrigin = "http://127.0.0.1:${testServer.address.port}"
+
+        testServer.createContext("/quick-fail.png") { exchange ->
+            exchange.sendResponseHeaders(500, -1)
+            exchange.close()
+        }
+        testServer.createContext("/quick-success.png") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, generatedPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(generatedPngBytes) }
+        }
+        testServer.createContext("/slow-first.png") { exchange ->
+            stallRelease.await(5, TimeUnit.SECONDS)
+            exchange.close()
+        }
+        testServer.createContext("/slow-second.png") { exchange ->
+            secondSlowUrlHits.incrementAndGet()
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, generatedPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(generatedPngBytes) }
+        }
+        testServer.createContext("/quick-fallback/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            val responseJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "image_url": {
+                              "url": "$testOrigin/quick-fail.png"
+                            }
+                          },
+                          {
+                            "image_url": {
+                              "url": "$testOrigin/quick-success.png"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+        testServer.createContext("/exhaust-deadline/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            val responseJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "image_url": {
+                              "url": "$testOrigin/slow-first.png"
+                            }
+                          },
+                          {
+                            "image_url": {
+                              "url": "$testOrigin/slow-second.png"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+        testServer.start()
+
+        try {
+            val boundedDataSource = DefaultAiIconsDataSource(
+                promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
+                okHttpClient = OkHttpClient(),
+                ioDispatcher = Dispatchers.IO,
+                generateCallTimeoutMillis = 5_000L,
+                downloadCallTimeoutMillis = 250L,
+            )
+
+            val quickFallbackResult = boundedDataSource.generateIcon(
+                baseUrl = "$testOrigin/quick-fallback/v1beta",
+                model = "gemini-2.5-flash-image",
+                apiKey = "AIza-test-key",
+                apiFormat = AiImageApiFormat.Gemini,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = samplePngBytes,
+            )
+            assertTrue(quickFallbackResult is AiIconNetworkResult.Success)
+            assertArrayEquals(
+                generatedPngBytes,
+                (quickFallbackResult as AiIconNetworkResult.Success).imageBytes,
+            )
+
+            val exhaustedResult = boundedDataSource.generateIcon(
+                baseUrl = "$testOrigin/exhaust-deadline/v1beta",
+                model = "gemini-2.5-flash-image",
+                apiKey = "AIza-test-key",
+                apiFormat = AiImageApiFormat.Gemini,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = samplePngBytes,
+            )
+            assertTrue(exhaustedResult is AiIconNetworkResult.Failure)
+            assertEquals(0, secondSlowUrlHits.get())
+
+            val generationCappedDataSource = DefaultAiIconsDataSource(
+                promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
+                okHttpClient = OkHttpClient(),
+                ioDispatcher = Dispatchers.IO,
+                generateCallTimeoutMillis = 250L,
+                downloadCallTimeoutMillis = 5_000L,
+            )
+            val startNanos = System.nanoTime()
+            val generationCappedResult = generationCappedDataSource.generateIcon(
+                baseUrl = "$testOrigin/exhaust-deadline/v1beta",
+                model = "gemini-2.5-flash-image",
+                apiKey = "AIza-test-key",
+                apiFormat = AiImageApiFormat.Gemini,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = samplePngBytes,
+            )
+            val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
+            assertTrue(generationCappedResult is AiIconNetworkResult.Failure)
+            assertTrue(elapsedMillis < 2_500L)
+            assertEquals(0, secondSlowUrlHits.get())
+        } finally {
+            stallRelease.countDown()
+            testServer.stop(0)
+            quickFailExecutor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `gemini skips unusable inline candidates while preferring usable inline over URL downloads`() = runTest {
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+        val encodedSvgAsPng = Base64.getEncoder().encodeToString(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".toByteArray(Charsets.UTF_8),
+        )
+        val encodedGarbage = Base64.getEncoder().encodeToString(
+            "not-a-real-image".toByteArray(Charsets.UTF_8),
+        )
+        val rejectedPngBytes = generatedPngBytes + byteArrayOf(0x00)
+        val usableInlinePngBytes = generatedPngBytes + byteArrayOf(0x01)
+        val fallbackUrlPngBytes = generatedPngBytes + byteArrayOf(0x02)
+        val encodedRejectedPng = Base64.getEncoder().encodeToString(rejectedPngBytes)
+        val encodedUsableInlinePng = Base64.getEncoder().encodeToString(usableInlinePngBytes)
+        val unusedUrlHits = AtomicInteger(0)
+        val fallbackUrlHits = AtomicInteger(0)
+
+        server.createContext("/unused-fallback.png") { exchange ->
+            unusedUrlHits.incrementAndGet()
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, fallbackUrlPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(fallbackUrlPngBytes) }
+        }
+        server.createContext("/usable-fallback.png") { exchange ->
+            fallbackUrlHits.incrementAndGet()
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, fallbackUrlPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(fallbackUrlPngBytes) }
+        }
+        server.createContext("/prefer-usable-inline/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            val responseJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedSvgAsPng"
+                            }
+                          },
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedGarbage"
+                            }
+                          },
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedRejectedPng"
+                            }
+                          },
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedUsableInlinePng"
+                            }
+                          },
+                          {
+                            "image_url": {
+                              "url": "$serverOrigin/unused-fallback.png"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+        server.createContext("/fallback-to-url/v1beta/models/gemini-2.5-flash-image:generateContent") { exchange ->
+            val responseJson = """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedRejectedPng"
+                            }
+                          },
+                          {
+                            "inlineData": {
+                              "mimeType": "image/png",
+                              "data": "$encodedGarbage"
+                            }
+                          },
+                          {
+                            "image_url": {
+                              "url": "$serverOrigin/usable-fallback.png"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+
+        val validatingDataSource = DefaultAiIconsDataSource(
+            promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
+            okHttpClient = OkHttpClient(),
+            ioDispatcher = Dispatchers.IO,
+            imageValidator = { bytes -> !bytes.contentEquals(rejectedPngBytes) },
+        )
+
+        val inlinePreferredResult = validatingDataSource.generateIcon(
+            baseUrl = "$serverOrigin/prefer-usable-inline/v1beta",
+            model = "gemini-2.5-flash-image",
+            apiKey = "AIza-test-key",
+            apiFormat = AiImageApiFormat.Gemini,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(inlinePreferredResult is AiIconNetworkResult.Success)
+        assertArrayEquals(
+            usableInlinePngBytes,
+            (inlinePreferredResult as AiIconNetworkResult.Success).imageBytes,
+        )
+        assertEquals(0, unusedUrlHits.get())
+
+        val urlFallbackResult = validatingDataSource.generateIcon(
+            baseUrl = "$serverOrigin/fallback-to-url/v1beta",
+            model = "gemini-2.5-flash-image",
+            apiKey = "AIza-test-key",
+            apiFormat = AiImageApiFormat.Gemini,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+        assertTrue(urlFallbackResult is AiIconNetworkResult.Success)
+        assertArrayEquals(
+            fallbackUrlPngBytes,
+            (urlFallbackResult as AiIconNetworkResult.Success).imageBytes,
+        )
+        assertEquals(1, fallbackUrlHits.get())
+    }
+
+    @Test
+    fun `imageEdits falls back from unusable b64_json to valid url`() = runTest {
+        val serverOrigin = "http://127.0.0.1:${server.address.port}"
+        val encodedGarbage = Base64.getEncoder().encodeToString(
+            "not-an-image".toByteArray(Charsets.UTF_8),
+        )
+        val imageUrl = "$serverOrigin/edits-fallback.png"
+
+        server.createContext("/edits-fallback.png") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "image/png")
+            exchange.sendResponseHeaders(200, generatedPngBytes.size.toLong())
+            exchange.responseBody.use { stream -> stream.write(generatedPngBytes) }
+        }
+        server.createContext("/v1/images/edits") { exchange ->
+            val responseJson = """
+                {
+                  "data": [
+                    {
+                      "b64_json": "$encodedGarbage",
+                      "url": "$imageUrl"
+                    }
+                  ]
+                }
+            """.trimIndent()
+            exchange.sendJson(200, responseJson)
+        }
+
+        val result = dataSource.generateIcon(
+            baseUrl = baseUrl,
+            model = "gpt-image-1",
+            apiKey = "test-key",
+            apiFormat = AiImageApiFormat.OpenAiImageEdits,
+            stylePrompt = "flat",
+            appLabel = "Camera",
+            sourceIconBytes = samplePngBytes,
+        )
+
+        assertTrue(result is AiIconNetworkResult.Success)
+        assertArrayEquals(generatedPngBytes, (result as AiIconNetworkResult.Success).imageBytes)
+    }
+
+    @Test
+    fun `testConnection enforces outer deadline and cancellation during blocking DNS lookup`() = runTest {
+        val timeoutDnsStarted = CountDownLatch(1)
+        val releaseTimeoutDns = CountDownLatch(1)
+        val blockingTimeoutClient = OkHttpClient.Builder()
+            .dns { _ ->
+                timeoutDnsStarted.countDown()
+                releaseTimeoutDns.await(10, TimeUnit.SECONDS)
+                listOf(InetAddress.getByName("127.0.0.1"))
+            }
+            .build()
+
+        val cancelDnsStarted = CountDownLatch(1)
+        val releaseCancelDns = CountDownLatch(1)
+        val blockingCancelClient = OkHttpClient.Builder()
+            .dns { _ ->
+                cancelDnsStarted.countDown()
+                releaseCancelDns.await(10, TimeUnit.SECONDS)
+                listOf(InetAddress.getByName("127.0.0.1"))
+            }
+            .build()
+
+        try {
+            val timeoutDataSource = DefaultAiIconsDataSource(
+                promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
+                okHttpClient = blockingTimeoutClient,
+                ioDispatcher = Dispatchers.IO,
+                testCallTimeoutMillis = 200L,
+            )
+
+            val timeoutStartNanos = System.nanoTime()
+            val timeoutResult = timeoutDataSource.testConnection(
+                baseUrl = "http://blocked-dns.invalid/v1",
+                model = "gpt-image-1",
+                apiKey = "key",
+                apiFormat = AiImageApiFormat.OpenAiImageEdits,
+            )
+            val timeoutElapsedMillis =
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - timeoutStartNanos)
+
+            assertTrue(timeoutDnsStarted.await(5, TimeUnit.SECONDS))
+            assertEquals(AiConnectionTestResult.Failure("Request timed out."), timeoutResult)
+            assertTrue(timeoutElapsedMillis < 2_500L)
+
+            val cancellableDataSource = DefaultAiIconsDataSource(
+                promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
+                okHttpClient = blockingCancelClient,
+                ioDispatcher = Dispatchers.IO,
+                testCallTimeoutMillis = 10_000L,
+            )
+
+            var completedWithResult = false
+            val cancelStartNanos = System.nanoTime()
+            val job = launch(Dispatchers.IO) {
+                cancellableDataSource.testConnection(
+                    baseUrl = "http://blocked-dns.invalid/v1",
+                    model = "gpt-image-1",
+                    apiKey = "key",
+                    apiFormat = AiImageApiFormat.OpenAiImageEdits,
+                )
+                completedWithResult = true
+            }
+
+            assertTrue(cancelDnsStarted.await(5, TimeUnit.SECONDS))
+            job.cancelAndJoin()
+            val cancelElapsedMillis =
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - cancelStartNanos)
+
+            assertTrue(job.isCancelled)
+            assertFalse(completedWithResult)
+            assertTrue(cancelElapsedMillis < 2_500L)
+        } finally {
+            releaseTimeoutDns.countDown()
+            releaseCancelDns.countDown()
+            blockingTimeoutClient.dispatcher.executorService.shutdownNow()
+            blockingCancelClient.dispatcher.executorService.shutdownNow()
+        }
     }
 
     @Test

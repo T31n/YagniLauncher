@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -145,7 +146,7 @@ internal fun IconsSettingsScreen(
     onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
     onDismissAiIconsError: () -> Unit,
     onDismissDeleteError: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
@@ -226,7 +227,7 @@ private fun Success(
     onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
     onDismissAiIconsError: () -> Unit,
     onDismissDeleteError: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
@@ -1148,7 +1149,7 @@ private fun AiIconsGenerationDialog(
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onGenerateHomeScreen: (AiIconsGenerationUiState.Preview) -> Unit,
     onDiscardPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onApplyPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
     onDismissError: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1265,8 +1266,11 @@ private fun AiIconsGenerationDialog(
         }
 
         is AiIconsGenerationUiState.Preview -> {
-            var selectedComponentName by remember(aiIconsGenerationUiState.name) {
+            var selectedComponentName by remember(aiIconsGenerationUiState.previewSessionId) {
                 mutableStateOf<String?>(null)
+            }
+            var showReplaceConfirmationDialog by remember(aiIconsGenerationUiState.previewSessionId) {
+                mutableStateOf(false)
             }
 
             val selectedAiIconsPreviewItem = aiIconsGenerationUiState.aiIconsPreviewItems
@@ -1439,9 +1443,83 @@ private fun AiIconsGenerationDialog(
 
                     TextButton(
                         enabled = !isBusy && aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
-                        onClick = { onApplyPreview(aiIconsGenerationUiState) },
+                        onClick = {
+                            if (aiIconsGenerationUiState.hasExistingSavedSet &&
+                                !aiIconsGenerationUiState.isPublished
+                            ) {
+                                showReplaceConfirmationDialog = true
+                            } else {
+                                onApplyPreview(aiIconsGenerationUiState, false)
+                            }
+                        },
                     ) {
                         Text(text = stringResource(R.string.save_and_apply))
+                    }
+                }
+            }
+
+            if (showReplaceConfirmationDialog) {
+                val confirmationMessage = if (aiIconsGenerationUiState.aiIconsFailedItems.isEmpty()) {
+                    stringResource(
+                        R.string.update_existing_ai_icons_message,
+                        aiIconsGenerationUiState.aiIconsPreviewItems.size,
+                    )
+                } else {
+                    stringResource(
+                        R.string.update_existing_ai_icons_with_failures_message,
+                        aiIconsGenerationUiState.aiIconsFailedItems.size,
+                        aiIconsGenerationUiState.aiIconsPreviewItems.size,
+                    )
+                }
+
+                EblanDialog(
+                    onDismissRequest = {
+                        showReplaceConfirmationDialog = false
+                    },
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.update_existing_ai_icons_title,
+                            aiIconsGenerationUiState.name,
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+
+                    Text(
+                        text = confirmationMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(
+                            onClick = {
+                                showReplaceConfirmationDialog = false
+                            },
+                        ) {
+                            Text(text = stringResource(commonR.string.cancel))
+                        }
+
+                        TextButton(
+                            onClick = {
+                                showReplaceConfirmationDialog = false
+                                onApplyPreview(aiIconsGenerationUiState, true)
+                            },
+                        ) {
+                            Text(text = stringResource(R.string.replace_all))
+                        }
+
+                        TextButton(
+                            onClick = {
+                                showReplaceConfirmationDialog = false
+                                onApplyPreview(aiIconsGenerationUiState, false)
+                            },
+                        ) {
+                            Text(text = stringResource(R.string.keep_existing))
+                        }
                     }
                 }
             }

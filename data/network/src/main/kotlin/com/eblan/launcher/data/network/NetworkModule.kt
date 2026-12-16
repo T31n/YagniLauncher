@@ -20,6 +20,7 @@ package com.eblan.launcher.data.network
 import android.content.Context
 import com.eblan.launcher.data.network.aiicons.AiIconsDataSource
 import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
+import com.eblan.launcher.data.network.aiicons.isDecodableAndroidIconImage
 import com.eblan.launcher.data.network.aiorganizer.AiOrganizerDataSource
 import com.eblan.launcher.data.network.aiorganizer.DefaultAiOrganizerDataSource
 import com.eblan.launcher.data.network.websuggestion.DefaultWebSuggestionDataSource
@@ -74,5 +75,6 @@ internal object NetworkModule {
         promptTemplate = context.getString(R.string.ai_icons_prompt_instruction),
         okHttpClient = okHttpClient,
         ioDispatcher = ioDispatcher,
+        imageValidator = ::isDecodableAndroidIconImage,
     )
 }

@@ -22,8 +22,10 @@ import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class DefaultAiIconsDataSource(
     private val promptTemplate: String,
@@ -31,7 +33,8 @@ internal class DefaultAiIconsDataSource(
     private val ioDispatcher: CoroutineDispatcher,
     generateCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
     downloadCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
-    testCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+    private val testCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+    imageValidator: (ByteArray) -> Boolean = AiIconsImageResolver::hasSupportedRasterImageSignature,
 ) : AiIconsDataSource {
     private val httpClient = AiIconsHttpClient(
         okHttpClient = okHttpClient,
@@ -40,7 +43,10 @@ internal class DefaultAiIconsDataSource(
         testCallTimeoutMillis = testCallTimeoutMillis,
     )
 
-    private val imageResolver = AiIconsImageResolver(httpClient = httpClient)
+    private val imageResolver = AiIconsImageResolver(
+        httpClient = httpClient,
+        imageValidator = imageValidator,
+    )
 
     private val chatCompletionsClient = ChatCompletionsAiIconsClient(
         httpClient = httpClient,
@@ -94,11 +100,13 @@ internal class DefaultAiIconsDataSource(
         require(model.isNotBlank()) { "model must not be blank" }
 
         return withContext(ioDispatcher) {
-            clientFor(apiFormat).testConnection(
-                baseUrl = baseUrl,
-                model = model,
-                apiKey = apiKey,
-            )
+            withTimeoutOrNull(testCallTimeoutMillis.milliseconds) {
+                clientFor(apiFormat).testConnection(
+                    baseUrl = baseUrl,
+                    model = model,
+                    apiKey = apiKey,
+                )
+            } ?: AiConnectionTestResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
         }
     }
 

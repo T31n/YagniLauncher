@@ -58,9 +58,14 @@ internal class OpenAiImageEditsAiIconsClient(
             requestBody = multipartBody,
         ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
 
+        val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
         return when (val httpResult = httpClient.executeGenerateRequest(request)) {
             is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
-            is HttpExecutionResult.Success -> parseImageEditsResponse(httpResult)
+
+            is HttpExecutionResult.Success -> parseImageEditsResponse(
+                httpResult = httpResult,
+                generationDeadlineNanos = generationDeadlineNanos,
+            )
         }
     }
 
@@ -145,6 +150,7 @@ internal class OpenAiImageEditsAiIconsClient(
 
     private suspend fun parseImageEditsResponse(
         httpResult: HttpExecutionResult.Success,
+        generationDeadlineNanos: Long,
     ): AiIconNetworkResult {
         imageResolver.extractDirectImageResult(httpResult)?.let { directResult ->
             return directResult
@@ -161,17 +167,32 @@ internal class OpenAiImageEditsAiIconsClient(
         val firstItem = (root["data"] as? JsonArray)?.firstOrNull() as? JsonObject
             ?: return AiIconNetworkResult.Failure("AI response did not contain image data.")
 
-        val b64Json = firstItem["b64_json"].stringOrNull()
-        if (!b64Json.isNullOrBlank()) {
-            return imageResolver.decodeBase64Image(b64Json)
+        val candidates = buildList {
+            val b64Json = firstItem["b64_json"].stringOrNull()
+            if (!b64Json.isNullOrBlank()) {
+                add(ImageCandidate.RawBase64(b64Json))
+            }
+
+            val url = firstItem["url"].stringOrNull()
+            if (!url.isNullOrBlank()) {
+                add(ImageCandidate.Reference(url.trim()))
+            }
         }
 
-        val url = firstItem["url"].stringOrNull()
-        if (!url.isNullOrBlank()) {
-            return imageResolver.resolveImageReference(url)
+        if (candidates.isEmpty()) {
+            return AiIconNetworkResult.Failure(
+                "AI response did not contain b64_json or url image data.",
+            )
         }
 
-        return AiIconNetworkResult.Failure("AI response did not contain b64_json or url image data.")
+        val downloadDeadlineNanos =
+            httpClient.createDownloadDeadlineNanos(generationDeadlineNanos)
+        return imageResolver.resolveFirstValidCandidate(
+            candidates = candidates,
+            downloadDeadlineNanos = downloadDeadlineNanos,
+        ) ?: AiIconNetworkResult.Failure(
+            "AI response did not contain b64_json or url image data.",
+        )
     }
 
     private fun parseModelsResponse(responseBody: String): Set<String>? {

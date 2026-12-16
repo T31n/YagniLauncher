@@ -57,9 +57,14 @@ internal class ChatCompletionsAiIconsClient(
             requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
         ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
 
+        val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
         return when (val httpResult = httpClient.executeGenerateRequest(request)) {
             is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
-            is HttpExecutionResult.Success -> parseChatCompletionsResponse(httpResult)
+
+            is HttpExecutionResult.Success -> parseChatCompletionsResponse(
+                httpResult = httpResult,
+                generationDeadlineNanos = generationDeadlineNanos,
+            )
         }
     }
 
@@ -187,6 +192,7 @@ internal class ChatCompletionsAiIconsClient(
 
     private suspend fun parseChatCompletionsResponse(
         httpResult: HttpExecutionResult.Success,
+        generationDeadlineNanos: Long,
     ): AiIconNetworkResult {
         imageResolver.extractDirectImageResult(httpResult)?.let { directResult ->
             return directResult
@@ -204,8 +210,13 @@ internal class ChatCompletionsAiIconsClient(
         val message = firstChoice?.get("message") as? JsonObject
             ?: return AiIconNetworkResult.Failure("AI response did not contain a message.")
 
-        imageResolver.extractImageCandidateFromMessage(message)?.let { candidate ->
-            return imageResolver.resolveImageCandidate(candidate)
+        val candidates = imageResolver.extractImageCandidatesFromMessage(message)
+        val downloadDeadlineNanos = httpClient.createDownloadDeadlineNanos(generationDeadlineNanos)
+        imageResolver.resolveFirstValidCandidate(
+            candidates = candidates,
+            downloadDeadlineNanos = downloadDeadlineNanos,
+        )?.let { resolvedResult ->
+            return resolvedResult
         }
 
         val textSnippet = imageResolver.extractTextSnippetFromMessage(message)

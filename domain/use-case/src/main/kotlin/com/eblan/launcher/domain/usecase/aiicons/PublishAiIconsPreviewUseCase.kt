@@ -32,8 +32,10 @@ import javax.inject.Inject
 
 /**
  * Publishes staged preview icons from a preview session into the published AI icons directory,
- * replacing any prior files not present in the preview, saves Room metadata pointing to the
- * published icon files, and cleans up the preview folder.
+ * deletes previously saved icons only when explicitly removed via `removedComponentNames` or when
+ * `replaceExisting` is `true`, saves Room metadata pointing to the published icon files, cleans up
+ * the preview folder, and returns the published items with their updated file paths (or `null` if
+ * publishing fails).
  */
 class PublishAiIconsPreviewUseCase @Inject constructor(
     private val aiIconsRepository: AiIconsRepository,
@@ -46,7 +48,9 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
         stylePrompt: String,
         previewSessionId: String,
         generatedItems: List<AiIconsGeneratedItem>,
-    ): Boolean {
+        removedComponentNames: Set<String> = emptySet(),
+        replaceExisting: Boolean = false,
+    ): List<AiIconsGeneratedItem>? {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
         require(stylePrompt.isNotBlank()) { "stylePrompt must not be blank" }
         require(isValidPathSegment(previewSessionId)) {
@@ -64,46 +68,59 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
                 name,
             )
             if (!ensureUsableDirectory(publishedDirectory)) {
-                return@withContext false
+                return@withContext null
             }
 
             val stagedEntries = mutableListOf<Pair<String, ByteArray>>()
             val targetHashedNames = LinkedHashSet<String>()
+            val hashedNameByItem = mutableListOf<Pair<AiIconsGeneratedItem, String>>()
             for (currentGeneratedItem in generatedItems) {
                 val hashedName = iconKeyGenerator.getHashedName(currentGeneratedItem.componentName)
                 val stagedFile = File(previewDirectory, hashedName)
                 val stagedByteArray = readFileBytesSafely(stagedFile)?.takeIf(ByteArray::isNotEmpty)
-                    ?: return@withContext false
+                    ?: return@withContext null
+                hashedNameByItem += currentGeneratedItem to hashedName
                 if (targetHashedNames.add(hashedName)) {
                     stagedEntries += hashedName to stagedByteArray
                 }
             }
 
-            var firstPublishedIconPath: String? = null
+            val removedHashedNames = removedComponentNames
+                .map { componentName -> iconKeyGenerator.getHashedName(componentName) }
+                .filterNot { hashedName -> hashedName in targetHashedNames }
+                .toSet()
+
+            val publishedFilePathsByHashedName = LinkedHashMap<String, String>(stagedEntries.size)
             for ((hashedName, stagedByteArray) in stagedEntries) {
                 val publishedFilePath = fileManager.updateAndGetFilePath(
                     directory = publishedDirectory,
                     name = hashedName,
                     byteArray = stagedByteArray,
-                ) ?: return@withContext false
+                ) ?: return@withContext null
 
-                if (firstPublishedIconPath == null) {
-                    firstPublishedIconPath = publishedFilePath
-                }
+                publishedFilePathsByHashedName[hashedName] = publishedFilePath
             }
 
-            val resolvedPreviewIcon = firstPublishedIconPath ?: return@withContext false
+            val resolvedPreviewIcon = publishedFilePathsByHashedName.values.firstOrNull()
+                ?: return@withContext null
 
-            publishedDirectory.listFiles().orEmpty().forEach { existingEntry ->
-                if (existingEntry.name in targetHashedNames) return@forEach
+            if (replaceExisting || removedHashedNames.isNotEmpty()) {
+                publishedDirectory.listFiles().orEmpty().forEach { existingEntry ->
+                    val shouldDelete = if (replaceExisting) {
+                        existingEntry.name !in targetHashedNames
+                    } else {
+                        existingEntry.name in removedHashedNames
+                    }
+                    if (!shouldDelete) return@forEach
 
-                val deleted = if (existingEntry.isDirectory) {
-                    fileManager.deleteDirectory(existingEntry)
-                } else {
-                    existingEntry.delete()
-                }
-                if (!deleted && existingEntry.exists()) {
-                    return@withContext false
+                    val deleted = if (existingEntry.isDirectory) {
+                        fileManager.deleteDirectory(existingEntry)
+                    } else {
+                        existingEntry.delete()
+                    }
+                    if (!deleted && existingEntry.exists()) {
+                        return@withContext null
+                    }
                 }
             }
 
@@ -119,7 +136,11 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
             )
 
             fileManager.deleteDirectory(previewDirectory)
-            true
+            hashedNameByItem.map { (currentGeneratedItem, hashedName) ->
+                currentGeneratedItem.copy(
+                    filePath = publishedFilePathsByHashedName.getValue(hashedName),
+                )
+            }
         }
     }
 }

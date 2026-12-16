@@ -104,6 +104,11 @@
     <string name="discard">Discard</string>
     <string name="generate_home_screen">Home Screen</string>
     <string name="save_and_apply">Save &amp; Apply</string>
+    <string name="update_existing_ai_icons_title">Update \"%1$s\"?</string>
+    <string name="update_existing_ai_icons_message">This set already exists. Keep existing icons to preserve previously saved icons (excluding icons you removed), or replace all to keep only the %1$d previewed icon(s).</string>
+    <string name="update_existing_ai_icons_with_failures_message">This set already exists, and %1$d icon(s) failed to generate. Keep existing icons to preserve previously saved icons, or replace all to keep only the %2$d previewed icon(s).</string>
+    <string name="keep_existing">Keep Existing</string>
+    <string name="replace_all">Replace All</string>
     <string name="applying_ai_icons">Applying AI Icons…</string>
     <string name="ai_icons_error">AI Icons Error</string>
     <string name="delete_failed">Delete Failed</string>

@@ -59,6 +59,7 @@ internal class GeminiAiIconsClient(
             requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
         ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
 
+        val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
         val httpResult = httpClient.executeGenerateRequest(
             request = request,
             restrictRedirectsToSameOrigin = true,
@@ -66,7 +67,11 @@ internal class GeminiAiIconsClient(
 
         return when (httpResult) {
             is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
-            is HttpExecutionResult.Success -> parseGeminiGenerateContentResponse(httpResult)
+
+            is HttpExecutionResult.Success -> parseGeminiGenerateContentResponse(
+                httpResult = httpResult,
+                generationDeadlineNanos = generationDeadlineNanos,
+            )
         }
     }
 
@@ -237,6 +242,7 @@ internal class GeminiAiIconsClient(
 
     private suspend fun parseGeminiGenerateContentResponse(
         httpResult: HttpExecutionResult.Success,
+        generationDeadlineNanos: Long,
     ): AiIconNetworkResult {
         imageResolver.extractDirectImageResult(httpResult)?.let { directResult ->
             return directResult
@@ -268,14 +274,12 @@ internal class GeminiAiIconsClient(
                 val parts = content["parts"] as? JsonArray ?: continue
 
                 for (part in parts) {
-                    val inlineCandidate = imageResolver.extractInlineDataImageCandidate(part)
-                    if (inlineCandidate != null) {
+                    imageResolver.extractInlineDataImageCandidate(part)?.let { inlineCandidate ->
                         inlineImageCandidates += inlineCandidate
-                    } else {
-                        imageResolver.extractExplicitImageCandidateFromElement(part)?.let { explicitCandidate ->
-                            otherExplicitImageCandidates += explicitCandidate
-                        }
                     }
+
+                    otherExplicitImageCandidates +=
+                        imageResolver.extractExplicitImageCandidatesFromElement(part)
 
                     imageResolver.extractTextImageCandidateFromElement(part)?.let { textCandidate ->
                         textImageCandidates += textCandidate
@@ -291,24 +295,14 @@ internal class GeminiAiIconsClient(
             }
         }
 
-        var firstFailure: AiIconNetworkResult.Failure? = null
         val orderedCandidates =
             inlineImageCandidates + otherExplicitImageCandidates + textImageCandidates
-
-        for (imageCandidate in orderedCandidates) {
-            when (val resolved = imageResolver.resolveImageCandidate(imageCandidate)) {
-                is AiIconNetworkResult.Success -> return resolved
-
-                is AiIconNetworkResult.Failure -> {
-                    if (firstFailure == null) {
-                        firstFailure = resolved
-                    }
-                }
-            }
-        }
-
-        if (firstFailure != null) {
-            return firstFailure
+        val downloadDeadlineNanos = httpClient.createDownloadDeadlineNanos(generationDeadlineNanos)
+        imageResolver.resolveFirstValidCandidate(
+            candidates = orderedCandidates,
+            downloadDeadlineNanos = downloadDeadlineNanos,
+        )?.let { resolvedResult ->
+            return resolvedResult
         }
 
         val blockReason = (root["promptFeedback"] as? JsonObject)

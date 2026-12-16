@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
@@ -512,17 +513,29 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        val published = publishAiIconsPreviewUseCase(
+        val publishedItems = publishAiIconsPreviewUseCase(
             name = "Pastel",
             stylePrompt = "soft pastel",
             previewSessionId = sessionId,
             generatedItems = previewResult.generatedItems,
         )
 
-        assertTrue(published)
+        val publishedAlphaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main"))
+        val publishedBetaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
+
+        assertNotNull(publishedItems)
         assertFalse(previewDir.exists())
-        assertTrue(File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main")).isFile)
-        assertTrue(File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main")).isFile)
+        assertTrue(publishedAlphaFile.isFile)
+        assertTrue(publishedBetaFile.isFile)
+        assertEquals(
+            mapOf(
+                "com.app.a/.Main" to publishedAlphaFile.absolutePath,
+                "com.app.b/.Main" to publishedBetaFile.absolutePath,
+            ),
+            publishedItems.orEmpty().associate { currentItem ->
+                currentItem.componentName to currentItem.filePath
+            },
+        )
 
         val savedMetadata = aiIconsRepository.getAiIconsByName("Pastel")
         assertEquals("soft pastel", savedMetadata?.stylePrompt)
@@ -1013,22 +1026,17 @@ class AiIconsUseCasesTest {
         assertTrue(publishedAlphaFile.isFile)
         assertTrue(publishedBetaFile.isFile)
 
-        // Stage a new preview for the same set name, then remove Beta before publishing.
+        // Stage a partial preview missing Beta (without explicit removal): Beta must be preserved.
         generationVersion = 2
-        val sessionId = "session-replace"
-        val previewResult = generateAiIconsUseCase(
+        val partialSessionId = "session-partial"
+        val partialPreviewResult = generateAiIconsUseCase(
             name = "Minimal",
             stylePrompt = "v2",
-            aiIconsScope = AiIconsScope.AllApps,
+            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main")),
             overwriteExisting = false,
             saveMetadata = false,
-            previewSessionId = sessionId,
+            previewSessionId = partialSessionId,
         ) as AiIconsGenerationResult.Completed
-
-        val keptItems = previewResult.generatedItems.filter { currentItem ->
-            currentItem.componentName == "com.app.a/.Main"
-        }
-        assertEquals(1, keptItems.size)
 
         val publishAiIconsPreviewUseCase = PublishAiIconsPreviewUseCase(
             aiIconsRepository = aiIconsRepository,
@@ -1037,19 +1045,82 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        val published = publishAiIconsPreviewUseCase(
+        val partialPublished = publishAiIconsPreviewUseCase(
             name = "Minimal",
             stylePrompt = "v2",
-            previewSessionId = sessionId,
-            generatedItems = keptItems,
+            previewSessionId = partialSessionId,
+            generatedItems = partialPreviewResult.generatedItems,
         )
 
-        assertTrue(published)
+        assertNotNull(partialPublished)
+        assertEquals(publishedAlphaFile.absolutePath, partialPublished?.single()?.filePath)
         assertTrue(publishedAlphaFile.isFile)
         assertEquals(2.toByte(), publishedAlphaFile.readBytes()[0])
+        assertTrue(publishedBetaFile.isFile)
+        assertEquals(1.toByte(), publishedBetaFile.readBytes()[0])
+
+        // Stage a preview and explicitly remove Beta: only explicitly removed Beta is deleted.
+        generationVersion = 3
+        val explicitRemovalSessionId = "session-explicit-remove"
+        val explicitRemovalPreviewResult = generateAiIconsUseCase(
+            name = "Minimal",
+            stylePrompt = "v3",
+            aiIconsScope = AiIconsScope.AllApps,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = explicitRemovalSessionId,
+        ) as AiIconsGenerationResult.Completed
+
+        val keptAfterRemoval = explicitRemovalPreviewResult.generatedItems.filter { currentItem ->
+            currentItem.componentName == "com.app.a/.Main"
+        }
+        assertEquals(1, keptAfterRemoval.size)
+
+        val removedPublished = publishAiIconsPreviewUseCase(
+            name = "Minimal",
+            stylePrompt = "v3",
+            previewSessionId = explicitRemovalSessionId,
+            generatedItems = keptAfterRemoval,
+            removedComponentNames = setOf("com.app.b/.Main"),
+        )
+
+        assertNotNull(removedPublished)
+        assertEquals(publishedAlphaFile.absolutePath, removedPublished?.single()?.filePath)
+        assertTrue(publishedAlphaFile.isFile)
+        assertEquals(3.toByte(), publishedAlphaFile.readBytes()[0])
         assertFalse(publishedBetaFile.exists())
         assertEquals(setOf(publishedAlphaFile.name), publishedDir.listFiles().orEmpty().map(File::getName).toSet())
         assertEquals(publishedAlphaFile.absolutePath, aiIconsRepository.getAiIconsByName("Minimal")?.previewIcon)
+
+        // Repopulate Beta, then run a confirmed full replacement (replaceExisting = true).
+        File(publishedDir, publishedBetaFile.name).writeBytes(byteArrayOf(9, 9, 9))
+        assertTrue(publishedBetaFile.isFile)
+
+        generationVersion = 4
+        val replaceSessionId = "session-replace"
+        val replacePreviewResult = generateAiIconsUseCase(
+            name = "Minimal",
+            stylePrompt = "v4",
+            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main")),
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = replaceSessionId,
+        ) as AiIconsGenerationResult.Completed
+
+        val replacedPublished = publishAiIconsPreviewUseCase(
+            name = "Minimal",
+            stylePrompt = "v4",
+            previewSessionId = replaceSessionId,
+            generatedItems = replacePreviewResult.generatedItems,
+            replaceExisting = true,
+        )
+
+        assertNotNull(replacedPublished)
+        assertEquals(publishedAlphaFile.absolutePath, replacedPublished?.single()?.filePath)
+        assertTrue(publishedAlphaFile.isFile)
+        assertEquals(4.toByte(), publishedAlphaFile.readBytes()[0])
+        assertFalse(publishedBetaFile.exists())
+        assertEquals(setOf(publishedAlphaFile.name), publishedDir.listFiles().orEmpty().map(File::getName).toSet())
     }
 
     private fun fakeUserDataRepository(

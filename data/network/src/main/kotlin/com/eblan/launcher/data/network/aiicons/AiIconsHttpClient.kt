@@ -18,6 +18,7 @@
 package com.eblan.launcher.data.network.aiicons
 
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -39,11 +40,12 @@ import java.net.ProtocolException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class AiIconsHttpClient(
     private val okHttpClient: OkHttpClient,
     private val generateCallTimeoutMillis: Long = DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
-    private val downloadCallTimeoutMillis: Long = DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
+    val downloadCallTimeoutMillis: Long = DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
     private val testCallTimeoutMillis: Long = DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
 ) {
     fun buildBearerPostRequest(
@@ -164,12 +166,34 @@ internal class AiIconsHttpClient(
         restrictRedirectsToSameOrigin = restrictRedirectsToSameOrigin,
     )
 
-    suspend fun executeDownloadRequest(request: Request): HttpExecutionResult = executeRequest(
+    fun createGenerationDeadlineNanos(): Long = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(generateCallTimeoutMillis)
+
+    fun createDownloadDeadlineNanos(generationDeadlineNanos: Long? = null): Long {
+        val downloadDeadlineNanos =
+            System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(downloadCallTimeoutMillis)
+        return if (generationDeadlineNanos != null &&
+            generationDeadlineNanos - downloadDeadlineNanos < 0L
+        ) {
+            generationDeadlineNanos
+        } else {
+            downloadDeadlineNanos
+        }
+    }
+
+    fun remainingMillis(deadlineNanos: Long): Long {
+        val remainingNanos = deadlineNanos - System.nanoTime()
+        return if (remainingNanos <= 0L) 0L else TimeUnit.NANOSECONDS.toMillis(remainingNanos)
+    }
+
+    suspend fun executeDownloadRequest(
+        request: Request,
+        callTimeoutMillis: Long = downloadCallTimeoutMillis,
+    ): HttpExecutionResult = executeRequest(
         request = request,
         connectTimeoutSeconds = DOWNLOAD_CONNECT_TIMEOUT_SECONDS,
         readTimeoutSeconds = DOWNLOAD_READ_TIMEOUT_SECONDS,
         writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
-        callTimeoutMillis = downloadCallTimeoutMillis,
+        callTimeoutMillis = minOf(downloadCallTimeoutMillis, callTimeoutMillis).coerceAtLeast(1L),
         maxResponseBytes = MAX_IMAGE_BYTES,
     )
 
@@ -181,79 +205,82 @@ internal class AiIconsHttpClient(
         callTimeoutMillis: Long,
         maxResponseBytes: Int,
         restrictRedirectsToSameOrigin: Boolean = false,
-    ): HttpExecutionResult = suspendCancellableCoroutine { continuation ->
-        val client = okHttpClient.newBuilder()
-            .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
-            .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
-            .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
-            .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
-            .apply {
-                if (restrictRedirectsToSameOrigin) {
-                    followRedirects(false)
-                    followSslRedirects(false)
-                    addInterceptor(
-                        createSameOriginRedirectInterceptor(
-                            allowedOrigin = request.url,
-                            allowSameOriginRedirects = okHttpClient.followRedirects,
-                        ),
-                    )
+    ): HttpExecutionResult = withTimeoutOrNull(callTimeoutMillis.milliseconds) {
+        suspendCancellableCoroutine { continuation ->
+            val client = okHttpClient.newBuilder()
+                .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+                .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+                .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
+                .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+                .apply {
+                    if (restrictRedirectsToSameOrigin) {
+                        followRedirects(false)
+                        followSslRedirects(false)
+                        addInterceptor(
+                            createSameOriginRedirectInterceptor(
+                                allowedOrigin = request.url,
+                                allowSameOriginRedirects = okHttpClient.followRedirects,
+                            ),
+                        )
+                    }
                 }
+                .build()
+
+            val call = client.newCall(request)
+            val cancelledByCoroutine = AtomicBoolean(false)
+
+            continuation.invokeOnCancellation {
+                cancelledByCoroutine.set(true)
+                call.cancel()
             }
-            .build()
 
-        val call = client.newCall(request)
-        val cancelledByCoroutine = AtomicBoolean(false)
-
-        continuation.invokeOnCancellation {
-            cancelledByCoroutine.set(true)
-            call.cancel()
-        }
-
-        call.enqueue(
-            object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (cancelledByCoroutine.get() || !continuation.isActive) return
-                    continuation.resume(
-                        HttpExecutionResult.Failure(
-                            e.message ?: "Network error. Check your connection and base URL.",
-                        ),
-                    )
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val result = try {
-                        response.use { currentResponse ->
-                            if (currentResponse.isSuccessful) {
-                                readBodyBytesWithLimit(
-                                    response = currentResponse,
-                                    maxBytes = maxResponseBytes,
-                                )
-                            } else {
-                                val errorBody = readErrorBodyTextSafely(currentResponse)
-                                HttpExecutionResult.Failure(
-                                    formatHttpError(
-                                        code = currentResponse.code,
-                                        responseBody = errorBody,
-                                    ),
-                                )
-                            }
-                        }
-                    } catch (e: IOException) {
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
                         if (cancelledByCoroutine.get() || !continuation.isActive) return
                         val message = if (call.isCanceled()) {
-                            "Request timed out."
+                            REQUEST_TIMED_OUT_MESSAGE
                         } else {
-                            e.message ?: "Network error while reading AI response."
+                            e.message ?: "Network error. Check your connection and base URL."
                         }
-                        HttpExecutionResult.Failure(message)
+                        continuation.resume(HttpExecutionResult.Failure(message))
                     }
 
-                    if (cancelledByCoroutine.get() || !continuation.isActive) return
-                    continuation.resume(result)
-                }
-            },
-        )
-    }
+                    override fun onResponse(call: Call, response: Response) {
+                        val result = try {
+                            response.use { currentResponse ->
+                                if (currentResponse.isSuccessful) {
+                                    readBodyBytesWithLimit(
+                                        response = currentResponse,
+                                        maxBytes = maxResponseBytes,
+                                    )
+                                } else {
+                                    val errorBody = readErrorBodyTextSafely(currentResponse)
+                                    HttpExecutionResult.Failure(
+                                        formatHttpError(
+                                            code = currentResponse.code,
+                                            responseBody = errorBody,
+                                        ),
+                                    )
+                                }
+                            }
+                        } catch (e: IOException) {
+                            if (cancelledByCoroutine.get() || !continuation.isActive) return
+                            val message = if (call.isCanceled()) {
+                                REQUEST_TIMED_OUT_MESSAGE
+                            } else {
+                                e.message ?: "Network error while reading AI response."
+                            }
+                            HttpExecutionResult.Failure(message)
+                        }
+
+                        if (cancelledByCoroutine.get() || !continuation.isActive) return
+                        continuation.resume(result)
+                    }
+                },
+            )
+        }
+    } ?: HttpExecutionResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
 
     private fun createSameOriginRedirectInterceptor(
         allowedOrigin: HttpUrl,
@@ -438,6 +465,7 @@ internal const val JSON_MEDIA_TYPE = "application/json"
 internal const val PNG_MEDIA_TYPE = "image/png"
 internal const val INVALID_API_KEY_MESSAGE =
     "Invalid API key. Remove any unsupported characters or line breaks."
+internal const val REQUEST_TIMED_OUT_MESSAGE = "Request timed out."
 internal const val IMAGE_SIZE_LIMIT_MESSAGE = "Image response exceeded the 15 MB size limit."
 internal const val SVG_UNSUPPORTED_MESSAGE = "AI returned an SVG image, which is not supported."
 internal const val MAX_IMAGE_BYTES = 15 * 1024 * 1024

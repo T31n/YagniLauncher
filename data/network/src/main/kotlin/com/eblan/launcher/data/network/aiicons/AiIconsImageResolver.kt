@@ -30,6 +30,7 @@ import java.util.Locale
 
 internal class AiIconsImageResolver(
     private val httpClient: AiIconsHttpClient,
+    private val imageValidator: (ByteArray) -> Boolean = ::hasSupportedRasterImageSignature,
 ) {
     fun extractDirectImageResult(
         httpResult: HttpExecutionResult.Success,
@@ -41,29 +42,23 @@ internal class AiIconsImageResolver(
             return AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
         }
 
-        if (httpResult.bytes.isEmpty()) {
-            return AiIconNetworkResult.Failure("AI returned an empty image.")
-        }
-
-        if (httpResult.bytes.size > MAX_IMAGE_BYTES) {
-            return AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
-        }
-
-        return AiIconNetworkResult.Success(httpResult.bytes)
+        return validateImageBytes(httpResult.bytes)
     }
 
-    fun extractImageCandidateFromMessage(message: JsonObject): ImageCandidate? {
+    fun extractImageCandidatesFromMessage(message: JsonObject): List<ImageCandidate> {
+        val candidates = mutableListOf<ImageCandidate>()
+
         val imagesArray = message["images"] as? JsonArray
         if (imagesArray != null) {
             for (element in imagesArray) {
-                extractImageCandidateFromElement(element)?.let { candidate -> return candidate }
+                candidates += extractImageCandidatesFromElement(element)
             }
         }
 
         when (val content = message["content"]) {
             is JsonArray -> {
                 for (element in content) {
-                    extractImageCandidateFromElement(element)?.let { candidate -> return candidate }
+                    candidates += extractImageCandidatesFromElement(element)
                 }
             }
 
@@ -71,7 +66,7 @@ internal class AiIconsImageResolver(
                 val text = content.contentOrNull
                 if (!text.isNullOrBlank()) {
                     extractImageReferenceFromText(text)?.let { reference ->
-                        return ImageCandidate.Reference(reference)
+                        candidates += ImageCandidate.Reference(reference)
                     }
                 }
             }
@@ -79,11 +74,20 @@ internal class AiIconsImageResolver(
             else -> Unit
         }
 
-        return null
+        return candidates
     }
 
-    fun extractImageCandidateFromElement(element: JsonElement): ImageCandidate? = extractExplicitImageCandidateFromElement(element)
-        ?: extractTextImageCandidateFromElement(element)
+    fun extractImageCandidatesFromElement(element: JsonElement): List<ImageCandidate> {
+        val candidates = mutableListOf<ImageCandidate>()
+        candidates += extractExplicitImageCandidatesFromElement(element)
+        extractInlineDataImageCandidate(element)?.let { inlineCandidate ->
+            candidates += inlineCandidate
+        }
+        extractTextImageCandidateFromElement(element)?.let { textCandidate ->
+            candidates += textCandidate
+        }
+        return candidates
+    }
 
     fun extractInlineDataImageCandidate(element: JsonElement): ImageCandidate? {
         if (element !is JsonObject) return null
@@ -109,12 +113,10 @@ internal class AiIconsImageResolver(
         }
     }
 
-    fun extractExplicitImageCandidateFromElement(element: JsonElement): ImageCandidate? {
-        if (element !is JsonObject) return null
+    fun extractExplicitImageCandidatesFromElement(element: JsonElement): List<ImageCandidate> {
+        if (element !is JsonObject) return emptyList()
 
-        extractInlineDataImageCandidate(element)?.let { inlineCandidate ->
-            return inlineCandidate
-        }
+        val candidates = mutableListOf<ImageCandidate>()
 
         val imageUrlString = when (val imageUrlElement = element["image_url"]) {
             is JsonObject -> imageUrlElement["url"].stringOrNull()
@@ -122,25 +124,25 @@ internal class AiIconsImageResolver(
             else -> null
         }
         if (!imageUrlString.isNullOrBlank()) {
-            return ImageCandidate.Reference(imageUrlString.trim())
+            candidates += ImageCandidate.Reference(imageUrlString.trim())
         }
 
         val directUrl = element["url"].stringOrNull()
         if (!directUrl.isNullOrBlank()) {
-            return ImageCandidate.Reference(directUrl.trim())
+            candidates += ImageCandidate.Reference(directUrl.trim())
         }
 
         val b64Json = element["b64_json"].stringOrNull()
         if (!b64Json.isNullOrBlank()) {
-            return ImageCandidate.RawBase64(b64Json)
+            candidates += ImageCandidate.RawBase64(b64Json)
         }
 
         val dataField = element["data"].stringOrNull()
         if (!dataField.isNullOrBlank()) {
-            return ImageCandidate.RawBase64(dataField)
+            candidates += ImageCandidate.RawBase64(dataField)
         }
 
-        return null
+        return candidates
     }
 
     fun extractTextImageCandidateFromElement(element: JsonElement): ImageCandidate? = when (element) {
@@ -165,6 +167,32 @@ internal class AiIconsImageResolver(
         else -> null
     }
 
+    suspend fun resolveFirstValidCandidate(
+        candidates: List<ImageCandidate>,
+        downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
+    ): AiIconNetworkResult? {
+        var firstFailure: AiIconNetworkResult.Failure? = null
+
+        for (candidate in candidates) {
+            when (
+                val resolved = resolveImageCandidate(
+                    candidate = candidate,
+                    downloadDeadlineNanos = downloadDeadlineNanos,
+                )
+            ) {
+                is AiIconNetworkResult.Success -> return resolved
+
+                is AiIconNetworkResult.Failure -> {
+                    if (firstFailure == null) {
+                        firstFailure = resolved
+                    }
+                }
+            }
+        }
+
+        return firstFailure
+    }
+
     fun extractTextSnippetFromMessage(message: JsonObject): String? {
         val rawText = when (val content = message["content"]) {
             is JsonPrimitive -> content.contentOrNull
@@ -186,8 +214,14 @@ internal class AiIconsImageResolver(
         }
     }
 
-    suspend fun resolveImageCandidate(candidate: ImageCandidate): AiIconNetworkResult = when (candidate) {
-        is ImageCandidate.Reference -> resolveImageReference(candidate.value)
+    suspend fun resolveImageCandidate(
+        candidate: ImageCandidate,
+        downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
+    ): AiIconNetworkResult = when (candidate) {
+        is ImageCandidate.Reference -> resolveImageReference(
+            reference = candidate.value,
+            downloadDeadlineNanos = downloadDeadlineNanos,
+        )
 
         is ImageCandidate.RawBase64 -> {
             if (candidate.mimeType?.contains("svg", ignoreCase = true) == true) {
@@ -198,7 +232,10 @@ internal class AiIconsImageResolver(
         }
     }
 
-    suspend fun resolveImageReference(reference: String): AiIconNetworkResult {
+    suspend fun resolveImageReference(
+        reference: String,
+        downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
+    ): AiIconNetworkResult {
         val trimmed = reference.trim()
 
         if (trimmed.startsWith("data:", ignoreCase = true)) {
@@ -226,7 +263,10 @@ internal class AiIconsImageResolver(
                 parsedUrl.scheme.equals("http", ignoreCase = true)
             )
         if (isHttpUrl) {
-            return downloadImageBytes(parsedUrl.toString())
+            return downloadImageBytes(
+                imageUrl = parsedUrl.toString(),
+                downloadDeadlineNanos = downloadDeadlineNanos,
+            )
         }
 
         return decodeBase64Image(trimmed)
@@ -248,15 +288,21 @@ internal class AiIconsImageResolver(
             return AiIconNetworkResult.Failure("AI returned invalid Base64 image data.")
         }
 
-        if (decoded.isEmpty()) {
-            return AiIconNetworkResult.Failure("AI returned empty image data.")
+        return validateImageBytes(decoded)
+    }
+
+    fun validateImageBytes(bytes: ByteArray): AiIconNetworkResult = when {
+        bytes.isEmpty() -> AiIconNetworkResult.Failure("AI returned an empty image.")
+
+        bytes.size > MAX_IMAGE_BYTES -> AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
+
+        isSvgPayload(bytes) -> AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
+
+        !hasSupportedRasterImageSignature(bytes) || !imageValidator(bytes) -> {
+            AiIconNetworkResult.Failure(INVALID_IMAGE_MESSAGE)
         }
 
-        if (decoded.size > MAX_IMAGE_BYTES) {
-            return AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
-        }
-
-        return AiIconNetworkResult.Success(decoded)
+        else -> AiIconNetworkResult.Success(bytes)
     }
 
     private fun extractImageReferenceFromText(text: String): String? {
@@ -324,7 +370,15 @@ internal class AiIconsImageResolver(
         return null
     }
 
-    private suspend fun downloadImageBytes(imageUrl: String): AiIconNetworkResult {
+    private suspend fun downloadImageBytes(
+        imageUrl: String,
+        downloadDeadlineNanos: Long,
+    ): AiIconNetworkResult {
+        val remainingMillis = httpClient.remainingMillis(downloadDeadlineNanos)
+        if (remainingMillis <= 0L) {
+            return AiIconNetworkResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
+        }
+
         val request = try {
             Request.Builder()
                 .url(imageUrl)
@@ -335,7 +389,13 @@ internal class AiIconsImageResolver(
             return AiIconNetworkResult.Failure("AI returned an invalid image URL.")
         }
 
-        return when (val httpResult = httpClient.executeDownloadRequest(request)) {
+        val cappedTimeoutMillis = minOf(httpClient.downloadCallTimeoutMillis, remainingMillis)
+        val httpResult = httpClient.executeDownloadRequest(
+            request = request,
+            callTimeoutMillis = cappedTimeoutMillis,
+        )
+
+        return when (httpResult) {
             is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
 
             is HttpExecutionResult.Success -> {
@@ -355,19 +415,115 @@ internal class AiIconsImageResolver(
                         AiIconNetworkResult.Failure("Downloaded image was empty.")
                     }
 
-                    else -> AiIconNetworkResult.Success(httpResult.bytes)
+                    else -> validateImageBytes(httpResult.bytes)
                 }
             }
         }
     }
 
-    private companion object {
-        const val MAX_BASE64_CHARS = 20 * 1024 * 1024
+    internal companion object {
+        private const val MAX_BASE64_CHARS = 20 * 1024 * 1024
+        private const val SVG_SNIFF_PREFIX_BYTES = 512
+        private const val INVALID_IMAGE_MESSAGE = "AI returned an invalid or unsupported image."
 
-        val DATA_URI_REGEX = Regex(
+        private val PNG_SIGNATURE = byteArrayOf(
+            0x89.toByte(),
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+        )
+        private val JPEG_SIGNATURE = byteArrayOf(
+            0xFF.toByte(),
+            0xD8.toByte(),
+            0xFF.toByte(),
+        )
+        private val GIF87A_SIGNATURE = "GIF87a".toByteArray(Charsets.US_ASCII)
+        private val GIF89A_SIGNATURE = "GIF89a".toByteArray(Charsets.US_ASCII)
+        private val RIFF_SIGNATURE = "RIFF".toByteArray(Charsets.US_ASCII)
+        private val WEBP_SIGNATURE = "WEBP".toByteArray(Charsets.US_ASCII)
+        private val BMP_SIGNATURE = "BM".toByteArray(Charsets.US_ASCII)
+        private val ICO_SIGNATURE = byteArrayOf(0x00, 0x00, 0x01, 0x00)
+        private val FTYP_SIGNATURE = "ftyp".toByteArray(Charsets.US_ASCII)
+        private val SUPPORTED_ISOBMFF_IMAGE_BRANDS = setOf(
+            "heic",
+            "heix",
+            "hevc",
+            "hevx",
+            "mif1",
+            "msf1",
+            "avif",
+            "avis",
+        )
+
+        private val DATA_URI_REGEX = Regex(
             pattern = """data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+""",
             option = RegexOption.IGNORE_CASE,
         )
+
+        fun hasSupportedRasterImageSignature(bytes: ByteArray): Boolean = hasBytesAt(bytes, 0, PNG_SIGNATURE) ||
+            hasBytesAt(bytes, 0, JPEG_SIGNATURE) ||
+            hasBytesAt(bytes, 0, GIF87A_SIGNATURE) ||
+            hasBytesAt(bytes, 0, GIF89A_SIGNATURE) ||
+            (hasBytesAt(bytes, 0, RIFF_SIGNATURE) && hasBytesAt(bytes, 8, WEBP_SIGNATURE)) ||
+            (bytes.size >= 14 && hasBytesAt(bytes, 0, BMP_SIGNATURE)) ||
+            (bytes.size >= 6 && hasBytesAt(bytes, 0, ICO_SIGNATURE)) ||
+            hasSupportedIsobmffImageSignature(bytes)
+
+        private fun isSvgPayload(bytes: ByteArray): Boolean {
+            if (bytes.isEmpty()) return false
+            val prefixLength = minOf(bytes.size, SVG_SNIFF_PREFIX_BYTES)
+            var offset = 0
+            if (prefixLength >= 3 &&
+                bytes[0] == 0xEF.toByte() &&
+                bytes[1] == 0xBB.toByte() &&
+                bytes[2] == 0xBF.toByte()
+            ) {
+                offset = 3
+            }
+
+            val header = String(bytes, offset, prefixLength - offset, Charsets.UTF_8)
+                .trimStart()
+                .lowercase(Locale.US)
+            return header.startsWith("<svg") ||
+                (
+                    (
+                        header.startsWith("<?xml") ||
+                            header.startsWith("<!--") ||
+                            header.startsWith("<!doctype svg")
+                        ) &&
+                        header.contains("<svg")
+                    )
+        }
+
+        private fun hasSupportedIsobmffImageSignature(bytes: ByteArray): Boolean {
+            if (bytes.size < 12 || !hasBytesAt(bytes, 4, FTYP_SIGNATURE)) {
+                return false
+            }
+
+            val brand = String(bytes, 8, 4, Charsets.US_ASCII)
+            return brand in SUPPORTED_ISOBMFF_IMAGE_BRANDS
+        }
+
+        private fun hasBytesAt(
+            bytes: ByteArray,
+            offset: Int,
+            expected: ByteArray,
+        ): Boolean {
+            if (offset < 0 || bytes.size < offset + expected.size) {
+                return false
+            }
+
+            for (index in expected.indices) {
+                if (bytes[offset + index] != expected[index]) {
+                    return false
+                }
+            }
+            return true
+        }
     }
 }
 

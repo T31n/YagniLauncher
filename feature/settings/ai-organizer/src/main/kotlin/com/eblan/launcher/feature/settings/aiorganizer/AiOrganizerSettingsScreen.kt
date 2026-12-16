@@ -804,6 +804,7 @@ private fun AiOrganizerPreviewDialog(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .heightIn(max = 320.dp),
             verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
         ) {

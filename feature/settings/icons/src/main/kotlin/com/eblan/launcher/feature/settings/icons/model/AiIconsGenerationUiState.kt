@@ -34,6 +34,7 @@ internal sealed interface AiIconsGenerationUiState {
         val stylePrompt: String,
         val isSample: Boolean,
         val previewSessionId: String,
+        val hasExistingSavedSet: Boolean = false,
         val aiIconsGenerationProgress: AiIconsGenerationProgress = AiIconsGenerationProgress(),
     ) : AiIconsGenerationUiState
 
@@ -45,6 +46,8 @@ internal sealed interface AiIconsGenerationUiState {
         val aiIconsPreviewItems: List<AiIconsPreviewItem>,
         val aiIconsFailedItems: List<AiIconsFailedItem>,
         val skippedCount: Int,
+        val hasExistingSavedSet: Boolean = false,
+        val removedComponentNames: Set<String> = emptySet(),
         val regeneratingComponentName: String? = null,
         val applyErrorMessage: String? = null,
         val isPublished: Boolean = false,
