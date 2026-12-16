@@ -1,0 +1,226 @@
+/*
+ *
+ *   Copyright 2023 Einstein Blanco
+ *
+ *   Licensed under the GNU General Public License v3.0 (the "License");
+ *   you may not use this file except in compliance with the License.
+ *   You may obtain a copy of the License at
+ *
+ *       https://www.gnu.org/licenses/gpl-3.0
+ *
+ *   Unless required by applicable law or agreed to in writing, software
+ *   distributed under the License is distributed on an "AS IS" BASIS,
+ *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *   See the License for the specific language governing permissions and
+ *   limitations under the License.
+ *
+ */
+package com.eblan.launcher.data.network.aiicons
+
+import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
+import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.Base64
+
+internal class ChatCompletionsAiIconsClient(
+    private val httpClient: AiIconsHttpClient,
+    private val imageResolver: AiIconsImageResolver,
+) : AiIconsApiClient {
+    override suspend fun generateIcon(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        prompt: String,
+        sourceIconBytes: ByteArray,
+    ): AiIconNetworkResult {
+        val endpointUrl = buildChatCompletionsUrl(baseUrl)
+            ?: return AiIconNetworkResult.Failure("Invalid base URL")
+
+        val encodedSourceIcon = Base64.getEncoder().encodeToString(sourceIconBytes)
+        val requestBodyJson = buildChatCompletionsImageRequest(
+            model = model,
+            prompt = prompt,
+            dataUri = "data:$PNG_MEDIA_TYPE;base64,$encodedSourceIcon",
+        )
+
+        val request = httpClient.buildBearerPostRequest(
+            endpointUrl = endpointUrl,
+            apiKey = apiKey,
+            acceptHeader = "$JSON_MEDIA_TYPE, image/*",
+            requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
+        ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
+
+        return when (val httpResult = httpClient.executeGenerateRequest(request)) {
+            is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
+            is HttpExecutionResult.Success -> parseChatCompletionsResponse(httpResult)
+        }
+    }
+
+    override suspend fun testConnection(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+    ): AiConnectionTestResult {
+        val endpointUrl = buildChatCompletionsUrl(baseUrl)
+            ?: return AiConnectionTestResult.Failure("Invalid base URL")
+
+        val requestBodyJson = buildJsonObject {
+            put("model", model)
+            put("max_tokens", 8)
+            put(
+                "messages",
+                buildJsonArray {
+                    add(
+                        buildJsonObject {
+                            put("role", "system")
+                            put("content", "Reply with OK.")
+                        },
+                    )
+                    add(
+                        buildJsonObject {
+                            put("role", "user")
+                            put("content", "ping")
+                        },
+                    )
+                },
+            )
+        }.toString()
+
+        val request = httpClient.buildBearerPostRequest(
+            endpointUrl = endpointUrl,
+            apiKey = apiKey,
+            acceptHeader = JSON_MEDIA_TYPE,
+            requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
+        ) ?: return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
+
+        return when (val httpResult = httpClient.executeTestRequest(request)) {
+            is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
+
+            is HttpExecutionResult.Success -> {
+                val bodyText = httpResult.bytes.toString(Charsets.UTF_8)
+                val providerError = extractProviderErrorMessage(bodyText)
+                val hasChoices = hasValidChatChoices(bodyText)
+
+                when {
+                    !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
+
+                    !hasChoices -> AiConnectionTestResult.Failure(
+                        "Endpoint did not return a valid chat completion response. Check your base URL and model.",
+                    )
+
+                    else -> AiConnectionTestResult.Success
+                }
+            }
+        }
+    }
+
+    private fun buildChatCompletionsUrl(baseUrl: String): String? {
+        val trimmed = baseUrl.trim().trimEnd('/')
+        if (trimmed.isEmpty()) return null
+
+        val candidate = when {
+            trimmed.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true) -> trimmed
+
+            trimmed.endsWith(IMAGE_EDITS_SUFFIX, ignoreCase = true) -> {
+                trimmed.dropLast(IMAGE_EDITS_SUFFIX.length) + CHAT_COMPLETIONS_SUFFIX
+            }
+
+            else -> "$trimmed$CHAT_COMPLETIONS_SUFFIX"
+        }
+
+        return validateHttpUrl(candidate)
+    }
+
+    private fun buildChatCompletionsImageRequest(
+        model: String,
+        prompt: String,
+        dataUri: String,
+    ): String = buildJsonObject {
+        put("model", model)
+        put(
+            "modalities",
+            buildJsonArray {
+                add(JsonPrimitive("image"))
+                add(JsonPrimitive("text"))
+            },
+        )
+        put(
+            "messages",
+            buildJsonArray {
+                add(
+                    buildJsonObject {
+                        put("role", "user")
+                        put(
+                            "content",
+                            buildJsonArray {
+                                add(
+                                    buildJsonObject {
+                                        put("type", "text")
+                                        put("text", prompt)
+                                    },
+                                )
+                                add(
+                                    buildJsonObject {
+                                        put("type", "image_url")
+                                        put(
+                                            "image_url",
+                                            buildJsonObject {
+                                                put("url", dataUri)
+                                            },
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            },
+        )
+    }.toString()
+
+    private suspend fun parseChatCompletionsResponse(
+        httpResult: HttpExecutionResult.Success,
+    ): AiIconNetworkResult {
+        imageResolver.extractDirectImageResult(httpResult)?.let { directResult ->
+            return directResult
+        }
+
+        val responseText = httpResult.bytes.toString(Charsets.UTF_8)
+        val root = parseJsonObjectOrNull(responseText)
+            ?: return AiIconNetworkResult.Failure("AI response was not valid JSON or image data.")
+
+        extractProviderErrorMessage(root)?.let { errorMessage ->
+            return AiIconNetworkResult.Failure(errorMessage)
+        }
+
+        val firstChoice = (root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject
+        val message = firstChoice?.get("message") as? JsonObject
+            ?: return AiIconNetworkResult.Failure("AI response did not contain a message.")
+
+        imageResolver.extractImageCandidateFromMessage(message)?.let { candidate ->
+            return imageResolver.resolveImageCandidate(candidate)
+        }
+
+        val textSnippet = imageResolver.extractTextSnippetFromMessage(message)
+        return if (!textSnippet.isNullOrBlank()) {
+            AiIconNetworkResult.Failure("AI returned text instead of an image: $textSnippet")
+        } else {
+            AiIconNetworkResult.Failure(
+                "AI response did not contain an image. Check that your model supports image generation.",
+            )
+        }
+    }
+
+    private fun hasValidChatChoices(responseBody: String): Boolean {
+        val root = parseJsonObjectOrNull(responseBody)
+        val firstChoice = (root?.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject
+        return firstChoice?.get("message") is JsonObject
+    }
+}

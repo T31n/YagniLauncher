@@ -18,6 +18,12 @@
 package com.eblan.launcher.data.network
 
 import android.content.Context
+import com.eblan.launcher.data.network.aiicons.AiIconsDataSource
+import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
+import com.eblan.launcher.data.network.aiorganizer.AiOrganizerDataSource
+import com.eblan.launcher.data.network.aiorganizer.DefaultAiOrganizerDataSource
+import com.eblan.launcher.data.network.websuggestion.DefaultWebSuggestionDataSource
+import com.eblan.launcher.data.network.websuggestion.WebSuggestionDataSource
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import dagger.Module

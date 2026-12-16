@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.data.network
 
+import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
@@ -1110,6 +1112,78 @@ class DefaultAiIconsDataSourceTest {
         )
         assertTrue(fallbackResult is AiIconNetworkResult.Success)
         assertArrayEquals(fallbackImageBytes, (fallbackResult as AiIconNetworkResult.Success).imageBytes)
+    }
+
+    @Test
+    fun `generateIcon and testConnection enforce non-blank preconditions`() = runTest {
+        try {
+            dataSource.generateIcon(
+                baseUrl = "   ",
+                model = "img-model",
+                apiKey = "",
+                apiFormat = AiImageApiFormat.ChatCompletions,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = samplePngBytes,
+            )
+            fail<Unit>("Expected IllegalArgumentException for blank baseUrl")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
+
+        try {
+            dataSource.generateIcon(
+                baseUrl = baseUrl,
+                model = "   ",
+                apiKey = "",
+                apiFormat = AiImageApiFormat.ChatCompletions,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = samplePngBytes,
+            )
+            fail<Unit>("Expected IllegalArgumentException for blank model")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
+
+        try {
+            dataSource.generateIcon(
+                baseUrl = baseUrl,
+                model = "img-model",
+                apiKey = "",
+                apiFormat = AiImageApiFormat.ChatCompletions,
+                stylePrompt = "flat",
+                appLabel = "Camera",
+                sourceIconBytes = byteArrayOf(),
+            )
+            fail<Unit>("Expected IllegalArgumentException for empty sourceIconBytes")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
+
+        try {
+            dataSource.testConnection(
+                baseUrl = "   ",
+                model = "img-model",
+                apiKey = "",
+                apiFormat = AiImageApiFormat.Gemini,
+            )
+            fail<Unit>("Expected IllegalArgumentException for blank baseUrl")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
+
+        try {
+            dataSource.testConnection(
+                baseUrl = baseUrl,
+                model = "   ",
+                apiKey = "",
+                apiFormat = AiImageApiFormat.Gemini,
+            )
+            fail<Unit>("Expected IllegalArgumentException for blank model")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
     }
 
     private fun HttpExchange.sendJson(statusCode: Int, jsonBody: String) {

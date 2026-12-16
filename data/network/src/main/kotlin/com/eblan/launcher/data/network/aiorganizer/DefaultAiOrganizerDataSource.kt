@@ -15,9 +15,10 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network
+package com.eblan.launcher.data.network.aiorganizer
 
 import android.content.Context
+import com.eblan.launcher.data.network.R
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.organizer.AiOrganizerNetworkResult
 import com.eblan.launcher.domain.model.organizer.AppClassificationItem

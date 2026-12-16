@@ -17,7 +17,7 @@
  */
 package com.eblan.launcher.data.repository.impl
 
-import com.eblan.launcher.data.network.AiIconsDataSource
+import com.eblan.launcher.data.network.aiicons.AiIconsDataSource
 import com.eblan.launcher.data.repository.mapper.asEntity
 import com.eblan.launcher.data.repository.mapper.asModel
 import com.eblan.launcher.data.room.dao.AiIconsDao

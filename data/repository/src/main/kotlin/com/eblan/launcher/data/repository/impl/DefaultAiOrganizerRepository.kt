@@ -17,7 +17,7 @@
  */
 package com.eblan.launcher.data.repository.impl
 
-import com.eblan.launcher.data.network.AiOrganizerDataSource
+import com.eblan.launcher.data.network.aiorganizer.AiOrganizerDataSource
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.organizer.AiOrganizerNetworkResult
 import com.eblan.launcher.domain.model.organizer.AppClassificationItem

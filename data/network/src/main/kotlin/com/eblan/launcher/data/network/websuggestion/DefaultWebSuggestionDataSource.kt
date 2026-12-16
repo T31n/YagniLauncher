@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network
+package com.eblan.launcher.data.network.websuggestion
 
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType

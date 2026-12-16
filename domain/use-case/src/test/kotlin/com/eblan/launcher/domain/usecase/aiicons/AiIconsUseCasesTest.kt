@@ -857,17 +857,19 @@ class AiIconsUseCasesTest {
     }
 
     @Test
-    fun `testAiIconsConnection trims credentials and validates required fields`() = runTest {
+    fun `testAiIconsConnection trims credentials and enforces required field preconditions`() = runTest {
         val aiIconsRepository = FakeAiIconsRepository()
         val testUseCase = TestAiIconsConnectionUseCase(
             aiIconsRepository = aiIconsRepository,
             defaultDispatcher = Dispatchers.Unconfined,
         )
 
-        val missingResult = testUseCase(
-            aiIconsSettings = AiIconsSettings(),
-        )
-        assertTrue(missingResult is AiConnectionTestResult.Failure)
+        try {
+            testUseCase(aiIconsSettings = AiIconsSettings())
+            fail<Unit>("Expected IllegalArgumentException for missing baseUrl and model")
+        } catch (_: IllegalArgumentException) {
+            // Expected precondition failure
+        }
 
         val configuredResult = testUseCase(
             aiIconsSettings = AiIconsSettings(

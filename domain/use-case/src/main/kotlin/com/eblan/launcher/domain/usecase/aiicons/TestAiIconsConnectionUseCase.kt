@@ -31,23 +31,24 @@ class TestAiIconsConnectionUseCase @Inject constructor(
     private val aiIconsRepository: AiIconsRepository,
     @param:Dispatcher(EblanDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    /** Validates [aiIconsSettings] and tests connectivity against the configured image endpoint. */
+    /** Tests connectivity against the configured image endpoint. */
     suspend operator fun invoke(
         aiIconsSettings: AiIconsSettings,
-    ): AiConnectionTestResult = withContext(defaultDispatcher) {
+    ): AiConnectionTestResult {
         val baseUrl = aiIconsSettings.baseUrl.trim()
         val model = aiIconsSettings.model.trim()
         val apiKey = aiIconsSettings.apiKey.trim()
 
-        if (baseUrl.isEmpty() || model.isEmpty()) {
-            return@withContext AiConnectionTestResult.Failure("Base URL and model are required")
-        }
+        require(baseUrl.isNotEmpty()) { "baseUrl must not be blank" }
+        require(model.isNotEmpty()) { "model must not be blank" }
 
-        aiIconsRepository.testConnection(
-            baseUrl = baseUrl,
-            model = model,
-            apiKey = apiKey,
-            apiFormat = aiIconsSettings.apiFormat,
-        )
+        return withContext(defaultDispatcher) {
+            aiIconsRepository.testConnection(
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+                apiFormat = aiIconsSettings.apiFormat,
+            )
+        }
     }
 }

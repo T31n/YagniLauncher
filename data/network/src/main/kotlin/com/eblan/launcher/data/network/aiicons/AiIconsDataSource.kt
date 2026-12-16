@@ -15,29 +15,27 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network
+package com.eblan.launcher.data.network.aiicons
 
+import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
-import com.eblan.launcher.domain.model.organizer.AiOrganizerNetworkResult
-import com.eblan.launcher.domain.model.organizer.AppClassificationItem
-import com.eblan.launcher.domain.model.organizer.AppOrganizationTarget
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 
-interface AiOrganizerDataSource {
-    suspend fun organizeApps(
+interface AiIconsDataSource {
+    suspend fun generateIcon(
         baseUrl: String,
         model: String,
         apiKey: String,
-        userPrompt: String,
-        customSystemPrompt: String,
-        forcedTarget: AppOrganizationTarget?,
-        apps: List<AppClassificationItem>,
-        existingTagNames: List<String>,
-        existingFolderNames: List<String>,
-    ): AiOrganizerNetworkResult
+        apiFormat: AiImageApiFormat,
+        stylePrompt: String,
+        appLabel: String,
+        sourceIconBytes: ByteArray,
+    ): AiIconNetworkResult
 
     suspend fun testConnection(
         baseUrl: String,
         model: String,
         apiKey: String,
+        apiFormat: AiImageApiFormat,
     ): AiConnectionTestResult
 }

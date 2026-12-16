@@ -56,6 +56,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.URI
+import java.net.URISyntaxException
 import java.util.UUID
 import javax.inject.Inject
 
@@ -205,13 +207,22 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun testAiIconsConnection(aiIconsSettings: AiIconsSettings) {
+        val sanitizedAiIconsSettings = aiIconsSettings.copy(
+            baseUrl = aiIconsSettings.baseUrl.trim(),
+            model = aiIconsSettings.model.trim(),
+            apiKey = aiIconsSettings.apiKey.trim(),
+        )
+        if (sanitizedAiIconsSettings.baseUrl.isEmpty() || sanitizedAiIconsSettings.model.isEmpty()) {
+            return
+        }
+
         testConnectionJob?.cancel()
         testConnectionJob = viewModelScope.launch {
             _isTestingConnection.update { true }
             _aiConnectionTestResult.update { null }
 
             val aiConnectionTestResult = testAiIconsConnectionUseCase(
-                aiIconsSettings = aiIconsSettings,
+                aiIconsSettings = sanitizedAiIconsSettings,
             )
 
             _aiConnectionTestResult.update { aiConnectionTestResult }
@@ -612,3 +623,17 @@ internal fun isValidPathSegment(value: String): Boolean = value.isNotBlank() &&
     value != ".." &&
     !value.contains('/') &&
     !value.contains('\\')
+
+internal fun isValidHttpUrl(value: String): Boolean = try {
+    val uri = URI(value)
+    val scheme = uri.scheme?.lowercase()
+    (scheme == "http" || scheme == "https") &&
+        !uri.host.isNullOrBlank() &&
+        (uri.port == -1 || uri.port in 1..65535)
+} catch (_: URISyntaxException) {
+    false
+}
+
+internal fun isValidHeaderValue(value: String): Boolean = value.all { currentChar ->
+    currentChar in '\u0020'..'\u007E'
+}

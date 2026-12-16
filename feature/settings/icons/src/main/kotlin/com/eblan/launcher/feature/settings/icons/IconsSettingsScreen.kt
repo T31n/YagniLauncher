@@ -403,7 +403,7 @@ private fun Success(
                 aiConnectionTestResult = aiConnectionTestResult,
                 isTestingConnection = isTestingConnection,
                 onClick = {
-                    if (!isTestingConnection) {
+                    if (isProviderConfigured && !isTestingConnection) {
                         onTestAiIconsConnection(aiIconsSettings)
                     }
                 },
@@ -520,9 +520,7 @@ private fun Success(
             placeholder = stringResource(R.string.base_url_placeholder),
             errorText = stringResource(R.string.base_url_error),
             isValueValid = { currentBaseUrl ->
-                currentBaseUrl.isEmpty() ||
-                    currentBaseUrl.startsWith("https://") ||
-                    currentBaseUrl.startsWith("http://")
+                currentBaseUrl.isEmpty() || isValidHttpUrl(currentBaseUrl)
             },
             onDismissRequest = { showBaseUrlDialog = false },
             onSave = { currentBaseUrl ->
@@ -560,7 +558,11 @@ private fun Success(
             label = stringResource(R.string.api_key),
             initialValue = aiIconsSettings.apiKey,
             placeholder = stringResource(R.string.api_key_placeholder),
+            errorText = stringResource(R.string.api_key_error),
             isSecret = true,
+            isValueValid = { currentApiKey ->
+                currentApiKey.isEmpty() || isValidHeaderValue(currentApiKey)
+            },
             onDismissRequest = { showApiKeyDialog = false },
             onSave = { currentApiKey ->
                 onResetAiConnectionTestResult()
