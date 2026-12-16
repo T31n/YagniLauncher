@@ -288,7 +288,8 @@ class GenerateAiIconsUseCase @Inject constructor(
 
     /**
      * Publishes staged preview icons from [previewSessionId] into the published [name] directory,
-     * saves Room metadata pointing to the published icon files, and cleans up the preview folder.
+     * replacing any prior files not present in [generatedItems], saves Room metadata pointing to
+     * the published icon files, and cleans up the preview folder.
      */
     suspend fun publishPreview(
         name: String,
@@ -317,24 +318,46 @@ class GenerateAiIconsUseCase @Inject constructor(
             return@withContext false
         }
 
-        var firstPublishedIconPath: String? = null
-        generatedItems.forEach { currentGeneratedItem ->
+        val stagedEntries = mutableListOf<Pair<String, ByteArray>>()
+        val targetHashedNames = LinkedHashSet<String>()
+        for (currentGeneratedItem in generatedItems) {
             val hashedName = iconKeyGenerator.getHashedName(currentGeneratedItem.componentName)
             val stagedFile = File(previewDirectory, hashedName)
             val stagedByteArray = readFileBytesSafely(stagedFile)?.takeIf(ByteArray::isNotEmpty)
-                ?: return@forEach
+                ?: return@withContext false
+            if (targetHashedNames.add(hashedName)) {
+                stagedEntries += hashedName to stagedByteArray
+            }
+        }
 
+        var firstPublishedIconPath: String? = null
+        for ((hashedName, stagedByteArray) in stagedEntries) {
             val publishedFilePath = fileManager.updateAndGetFilePath(
                 directory = publishedDirectory,
                 name = hashedName,
                 byteArray = stagedByteArray,
-            )
-            if (publishedFilePath != null && firstPublishedIconPath == null) {
+            ) ?: return@withContext false
+
+            if (firstPublishedIconPath == null) {
                 firstPublishedIconPath = publishedFilePath
             }
         }
 
         val resolvedPreviewIcon = firstPublishedIconPath ?: return@withContext false
+
+        publishedDirectory.listFiles().orEmpty().forEach { existingEntry ->
+            if (existingEntry.name in targetHashedNames) return@forEach
+
+            val deleted = if (existingEntry.isDirectory) {
+                fileManager.deleteDirectory(existingEntry)
+            } else {
+                existingEntry.delete()
+            }
+            if (!deleted && existingEntry.exists()) {
+                return@withContext false
+            }
+        }
+
         val existingAiIcons = aiIconsRepository.getAiIconsByName(trimmedName)
 
         aiIconsRepository.upsertAiIcons(

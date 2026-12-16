@@ -78,6 +78,8 @@ internal class IconsSettingsViewModel @Inject constructor(
     private val _aiIconsGenerationUiState =
         MutableStateFlow<AiIconsGenerationUiState>(AiIconsGenerationUiState.Idle)
 
+    private val _deleteErrorMessage = MutableStateFlow<String?>(null)
+
     private val repositoryDataFlow = combine(
         userDataRepository.userDataFlow,
         eblanIconPackInfoRepository.eblanIconPacksFlow,
@@ -95,17 +97,20 @@ internal class IconsSettingsViewModel @Inject constructor(
         _aiConnectionTestResult,
         _isTestingConnection,
         _aiIconsGenerationUiState,
+        _deleteErrorMessage,
     ) {
             currentIconPackCacheProgress,
             currentAiConnectionTestResult,
             currentIsTestingConnection,
             currentAiIconsGenerationUiState,
+            currentDeleteErrorMessage,
         ->
         IconsTransientUiState(
             iconPackCacheProgress = currentIconPackCacheProgress,
             aiConnectionTestResult = currentAiConnectionTestResult,
             isTestingConnection = currentIsTestingConnection,
             aiIconsGenerationUiState = currentAiIconsGenerationUiState,
+            deleteErrorMessage = currentDeleteErrorMessage,
         )
     }
 
@@ -121,6 +126,7 @@ internal class IconsSettingsViewModel @Inject constructor(
             aiConnectionTestResult = currentIconsTransientUiState.aiConnectionTestResult,
             isTestingConnection = currentIconsTransientUiState.isTestingConnection,
             aiIconsGenerationUiState = currentIconsTransientUiState.aiIconsGenerationUiState,
+            deleteErrorMessage = currentIconsTransientUiState.deleteErrorMessage,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -177,10 +183,8 @@ internal class IconsSettingsViewModel @Inject constructor(
                 val label = eblanIconPackInfo.label
                     ?.takeIf(String::isNotBlank)
                     ?: eblanIconPackInfo.packageName
-                _aiIconsGenerationUiState.update {
-                    AiIconsGenerationUiState.Error(
-                        message = "Failed to delete \"$label\". Please try again.",
-                    )
+                _deleteErrorMessage.update {
+                    "Failed to delete \"$label\". Please try again."
                 }
             }
         }
@@ -213,6 +217,18 @@ internal class IconsSettingsViewModel @Inject constructor(
         aiIconsScope: AiIconsScope,
         previewSessionId: String? = null,
     ) {
+        val currentState = _aiIconsGenerationUiState.value
+        if (currentState is AiIconsGenerationUiState.Applying) return
+        if (previewSessionId != null && (
+                currentState !is AiIconsGenerationUiState.Preview ||
+                    currentState.previewSessionId != previewSessionId ||
+                    currentState.regeneratingComponentName != null ||
+                    currentState.isPublished
+                )
+        ) {
+            return
+        }
+
         val trimmedName = name.trim()
         val trimmedStylePrompt = stylePrompt.trim()
         val isSample = aiIconsScope is AiIconsScope.Sample
@@ -227,16 +243,15 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
 
         generateAiIconsJob?.cancel()
+        _aiIconsGenerationUiState.update {
+            AiIconsGenerationUiState.Generating(
+                name = trimmedName,
+                stylePrompt = trimmedStylePrompt,
+                isSample = isSample,
+                previewSessionId = resolvedPreviewSessionId,
+            )
+        }
         generateAiIconsJob = viewModelScope.launch(exceptionHandler) {
-            _aiIconsGenerationUiState.update {
-                AiIconsGenerationUiState.Generating(
-                    name = trimmedName,
-                    stylePrompt = trimmedStylePrompt,
-                    isSample = isSample,
-                    previewSessionId = resolvedPreviewSessionId,
-                )
-            }
-
             val aiIconsGenerationResult = generateAiIconsUseCase(
                 name = trimmedName,
                 stylePrompt = trimmedStylePrompt,
@@ -291,22 +306,29 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun cancelGenerateAiIcons(aiIconsGenerationGenerating: AiIconsGenerationUiState.Generating) {
+        val currentState = _aiIconsGenerationUiState.value
+        if (currentState !is AiIconsGenerationUiState.Generating ||
+            currentState.previewSessionId != aiIconsGenerationGenerating.previewSessionId
+        ) {
+            return
+        }
+
         val activeGenerateAiIconsJob = generateAiIconsJob
         generateAiIconsJob = null
         activeGenerateAiIconsJob?.cancel()
 
-        val generatedItems = aiIconsGenerationGenerating.aiIconsGenerationProgress.generatedItems
+        val generatedItems = currentState.aiIconsGenerationProgress.generatedItems
         if (generatedItems.isNotEmpty()) {
             _aiIconsGenerationUiState.update {
                 AiIconsGenerationUiState.Preview(
-                    name = aiIconsGenerationGenerating.name,
-                    stylePrompt = aiIconsGenerationGenerating.stylePrompt,
-                    isSample = aiIconsGenerationGenerating.isSample,
-                    previewSessionId = aiIconsGenerationGenerating.previewSessionId,
+                    name = currentState.name,
+                    stylePrompt = currentState.stylePrompt,
+                    isSample = currentState.isSample,
+                    previewSessionId = currentState.previewSessionId,
                     aiIconsPreviewItems = generatedItems.map { currentAiIconsGeneratedItem ->
                         AiIconsPreviewItem(aiIconsGeneratedItem = currentAiIconsGeneratedItem)
                     },
-                    aiIconsFailedItems = aiIconsGenerationGenerating.aiIconsGenerationProgress.failedItems,
+                    aiIconsFailedItems = currentState.aiIconsGenerationProgress.failedItems,
                     skippedCount = 0,
                 )
             }
@@ -314,7 +336,7 @@ internal class IconsSettingsViewModel @Inject constructor(
             _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
             viewModelScope.launch {
                 activeGenerateAiIconsJob?.join()
-                generateAiIconsUseCase.discardPreview(aiIconsGenerationGenerating.previewSessionId)
+                generateAiIconsUseCase.discardPreview(currentState.previewSessionId)
             }
         }
     }
@@ -323,7 +345,14 @@ internal class IconsSettingsViewModel @Inject constructor(
         aiIconsGenerationPreview: AiIconsGenerationUiState.Preview,
         componentName: String,
     ) {
-        if (aiIconsGenerationPreview.regeneratingComponentName != null) return
+        val currentState = _aiIconsGenerationUiState.value
+        if (currentState !is AiIconsGenerationUiState.Preview ||
+            currentState.previewSessionId != aiIconsGenerationPreview.previewSessionId ||
+            currentState.regeneratingComponentName != null ||
+            currentState.isPublished
+        ) {
+            return
+        }
 
         val exceptionHandler = CoroutineExceptionHandler { _, _ ->
             updateAiIconsPreview { currentPreview ->
@@ -332,18 +361,20 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
 
         generateAiIconsJob?.cancel()
+        updateAiIconsPreview { currentPreview ->
+            currentPreview.copy(
+                regeneratingComponentName = componentName,
+                applyErrorMessage = null,
+            )
+        }
         generateAiIconsJob = viewModelScope.launch(exceptionHandler) {
-            updateAiIconsPreview { currentPreview ->
-                currentPreview.copy(regeneratingComponentName = componentName)
-            }
-
             val aiIconsGenerationResult = generateAiIconsUseCase(
-                name = aiIconsGenerationPreview.name,
-                stylePrompt = aiIconsGenerationPreview.stylePrompt,
+                name = currentState.name,
+                stylePrompt = currentState.stylePrompt,
                 aiIconsScope = AiIconsScope.Selected(setOf(componentName)),
                 overwriteExisting = true,
                 saveMetadata = false,
-                previewSessionId = aiIconsGenerationPreview.previewSessionId,
+                previewSessionId = currentState.previewSessionId,
             )
 
             updateAiIconsPreview { currentPreview ->
@@ -389,7 +420,14 @@ internal class IconsSettingsViewModel @Inject constructor(
         aiIconsGenerationPreview: AiIconsGenerationUiState.Preview,
         aiIconsPreviewItem: AiIconsPreviewItem,
     ) {
-        if (aiIconsGenerationPreview.regeneratingComponentName != null) return
+        val currentState = _aiIconsGenerationUiState.value
+        if (currentState !is AiIconsGenerationUiState.Preview ||
+            currentState.previewSessionId != aiIconsGenerationPreview.previewSessionId ||
+            currentState.regeneratingComponentName != null ||
+            currentState.isPublished
+        ) {
+            return
+        }
 
         viewModelScope.launch {
             withContext(ioDispatcher) {
@@ -403,12 +441,20 @@ internal class IconsSettingsViewModel @Inject constructor(
                             currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName ==
                                 aiIconsPreviewItem.aiIconsGeneratedItem.componentName
                         },
+                    applyErrorMessage = null,
                 )
             }
         }
     }
 
     fun discardAiIconsPreview(aiIconsGenerationPreview: AiIconsGenerationUiState.Preview) {
+        val currentState = _aiIconsGenerationUiState.value
+        if (currentState !is AiIconsGenerationUiState.Preview ||
+            currentState.previewSessionId != aiIconsGenerationPreview.previewSessionId
+        ) {
+            return
+        }
+
         val activeGenerateAiIconsJob = generateAiIconsJob
         generateAiIconsJob = null
         activeGenerateAiIconsJob?.cancel()
@@ -417,53 +463,89 @@ internal class IconsSettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             activeGenerateAiIconsJob?.join()
-            generateAiIconsUseCase.discardPreview(aiIconsGenerationPreview.previewSessionId)
+            generateAiIconsUseCase.discardPreview(currentState.previewSessionId)
         }
     }
 
     fun applyAiIconsPreview(aiIconsGenerationPreview: AiIconsGenerationUiState.Preview) {
-        if (aiIconsGenerationPreview.aiIconsPreviewItems.isEmpty() ||
-            aiIconsGenerationPreview.regeneratingComponentName != null
+        val currentState = _aiIconsGenerationUiState.value
+        if (currentState !is AiIconsGenerationUiState.Preview ||
+            currentState.previewSessionId != aiIconsGenerationPreview.previewSessionId ||
+            currentState.aiIconsPreviewItems.isEmpty() ||
+            currentState.regeneratingComponentName != null
         ) {
             return
         }
 
-        viewModelScope.launch {
-            val published = generateAiIconsUseCase.publishPreview(
-                name = aiIconsGenerationPreview.name,
-                stylePrompt = aiIconsGenerationPreview.stylePrompt,
-                previewSessionId = aiIconsGenerationPreview.previewSessionId,
-                generatedItems = aiIconsGenerationPreview.aiIconsPreviewItems.map { currentAiIconsPreviewItem ->
-                    currentAiIconsPreviewItem.aiIconsGeneratedItem
-                },
-            )
+        _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Applying }
 
-            if (published) {
+        var isPublished = currentState.isPublished
+        val fallbackFailureMessage = "Failed to save \"${currentState.name}\". Please try again."
+
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            val errorMessage = throwable.message
+                ?.takeIf(String::isNotBlank)
+                ?: fallbackFailureMessage
+            _aiIconsGenerationUiState.update {
+                currentState.copy(
+                    applyErrorMessage = errorMessage,
+                    isPublished = isPublished,
+                )
+            }
+        }
+
+        viewModelScope.launch(exceptionHandler) {
+            if (!isPublished) {
+                isPublished = generateAiIconsUseCase.publishPreview(
+                    name = currentState.name,
+                    stylePrompt = currentState.stylePrompt,
+                    previewSessionId = currentState.previewSessionId,
+                    generatedItems = currentState.aiIconsPreviewItems.map { currentAiIconsPreviewItem ->
+                        currentAiIconsPreviewItem.aiIconsGeneratedItem
+                    },
+                )
+            }
+
+            if (isPublished) {
                 val currentIconsSettings = userDataRepository.userDataFlow.first().iconsSettings
                 userDataRepository.updateIconsSettings(
                     currentIconsSettings.copy(
                         iconSource = IconSource.AiIcons,
-                        aiIconsName = aiIconsGenerationPreview.name,
+                        aiIconsName = currentState.name,
                     ),
                 )
+                _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
+            } else {
+                _aiIconsGenerationUiState.update {
+                    currentState.copy(
+                        applyErrorMessage = fallbackFailureMessage,
+                        isPublished = false,
+                    )
+                }
             }
-
-            _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
         }
     }
 
     fun dismissAiIconsError() {
-        _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
+        _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+            if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Error) {
+                AiIconsGenerationUiState.Idle
+            } else {
+                currentAiIconsGenerationUiState
+            }
+        }
+    }
+
+    fun dismissDeleteError() {
+        _deleteErrorMessage.update { null }
     }
 
     fun deleteAiIcons(aiIcons: AiIcons) {
         viewModelScope.launch {
             val deleted = deleteAiIconsUseCase(aiIcons.name)
             if (!deleted) {
-                _aiIconsGenerationUiState.update {
-                    AiIconsGenerationUiState.Error(
-                        message = "Failed to delete \"${aiIcons.name}\". Please try again.",
-                    )
+                _deleteErrorMessage.update {
+                    "Failed to delete \"${aiIcons.name}\". Please try again."
                 }
             }
         }
@@ -492,5 +574,6 @@ internal class IconsSettingsViewModel @Inject constructor(
         val aiConnectionTestResult: AiConnectionTestResult?,
         val isTestingConnection: Boolean,
         val aiIconsGenerationUiState: AiIconsGenerationUiState,
+        val deleteErrorMessage: String?,
     )
 }

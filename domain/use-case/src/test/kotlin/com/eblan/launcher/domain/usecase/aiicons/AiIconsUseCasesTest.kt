@@ -921,6 +921,90 @@ class AiIconsUseCasesTest {
         )
     }
 
+    @Test
+    fun `publishPreview replaces existing set membership and removes excluded icons`() = runTest {
+        val fileManager = TempFileManager(tempDir)
+        val iconKeyGenerator = SimpleIconKeyGenerator()
+        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
+        createSourceIcon(iconsDir, "0_com.app.a/.Main")
+        createSourceIcon(iconsDir, "0_com.app.b/.Main")
+
+        val userDataRepository = fakeUserDataRepository(
+            iconsSettings = IconsSettings(
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "https://example.com/v1",
+                    model = "image-model",
+                ),
+            ),
+        )
+        val appInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo(componentName = "com.app.a/.Main", label = "Alpha"),
+                eblanApplicationInfo(componentName = "com.app.b/.Main", label = "Beta"),
+            ),
+        )
+        val gridRepo = FakeApplicationInfoGridItemRepository(emptyList())
+        var generationVersion = 1
+        val aiIconsRepository = FakeAiIconsRepository(
+            networkHandler = { AiIconNetworkResult.Success(byteArrayOf(generationVersion.toByte(), 2, 3)) },
+        )
+
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = appInfoRepository,
+            applicationInfoGridItemRepository = gridRepo,
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        // Initial published set has both Alpha and Beta.
+        generateAiIconsUseCase(
+            name = "Minimal",
+            stylePrompt = "v1",
+            aiIconsScope = AiIconsScope.AllApps,
+        )
+
+        val publishedDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR), "Minimal")
+        val publishedAlphaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main"))
+        val publishedBetaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
+        assertTrue(publishedAlphaFile.isFile)
+        assertTrue(publishedBetaFile.isFile)
+
+        // Stage a new preview for the same set name, then remove Beta before publishing.
+        generationVersion = 2
+        val sessionId = "session-replace"
+        val previewResult = generateAiIconsUseCase(
+            name = "Minimal",
+            stylePrompt = "v2",
+            aiIconsScope = AiIconsScope.AllApps,
+            overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = sessionId,
+        ) as AiIconsGenerationResult.Completed
+
+        val keptItems = previewResult.generatedItems.filter { currentItem ->
+            currentItem.componentName == "com.app.a/.Main"
+        }
+        assertEquals(1, keptItems.size)
+
+        val published = generateAiIconsUseCase.publishPreview(
+            name = "Minimal",
+            stylePrompt = "v2",
+            previewSessionId = sessionId,
+            generatedItems = keptItems,
+        )
+
+        assertTrue(published)
+        assertTrue(publishedAlphaFile.isFile)
+        assertEquals(2.toByte(), publishedAlphaFile.readBytes()[0])
+        assertFalse(publishedBetaFile.exists())
+        assertEquals(setOf(publishedAlphaFile.name), publishedDir.listFiles().orEmpty().map(File::getName).toSet())
+        assertEquals(publishedAlphaFile.absolutePath, aiIconsRepository.getAiIconsByName("Minimal")?.previewIcon)
+    }
+
     private fun fakeUserDataRepository(
         iconsSettings: IconsSettings = IconsSettings(),
         aiOrganizerSettings: AiOrganizerSettings = AiOrganizerSettings(),

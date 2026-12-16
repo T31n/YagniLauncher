@@ -123,6 +123,7 @@ internal fun IconsSettingsRoute(
         onDiscardAiIconsPreview = viewModel::discardAiIconsPreview,
         onApplyAiIconsPreview = viewModel::applyAiIconsPreview,
         onDismissAiIconsError = viewModel::dismissAiIconsError,
+        onDismissDeleteError = viewModel::dismissDeleteError,
         onDeleteAiIcons = viewModel::deleteAiIcons,
     )
 }
@@ -146,6 +147,7 @@ internal fun IconsSettingsScreen(
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onDismissAiIconsError: () -> Unit,
+    onDismissDeleteError: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
     Scaffold(
@@ -180,6 +182,7 @@ internal fun IconsSettingsScreen(
                     aiConnectionTestResult = iconsSettingsUiState.aiConnectionTestResult,
                     isTestingConnection = iconsSettingsUiState.isTestingConnection,
                     aiIconsGenerationUiState = iconsSettingsUiState.aiIconsGenerationUiState,
+                    deleteErrorMessage = iconsSettingsUiState.deleteErrorMessage,
                     onUpdateIconsSettings = onUpdateIconsSettings,
                     onUpdateIconPackInfo = onUpdateIconPackInfo,
                     onCancelUpdateIconPackInfo = onCancelUpdateIconPackInfo,
@@ -193,6 +196,7 @@ internal fun IconsSettingsScreen(
                     onDiscardAiIconsPreview = onDiscardAiIconsPreview,
                     onApplyAiIconsPreview = onApplyAiIconsPreview,
                     onDismissAiIconsError = onDismissAiIconsError,
+                    onDismissDeleteError = onDismissDeleteError,
                     onDeleteAiIcons = onDeleteAiIcons,
                 )
             }
@@ -209,6 +213,7 @@ private fun Success(
     aiConnectionTestResult: AiConnectionTestResult?,
     isTestingConnection: Boolean,
     aiIconsGenerationUiState: AiIconsGenerationUiState,
+    deleteErrorMessage: String?,
     modifier: Modifier = Modifier,
     onUpdateIconsSettings: (IconsSettings) -> Unit,
     onUpdateIconPackInfo: (String) -> Unit,
@@ -223,6 +228,7 @@ private fun Success(
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onDismissAiIconsError: () -> Unit,
+    onDismissDeleteError: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
     val aiIconsSettings = iconsSettings.aiIconsSettings
@@ -496,6 +502,13 @@ private fun Success(
             onDiscardPreview = onDiscardAiIconsPreview,
             onApplyPreview = onApplyAiIconsPreview,
             onDismissError = onDismissAiIconsError,
+        )
+    }
+
+    if (deleteErrorMessage != null) {
+        DeleteErrorDialog(
+            message = deleteErrorMessage,
+            onDismissRequest = onDismissDeleteError,
         )
     }
 
@@ -1344,7 +1357,8 @@ private fun AiIconsGenerationDialog(
                 }
 
                 if (selectedAiIconsPreviewItem != null) {
-                    val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null
+                    val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null ||
+                        aiIconsGenerationUiState.isPublished
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1397,6 +1411,15 @@ private fun AiIconsGenerationDialog(
                     )
                 }
 
+                val applyErrorMessage = aiIconsGenerationUiState.applyErrorMessage
+                if (applyErrorMessage != null) {
+                    Text(
+                        text = applyErrorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
                 val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null
 
                 Row(
@@ -1411,7 +1434,7 @@ private fun AiIconsGenerationDialog(
 
                     if (aiIconsGenerationUiState.isSample) {
                         TextButton(
-                            enabled = !isBusy,
+                            enabled = !isBusy && !aiIconsGenerationUiState.isPublished,
                             onClick = { onGenerateHomeScreen(aiIconsGenerationUiState) },
                         ) {
                             Text(text = stringResource(R.string.generate_home_screen))
@@ -1425,6 +1448,26 @@ private fun AiIconsGenerationDialog(
                         Text(text = stringResource(R.string.save_and_apply))
                     }
                 }
+            }
+        }
+
+        AiIconsGenerationUiState.Applying -> {
+            EblanDialog(
+                modifier = modifier,
+                properties = DialogProperties(
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false,
+                ),
+                onDismissRequest = {},
+            ) {
+                Text(
+                    text = stringResource(R.string.applying_ai_icons),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
@@ -1452,6 +1495,38 @@ private fun AiIconsGenerationDialog(
                         Text(text = stringResource(commonR.string.okay))
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteErrorDialog(
+    message: String,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+) {
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.delete_failed),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.okay))
             }
         }
     }

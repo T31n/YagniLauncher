@@ -35,7 +35,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -45,15 +47,20 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.ProtocolException
 import java.util.Base64
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 internal class DefaultAiIconsDataSource(
     private val promptTemplate: String,
     private val okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher,
+    private val generateCallTimeoutMillis: Long = GENERATE_CALL_TIMEOUT_MILLIS,
+    private val downloadCallTimeoutMillis: Long = DOWNLOAD_CALL_TIMEOUT_MILLIS,
+    private val testCallTimeoutMillis: Long = TEST_CALL_TIMEOUT_MILLIS,
 ) : AiIconsDataSource {
     override suspend fun generateIcon(
         baseUrl: String,
@@ -166,6 +173,7 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = GENERATE_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = GENERATE_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = GENERATE_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = generateCallTimeoutMillis,
             maxResponseBytes = MAX_JSON_RESPONSE_BYTES,
         )
 
@@ -209,6 +217,7 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = GENERATE_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = GENERATE_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = GENERATE_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = generateCallTimeoutMillis,
             maxResponseBytes = MAX_JSON_RESPONSE_BYTES,
         )
 
@@ -247,7 +256,9 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = GENERATE_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = GENERATE_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = GENERATE_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = generateCallTimeoutMillis,
             maxResponseBytes = MAX_JSON_RESPONSE_BYTES,
+            restrictRedirectsToSameOrigin = true,
         )
 
         return when (httpResult) {
@@ -298,6 +309,7 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = TEST_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = testCallTimeoutMillis,
             maxResponseBytes = MAX_TEST_RESPONSE_BYTES,
         )
 
@@ -351,6 +363,7 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = TEST_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = testCallTimeoutMillis,
             maxResponseBytes = MAX_TEST_RESPONSE_BYTES,
         )
 
@@ -410,7 +423,9 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = TEST_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = testCallTimeoutMillis,
             maxResponseBytes = MAX_TEST_RESPONSE_BYTES,
+            restrictRedirectsToSameOrigin = true,
         )
 
         return when (httpResult) {
@@ -628,6 +643,9 @@ internal class DefaultAiIconsDataSource(
         val candidates = root["candidates"] as? JsonArray
         var fallbackTextSnippet: String? = null
         var fallbackFinishReason: String? = null
+        val inlineImageCandidates = mutableListOf<ImageCandidate>()
+        val otherExplicitImageCandidates = mutableListOf<ImageCandidate>()
+        val textImageCandidates = mutableListOf<ImageCandidate>()
 
         if (candidates != null) {
             for (candidateElement in candidates) {
@@ -640,8 +658,17 @@ internal class DefaultAiIconsDataSource(
                 val parts = content["parts"] as? JsonArray ?: continue
 
                 for (part in parts) {
-                    extractImageCandidateFromElement(part)?.let { imageCandidate ->
-                        return resolveImageCandidate(imageCandidate)
+                    val inlineCandidate = extractInlineDataImageCandidate(part)
+                    if (inlineCandidate != null) {
+                        inlineImageCandidates += inlineCandidate
+                    } else {
+                        extractExplicitImageCandidateFromElement(part)?.let { explicitCandidate ->
+                            otherExplicitImageCandidates += explicitCandidate
+                        }
+                    }
+
+                    extractTextImageCandidateFromElement(part)?.let { textCandidate ->
+                        textImageCandidates += textCandidate
                     }
 
                     if (fallbackTextSnippet == null && part is JsonObject) {
@@ -652,6 +679,26 @@ internal class DefaultAiIconsDataSource(
                     }
                 }
             }
+        }
+
+        var firstFailure: AiIconNetworkResult.Failure? = null
+        val orderedCandidates =
+            inlineImageCandidates + otherExplicitImageCandidates + textImageCandidates
+
+        for (imageCandidate in orderedCandidates) {
+            when (val resolved = resolveImageCandidate(imageCandidate)) {
+                is AiIconNetworkResult.Success -> return resolved
+
+                is AiIconNetworkResult.Failure -> {
+                    if (firstFailure == null) {
+                        firstFailure = resolved
+                    }
+                }
+            }
+        }
+
+        if (firstFailure != null) {
+            return firstFailure
         }
 
         val blockReason = (root["promptFeedback"] as? JsonObject)
@@ -733,64 +780,85 @@ internal class DefaultAiIconsDataSource(
         return null
     }
 
-    private fun extractImageCandidateFromElement(element: JsonElement): ImageCandidate? = when (element) {
+    private fun extractImageCandidateFromElement(element: JsonElement): ImageCandidate? = extractExplicitImageCandidateFromElement(element)
+        ?: extractTextImageCandidateFromElement(element)
+
+    private fun extractInlineDataImageCandidate(element: JsonElement): ImageCandidate? {
+        if (element !is JsonObject) return null
+
+        val inlineData = (element["inline_data"] as? JsonObject)
+            ?: (element["inlineData"] as? JsonObject)
+            ?: return null
+
+        val mimeType = inlineData["mime_type"].stringOrNull()
+            ?: inlineData["mimeType"].stringOrNull()
+        if (!mimeType.isNullOrBlank() && !mimeType.startsWith("image/", ignoreCase = true)) {
+            return null
+        }
+
+        val data = inlineData["data"].stringOrNull()
+        return if (!data.isNullOrBlank()) {
+            ImageCandidate.RawBase64(
+                base64 = data,
+                mimeType = mimeType,
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun extractExplicitImageCandidateFromElement(element: JsonElement): ImageCandidate? {
+        if (element !is JsonObject) return null
+
+        extractInlineDataImageCandidate(element)?.let { inlineCandidate ->
+            return inlineCandidate
+        }
+
+        val imageUrlElement = element["image_url"]
+        val imageUrlString = when (imageUrlElement) {
+            is JsonObject -> imageUrlElement["url"].stringOrNull()
+            is JsonPrimitive -> imageUrlElement.contentOrNull
+            else -> null
+        }
+        if (!imageUrlString.isNullOrBlank()) {
+            return ImageCandidate.Reference(imageUrlString.trim())
+        }
+
+        val directUrl = element["url"].stringOrNull()
+        if (!directUrl.isNullOrBlank()) {
+            return ImageCandidate.Reference(directUrl.trim())
+        }
+
+        val b64Json = element["b64_json"].stringOrNull()
+        if (!b64Json.isNullOrBlank()) {
+            return ImageCandidate.RawBase64(b64Json)
+        }
+
+        val dataField = element["data"].stringOrNull()
+        if (!dataField.isNullOrBlank()) {
+            return ImageCandidate.RawBase64(dataField)
+        }
+
+        return null
+    }
+
+    private fun extractTextImageCandidateFromElement(element: JsonElement): ImageCandidate? = when (element) {
         is JsonPrimitive -> {
             val value = element.contentOrNull?.trim()
             if (!value.isNullOrEmpty()) {
-                extractImageReferenceFromText(value)?.let { ImageCandidate.Reference(it) }
+                extractImageReferenceFromText(value)?.let(ImageCandidate::Reference)
             } else {
                 null
             }
         }
 
         is JsonObject -> {
-            val imageUrlElement = element["image_url"]
-            val imageUrlString = when (imageUrlElement) {
-                is JsonObject -> imageUrlElement["url"].stringOrNull()
-                is JsonPrimitive -> imageUrlElement.contentOrNull
-                else -> null
-            }
-            if (!imageUrlString.isNullOrBlank()) {
-                return ImageCandidate.Reference(imageUrlString.trim())
-            }
-
-            val directUrl = element["url"].stringOrNull()
-            if (!directUrl.isNullOrBlank()) {
-                return ImageCandidate.Reference(directUrl.trim())
-            }
-
-            val b64Json = element["b64_json"].stringOrNull()
-            if (!b64Json.isNullOrBlank()) {
-                return ImageCandidate.RawBase64(b64Json)
-            }
-
-            val inlineData = (element["inline_data"] as? JsonObject)
-                ?: (element["inlineData"] as? JsonObject)
-            if (inlineData != null) {
-                val mimeType = inlineData["mime_type"].stringOrNull()
-                    ?: inlineData["mimeType"].stringOrNull()
-                val data = inlineData["data"].stringOrNull()
-                if (!data.isNullOrBlank()) {
-                    return ImageCandidate.RawBase64(
-                        base64 = data,
-                        mimeType = mimeType,
-                    )
-                }
-            }
-
-            val dataField = element["data"].stringOrNull()
-            if (!dataField.isNullOrBlank()) {
-                return ImageCandidate.RawBase64(dataField)
-            }
-
             val textField = element["text"].stringOrNull()
             if (!textField.isNullOrBlank()) {
-                extractImageReferenceFromText(textField)?.let {
-                    return ImageCandidate.Reference(it)
-                }
+                extractImageReferenceFromText(textField)?.let(ImageCandidate::Reference)
+            } else {
+                null
             }
-
-            null
         }
 
         else -> null
@@ -829,12 +897,16 @@ internal class DefaultAiIconsDataSource(
 
             if (closeAltIndex + 1 < text.length && text[closeAltIndex + 1] == '(') {
                 val urlStartIndex = closeAltIndex + 2
-                val closeParenIndex = text.indexOf(')', startIndex = urlStartIndex)
-                if (closeParenIndex == -1) return null
+                var cursor = urlStartIndex
+                while (cursor < text.length && text[cursor] != ')' && !text[cursor].isWhitespace()) {
+                    cursor += 1
+                }
 
-                val url = text.substring(urlStartIndex, closeParenIndex)
-                val hasValidHttpUrl = (
-                    (
+                if (cursor == text.length) return null
+
+                if (text[cursor] == ')') {
+                    val url = text.substring(urlStartIndex, cursor)
+                    val hasValidHttpUrl = (
                         url.startsWith("https://", ignoreCase = true) &&
                             url.length > "https://".length
                         ) ||
@@ -842,14 +914,13 @@ internal class DefaultAiIconsDataSource(
                             url.startsWith("http://", ignoreCase = true) &&
                                 url.length > "http://".length
                             )
-                    ) &&
-                    url.none(Char::isWhitespace)
 
-                if (hasValidHttpUrl) {
-                    return url
+                    if (hasValidHttpUrl) {
+                        return url
+                    }
                 }
 
-                searchIndex = closeParenIndex + 1
+                searchIndex = cursor + 1
             } else {
                 searchIndex = closeAltIndex + 1
             }
@@ -968,6 +1039,7 @@ internal class DefaultAiIconsDataSource(
             connectTimeoutSeconds = DOWNLOAD_CONNECT_TIMEOUT_SECONDS,
             readTimeoutSeconds = DOWNLOAD_READ_TIMEOUT_SECONDS,
             writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
+            callTimeoutMillis = downloadCallTimeoutMillis,
             maxResponseBytes = MAX_IMAGE_BYTES,
         )
 
@@ -1047,24 +1119,41 @@ internal class DefaultAiIconsDataSource(
         connectTimeoutSeconds: Long,
         readTimeoutSeconds: Long,
         writeTimeoutSeconds: Long,
+        callTimeoutMillis: Long,
         maxResponseBytes: Int,
+        restrictRedirectsToSameOrigin: Boolean = false,
     ): HttpExecutionResult = suspendCancellableCoroutine { continuation ->
         val client = okHttpClient.newBuilder()
             .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
             .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
             .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
+            .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+            .apply {
+                if (restrictRedirectsToSameOrigin) {
+                    followRedirects(false)
+                    followSslRedirects(false)
+                    addInterceptor(
+                        createSameOriginRedirectInterceptor(
+                            allowedOrigin = request.url,
+                            allowSameOriginRedirects = okHttpClient.followRedirects,
+                        ),
+                    )
+                }
+            }
             .build()
 
         val call = client.newCall(request)
+        val cancelledByCoroutine = AtomicBoolean(false)
 
         continuation.invokeOnCancellation {
+            cancelledByCoroutine.set(true)
             call.cancel()
         }
 
         call.enqueue(
             object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (!continuation.isActive) return
+                    if (cancelledByCoroutine.get() || !continuation.isActive) return
                     continuation.resume(
                         HttpExecutionResult.Failure(
                             e.message ?: "Network error. Check your connection and base URL.",
@@ -1091,17 +1180,106 @@ internal class DefaultAiIconsDataSource(
                             }
                         }
                     } catch (e: IOException) {
-                        if (call.isCanceled() || !continuation.isActive) return
-                        HttpExecutionResult.Failure(
-                            e.message ?: "Network error while reading AI response.",
-                        )
+                        if (cancelledByCoroutine.get() || !continuation.isActive) return
+                        val message = if (call.isCanceled()) {
+                            "Request timed out."
+                        } else {
+                            e.message ?: "Network error while reading AI response."
+                        }
+                        HttpExecutionResult.Failure(message)
                     }
 
-                    if (!continuation.isActive) return
+                    if (cancelledByCoroutine.get() || !continuation.isActive) return
                     continuation.resume(result)
                 }
             },
         )
+    }
+
+    private fun createSameOriginRedirectInterceptor(
+        allowedOrigin: HttpUrl,
+        allowSameOriginRedirects: Boolean,
+    ): Interceptor = Interceptor { chain ->
+        var currentRequest = chain.request()
+
+        repeat(MAX_SAME_ORIGIN_REDIRECTS + 1) { attempt ->
+            val response = chain.proceed(currentRequest)
+
+            if (!isRedirectStatusCode(response.code)) {
+                return@Interceptor response
+            }
+
+            val location = response.header("Location")
+            if (location.isNullOrBlank()) {
+                return@Interceptor response
+            }
+
+            val redirectUrl = currentRequest.url.resolve(location)
+            if (redirectUrl == null) {
+                response.close()
+                throw ProtocolException("Invalid redirect URL.")
+            }
+
+            if (!isSameOrigin(expectedOrigin = allowedOrigin, candidateUrl = redirectUrl)) {
+                response.close()
+                throw ProtocolException(CROSS_ORIGIN_REDIRECT_MESSAGE)
+            }
+
+            if (!allowSameOriginRedirects) {
+                return@Interceptor response
+            }
+
+            if (attempt == MAX_SAME_ORIGIN_REDIRECTS) {
+                response.close()
+                throw ProtocolException("Too many redirects.")
+            }
+
+            val nextRequest = buildSameOriginRedirectRequest(
+                currentRequest = currentRequest,
+                redirectUrl = redirectUrl,
+                statusCode = response.code,
+            )
+            response.close()
+            currentRequest = nextRequest
+        }
+
+        throw ProtocolException("Too many redirects.")
+    }
+
+    private fun isRedirectStatusCode(statusCode: Int): Boolean = statusCode == HTTP_MULT_CHOICE ||
+        statusCode == HTTP_MOVED_PERM ||
+        statusCode == HTTP_MOVED_TEMP ||
+        statusCode == HTTP_SEE_OTHER ||
+        statusCode == HTTP_TEMP_REDIRECT ||
+        statusCode == HTTP_PERM_REDIRECT
+
+    private fun isSameOrigin(
+        expectedOrigin: HttpUrl,
+        candidateUrl: HttpUrl,
+    ): Boolean = expectedOrigin.scheme == candidateUrl.scheme &&
+        expectedOrigin.host == candidateUrl.host &&
+        expectedOrigin.port == candidateUrl.port
+
+    private fun buildSameOriginRedirectRequest(
+        currentRequest: Request,
+        redirectUrl: HttpUrl,
+        statusCode: Int,
+    ): Request {
+        val requestBuilder = currentRequest.newBuilder().url(redirectUrl)
+        val method = currentRequest.method
+        val preserveMethodAndBody = statusCode == HTTP_TEMP_REDIRECT ||
+            statusCode == HTTP_PERM_REDIRECT ||
+            method == "GET" ||
+            method == "HEAD"
+
+        if (!preserveMethodAndBody) {
+            requestBuilder.method("GET", null)
+            requestBuilder.removeHeader("Transfer-Encoding")
+            requestBuilder.removeHeader("Content-Length")
+            requestBuilder.removeHeader("Content-Type")
+        }
+
+        return requestBuilder.build()
     }
 
     private fun readBodyBytesWithLimit(
@@ -1410,17 +1588,30 @@ internal class DefaultAiIconsDataSource(
         const val DEFAULT_STYLE_PROMPT = "modern minimal vector icon"
         const val INVALID_API_KEY_MESSAGE =
             "Invalid API key. Remove any unsupported characters or line breaks."
+        const val CROSS_ORIGIN_REDIRECT_MESSAGE =
+            "Cross-origin redirects are not allowed for Gemini requests."
         const val IMAGE_SIZE_LIMIT_MESSAGE = "Image response exceeded the 15 MB size limit."
         const val SVG_UNSUPPORTED_MESSAGE = "AI returned an SVG image, which is not supported."
+
+        const val HTTP_MULT_CHOICE = 300
+        const val HTTP_MOVED_PERM = 301
+        const val HTTP_MOVED_TEMP = 302
+        const val HTTP_SEE_OTHER = 303
+        const val HTTP_TEMP_REDIRECT = 307
+        const val HTTP_PERM_REDIRECT = 308
+        const val MAX_SAME_ORIGIN_REDIRECTS = 20
 
         const val GENERATE_CONNECT_TIMEOUT_SECONDS = 15L
         const val GENERATE_READ_TIMEOUT_SECONDS = 120L
         const val GENERATE_WRITE_TIMEOUT_SECONDS = 30L
+        const val GENERATE_CALL_TIMEOUT_MILLIS = 180_000L
         const val DOWNLOAD_CONNECT_TIMEOUT_SECONDS = 15L
         const val DOWNLOAD_READ_TIMEOUT_SECONDS = 45L
+        const val DOWNLOAD_CALL_TIMEOUT_MILLIS = 60_000L
         const val TEST_CONNECT_TIMEOUT_SECONDS = 10L
         const val TEST_READ_TIMEOUT_SECONDS = 20L
         const val TEST_WRITE_TIMEOUT_SECONDS = 15L
+        const val TEST_CALL_TIMEOUT_MILLIS = 30_000L
 
         const val MAX_IMAGE_BYTES = 15 * 1024 * 1024
         const val MAX_BASE64_CHARS = 20 * 1024 * 1024

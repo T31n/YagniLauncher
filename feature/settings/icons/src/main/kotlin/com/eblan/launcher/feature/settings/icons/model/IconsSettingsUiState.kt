@@ -33,5 +33,6 @@ internal sealed interface IconsSettingsUiState {
         val aiConnectionTestResult: AiConnectionTestResult?,
         val isTestingConnection: Boolean,
         val aiIconsGenerationUiState: AiIconsGenerationUiState,
+        val deleteErrorMessage: String? = null,
     ) : IconsSettingsUiState
 }

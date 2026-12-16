@@ -46,7 +46,11 @@ internal sealed interface AiIconsGenerationUiState {
         val aiIconsFailedItems: List<AiIconsFailedItem>,
         val skippedCount: Int,
         val regeneratingComponentName: String? = null,
+        val applyErrorMessage: String? = null,
+        val isPublished: Boolean = false,
     ) : AiIconsGenerationUiState
+
+    data object Applying : AiIconsGenerationUiState
 
     data class Error(
         val message: String,

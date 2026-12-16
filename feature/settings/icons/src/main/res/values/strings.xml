@@ -103,6 +103,8 @@
     <string name="discard">Discard</string>
     <string name="generate_home_screen">Home Screen</string>
     <string name="save_and_apply">Save &amp; Apply</string>
+    <string name="applying_ai_icons">Applying AI Icons…</string>
     <string name="ai_icons_error">AI Icons Error</string>
+    <string name="delete_failed">Delete Failed</string>
     <string name="no_icons_remaining">No icons remaining</string>
 </resources>
