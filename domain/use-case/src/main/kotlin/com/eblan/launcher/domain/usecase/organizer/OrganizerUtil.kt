@@ -136,6 +136,8 @@ private fun buildTagPlan(
     return AppOrganizationPlan.Tags(
         groups = proposedAppGroups,
         uncategorizedApps = uncategorizedEblanApplicationInfos,
+        enabledGroupsCount = proposedAppGroups.size,
+        enabledAppsCount = assignedIds.size,
     )
 }
 
@@ -188,5 +190,7 @@ private fun buildFolderPlan(
     return AppOrganizationPlan.Folders(
         groups = proposedAppGroups,
         uncategorizedApps = uncategorizedEblanApplicationInfos,
+        enabledGroupsCount = proposedAppGroups.size,
+        enabledAppsCount = assignedIds.size,
     )
 }

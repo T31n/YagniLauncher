@@ -22,14 +22,20 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 sealed interface AppOrganizationPlan {
     val groups: List<ProposedAppGroup>
     val uncategorizedApps: List<EblanApplicationInfo>
+    val enabledGroupsCount: Int
+    val enabledAppsCount: Int
 
     data class Tags(
         override val groups: List<ProposedAppGroup>,
         override val uncategorizedApps: List<EblanApplicationInfo>,
+        override val enabledGroupsCount: Int = groups.size,
+        override val enabledAppsCount: Int = 0,
     ) : AppOrganizationPlan
 
     data class Folders(
         override val groups: List<ProposedAppGroup>,
         override val uncategorizedApps: List<EblanApplicationInfo>,
+        override val enabledGroupsCount: Int = groups.size,
+        override val enabledAppsCount: Int = 0,
     ) : AppOrganizationPlan
 }

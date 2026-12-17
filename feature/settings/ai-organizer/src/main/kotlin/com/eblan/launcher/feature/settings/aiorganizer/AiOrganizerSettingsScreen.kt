@@ -102,6 +102,7 @@ internal fun AiOrganizerSettingsRoute(
         onTestConnection = viewModel::testConnection,
         onResetConnectionTestResult = viewModel::resetConnectionTestResult,
         onGenerateAppOrganizationPlan = viewModel::generateAppOrganizationPlan,
+        onToggleProposedAppGroup = viewModel::toggleProposedAppGroup,
         onCancelAppOrganizationPlan = viewModel::cancelAppOrganizationPlan,
         onApplyAppOrganizationPlan = viewModel::applyAppOrganizationPlan,
         onResetAppOrganizationPlan = viewModel::resetAppOrganizationPlan,
@@ -124,6 +125,7 @@ internal fun AiOrganizerSettingsScreen(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) -> Unit,
+    onToggleProposedAppGroup: (String) -> Unit,
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
@@ -165,6 +167,7 @@ internal fun AiOrganizerSettingsScreen(
                     onTestConnection = onTestConnection,
                     onResetConnectionTestResult = onResetConnectionTestResult,
                     onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
+                    onToggleProposedAppGroup = onToggleProposedAppGroup,
                     onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
                     onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
                     onResetAppOrganizationPlan = onResetAppOrganizationPlan,
@@ -191,6 +194,7 @@ private fun Success(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) -> Unit,
+    onToggleProposedAppGroup: (String) -> Unit,
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
@@ -348,6 +352,7 @@ private fun Success(
         AiOrganizerDialog(
             aiOrganizerUiState = aiOrganizerUiState,
             canRetryGenerate = lastPrompt.isNotBlank() && isProviderConfigured,
+            onToggleGroup = onToggleProposedAppGroup,
             onCancelGenerate = onCancelAppOrganizationPlan,
             onApply = onApplyAppOrganizationPlan,
             onDismiss = onResetAppOrganizationPlan,
@@ -571,6 +576,7 @@ private fun AiOrganizerDialog(
     aiOrganizerUiState: AiOrganizerUiState,
     canRetryGenerate: Boolean,
     modifier: Modifier = Modifier,
+    onToggleGroup: (String) -> Unit,
     onCancelGenerate: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
     onDismiss: () -> Unit,
@@ -646,6 +652,7 @@ private fun AiOrganizerDialog(
                     AiOrganizerPreviewDialog(
                         appOrganizationPlan = generateOrganizationPlanResult.plan,
                         modifier = modifier,
+                        onToggleGroup = onToggleGroup,
                         onDismiss = onDismiss,
                         onApply = onApply,
                     )
@@ -745,29 +752,14 @@ private fun AiOrganizerDialog(
 private fun AiOrganizerPreviewDialog(
     appOrganizationPlan: AppOrganizationPlan,
     modifier: Modifier = Modifier,
+    onToggleGroup: (String) -> Unit,
     onDismiss: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
 ) {
-    var currentAppOrganizationPlan by remember(appOrganizationPlan) {
-        mutableStateOf(appOrganizationPlan)
-    }
-
-    val targetTitle = when (currentAppOrganizationPlan) {
+    val targetTitle = when (appOrganizationPlan) {
         is AppOrganizationPlan.Tags -> stringResource(R.string.ai_organizer_proposed_tags)
         is AppOrganizationPlan.Folders -> stringResource(R.string.ai_organizer_proposed_folders)
     }
-
-    val enabledGroups = currentAppOrganizationPlan.groups.filter { currentProposedAppGroup ->
-        currentProposedAppGroup.isEnabled
-    }
-
-    val enabledAppsCount = enabledGroups
-        .asSequence()
-        .flatMap { currentProposedAppGroup -> currentProposedAppGroup.apps.asSequence() }
-        .distinctBy { currentEblanApplicationInfo ->
-            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
-        }
-        .count()
 
     EblanDialog(
         modifier = modifier,
@@ -785,15 +777,15 @@ private fun AiOrganizerPreviewDialog(
         Text(
             text = stringResource(
                 R.string.ai_organizer_preview_summary,
-                enabledGroups.size,
-                currentAppOrganizationPlan.groups.size,
-                enabledAppsCount,
+                appOrganizationPlan.enabledGroupsCount,
+                appOrganizationPlan.groups.size,
+                appOrganizationPlan.enabledAppsCount,
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
 
-        if (currentAppOrganizationPlan is AppOrganizationPlan.Folders) {
+        if (appOrganizationPlan is AppOrganizationPlan.Folders) {
             Text(
                 text = stringResource(R.string.ai_organizer_folders_personal_profile_note),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -809,26 +801,23 @@ private fun AiOrganizerPreviewDialog(
             verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
         ) {
             items(
-                items = currentAppOrganizationPlan.groups,
+                items = appOrganizationPlan.groups,
                 key = { currentProposedAppGroup -> currentProposedAppGroup.id },
             ) { currentProposedAppGroup ->
                 ProposedAppGroupCard(
                     proposedAppGroup = currentProposedAppGroup,
                     onToggle = {
-                        currentAppOrganizationPlan = toggleProposedAppGroup(
-                            appOrganizationPlan = currentAppOrganizationPlan,
-                            groupId = currentProposedAppGroup.id,
-                        )
+                        onToggleGroup(currentProposedAppGroup.id)
                     },
                 )
             }
         }
 
-        if (currentAppOrganizationPlan.uncategorizedApps.isNotEmpty()) {
+        if (appOrganizationPlan.uncategorizedApps.isNotEmpty()) {
             Text(
                 text = stringResource(
                     R.string.ai_organizer_uncategorized_count,
-                    currentAppOrganizationPlan.uncategorizedApps.size,
+                    appOrganizationPlan.uncategorizedApps.size,
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
@@ -844,8 +833,8 @@ private fun AiOrganizerPreviewDialog(
             }
 
             TextButton(
-                enabled = enabledGroups.isNotEmpty(),
-                onClick = { onApply(currentAppOrganizationPlan) },
+                enabled = appOrganizationPlan.enabledGroupsCount > 0,
+                onClick = { onApply(appOrganizationPlan) },
             ) {
                 Text(text = stringResource(R.string.ai_organizer_apply))
             }
@@ -1269,54 +1258,5 @@ private fun AiOrganizerTextFieldDialog(
                 Text(text = stringResource(commonR.string.save))
             }
         }
-    }
-}
-
-private fun toggleProposedAppGroup(
-    appOrganizationPlan: AppOrganizationPlan,
-    groupId: String,
-): AppOrganizationPlan {
-    val updatedProposedAppGroups = appOrganizationPlan.groups.map { currentProposedAppGroup ->
-        if (currentProposedAppGroup.id == groupId) {
-            currentProposedAppGroup.copy(isEnabled = !currentProposedAppGroup.isEnabled)
-        } else {
-            currentProposedAppGroup
-        }
-    }
-
-    val enabledAppKeys = updatedProposedAppGroups
-        .asSequence()
-        .filter { currentProposedAppGroup -> currentProposedAppGroup.isEnabled }
-        .flatMap { currentProposedAppGroup -> currentProposedAppGroup.apps.asSequence() }
-        .map { currentEblanApplicationInfo ->
-            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
-        }
-        .toSet()
-
-    val updatedUncategorizedApps = (
-        appOrganizationPlan.uncategorizedApps.asSequence() +
-            updatedProposedAppGroups.asSequence().flatMap { currentProposedAppGroup ->
-                currentProposedAppGroup.apps.asSequence()
-            }
-        )
-        .distinctBy { currentEblanApplicationInfo ->
-            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
-        }
-        .filterNot { currentEblanApplicationInfo ->
-            (currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber) in
-                enabledAppKeys
-        }
-        .toList()
-
-    return when (appOrganizationPlan) {
-        is AppOrganizationPlan.Tags -> appOrganizationPlan.copy(
-            groups = updatedProposedAppGroups,
-            uncategorizedApps = updatedUncategorizedApps,
-        )
-
-        is AppOrganizationPlan.Folders -> appOrganizationPlan.copy(
-            groups = updatedProposedAppGroups,
-            uncategorizedApps = updatedUncategorizedApps,
-        )
     }
 }

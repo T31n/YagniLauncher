@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
+import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUseCase
@@ -28,6 +29,7 @@ import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCa
 import com.eblan.launcher.domain.usecase.organizer.ClearAppDrawerOrganizationUseCase
 import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.organizer.TestAiOrganizerConnectionUseCase
+import com.eblan.launcher.domain.usecase.organizer.ToggleProposedAppGroupUseCase
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerFailedAction
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerSettingsUiState
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerUiState
@@ -50,6 +52,7 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
     private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
     private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
     private val clearAppDrawerOrganizationUseCase: ClearAppDrawerOrganizationUseCase,
+    private val toggleProposedAppGroupUseCase: ToggleProposedAppGroupUseCase,
 ) : ViewModel() {
     private val _aiConnectionTestResult = MutableStateFlow<AiConnectionTestResult?>(null)
 
@@ -159,6 +162,30 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
 
         if (aiOrganizerApplyJob?.isActive != true) {
             _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        }
+    }
+
+    fun toggleProposedAppGroup(groupId: String) {
+        viewModelScope.launch {
+            val currentAiOrganizerUiState = _aiOrganizerUiState.value
+            if (currentAiOrganizerUiState is AiOrganizerUiState.Generated &&
+                currentAiOrganizerUiState.generateOrganizationPlanResult is GenerateOrganizationPlanResult.Success
+            ) {
+                val updatedAppOrganizationPlan = toggleProposedAppGroupUseCase(
+                    appOrganizationPlan = currentAiOrganizerUiState.generateOrganizationPlanResult.plan,
+                    groupId = groupId,
+                )
+
+                _aiOrganizerUiState.update { latestAiOrganizerUiState ->
+                    if (latestAiOrganizerUiState == currentAiOrganizerUiState) {
+                        AiOrganizerUiState.Generated(
+                            GenerateOrganizationPlanResult.Success(updatedAppOrganizationPlan),
+                        )
+                    } else {
+                        latestAiOrganizerUiState
+                    }
+                }
+            }
         }
     }
 
