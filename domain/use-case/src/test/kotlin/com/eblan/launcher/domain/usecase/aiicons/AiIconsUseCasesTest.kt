@@ -227,7 +227,7 @@ class AiIconsUseCasesTest {
     }
 
     @Test
-    fun `preview generation isolates reused and regenerated icons from saved set and discard leaves saved set intact`() = runTest {
+    fun `missing icons preview isolates generated icons from saved set and discard leaves saved set intact`() = runTest {
         val fileManager = TempFileManager(tempDir)
         val iconKeyGenerator = SimpleIconKeyGenerator()
         val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
@@ -243,10 +243,9 @@ class AiIconsUseCasesTest {
                 ),
             ),
         )
-        val eblanApplicationInfoRepository = FakeEblanApplicationInfoRepository(
+        val initialAppsRepository = FakeEblanApplicationInfoRepository(
             listOf(
                 eblanApplicationInfo("com.app.a/.Main", "Alpha"),
-                eblanApplicationInfo("com.app.b/.Main", "Beta"),
             ),
         )
 
@@ -257,9 +256,9 @@ class AiIconsUseCasesTest {
             },
         )
 
-        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+        val initialGenerateUseCase = GenerateAiIconsUseCase(
             userDataRepository = userDataRepository,
-            eblanApplicationInfoRepository = eblanApplicationInfoRepository,
+            eblanApplicationInfoRepository = initialAppsRepository,
             applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
             aiIconsRepository = aiIconsRepository,
             fileManager = fileManager,
@@ -268,7 +267,7 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        generateAiIconsUseCase(
+        initialGenerateUseCase(
             name = "SavedSet",
             stylePrompt = "original",
             aiIconsScope = AiIconsScope.AllApps,
@@ -278,8 +277,25 @@ class AiIconsUseCasesTest {
         val publishedAlphaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.a/.Main"))
         val publishedBetaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
         val originalAlphaBytes = publishedAlphaFile.readBytes()
-        val originalBetaBytes = publishedBetaFile.readBytes()
 
+        val updatedAppsRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo("com.app.a/.Main", "Alpha"),
+                eblanApplicationInfo("com.app.b/.Main", "Beta"),
+            ),
+        )
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = updatedAppsRepository,
+            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        aiIconsRepository.requestedLabels.clear()
         generationVersion = 2
         val sessionId = "session-discard"
         val previewDir = File(fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR), sessionId)
@@ -291,47 +307,45 @@ class AiIconsUseCasesTest {
             overwriteExisting = false,
             saveMetadata = false,
             previewSessionId = sessionId,
+            skipPublishedExisting = true,
         ) as AiIconsGenerationResult.Completed
 
-        assertEquals(2, previewResult.skippedCount)
-        assertTrue(
-            previewResult.generatedItems.all { currentItem ->
-                File(currentItem.filePath).parentFile == previewDir
-            },
-        )
+        assertEquals(1, previewResult.skippedCount)
+        assertEquals(listOf("Beta"), aiIconsRepository.requestedLabels)
+        assertEquals(listOf("com.app.b/.Main"), previewResult.generatedItems.map { it.componentName })
+        assertEquals(previewDir, File(previewResult.generatedItems.single().filePath).parentFile)
 
+        generationVersion = 3
         val regeneratedResult = generateAiIconsUseCase(
             name = "SavedSet",
             stylePrompt = "original",
-            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main")),
+            aiIconsScope = AiIconsScope.Selected(setOf("com.app.b/.Main")),
             overwriteExisting = true,
             saveMetadata = false,
             previewSessionId = sessionId,
+            skipPublishedExisting = true,
         ) as AiIconsGenerationResult.Completed
 
-        val regeneratedAlphaFile = File(regeneratedResult.generatedItems.single().filePath)
-        assertEquals(previewDir, regeneratedAlphaFile.parentFile)
-        assertEquals(2.toByte(), regeneratedAlphaFile.readBytes()[0])
-        assertEquals(originalAlphaBytes.toList(), publishedAlphaFile.readBytes().toList())
+        val regeneratedBetaFile = File(regeneratedResult.generatedItems.single().filePath)
+        assertEquals(previewDir, regeneratedBetaFile.parentFile)
+        assertEquals(3.toByte(), regeneratedBetaFile.readBytes()[0])
+        assertFalse(publishedBetaFile.exists())
 
         val discardAiIconsPreviewUseCase = DiscardAiIconsPreviewUseCase(
             fileManager = fileManager,
             ioDispatcher = Dispatchers.Unconfined,
         )
-
-        File(previewDir, iconKeyGenerator.getHashedName("com.app.b/.Main")).delete()
         discardAiIconsPreviewUseCase(sessionId)
 
         assertFalse(previewDir.exists())
         assertTrue(publishedAlphaFile.isFile)
-        assertTrue(publishedBetaFile.isFile)
+        assertFalse(publishedBetaFile.exists())
         assertEquals(originalAlphaBytes.toList(), publishedAlphaFile.readBytes().toList())
-        assertEquals(originalBetaBytes.toList(), publishedBetaFile.readBytes().toList())
         assertEquals("original", aiIconsRepository.getAiIconsByName("SavedSet")?.stylePrompt)
     }
 
     @Test
-    fun `generateAiIcons does not reuse saved icons when style prompt changes`() = runTest {
+    fun `generateAiIcons rejects duplicate names case-insensitively and reports up to date when no icons are missing`() = runTest {
         val fileManager = TempFileManager(tempDir)
         val iconKeyGenerator = SimpleIconKeyGenerator()
         val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
@@ -373,29 +387,30 @@ class AiIconsUseCasesTest {
         )
         aiIconsRepository.requestedLabels.clear()
 
-        val changedPromptPreview = generateAiIconsUseCase(
-            name = "StyledSet",
+        val duplicateResult = generateAiIconsUseCase(
+            name = "styledset",
             stylePrompt = "3d clay neon",
             aiIconsScope = AiIconsScope.AllApps,
             overwriteExisting = false,
             saveMetadata = false,
-            previewSessionId = "session-new-prompt",
-        ) as AiIconsGenerationResult.Completed
+            previewSessionId = "session-duplicate",
+        )
+        assertTrue(duplicateResult is AiIconsGenerationResult.Error)
+        assertTrue(aiIconsRepository.requestedLabels.isEmpty())
 
-        assertEquals(0, changedPromptPreview.skippedCount)
-        assertEquals(listOf("Alpha", "Beta"), aiIconsRepository.requestedLabels)
-
-        aiIconsRepository.requestedLabels.clear()
-        val samePromptExtension = generateAiIconsUseCase(
+        val upToDateResult = generateAiIconsUseCase(
             name = "StyledSet",
             stylePrompt = "flat monochrome",
             aiIconsScope = AiIconsScope.AllApps,
             overwriteExisting = false,
             saveMetadata = false,
-            previewSessionId = "session-same-prompt",
+            previewSessionId = "session-up-to-date",
+            skipPublishedExisting = true,
         ) as AiIconsGenerationResult.Completed
 
-        assertEquals(2, samePromptExtension.skippedCount)
+        assertEquals(2, upToDateResult.skippedCount)
+        assertTrue(upToDateResult.generatedItems.isEmpty())
+        assertTrue(upToDateResult.failedItems.isEmpty())
         assertTrue(aiIconsRepository.requestedLabels.isEmpty())
     }
 
@@ -545,7 +560,7 @@ class AiIconsUseCasesTest {
     }
 
     @Test
-    fun `generateAiIcons skips existing icons on resume and overwrites when requested`() = runTest {
+    fun `generateAiIcons skips existing preview icons on resume and overwrites when requested`() = runTest {
         val fileManager = TempFileManager(tempDir)
         val iconKeyGenerator = SimpleIconKeyGenerator()
         val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
@@ -580,7 +595,14 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        generateAiIconsUseCase(name = "Retro", stylePrompt = "retro", aiIconsScope = AiIconsScope.AllApps)
+        val sessionId = "session-resume"
+        generateAiIconsUseCase(
+            name = "Retro",
+            stylePrompt = "retro",
+            aiIconsScope = AiIconsScope.AllApps,
+            saveMetadata = false,
+            previewSessionId = sessionId,
+        )
         assertEquals(2, aiIconsRepository.requestedLabels.size)
 
         aiIconsRepository.requestedLabels.clear()
@@ -589,6 +611,8 @@ class AiIconsUseCasesTest {
             stylePrompt = "retro",
             aiIconsScope = AiIconsScope.AllApps,
             overwriteExisting = false,
+            saveMetadata = false,
+            previewSessionId = sessionId,
         ) as AiIconsGenerationResult.Completed
         assertEquals(2, resumed.skippedCount)
         assertEquals(2, resumed.generatedItems.size)
@@ -599,6 +623,8 @@ class AiIconsUseCasesTest {
             stylePrompt = "retro",
             aiIconsScope = AiIconsScope.Selected(setOf("com.app.b/.Main")),
             overwriteExisting = true,
+            saveMetadata = false,
+            previewSessionId = sessionId,
         ) as AiIconsGenerationResult.Completed
         assertEquals(0, regenerated.skippedCount)
         assertEquals(listOf("Beta"), aiIconsRepository.requestedLabels)
@@ -977,7 +1003,7 @@ class AiIconsUseCasesTest {
     }
 
     @Test
-    fun `publishPreview replaces existing set membership and removes excluded icons`() = runTest {
+    fun `publishPreview preserves existing icons when updating and rejects duplicate creation`() = runTest {
         val fileManager = TempFileManager(tempDir)
         val iconKeyGenerator = SimpleIconKeyGenerator()
         val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
@@ -993,7 +1019,12 @@ class AiIconsUseCasesTest {
                 ),
             ),
         )
-        val appInfoRepository = FakeEblanApplicationInfoRepository(
+        val initialAppInfoRepository = FakeEblanApplicationInfoRepository(
+            listOf(
+                eblanApplicationInfo(componentName = "com.app.a/.Main", label = "Alpha"),
+            ),
+        )
+        val allAppsInfoRepository = FakeEblanApplicationInfoRepository(
             listOf(
                 eblanApplicationInfo(componentName = "com.app.a/.Main", label = "Alpha"),
                 eblanApplicationInfo(componentName = "com.app.b/.Main", label = "Beta"),
@@ -1006,9 +1037,9 @@ class AiIconsUseCasesTest {
             networkHandler = { AiIconNetworkResult.Success(byteArrayOf(generationVersion.toByte(), 2, 3)) },
         )
 
-        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+        val initialGenerateUseCase = GenerateAiIconsUseCase(
             userDataRepository = userDataRepository,
-            eblanApplicationInfoRepository = appInfoRepository,
+            eblanApplicationInfoRepository = initialAppInfoRepository,
             applicationInfoGridItemRepository = gridRepo,
             aiIconsRepository = aiIconsRepository,
             fileManager = fileManager,
@@ -1017,8 +1048,8 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        // Initial published set has Alpha, Beta, and Gamma.
-        generateAiIconsUseCase(
+        // Initial published set has Alpha only.
+        initialGenerateUseCase(
             name = "Minimal",
             stylePrompt = "v1",
             aiIconsScope = AiIconsScope.AllApps,
@@ -1029,20 +1060,38 @@ class AiIconsUseCasesTest {
         val publishedBetaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.b/.Main"))
         val publishedGammaFile = File(publishedDir, iconKeyGenerator.getHashedName("com.app.c/.Main"))
         assertTrue(publishedAlphaFile.isFile)
-        assertTrue(publishedBetaFile.isFile)
-        assertTrue(publishedGammaFile.isFile)
+        assertFalse(publishedBetaFile.exists())
+        assertFalse(publishedGammaFile.exists())
 
-        // Stage a partial preview missing Beta and Gamma (without explicit removal): both must be preserved.
+        val generateAiIconsUseCase = GenerateAiIconsUseCase(
+            userDataRepository = userDataRepository,
+            eblanApplicationInfoRepository = allAppsInfoRepository,
+            applicationInfoGridItemRepository = gridRepo,
+            aiIconsRepository = aiIconsRepository,
+            fileManager = fileManager,
+            imageSerializer = FakeImageSerializer(),
+            iconKeyGenerator = iconKeyGenerator,
+            ioDispatcher = Dispatchers.Unconfined,
+        )
+
+        // Generate missing icons (Beta and Gamma); Alpha is ignored.
         generationVersion = 2
-        val partialSessionId = "session-partial"
-        val partialPreviewResult = generateAiIconsUseCase(
+        val missingSessionId = "session-missing"
+        val missingPreviewResult = generateAiIconsUseCase(
             name = "Minimal",
-            stylePrompt = "v2",
-            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main")),
+            stylePrompt = "v1",
+            aiIconsScope = AiIconsScope.AllApps,
             overwriteExisting = false,
             saveMetadata = false,
-            previewSessionId = partialSessionId,
+            previewSessionId = missingSessionId,
+            skipPublishedExisting = true,
         ) as AiIconsGenerationResult.Completed
+
+        assertEquals(1, missingPreviewResult.skippedCount)
+        assertEquals(
+            listOf("com.app.b/.Main", "com.app.c/.Main"),
+            missingPreviewResult.generatedItems.map { it.componentName },
+        )
 
         val publishAiIconsPreviewUseCase = PublishAiIconsPreviewUseCase(
             aiIconsRepository = aiIconsRepository,
@@ -1051,92 +1100,39 @@ class AiIconsUseCasesTest {
             ioDispatcher = Dispatchers.Unconfined,
         )
 
-        val partialPublished = publishAiIconsPreviewUseCase(
+        // Publishing with allowExisting = false must reject case-insensitive duplicate names.
+        val rejectedDuplicate = publishAiIconsPreviewUseCase(
+            name = "minimal",
+            stylePrompt = "v1",
+            previewSessionId = missingSessionId,
+            generatedItems = missingPreviewResult.generatedItems,
+            allowExisting = false,
+        )
+        assertNull(rejectedDuplicate)
+
+        // Publishing with allowExisting = true keeps Alpha, publishes Beta, and excludes removed Gamma.
+        val keptItems = missingPreviewResult.generatedItems.filter { it.componentName == "com.app.b/.Main" }
+        val updatedPublished = publishAiIconsPreviewUseCase(
             name = "Minimal",
-            stylePrompt = "v2",
-            previewSessionId = partialSessionId,
-            generatedItems = partialPreviewResult.generatedItems,
+            stylePrompt = "v1",
+            previewSessionId = missingSessionId,
+            generatedItems = keptItems,
+            removedComponentNames = setOf("com.app.c/.Main"),
+            allowExisting = true,
         )
 
-        assertNotNull(partialPublished)
-        assertEquals(publishedAlphaFile.absolutePath, partialPublished?.single()?.filePath)
+        assertNotNull(updatedPublished)
+        assertEquals(publishedBetaFile.absolutePath, updatedPublished?.single()?.filePath)
         assertTrue(publishedAlphaFile.isFile)
-        assertEquals(2.toByte(), publishedAlphaFile.readBytes()[0])
+        assertEquals(1.toByte(), publishedAlphaFile.readBytes()[0])
         assertTrue(publishedBetaFile.isFile)
-        assertEquals(1.toByte(), publishedBetaFile.readBytes()[0])
-        assertTrue(publishedGammaFile.isFile)
-        assertEquals(1.toByte(), publishedGammaFile.readBytes()[0])
-
-        // Stage a preview omitting Gamma and explicitly removing Beta:
-        // only explicitly removed Beta is deleted; untouched Gamma must survive.
-        generationVersion = 3
-        val explicitRemovalSessionId = "session-explicit-remove"
-        val explicitRemovalPreviewResult = generateAiIconsUseCase(
-            name = "Minimal",
-            stylePrompt = "v3",
-            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main", "com.app.b/.Main")),
-            overwriteExisting = false,
-            saveMetadata = false,
-            previewSessionId = explicitRemovalSessionId,
-        ) as AiIconsGenerationResult.Completed
-
-        val keptAfterRemoval = explicitRemovalPreviewResult.generatedItems.filter { currentItem ->
-            currentItem.componentName == "com.app.a/.Main"
-        }
-        assertEquals(1, keptAfterRemoval.size)
-
-        val removedPublished = publishAiIconsPreviewUseCase(
-            name = "Minimal",
-            stylePrompt = "v3",
-            previewSessionId = explicitRemovalSessionId,
-            generatedItems = keptAfterRemoval,
-            removedComponentNames = setOf("com.app.b/.Main"),
-        )
-
-        assertNotNull(removedPublished)
-        assertEquals(publishedAlphaFile.absolutePath, removedPublished?.single()?.filePath)
-        assertTrue(publishedAlphaFile.isFile)
-        assertEquals(3.toByte(), publishedAlphaFile.readBytes()[0])
-        assertFalse(publishedBetaFile.exists())
-        assertTrue(publishedGammaFile.isFile)
-        assertEquals(1.toByte(), publishedGammaFile.readBytes()[0])
+        assertEquals(2.toByte(), publishedBetaFile.readBytes()[0])
+        assertFalse(publishedGammaFile.exists())
         assertEquals(
-            setOf(publishedAlphaFile.name, publishedGammaFile.name),
+            setOf(publishedAlphaFile.name, publishedBetaFile.name),
             publishedDir.listFiles().orEmpty().map(File::getName).toSet(),
         )
         assertEquals(publishedAlphaFile.absolutePath, aiIconsRepository.getAiIconsByName("Minimal")?.previewIcon)
-
-        // Repopulate Beta, then run a confirmed full replacement (replaceExisting = true):
-        // both Beta and untouched Gamma must be deleted.
-        File(publishedDir, publishedBetaFile.name).writeBytes(byteArrayOf(9, 9, 9))
-        assertTrue(publishedBetaFile.isFile)
-
-        generationVersion = 4
-        val replaceSessionId = "session-replace"
-        val replacePreviewResult = generateAiIconsUseCase(
-            name = "Minimal",
-            stylePrompt = "v4",
-            aiIconsScope = AiIconsScope.Selected(setOf("com.app.a/.Main")),
-            overwriteExisting = false,
-            saveMetadata = false,
-            previewSessionId = replaceSessionId,
-        ) as AiIconsGenerationResult.Completed
-
-        val replacedPublished = publishAiIconsPreviewUseCase(
-            name = "Minimal",
-            stylePrompt = "v4",
-            previewSessionId = replaceSessionId,
-            generatedItems = replacePreviewResult.generatedItems,
-            replaceExisting = true,
-        )
-
-        assertNotNull(replacedPublished)
-        assertEquals(publishedAlphaFile.absolutePath, replacedPublished?.single()?.filePath)
-        assertTrue(publishedAlphaFile.isFile)
-        assertEquals(4.toByte(), publishedAlphaFile.readBytes()[0])
-        assertFalse(publishedBetaFile.exists())
-        assertFalse(publishedGammaFile.exists())
-        assertEquals(setOf(publishedAlphaFile.name), publishedDir.listFiles().orEmpty().map(File::getName).toSet())
     }
 
     @Test

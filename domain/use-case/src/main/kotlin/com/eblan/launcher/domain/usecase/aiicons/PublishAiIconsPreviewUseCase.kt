@@ -32,8 +32,8 @@ import javax.inject.Inject
 
 /**
  * Publishes staged preview icons from a preview session into the published AI icons directory,
- * deletes previously saved icons only when explicitly removed via `removedComponentNames` or when
- * `replaceExisting` is `true`, saves Room metadata pointing to the published icon files, cleans up
+ * preserving previously saved icons (deleting only icons explicitly removed via
+ * `removedComponentNames`), saves Room metadata pointing to the published icon files, cleans up
  * the preview folder, and returns the published items with their updated file paths (or `null` if
  * publishing fails).
  */
@@ -49,7 +49,7 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
         previewSessionId: String,
         generatedItems: List<AiIconsGeneratedItem>,
         removedComponentNames: Set<String> = emptySet(),
-        replaceExisting: Boolean = false,
+        allowExisting: Boolean = false,
     ): List<AiIconsGeneratedItem>? {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
         require(stylePrompt.isNotBlank()) { "stylePrompt must not be blank" }
@@ -59,13 +59,26 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
         require(generatedItems.isNotEmpty()) { "generatedItems must not be empty" }
 
         return withContext(ioDispatcher) {
+            val existingAiIcons = aiIconsRepository.getAiIcons()
+                .firstOrNull { currentAiIcons ->
+                    currentAiIcons.name.equals(name, ignoreCase = true)
+                }
+            if (allowExisting) {
+                if (existingAiIcons == null) {
+                    return@withContext null
+                }
+            } else if (existingAiIcons != null) {
+                return@withContext null
+            }
+
+            val resolvedName = existingAiIcons?.name ?: name
             val previewDirectory = File(
                 fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR),
                 previewSessionId,
             )
             val publishedDirectory = File(
                 fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
-                name,
+                resolvedName,
             )
             if (!ensureUsableDirectory(publishedDirectory)) {
                 return@withContext null
@@ -90,8 +103,7 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
                 .filterNot { hashedName -> hashedName in targetHashedNames }
                 .toSet()
 
-            val requiresDeletion = replaceExisting || removedHashedNames.isNotEmpty()
-            val existingEntries = if (requiresDeletion) {
+            val existingEntries = if (removedHashedNames.isNotEmpty()) {
                 publishedDirectory.listFiles() ?: return@withContext null
             } else {
                 null
@@ -108,16 +120,8 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
                 publishedFilePathsByHashedName[hashedName] = publishedFilePath
             }
 
-            val resolvedPreviewIcon = publishedFilePathsByHashedName.values.firstOrNull()
-                ?: return@withContext null
-
             existingEntries?.forEach { existingEntry ->
-                val shouldDelete = if (replaceExisting) {
-                    existingEntry.name !in targetHashedNames
-                } else {
-                    existingEntry.name in removedHashedNames
-                }
-                if (!shouldDelete) return@forEach
+                if (existingEntry.name !in removedHashedNames) return@forEach
 
                 val deleted = if (existingEntry.isDirectory) {
                     fileManager.deleteDirectory(existingEntry)
@@ -129,11 +133,14 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
                 }
             }
 
-            val existingAiIcons = aiIconsRepository.getAiIconsByName(name)
+            val resolvedPreviewIcon = existingAiIcons?.previewIcon
+                ?.takeIf { currentPreviewIcon -> File(currentPreviewIcon).isFile }
+                ?: publishedFilePathsByHashedName.values.firstOrNull()
+                ?: return@withContext null
 
             aiIconsRepository.upsertAiIcons(
                 AiIcons(
-                    name = name,
+                    name = resolvedName,
                     stylePrompt = stylePrompt.trim(),
                     previewIcon = resolvedPreviewIcon,
                     createdAt = existingAiIcons?.createdAt ?: System.currentTimeMillis(),

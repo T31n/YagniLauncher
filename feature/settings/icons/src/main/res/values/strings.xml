@@ -85,6 +85,7 @@
     <string name="ai_icons_name">Name</string>
     <string name="ai_icons_name_placeholder">e.g. Minimal Pastel</string>
     <string name="ai_icons_name_error">Enter a valid name without / or \\</string>
+    <string name="ai_icons_name_exists_error">A set with this name already exists</string>
     <string name="style_prompt">Style Prompt</string>
     <string name="style_prompt_placeholder">Describe the icon style, colors, and finish</string>
     <string name="scope">Scope</string>
@@ -92,6 +93,8 @@
     <string name="scope_all_apps">All Apps</string>
     <string name="preview_sample">Preview (3)</string>
     <string name="generate">Generate</string>
+    <string name="generate_missing_ai_icons">Generate Missing Icons</string>
+    <string name="generate_missing_ai_icons_description">Generate icons for apps that do not have one yet in \"%1$s\". Existing icons will be kept.</string>
     <string name="generating_ai_icons">Generating AI Icons</string>
     <string name="generating_sample_ai_icons">Generating Sample</string>
     <string name="generating_progress_count">%1$d / %2$d</string>
@@ -104,11 +107,8 @@
     <string name="discard">Discard</string>
     <string name="generate_home_screen">Home Screen</string>
     <string name="save_and_apply">Save &amp; Apply</string>
-    <string name="update_existing_ai_icons_title">Update \"%1$s\"?</string>
-    <string name="update_existing_ai_icons_message">This set already exists. Keep existing icons to preserve previously saved icons (excluding icons you removed), or replace all to keep only the %1$d previewed icon(s).</string>
-    <string name="update_existing_ai_icons_with_failures_message">This set already exists, and %1$d icon(s) failed to generate. Keep existing icons to preserve previously saved icons, or replace all to keep only the %2$d previewed icon(s).</string>
-    <string name="keep_existing">Keep Existing</string>
-    <string name="replace_all">Replace All</string>
+    <string name="ai_icons_up_to_date_title">Already Up to Date</string>
+    <string name="ai_icons_up_to_date_message">All apps in this scope already have icons in \"%1$s\".</string>
     <string name="applying_ai_icons">Applying AI Icons…</string>
     <string name="ai_icons_error">AI Icons Error</string>
     <string name="no_icons_remaining">No icons remaining</string>

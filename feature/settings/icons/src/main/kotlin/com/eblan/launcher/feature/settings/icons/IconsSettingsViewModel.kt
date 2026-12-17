@@ -62,7 +62,7 @@ import javax.inject.Inject
 internal class IconsSettingsViewModel @Inject constructor(
     private val userDataRepository: UserDataRepository,
     eblanIconPackInfoRepository: EblanIconPackInfoRepository,
-    private val aiIconsRepository: AiIconsRepository,
+    aiIconsRepository: AiIconsRepository,
     private val updateIconPacksUseCase: UpdateIconPacksUseCase,
     private val deleteIconPackUseCase: DeleteIconPackUseCase,
     private val generateAiIconsUseCase: GenerateAiIconsUseCase,
@@ -216,6 +216,35 @@ internal class IconsSettingsViewModel @Inject constructor(
         aiIconsScope: AiIconsScope,
         previewSessionId: String? = null,
     ) {
+        startAiIconsGeneration(
+            name = name,
+            stylePrompt = stylePrompt,
+            aiIconsScope = aiIconsScope,
+            previewSessionId = previewSessionId,
+            isUpdateExisting = false,
+        )
+    }
+
+    fun generateMissingAiIcons(
+        aiIcons: AiIcons,
+        aiIconsScope: AiIconsScope,
+    ) {
+        startAiIconsGeneration(
+            name = aiIcons.name,
+            stylePrompt = aiIcons.stylePrompt,
+            aiIconsScope = aiIconsScope,
+            previewSessionId = null,
+            isUpdateExisting = true,
+        )
+    }
+
+    private fun startAiIconsGeneration(
+        name: String,
+        stylePrompt: String,
+        aiIconsScope: AiIconsScope,
+        previewSessionId: String?,
+        isUpdateExisting: Boolean,
+    ) {
         val currentState = _aiIconsGenerationState.value
         if (currentState.isApplying) return
 
@@ -278,30 +307,14 @@ internal class IconsSettingsViewModel @Inject constructor(
                     name = trimmedName,
                     stylePrompt = trimmedStylePrompt,
                     isSample = isSample,
+                    isUpdateExisting = isUpdateExisting,
                     previewSessionId = resolvedPreviewSessionId,
-                    hasExistingSavedSet = priorPreview?.hasExistingSavedSet ?: false,
                     removedComponentNames = carriedRemovedComponentNames,
                     priorPreview = priorPreview,
                 ),
             )
         }
         generateAiIconsJob = viewModelScope.launch(exceptionHandler) {
-            val initialHasExistingSavedSet = aiIconsRepository.getAiIconsByName(trimmedName) != null
-            _aiIconsGenerationState.update { currentAiIconsGenerationState ->
-                val currentGenerating = currentAiIconsGenerationState.generating
-                if (currentGenerating != null &&
-                    currentGenerating.previewSessionId == resolvedPreviewSessionId
-                ) {
-                    currentAiIconsGenerationState.copy(
-                        generating = currentGenerating.copy(
-                            hasExistingSavedSet = initialHasExistingSavedSet,
-                        ),
-                    )
-                } else {
-                    currentAiIconsGenerationState
-                }
-            }
-
             val aiIconsGenerationResult = generateAiIconsUseCase(
                 name = trimmedName,
                 stylePrompt = trimmedStylePrompt,
@@ -310,6 +323,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                 saveMetadata = false,
                 previewSessionId = resolvedPreviewSessionId,
                 excludedComponentNames = carriedRemovedComponentNames,
+                skipPublishedExisting = isUpdateExisting,
                 onProgress = { currentAiIconsGenerationProgress ->
                     _aiIconsGenerationState.update { currentAiIconsGenerationState ->
                         val currentGenerating = currentAiIconsGenerationState.generating
@@ -355,7 +369,18 @@ internal class IconsSettingsViewModel @Inject constructor(
                             )
                         }
 
-                    if (priorPreview != null && aiIconsPreviewItems.isEmpty()) {
+                    if (isUpdateExisting &&
+                        aiIconsPreviewItems.isEmpty() &&
+                        aiIconsGenerationResult.failedItems.isEmpty() &&
+                        aiIconsGenerationResult.skippedCount > 0
+                    ) {
+                        discardAiIconsPreviewUseCase(resolvedPreviewSessionId)
+                        _aiIconsGenerationState.update {
+                            AiIconsGenerationState(
+                                upToDateName = aiIconsGenerationResult.name,
+                            )
+                        }
+                    } else if (priorPreview != null && aiIconsPreviewItems.isEmpty()) {
                         val extensionFailureMessage = aiIconsGenerationResult.failedItems
                             .firstOrNull()
                             ?.let { failedItem -> "${failedItem.label}: ${failedItem.message}" }
@@ -368,19 +393,17 @@ internal class IconsSettingsViewModel @Inject constructor(
                             )
                         }
                     } else {
-                        val hasExistingSavedSet =
-                            aiIconsRepository.getAiIconsByName(aiIconsGenerationResult.name) != null
                         _aiIconsGenerationState.update {
                             AiIconsGenerationState(
                                 preview = AiIconsGenerationUiState.Preview(
                                     name = aiIconsGenerationResult.name,
                                     stylePrompt = trimmedStylePrompt,
                                     isSample = isSample,
+                                    isUpdateExisting = isUpdateExisting,
                                     previewSessionId = resolvedPreviewSessionId,
                                     aiIconsPreviewItems = aiIconsPreviewItems,
                                     aiIconsFailedItems = aiIconsGenerationResult.failedItems,
                                     skippedCount = aiIconsGenerationResult.skippedCount,
-                                    hasExistingSavedSet = hasExistingSavedSet,
                                     removedComponentNames = carriedRemovedComponentNames,
                                 ),
                             )
@@ -436,6 +459,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                         name = currentGenerating.name,
                         stylePrompt = currentGenerating.stylePrompt,
                         isSample = currentGenerating.isSample,
+                        isUpdateExisting = currentGenerating.isUpdateExisting,
                         previewSessionId = currentGenerating.previewSessionId,
                         aiIconsPreviewItems = generatedItems.map { currentAiIconsGeneratedItem ->
                             val priorPreviewItem = priorPreviewItemsByComponentName[
@@ -457,7 +481,6 @@ internal class IconsSettingsViewModel @Inject constructor(
                         },
                         aiIconsFailedItems = currentGenerating.aiIconsGenerationProgress.failedItems,
                         skippedCount = 0,
-                        hasExistingSavedSet = currentGenerating.hasExistingSavedSet,
                         removedComponentNames = currentGenerating.removedComponentNames,
                     ),
                 )
@@ -528,6 +551,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                 overwriteExisting = true,
                 saveMetadata = false,
                 previewSessionId = currentPreview.previewSessionId,
+                skipPublishedExisting = currentPreview.isUpdateExisting,
             )
 
             _aiIconsGenerationState.update { currentAiIconsGenerationState ->
@@ -691,7 +715,6 @@ internal class IconsSettingsViewModel @Inject constructor(
 
     fun applyAiIconsPreview(
         aiIconsGenerationPreview: AiIconsGenerationUiState.Preview,
-        replaceExisting: Boolean = false,
     ) {
         val currentPreview = _aiIconsGenerationState.value.preview
         if (currentPreview == null ||
@@ -715,7 +738,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                         currentAiIconsPreviewItem.aiIconsGeneratedItem
                     },
                 removedComponentNames = currentPreview.removedComponentNames,
-                replaceExisting = replaceExisting,
+                allowExisting = currentPreview.isUpdateExisting,
                 alreadyPublished = currentPreview.isPublished,
             )
 
@@ -763,10 +786,15 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun dismissAiIconsError() {
+    fun dismissAiIconsMessage() {
         _aiIconsGenerationState.update { currentAiIconsGenerationState ->
-            if (currentAiIconsGenerationState.errorMessage != null) {
-                currentAiIconsGenerationState.copy(errorMessage = null)
+            if (currentAiIconsGenerationState.errorMessage != null ||
+                currentAiIconsGenerationState.upToDateName != null
+            ) {
+                currentAiIconsGenerationState.copy(
+                    errorMessage = null,
+                    upToDateName = null,
+                )
             } else {
                 currentAiIconsGenerationState
             }
@@ -788,12 +816,14 @@ internal class IconsSettingsViewModel @Inject constructor(
         val generating: AiIconsGenerationUiState.Generating? = null,
         val preview: AiIconsGenerationUiState.Preview? = null,
         val isApplying: Boolean = false,
+        val upToDateName: String? = null,
         val errorMessage: String? = null,
     ) {
         fun toUiState(): AiIconsGenerationUiState = when {
             isApplying -> AiIconsGenerationUiState.Applying
             generating != null -> generating
             preview != null -> preview
+            upToDateName != null -> AiIconsGenerationUiState.UpToDate(upToDateName)
             errorMessage != null -> AiIconsGenerationUiState.Error(errorMessage)
             else -> AiIconsGenerationUiState.Idle
         }

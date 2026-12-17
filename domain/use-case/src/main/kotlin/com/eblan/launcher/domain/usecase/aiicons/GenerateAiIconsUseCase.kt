@@ -67,6 +67,7 @@ class GenerateAiIconsUseCase @Inject constructor(
         saveMetadata: Boolean = true,
         previewSessionId: String? = null,
         excludedComponentNames: Set<String> = emptySet(),
+        skipPublishedExisting: Boolean = false,
         onProgress: (AiIconsGenerationProgress) -> Unit = {},
     ): AiIconsGenerationResult {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
@@ -79,6 +80,24 @@ class GenerateAiIconsUseCase @Inject constructor(
 
         return withContext(ioDispatcher) {
             val trimmedStylePrompt = stylePrompt.trim()
+
+            val existingSavedAiIcons = aiIconsRepository.getAiIcons()
+                .firstOrNull { currentAiIcons ->
+                    currentAiIcons.name.equals(name, ignoreCase = true)
+                }
+            if (skipPublishedExisting) {
+                if (existingSavedAiIcons == null) {
+                    return@withContext AiIconsGenerationResult.Error(
+                        "AI icons set \"$name\" was not found.",
+                    )
+                }
+            } else if (existingSavedAiIcons != null) {
+                return@withContext AiIconsGenerationResult.Error(
+                    "An AI icons set named \"$name\" already exists.",
+                )
+            }
+
+            val resolvedName = existingSavedAiIcons?.name ?: name
 
             val aiIconsSettings = userDataRepository.userDataFlow.first().iconsSettings.aiIconsSettings
             val baseUrl = aiIconsSettings.baseUrl.trim()
@@ -102,8 +121,35 @@ class GenerateAiIconsUseCase @Inject constructor(
 
             val publishedAiIconsDirectory = File(
                 fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
-                name,
+                resolvedName,
             )
+
+            val publishedSkippedCount: Int
+            val targetSourceIcons = if (skipPublishedExisting && !overwriteExisting) {
+                val (existingPublished, missing) =
+                    eblanApplicationInfoSourceIcons.partition { currentSourceIcon ->
+                        val publishedFile = File(
+                            publishedAiIconsDirectory,
+                            iconKeyGenerator.getHashedName(currentSourceIcon.componentName),
+                        )
+                        publishedFile.isFile && publishedFile.length() > 0L
+                    }
+                publishedSkippedCount = existingPublished.size
+                missing
+            } else {
+                publishedSkippedCount = 0
+                eblanApplicationInfoSourceIcons
+            }
+
+            if (targetSourceIcons.isEmpty()) {
+                return@withContext AiIconsGenerationResult.Completed(
+                    name = resolvedName,
+                    generatedItems = emptyList(),
+                    skippedCount = publishedSkippedCount,
+                    failedItems = emptyList(),
+                )
+            }
+
             val usePreviewDirectory = previewSessionId != null || !saveMetadata
             val aiIconsDirectory = if (usePreviewDirectory) {
                 val resolvedPreviewSessionId = previewSessionId ?: UUID.randomUUID().toString()
@@ -121,20 +167,17 @@ class GenerateAiIconsUseCase @Inject constructor(
                 )
             }
 
-            val existingSavedAiIcons = aiIconsRepository.getAiIconsByName(name)
-            val canReusePublishedIcons = existingSavedAiIcons?.stylePrompt?.trim() == trimmedStylePrompt
-
             val aiIconsGeneratedItems = mutableListOf<AiIconsGeneratedItem>()
             val aiIconsFailedItems = mutableListOf<AiIconsFailedItem>()
-            var skippedCount = 0
+            var skippedCount = publishedSkippedCount
 
-            eblanApplicationInfoSourceIcons.forEachIndexed { index, currentEblanApplicationInfoSourceIcon ->
+            targetSourceIcons.forEachIndexed { index, currentEblanApplicationInfoSourceIcon ->
                 currentCoroutineContext().ensureActive()
 
                 onProgress(
                     AiIconsGenerationProgress(
                         completed = index,
-                        total = eblanApplicationInfoSourceIcons.size,
+                        total = targetSourceIcons.size,
                         currentAppLabel = currentEblanApplicationInfoSourceIcon.label,
                         generatedItems = aiIconsGeneratedItems.toList(),
                         failedItems = aiIconsFailedItems.toList(),
@@ -145,34 +188,15 @@ class GenerateAiIconsUseCase @Inject constructor(
                     currentEblanApplicationInfoSourceIcon.componentName,
                 )
                 val existingAiIconFile = File(aiIconsDirectory, hashedName)
-                val publishedAiIconFile = File(publishedAiIconsDirectory, hashedName)
 
-                val canReuseTargetFile = usePreviewDirectory || canReusePublishedIcons
-                val reusedFilePath = when {
+                val reusedFilePath = if (
                     !overwriteExisting &&
-                        canReuseTargetFile &&
-                        existingAiIconFile.isFile &&
-                        existingAiIconFile.length() > 0L -> {
-                        existingAiIconFile.absolutePath
-                    }
-
-                    !overwriteExisting &&
-                        usePreviewDirectory &&
-                        canReusePublishedIcons &&
-                        publishedAiIconFile.isFile &&
-                        publishedAiIconFile.length() > 0L -> {
-                        readFileBytesSafely(publishedAiIconFile)
-                            ?.takeIf(ByteArray::isNotEmpty)
-                            ?.let { publishedIconByteArray ->
-                                fileManager.updateAndGetFilePath(
-                                    directory = aiIconsDirectory,
-                                    name = hashedName,
-                                    byteArray = publishedIconByteArray,
-                                )
-                            }
-                    }
-
-                    else -> null
+                    existingAiIconFile.isFile &&
+                    existingAiIconFile.length() > 0L
+                ) {
+                    existingAiIconFile.absolutePath
+                } else {
+                    null
                 }
 
                 if (reusedFilePath != null) {
@@ -252,7 +276,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                 onProgress(
                     AiIconsGenerationProgress(
                         completed = index + 1,
-                        total = eblanApplicationInfoSourceIcons.size,
+                        total = targetSourceIcons.size,
                         currentAppLabel = currentEblanApplicationInfoSourceIcon.label,
                         generatedItems = aiIconsGeneratedItems.toList(),
                         failedItems = aiIconsFailedItems.toList(),
@@ -261,14 +285,14 @@ class GenerateAiIconsUseCase @Inject constructor(
             }
 
             if (saveMetadata && !usePreviewDirectory && aiIconsGeneratedItems.isNotEmpty()) {
-                val existingAiIcons = aiIconsRepository.getAiIconsByName(name)
+                val existingAiIcons = aiIconsRepository.getAiIconsByName(resolvedName)
                 val previewIcon = existingAiIcons?.previewIcon
                     ?.takeIf { currentPreviewIcon -> File(currentPreviewIcon).isFile }
                     ?: aiIconsGeneratedItems.first().filePath
 
                 aiIconsRepository.upsertAiIcons(
                     AiIcons(
-                        name = name,
+                        name = resolvedName,
                         stylePrompt = trimmedStylePrompt,
                         previewIcon = previewIcon,
                         createdAt = existingAiIcons?.createdAt ?: System.currentTimeMillis(),
@@ -277,7 +301,7 @@ class GenerateAiIconsUseCase @Inject constructor(
             }
 
             AiIconsGenerationResult.Completed(
-                name = name,
+                name = resolvedName,
                 generatedItems = aiIconsGeneratedItems,
                 skippedCount = skippedCount,
                 failedItems = aiIconsFailedItems,

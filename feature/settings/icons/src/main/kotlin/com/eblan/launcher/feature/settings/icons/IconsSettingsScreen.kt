@@ -22,7 +22,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -129,12 +128,13 @@ internal fun IconsSettingsRoute(
         onTestAiIconsConnection = viewModel::testAiIconsConnection,
         onResetAiConnectionTestResult = viewModel::resetAiConnectionTestResult,
         onGenerateAiIcons = viewModel::generateAiIcons,
+        onGenerateMissingAiIcons = viewModel::generateMissingAiIcons,
         onCancelGenerateAiIcons = viewModel::cancelGenerateAiIcons,
         onRegenerateSingleAiIcon = viewModel::regenerateSingleAiIcon,
         onRemovePreviewAiIcon = viewModel::removePreviewAiIcon,
         onDiscardAiIconsPreview = viewModel::discardAiIconsPreview,
         onApplyAiIconsPreview = viewModel::applyAiIconsPreview,
-        onDismissAiIconsError = viewModel::dismissAiIconsError,
+        onDismissAiIconsMessage = viewModel::dismissAiIconsMessage,
         onDeleteAiIcons = viewModel::deleteAiIcons,
     )
 }
@@ -155,12 +155,13 @@ internal fun IconsSettingsScreen(
     onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
     onGenerateAiIcons: (String, String, AiIconsScope, String?) -> Unit,
+    onGenerateMissingAiIcons: (AiIcons, AiIconsScope) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
     onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
-    onDismissAiIconsError: () -> Unit,
+    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onDismissAiIconsMessage: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
     Scaffold(
@@ -208,12 +209,13 @@ internal fun IconsSettingsScreen(
                     onTestAiIconsConnection = onTestAiIconsConnection,
                     onResetAiConnectionTestResult = onResetAiConnectionTestResult,
                     onGenerateAiIcons = onGenerateAiIcons,
+                    onGenerateMissingAiIcons = onGenerateMissingAiIcons,
                     onCancelGenerateAiIcons = onCancelGenerateAiIcons,
                     onRegenerateSingleAiIcon = onRegenerateSingleAiIcon,
                     onRemovePreviewAiIcon = onRemovePreviewAiIcon,
                     onDiscardAiIconsPreview = onDiscardAiIconsPreview,
                     onApplyAiIconsPreview = onApplyAiIconsPreview,
-                    onDismissAiIconsError = onDismissAiIconsError,
+                    onDismissAiIconsMessage = onDismissAiIconsMessage,
                     onDeleteAiIcons = onDeleteAiIcons,
                 )
             }
@@ -238,12 +240,13 @@ private fun Success(
     onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
     onGenerateAiIcons: (String, String, AiIconsScope, String?) -> Unit,
+    onGenerateMissingAiIcons: (AiIcons, AiIconsScope) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
     onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
-    onDismissAiIconsError: () -> Unit,
+    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onDismissAiIconsMessage: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
     val aiIconsSettings = iconsSettings.aiIconsSettings
@@ -252,6 +255,7 @@ private fun Success(
     var showSelectIconPackDialog by remember { mutableStateOf(false) }
     var showGenerateAiIconsDialog by remember { mutableStateOf(false) }
     var showSelectAiIconsDialog by remember { mutableStateOf(false) }
+    var aiIconsToGenerateMissing by remember { mutableStateOf<AiIcons?>(null) }
     var showBaseUrlDialog by remember { mutableStateOf(false) }
     var showModelDialog by remember { mutableStateOf(false) }
     var showApiKeyDialog by remember { mutableStateOf(false) }
@@ -473,6 +477,11 @@ private fun Success(
         SelectAiIconsDialog(
             aiIconsList = aiIconsList,
             activeAiIconsName = iconsSettings.aiIconsName,
+            isProviderConfigured = isProviderConfigured,
+            onGenerateMissingAiIcons = { currentAiIcons ->
+                showSelectAiIconsDialog = false
+                aiIconsToGenerateMissing = currentAiIcons
+            },
             onDeleteAiIcons = onDeleteAiIcons,
             onDismissRequest = { showSelectAiIconsDialog = false },
             onReset = {
@@ -489,8 +498,22 @@ private fun Success(
         )
     }
 
+    val currentAiIconsToGenerateMissing = aiIconsToGenerateMissing
+    if (currentAiIconsToGenerateMissing != null) {
+        GenerateMissingAiIconsDialog(
+            aiIcons = currentAiIconsToGenerateMissing,
+            isProviderConfigured = isProviderConfigured,
+            onDismissRequest = { aiIconsToGenerateMissing = null },
+            onGenerate = { currentAiIconsScope ->
+                aiIconsToGenerateMissing = null
+                onGenerateMissingAiIcons(currentAiIconsToGenerateMissing, currentAiIconsScope)
+            },
+        )
+    }
+
     if (showGenerateAiIconsDialog) {
         GenerateAiIconsDialog(
+            existingNames = aiIconsList.map(AiIcons::name),
             isProviderConfigured = isProviderConfigured,
             onDismissRequest = { showGenerateAiIconsDialog = false },
             onGenerate = { currentName, currentStylePrompt, currentAiIconsScope ->
@@ -516,7 +539,7 @@ private fun Success(
             },
             onDiscardPreview = onDiscardAiIconsPreview,
             onApplyPreview = onApplyAiIconsPreview,
-            onDismissError = onDismissAiIconsError,
+            onDismissMessage = onDismissAiIconsMessage,
         )
     }
 
@@ -932,7 +955,9 @@ private fun SelectIconPackInfoDialog(
 private fun SelectAiIconsDialog(
     aiIconsList: List<AiIcons>,
     activeAiIconsName: String,
+    isProviderConfigured: Boolean,
     modifier: Modifier = Modifier,
+    onGenerateMissingAiIcons: (AiIcons) -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
     onDismissRequest: () -> Unit,
     onReset: () -> Unit,
@@ -993,14 +1018,26 @@ private fun SelectAiIconsDialog(
                             )
                         },
                         trailingContent = {
-                            IconButton(
-                                onClick = { onDeleteAiIcons(currentAiIcons) },
-                                enabled = activeAiIconsName != currentAiIcons.name,
-                            ) {
-                                Icon(
-                                    imageVector = EblanLauncherIcons.Delete,
-                                    contentDescription = null,
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onGenerateMissingAiIcons(currentAiIcons) },
+                                    enabled = isProviderConfigured,
+                                ) {
+                                    Icon(
+                                        imageVector = EblanLauncherIcons.AutoAwesome,
+                                        contentDescription = stringResource(R.string.generate_missing_ai_icons),
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = { onDeleteAiIcons(currentAiIcons) },
+                                    enabled = activeAiIconsName != currentAiIcons.name,
+                                ) {
+                                    Icon(
+                                        imageVector = EblanLauncherIcons.Delete,
+                                        contentDescription = null,
+                                    )
+                                }
                             }
                         },
                         modifier = Modifier
@@ -1035,7 +1072,84 @@ private fun SelectAiIconsDialog(
 }
 
 @Composable
+private fun GenerateMissingAiIconsDialog(
+    aiIcons: AiIcons,
+    isProviderConfigured: Boolean,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+    onGenerate: (AiIconsScope) -> Unit,
+) {
+    var selectedAiIconsScope by remember { mutableStateOf<AiIconsScope>(AiIconsScope.HomeScreen) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.generate_missing_ai_icons),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        if (!isProviderConfigured) {
+            Text(
+                text = stringResource(R.string.ai_icons_not_configured),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        Text(
+            text = stringResource(
+                R.string.generate_missing_ai_icons_description,
+                aiIcons.name,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Text(
+            text = stringResource(R.string.scope),
+            style = MaterialTheme.typography.labelLarge,
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+        ) {
+            FilterChip(
+                selected = selectedAiIconsScope is AiIconsScope.HomeScreen,
+                onClick = { selectedAiIconsScope = AiIconsScope.HomeScreen },
+                label = { Text(text = stringResource(R.string.scope_home_screen)) },
+            )
+
+            FilterChip(
+                selected = selectedAiIconsScope is AiIconsScope.AllApps,
+                onClick = { selectedAiIconsScope = AiIconsScope.AllApps },
+                label = { Text(text = stringResource(R.string.scope_all_apps)) },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                enabled = isProviderConfigured,
+                onClick = { onGenerate(selectedAiIconsScope) },
+            ) {
+                Text(text = stringResource(R.string.generate))
+            }
+        }
+    }
+}
+
+@Composable
 private fun GenerateAiIconsDialog(
+    existingNames: List<String>,
     isProviderConfigured: Boolean,
     modifier: Modifier = Modifier,
     onDismissRequest: () -> Unit,
@@ -1049,9 +1163,13 @@ private fun GenerateAiIconsDialog(
     val trimmedStylePrompt = stylePrompt.trim()
 
     val isNameInvalid = trimmedName.isNotEmpty() && !isValidPathSegment(trimmedName)
+    val isNameDuplicate = trimmedName.isNotEmpty() && existingNames.any { existingName ->
+        existingName.equals(trimmedName, ignoreCase = true)
+    }
 
     val canSubmit = isProviderConfigured &&
         isValidPathSegment(trimmedName) &&
+        !isNameDuplicate &&
         trimmedStylePrompt.isNotEmpty()
 
     EblanDialog(
@@ -1076,11 +1194,17 @@ private fun GenerateAiIconsDialog(
             onValueChange = { currentName -> name = currentName },
             label = { Text(text = stringResource(R.string.ai_icons_name)) },
             placeholder = { Text(text = stringResource(R.string.ai_icons_name_placeholder)) },
-            isError = isNameInvalid,
-            supportingText = if (isNameInvalid) {
-                { Text(text = stringResource(R.string.ai_icons_name_error)) }
-            } else {
-                null
+            isError = isNameInvalid || isNameDuplicate,
+            supportingText = when {
+                isNameInvalid -> {
+                    { Text(text = stringResource(R.string.ai_icons_name_error)) }
+                }
+
+                isNameDuplicate -> {
+                    { Text(text = stringResource(R.string.ai_icons_name_exists_error)) }
+                }
+
+                else -> null
             },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -1156,8 +1280,8 @@ private fun AiIconsGenerationDialog(
     onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onGenerateHomeScreen: (AiIconsGenerationUiState.Preview) -> Unit,
     onDiscardPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
-    onDismissError: () -> Unit,
+    onApplyPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onDismissMessage: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -1275,9 +1399,6 @@ private fun AiIconsGenerationDialog(
         is AiIconsGenerationUiState.Preview -> {
             var selectedComponentName by remember(aiIconsGenerationUiState.previewSessionId) {
                 mutableStateOf<String?>(null)
-            }
-            var showReplaceConfirmationDialog by remember(aiIconsGenerationUiState.previewSessionId) {
-                mutableStateOf(false)
             }
 
             val selectedAiIconsPreviewItem = aiIconsGenerationUiState.aiIconsPreviewItems
@@ -1453,82 +1574,10 @@ private fun AiIconsGenerationDialog(
                     TextButton(
                         enabled = !isBusy && aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
                         onClick = {
-                            if (aiIconsGenerationUiState.hasExistingSavedSet &&
-                                !aiIconsGenerationUiState.isPublished
-                            ) {
-                                showReplaceConfirmationDialog = true
-                            } else {
-                                onApplyPreview(aiIconsGenerationUiState, false)
-                            }
+                            onApplyPreview(aiIconsGenerationUiState)
                         },
                     ) {
                         Text(text = stringResource(R.string.save_and_apply))
-                    }
-                }
-            }
-
-            if (showReplaceConfirmationDialog) {
-                val confirmationMessage = if (aiIconsGenerationUiState.aiIconsFailedItems.isEmpty()) {
-                    stringResource(
-                        R.string.update_existing_ai_icons_message,
-                        aiIconsGenerationUiState.aiIconsPreviewItems.size,
-                    )
-                } else {
-                    stringResource(
-                        R.string.update_existing_ai_icons_with_failures_message,
-                        aiIconsGenerationUiState.aiIconsFailedItems.size,
-                        aiIconsGenerationUiState.aiIconsPreviewItems.size,
-                    )
-                }
-
-                EblanDialog(
-                    onDismissRequest = {
-                        showReplaceConfirmationDialog = false
-                    },
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.update_existing_ai_icons_title,
-                            aiIconsGenerationUiState.name,
-                        ),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-
-                    Text(
-                        text = confirmationMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(
-                            onClick = {
-                                showReplaceConfirmationDialog = false
-                            },
-                        ) {
-                            Text(text = stringResource(commonR.string.cancel))
-                        }
-
-                        TextButton(
-                            onClick = {
-                                showReplaceConfirmationDialog = false
-                                onApplyPreview(aiIconsGenerationUiState, true)
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.replace_all))
-                        }
-
-                        TextButton(
-                            onClick = {
-                                showReplaceConfirmationDialog = false
-                                onApplyPreview(aiIconsGenerationUiState, false)
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.keep_existing))
-                        }
                     }
                 }
             }
@@ -1554,10 +1603,40 @@ private fun AiIconsGenerationDialog(
             }
         }
 
+        is AiIconsGenerationUiState.UpToDate -> {
+            EblanDialog(
+                modifier = modifier,
+                onDismissRequest = onDismissMessage,
+            ) {
+                Text(
+                    text = stringResource(R.string.ai_icons_up_to_date_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+
+                Text(
+                    text = stringResource(
+                        R.string.ai_icons_up_to_date_message,
+                        aiIconsGenerationUiState.name,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismissMessage) {
+                        Text(text = stringResource(commonR.string.okay))
+                    }
+                }
+            }
+        }
+
         is AiIconsGenerationUiState.Error -> {
             EblanDialog(
                 modifier = modifier,
-                onDismissRequest = onDismissError,
+                onDismissRequest = onDismissMessage,
             ) {
                 Text(
                     text = stringResource(R.string.ai_icons_error),
@@ -1574,7 +1653,7 @@ private fun AiIconsGenerationDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onDismissError) {
+                    TextButton(onClick = onDismissMessage) {
                         Text(text = stringResource(commonR.string.okay))
                     }
                 }

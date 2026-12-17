@@ -40,7 +40,7 @@ class ApplyAiIconsPreviewUseCase @Inject constructor(
         previewSessionId: String,
         generatedItems: List<AiIconsGeneratedItem>,
         removedComponentNames: Set<String> = emptySet(),
-        replaceExisting: Boolean = false,
+        allowExisting: Boolean = false,
         alreadyPublished: Boolean = false,
     ): AiIconsApplyResult {
         val fallbackFailureMessage = "Failed to save \"$name\". Please try again."
@@ -55,7 +55,7 @@ class ApplyAiIconsPreviewUseCase @Inject constructor(
                     previewSessionId = previewSessionId,
                     generatedItems = generatedItems,
                     removedComponentNames = removedComponentNames,
-                    replaceExisting = replaceExisting,
+                    allowExisting = allowExisting,
                 )
                 if (result == null) {
                     return AiIconsApplyResult.Failed(

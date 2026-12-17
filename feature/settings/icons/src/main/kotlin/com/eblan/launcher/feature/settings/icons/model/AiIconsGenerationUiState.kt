@@ -33,8 +33,8 @@ internal sealed interface AiIconsGenerationUiState {
         val name: String,
         val stylePrompt: String,
         val isSample: Boolean,
+        val isUpdateExisting: Boolean = false,
         val previewSessionId: String,
-        val hasExistingSavedSet: Boolean = false,
         val removedComponentNames: Set<String> = emptySet(),
         val priorPreview: Preview? = null,
         val aiIconsGenerationProgress: AiIconsGenerationProgress = AiIconsGenerationProgress(),
@@ -44,11 +44,11 @@ internal sealed interface AiIconsGenerationUiState {
         val name: String,
         val stylePrompt: String,
         val isSample: Boolean,
+        val isUpdateExisting: Boolean = false,
         val previewSessionId: String,
         val aiIconsPreviewItems: List<AiIconsPreviewItem>,
         val aiIconsFailedItems: List<AiIconsFailedItem>,
         val skippedCount: Int,
-        val hasExistingSavedSet: Boolean = false,
         val removedComponentNames: Set<String> = emptySet(),
         val regeneratingComponentName: String? = null,
         val removingComponentName: String? = null,
@@ -57,6 +57,10 @@ internal sealed interface AiIconsGenerationUiState {
     ) : AiIconsGenerationUiState
 
     data object Applying : AiIconsGenerationUiState
+
+    data class UpToDate(
+        val name: String,
+    ) : AiIconsGenerationUiState
 
     data class Error(
         val message: String,
