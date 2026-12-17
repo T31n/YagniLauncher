@@ -102,11 +102,7 @@ internal class DefaultFileManager @Inject constructor(
     }
 
     override suspend fun deleteDirectory(directory: File): Boolean = withContext(ioDispatcher) {
-        if (!directory.exists()) {
-            true
-        } else {
-            directory.deleteRecursively()
-        }
+        !directory.exists() || directory.deleteRecursively()
     }
 
     private fun readFileBytes(file: File): ByteArray? = if (file.exists()) {

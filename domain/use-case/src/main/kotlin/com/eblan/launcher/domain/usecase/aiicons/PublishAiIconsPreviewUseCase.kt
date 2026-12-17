@@ -111,23 +111,21 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
             val resolvedPreviewIcon = publishedFilePathsByHashedName.values.firstOrNull()
                 ?: return@withContext null
 
-            if (existingEntries != null) {
-                existingEntries.forEach { existingEntry ->
-                    val shouldDelete = if (replaceExisting) {
-                        existingEntry.name !in targetHashedNames
-                    } else {
-                        existingEntry.name in removedHashedNames
-                    }
-                    if (!shouldDelete) return@forEach
+            existingEntries?.forEach { existingEntry ->
+                val shouldDelete = if (replaceExisting) {
+                    existingEntry.name !in targetHashedNames
+                } else {
+                    existingEntry.name in removedHashedNames
+                }
+                if (!shouldDelete) return@forEach
 
-                    val deleted = if (existingEntry.isDirectory) {
-                        fileManager.deleteDirectory(existingEntry)
-                    } else {
-                        existingEntry.delete()
-                    }
-                    if (!deleted && existingEntry.exists()) {
-                        return@withContext null
-                    }
+                val deleted = if (existingEntry.isDirectory) {
+                    fileManager.deleteDirectory(existingEntry)
+                } else {
+                    existingEntry.delete()
+                }
+                if (!deleted && existingEntry.exists()) {
+                    return@withContext null
                 }
             }
 
