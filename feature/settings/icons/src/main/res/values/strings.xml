@@ -111,6 +111,5 @@
     <string name="replace_all">Replace All</string>
     <string name="applying_ai_icons">Applying AI Icons…</string>
     <string name="ai_icons_error">AI Icons Error</string>
-    <string name="delete_failed">Delete Failed</string>
     <string name="no_icons_remaining">No icons remaining</string>
 </resources>

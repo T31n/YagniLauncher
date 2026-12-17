@@ -114,14 +114,12 @@ internal fun IconsSettingsRoute(
     val iconPackCacheProgress by viewModel.iconPackCacheProgress.collectAsStateWithLifecycle()
     val aiConnectionTestState by viewModel.aiConnectionTestState.collectAsStateWithLifecycle()
     val aiIconsGenerationUiState by viewModel.aiIconsGenerationUiState.collectAsStateWithLifecycle()
-    val deleteErrorMessage by viewModel.deleteErrorMessage.collectAsStateWithLifecycle()
 
     IconsSettingsScreen(
         iconsSettingsUiState = iconsSettingsUiState,
         iconPackCacheProgress = iconPackCacheProgress,
         aiConnectionTestState = aiConnectionTestState,
         aiIconsGenerationUiState = aiIconsGenerationUiState,
-        deleteErrorMessage = deleteErrorMessage,
         modifier = modifier,
         onNavigateUp = onNavigateUp,
         onUpdateIconsSettings = viewModel::updateIconsSettings,
@@ -137,7 +135,6 @@ internal fun IconsSettingsRoute(
         onDiscardAiIconsPreview = viewModel::discardAiIconsPreview,
         onApplyAiIconsPreview = viewModel::applyAiIconsPreview,
         onDismissAiIconsError = viewModel::dismissAiIconsError,
-        onDismissDeleteError = viewModel::dismissDeleteError,
         onDeleteAiIcons = viewModel::deleteAiIcons,
     )
 }
@@ -149,7 +146,6 @@ internal fun IconsSettingsScreen(
     iconPackCacheProgress: IconPackCacheProgress,
     aiConnectionTestState: AiConnectionTestState,
     aiIconsGenerationUiState: AiIconsGenerationUiState,
-    deleteErrorMessage: String?,
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit,
     onUpdateIconsSettings: (IconsSettings) -> Unit,
@@ -165,7 +161,6 @@ internal fun IconsSettingsScreen(
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
     onDismissAiIconsError: () -> Unit,
-    onDismissDeleteError: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
     Scaffold(
@@ -206,7 +201,6 @@ internal fun IconsSettingsScreen(
                     aiConnectionTestResult = matchingConnectionTestState?.result,
                     isTestingConnection = matchingConnectionTestState?.isTesting == true,
                     aiIconsGenerationUiState = aiIconsGenerationUiState,
-                    deleteErrorMessage = deleteErrorMessage,
                     onUpdateIconsSettings = onUpdateIconsSettings,
                     onUpdateIconPackInfo = onUpdateIconPackInfo,
                     onCancelUpdateIconPackInfo = onCancelUpdateIconPackInfo,
@@ -220,7 +214,6 @@ internal fun IconsSettingsScreen(
                     onDiscardAiIconsPreview = onDiscardAiIconsPreview,
                     onApplyAiIconsPreview = onApplyAiIconsPreview,
                     onDismissAiIconsError = onDismissAiIconsError,
-                    onDismissDeleteError = onDismissDeleteError,
                     onDeleteAiIcons = onDeleteAiIcons,
                 )
             }
@@ -237,7 +230,6 @@ private fun Success(
     aiConnectionTestResult: AiConnectionTestResult?,
     isTestingConnection: Boolean,
     aiIconsGenerationUiState: AiIconsGenerationUiState,
-    deleteErrorMessage: String?,
     modifier: Modifier = Modifier,
     onUpdateIconsSettings: (IconsSettings) -> Unit,
     onUpdateIconPackInfo: (String) -> Unit,
@@ -252,7 +244,6 @@ private fun Success(
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview, Boolean) -> Unit,
     onDismissAiIconsError: () -> Unit,
-    onDismissDeleteError: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
     val aiIconsSettings = iconsSettings.aiIconsSettings
@@ -526,13 +517,6 @@ private fun Success(
             onDiscardPreview = onDiscardAiIconsPreview,
             onApplyPreview = onApplyAiIconsPreview,
             onDismissError = onDismissAiIconsError,
-        )
-    }
-
-    if (deleteErrorMessage != null) {
-        DeleteErrorDialog(
-            message = deleteErrorMessage,
-            onDismissRequest = onDismissDeleteError,
         )
     }
 
@@ -1594,38 +1578,6 @@ private fun AiIconsGenerationDialog(
                         Text(text = stringResource(commonR.string.okay))
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeleteErrorDialog(
-    message: String,
-    modifier: Modifier = Modifier,
-    onDismissRequest: () -> Unit,
-) {
-    EblanDialog(
-        modifier = modifier,
-        onDismissRequest = onDismissRequest,
-    ) {
-        Text(
-            text = stringResource(R.string.delete_failed),
-            style = MaterialTheme.typography.titleLarge,
-        )
-
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(commonR.string.okay))
             }
         }
     }

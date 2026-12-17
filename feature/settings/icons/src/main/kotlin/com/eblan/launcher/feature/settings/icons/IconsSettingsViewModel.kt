@@ -117,9 +117,6 @@ internal class IconsSettingsViewModel @Inject constructor(
             initialValue = AiIconsGenerationUiState.Idle,
         )
 
-    private val _deleteErrorMessage = MutableStateFlow<String?>(null)
-    val deleteErrorMessage = _deleteErrorMessage.asStateFlow()
-
     private var iconPackInfoJob: Job? = null
 
     private var testConnectionJob: Job? = null
@@ -164,25 +161,14 @@ internal class IconsSettingsViewModel @Inject constructor(
 
     fun deleteIconPackInfo(eblanIconPackInfo: EblanIconPackInfo) {
         val trimmedPackageName = eblanIconPackInfo.packageName.trim()
-        val label = eblanIconPackInfo.label
-            ?.takeIf(String::isNotBlank)
-            ?: trimmedPackageName.ifEmpty { eblanIconPackInfo.packageName }
         if (!isValidPathSegment(trimmedPackageName)) {
-            _deleteErrorMessage.update {
-                "Failed to delete \"$label\". Please try again."
-            }
             return
         }
 
         viewModelScope.launch {
-            val deleted = deleteIconPackUseCase(
+            deleteIconPackUseCase(
                 eblanIconPackInfo.copy(packageName = trimmedPackageName),
             )
-            if (!deleted) {
-                _deleteErrorMessage.update {
-                    "Failed to delete \"$label\". Please try again."
-                }
-            }
         }
     }
 
@@ -787,26 +773,14 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun dismissDeleteError() {
-        _deleteErrorMessage.update { null }
-    }
-
     fun deleteAiIcons(aiIcons: AiIcons) {
         val trimmedName = aiIcons.name.trim()
         if (!isValidPathSegment(trimmedName)) {
-            _deleteErrorMessage.update {
-                "Failed to delete \"${aiIcons.name}\". Please try again."
-            }
             return
         }
 
         viewModelScope.launch {
-            val deleted = deleteAiIconsUseCase(trimmedName)
-            if (!deleted) {
-                _deleteErrorMessage.update {
-                    "Failed to delete \"$trimmedName\". Please try again."
-                }
-            }
+            deleteAiIconsUseCase(trimmedName)
         }
     }
 
