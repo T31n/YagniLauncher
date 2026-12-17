@@ -19,7 +19,7 @@ package com.eblan.launcher.model
 
 import com.eblan.launcher.domain.model.userdata.Theme
 
-data class ApplicationTheme(
+internal data class ApplicationTheme(
     val theme: Theme,
     val systemBarsTheme: Theme,
 )

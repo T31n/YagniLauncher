@@ -31,7 +31,7 @@ import com.eblan.launcher.ui.local.LocalMaterialColorSchemeResolver
 import com.eblan.launcher.ui.local.LocalWallpaperManager
 
 @Composable
-fun produceApplicationThemeState(
+internal fun produceApplicationThemeState(
     theme: Theme?,
     systemBarsTheme: Theme?,
 ): State<ApplicationTheme?> {
@@ -66,7 +66,7 @@ fun produceApplicationThemeState(
 }
 
 @Composable
-fun produceColorSchemeState(
+internal fun produceColorSchemeState(
     theme: Theme?,
     colorSource: ColorSource?,
     customSeedColor: Int?,

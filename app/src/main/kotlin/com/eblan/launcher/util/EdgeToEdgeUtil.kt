@@ -24,7 +24,7 @@ import androidx.activity.enableEdgeToEdge
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 
-fun ComponentActivity.handleEdgeToEdge(
+internal fun ComponentActivity.handleEdgeToEdge(
     theme: Theme,
     materialColorSchemeResolver: MaterialColorSchemeResolver,
 ) {

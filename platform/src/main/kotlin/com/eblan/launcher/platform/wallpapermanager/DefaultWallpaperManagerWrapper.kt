@@ -37,8 +37,6 @@ internal class DefaultWallpaperManagerWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidWallpaperManagerWrapper {
-    private val wallpaperManager = WallpaperManager.getInstance(context)
-
     override val hintSupportsDarkText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         WallpaperColors.HINT_SUPPORTS_DARK_TEXT
     } else {
@@ -50,6 +48,8 @@ internal class DefaultWallpaperManagerWrapper @Inject constructor(
     } else {
         0
     }
+
+    private val wallpaperManager = WallpaperManager.getInstance(context)
 
     override fun getColorsChanged(): Flow<Int?> = callbackFlow {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

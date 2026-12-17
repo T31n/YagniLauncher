@@ -20,11 +20,6 @@ package com.eblan.launcher.domain.usecase.search
 import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
 import java.text.Normalizer
 
-private val DIACRITICS_REGEX = "\\p{M}+".toRegex()
-private val SPECIAL_CHARS_REGEX = "[^\\p{L}\\p{M}\\p{N}\\s]+".toRegex()
-private val WHITESPACE_REGEX = "\\s+".toRegex()
-private const val SCORE = 0.85
-
 /**
  * Returns substring matches followed by sufficiently similar fuzzy matches when enabled.
  */
@@ -140,3 +135,8 @@ private fun normalize(
         normalizedText
     }
 }
+
+private val DIACRITICS_REGEX = "\\p{M}+".toRegex()
+private val SPECIAL_CHARS_REGEX = "[^\\p{L}\\p{M}\\p{N}\\s]+".toRegex()
+private val WHITESPACE_REGEX = "\\s+".toRegex()
+private const val SCORE = 0.85

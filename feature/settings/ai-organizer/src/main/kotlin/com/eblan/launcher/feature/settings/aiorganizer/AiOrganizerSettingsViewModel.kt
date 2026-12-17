@@ -20,11 +20,19 @@ package com.eblan.launcher.feature.settings.aiorganizer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
+import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.repository.UserDataRepository
+import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUseCase
+import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCase
+import com.eblan.launcher.domain.usecase.organizer.ClearAppDrawerOrganizationUseCase
+import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.organizer.TestAiOrganizerConnectionUseCase
+import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerFailedAction
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerSettingsUiState
+import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,20 +46,33 @@ import javax.inject.Inject
 internal class AiOrganizerSettingsViewModel @Inject constructor(
     private val userDataRepository: UserDataRepository,
     private val testAiOrganizerConnectionUseCase: TestAiOrganizerConnectionUseCase,
+    private val generateAppOrganizationPlanUseCase: GenerateAppOrganizationPlanUseCase,
+    private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
+    private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
+    private val clearAppDrawerOrganizationUseCase: ClearAppDrawerOrganizationUseCase,
 ) : ViewModel() {
     private val _aiConnectionTestResult = MutableStateFlow<AiConnectionTestResult?>(null)
 
     private val _isTestingConnection = MutableStateFlow(false)
 
+    private val _aiOrganizerUiState = MutableStateFlow<AiOrganizerUiState>(AiOrganizerUiState.Idle)
+
     val aiOrganizerSettingsUiState = combine(
         userDataRepository.userDataFlow,
         _aiConnectionTestResult,
         _isTestingConnection,
-    ) { currentUserData, currentAiConnectionTestResult, currentIsTestingConnection ->
+        _aiOrganizerUiState,
+    ) {
+            currentUserData,
+            currentAiConnectionTestResult,
+            currentIsTestingConnection,
+            currentAiOrganizerUiState,
+        ->
         AiOrganizerSettingsUiState.Success(
             aiOrganizerSettings = currentUserData.aiOrganizerSettings,
             aiConnectionTestResult = currentAiConnectionTestResult,
             isTestingConnection = currentIsTestingConnection,
+            aiOrganizerUiState = currentAiOrganizerUiState,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -60,6 +81,10 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
     )
 
     private var testConnectionJob: Job? = null
+
+    private var aiOrganizerGenerateJob: Job? = null
+
+    private var aiOrganizerApplyJob: Job? = null
 
     fun updateAiOrganizerSettings(aiOrganizerSettings: AiOrganizerSettings) {
         viewModelScope.launch {
@@ -88,5 +113,124 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
         testConnectionJob?.cancel()
         _isTestingConnection.update { false }
         _aiConnectionTestResult.update { null }
+    }
+
+    fun generateAppOrganizationPlan(
+        aiOrganizerSettings: AiOrganizerSettings,
+        prompt: String,
+        onlyUnorganized: Boolean,
+        reuseExistingGroups: Boolean,
+    ) {
+        if (aiOrganizerApplyJob?.isActive == true) return
+
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = viewModelScope.launch {
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.Generating(
+                    currentBatch = 1,
+                    totalBatches = 1,
+                )
+            }
+
+            val generateOrganizationPlanResult = generateAppOrganizationPlanUseCase(
+                aiOrganizerSettings = aiOrganizerSettings,
+                prompt = prompt,
+                onlyUnorganized = onlyUnorganized,
+                reuseExistingGroups = reuseExistingGroups,
+                onBatchProgress = { currentBatch, totalBatches ->
+                    _aiOrganizerUiState.update {
+                        AiOrganizerUiState.Generating(
+                            currentBatch = currentBatch,
+                            totalBatches = totalBatches,
+                        )
+                    }
+                },
+            )
+
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.Generated(generateOrganizationPlanResult)
+            }
+        }
+    }
+
+    fun cancelAppOrganizationPlan() {
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+
+        if (aiOrganizerApplyJob?.isActive != true) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        }
+    }
+
+    fun applyAppOrganizationPlan(appOrganizationPlan: AppOrganizationPlan) {
+        if (aiOrganizerApplyJob?.isActive == true) return
+
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.ApplyFailed(
+                    message = throwable.message.orEmpty(),
+                    failedAction = AiOrganizerFailedAction.Apply(appOrganizationPlan),
+                )
+            }
+        }
+
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+        aiOrganizerApplyJob = viewModelScope.launch(exceptionHandler) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
+
+            when (appOrganizationPlan) {
+                is AppOrganizationPlan.Tags -> {
+                    applyTagOrganizationPlanUseCase(appOrganizationPlan)
+                }
+
+                is AppOrganizationPlan.Folders -> {
+                    applyFolderOrganizationPlanUseCase(appOrganizationPlan)
+                }
+            }
+
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
+        }
+    }
+
+    fun resetAppOrganizationPlan() {
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+
+        if (aiOrganizerApplyJob?.isActive != true) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
+        }
+    }
+
+    fun clearAppDrawerOrganization(
+        clearTags: Boolean,
+        clearFolders: Boolean,
+    ) {
+        if (aiOrganizerApplyJob?.isActive == true) return
+
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            _aiOrganizerUiState.update {
+                AiOrganizerUiState.ApplyFailed(
+                    message = throwable.message.orEmpty(),
+                    failedAction = AiOrganizerFailedAction.Clear(
+                        clearTags = clearTags,
+                        clearFolders = clearFolders,
+                    ),
+                )
+            }
+        }
+
+        aiOrganizerGenerateJob?.cancel()
+        aiOrganizerGenerateJob = null
+        aiOrganizerApplyJob = viewModelScope.launch(exceptionHandler) {
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
+
+            clearAppDrawerOrganizationUseCase(
+                clearTags = clearTags,
+                clearFolders = clearFolders,
+            )
+
+            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
+        }
     }
 }

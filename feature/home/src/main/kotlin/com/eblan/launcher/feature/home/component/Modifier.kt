@@ -174,6 +174,77 @@ internal fun Modifier.swipeGestures(
     }
 }
 
+@Composable
+internal fun Modifier.gridItemSharedElement(
+    // Transition State
+    sharedTransitionScope: SharedTransitionScope,
+    sharedElementKey: SharedElementKey,
+    // Visibility Control
+    enabled: Boolean,
+    visible: Boolean,
+): Modifier = if (enabled && visible) {
+    with(sharedTransitionScope) {
+        sharedElementWithCallerManagedVisibility(
+            sharedContentState = rememberSharedContentState(sharedElementKey),
+            visible = true,
+        )
+    }
+} else {
+    this
+}
+
+@Composable
+internal fun Modifier.resizeHandleModifier(color: Color): Modifier = size(DRAG_HANDLE_SIZE)
+    .drawBehind {
+        drawCircle(
+            color = color,
+            radius = 5.dp.toPx(),
+        )
+    }
+
+@Composable
+internal fun Modifier.dashedResizeOutline(color: Color): Modifier {
+    val density = LocalDensity.current
+
+    val dashLength = with(density) { 8.dp.toPx() }
+    val gapLength = with(density) { 5.dp.toPx() }
+
+    val dashPhase = rememberInfiniteTransition("resizeOutline")
+        .animateFloat(
+            initialValue = 0f,
+            targetValue = dashLength + gapLength,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = 5000,
+                    easing = LinearEasing,
+                ),
+            ),
+            label = "resizeOutlinePhase",
+        )
+
+    return drawWithCache {
+        val strokeWidth = 2.dp.toPx()
+        val cornerRadius = CornerRadius(12.dp.toPx())
+        val intervals = floatArrayOf(dashLength, gapLength)
+
+        onDrawBehind {
+            val stroke = Stroke(
+                width = strokeWidth,
+                pathEffect = PathEffect.dashPathEffect(
+                    intervals = intervals,
+                    phase = dashPhase.value,
+                ),
+            )
+
+            drawRoundRect(
+                color = color,
+                cornerRadius = cornerRadius,
+                style = stroke,
+            )
+        }
+    }
+}
+
 internal fun Modifier.popup(
     // Dimensions
     width: Int,
@@ -241,25 +312,6 @@ internal fun Modifier.captureGraphicsLayer(
         this@drawWithContent.drawContent()
     }
     drawLayer(graphicsLayer)
-}
-
-@Composable
-internal fun Modifier.gridItemSharedElement(
-    // Transition State
-    sharedTransitionScope: SharedTransitionScope,
-    sharedElementKey: SharedElementKey,
-    // Visibility Control
-    enabled: Boolean,
-    visible: Boolean,
-): Modifier = if (enabled && visible) {
-    with(sharedTransitionScope) {
-        sharedElementWithCallerManagedVisibility(
-            sharedContentState = rememberSharedContentState(sharedElementKey),
-            visible = true,
-        )
-    }
-} else {
-    this
 }
 
 internal fun Modifier.whiteBox(
@@ -475,55 +527,3 @@ private fun seamTransformOrigin(pageOffset: Float): TransformOrigin = TransformO
     pivotFractionX = if (pageOffset > 0f) 1f else 0f,
     pivotFractionY = 0.5f,
 )
-
-@Composable
-internal fun Modifier.resizeHandleModifier(color: Color): Modifier = size(DRAG_HANDLE_SIZE)
-    .drawBehind {
-        drawCircle(
-            color = color,
-            radius = 5.dp.toPx(),
-        )
-    }
-
-@Composable
-internal fun Modifier.dashedResizeOutline(color: Color): Modifier {
-    val density = LocalDensity.current
-
-    val dashLength = with(density) { 8.dp.toPx() }
-    val gapLength = with(density) { 5.dp.toPx() }
-
-    val dashPhase = rememberInfiniteTransition("resizeOutline")
-        .animateFloat(
-            initialValue = 0f,
-            targetValue = dashLength + gapLength,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = 5000,
-                    easing = LinearEasing,
-                ),
-            ),
-            label = "resizeOutlinePhase",
-        )
-
-    return drawWithCache {
-        val strokeWidth = 2.dp.toPx()
-        val cornerRadius = CornerRadius(12.dp.toPx())
-        val intervals = floatArrayOf(dashLength, gapLength)
-
-        onDrawBehind {
-            val stroke = Stroke(
-                width = strokeWidth,
-                pathEffect = PathEffect.dashPathEffect(
-                    intervals = intervals,
-                    phase = dashPhase.value,
-                ),
-            )
-
-            drawRoundRect(
-                color = color,
-                cornerRadius = cornerRadius,
-                style = stroke,
-            )
-        }
-    }
-}

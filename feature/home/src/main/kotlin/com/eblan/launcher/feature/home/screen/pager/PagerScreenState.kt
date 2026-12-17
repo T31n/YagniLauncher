@@ -87,6 +87,83 @@ import kotlinx.serialization.json.Json
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
+@Composable
+internal fun rememberPagerScreenState(
+    // Settings
+    gestureSettings: GestureSettings,
+    wallpaperScroll: Boolean,
+    lockMovement: Boolean,
+    pageCount: Int,
+    infiniteScroll: Boolean,
+    initialPage: Int,
+    dockInfiniteScroll: Boolean,
+    dockInitialPage: Int,
+    dockPageCount: Int,
+    // Dimensions
+    screenHeight: Int,
+    // Callbacks
+    onGetPinGridItem: (PinItemRequestType) -> Unit,
+    onResetPinGridItem: () -> Unit,
+): PagerScreenState {
+    val scope = rememberCoroutineScope()
+
+    val context = LocalContext.current
+
+    val androidAppWidgetManagerWrapper = LocalAppWidgetManager.current
+
+    val androidLauncherAppsWrapper = LocalLauncherApps.current
+
+    val androidWallpaperManagerWrapper = LocalWallpaperManager.current
+
+    val density = LocalDensity.current
+
+    val androidUserManagerWrapper = LocalUserManager.current
+
+    val pinItemRequestWrapper = LocalPinItemRequest.current
+
+    val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+
+    val onRecordAppLaunch = LocalRecordAppLaunch.current
+
+    return remember(
+        screenHeight,
+        gestureSettings,
+        wallpaperScroll,
+        lockMovement,
+        pageCount,
+        infiniteScroll,
+        initialPage,
+        dockInfiniteScroll,
+        dockInitialPage,
+        dockPageCount,
+    ) {
+        PagerScreenState(
+            density = density,
+            screenHeight = screenHeight,
+            androidAppWidgetManagerWrapper = androidAppWidgetManagerWrapper,
+            androidLauncherAppsWrapper = androidLauncherAppsWrapper,
+            androidStatusBarManagerWrapper = androidStatusBarManagerWrapper,
+            scope = scope,
+            context = context,
+            androidUserManagerWrapper = androidUserManagerWrapper,
+            pinItemRequestWrapper = pinItemRequestWrapper,
+            gestureSettings = gestureSettings,
+            wallpaperScroll = wallpaperScroll,
+            lockMovement = lockMovement,
+            pageCount = pageCount,
+            infiniteScroll = infiniteScroll,
+            initialPage = initialPage,
+            dockInfiniteScroll = dockInfiniteScroll,
+            dockInitialPage = dockInitialPage,
+            dockPageCount = dockPageCount,
+            androidWallpaperManagerWrapper = androidWallpaperManagerWrapper,
+            onGetPinGridItem = onGetPinGridItem,
+            onResetPinGridItem = onResetPinGridItem,
+            onRecordAppLaunch = onRecordAppLaunch,
+        )
+    }
+}
+
 /**
  * The [PagerScreen] is so huge that we have to do this
  * 2k LOC is unacceptable and this is only what we've got
@@ -215,8 +292,6 @@ internal class PagerScreenState(
         override fun onDrop(event: DragAndDropEvent): Boolean = !lockMovement
     }
 
-    private var verticalSwipeDelta = 0f
-
     val applicationScreenSwipeY = Animatable(screenHeight.toFloat())
 
     val isApplicationScreenVisible by derivedStateOf {
@@ -324,6 +399,8 @@ internal class PagerScreenState(
     var isClosePrivateEblanApplicationInfoMenu by mutableStateOf(false)
         private set
 
+    private var verticalSwipeDelta = 0f
+
     private val touchSlop = with(density) {
         50.dp.toPx()
     }
@@ -419,55 +496,6 @@ internal class PagerScreenState(
         accumulatedDragOffset = Offset.Zero
 
         drag = Drag.None
-    }
-
-    private fun resetIdleDrag() {
-        if (overlayImageBitmap == null && (drag == Drag.End || drag == Drag.Cancel)) {
-            updateDrag(Drag.None)
-        }
-    }
-
-    private fun showOverlay(
-        imageBitmap: ImageBitmap?,
-        intOffset: IntOffset,
-        intSize: IntSize,
-        newSharedElementKey: SharedElementKey,
-        onWithoutOverlay: (() -> Unit)? = null,
-        onShowOverlay: () -> Unit,
-    ): Boolean = when {
-        lockMovement -> {
-            onWithoutOverlay?.invoke()
-            resetIdleDrag()
-            false
-        }
-
-        drag == Drag.Cancel -> {
-            resetIdleDrag()
-            false
-        }
-
-        drag == Drag.End || imageBitmap == null -> {
-            onWithoutOverlay?.invoke()
-            resetIdleDrag()
-            false
-        }
-
-        else -> {
-            overlayImageBitmap = imageBitmap
-
-            overlayIntOffset = if (drag == Drag.Start || drag == Drag.Dragging) {
-                intOffset + accumulatedDragOffset.round()
-            } else {
-                intOffset
-            }
-
-            overlayIntSize = intSize
-
-            sharedElementKey = newSharedElementKey
-
-            onShowOverlay()
-            true
-        }
     }
 
     fun dismissGridItemMenu() {
@@ -805,88 +833,6 @@ internal class PagerScreenState(
             PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
                 pinItemRequest.handleRequestTypeShortcut()
             }
-        }
-    }
-
-    private suspend fun PinItemRequest.handleRequestTypeShortcut() {
-        val shortcutInfo = shortcutInfo ?: return
-
-        val serialNumber =
-            androidUserManagerWrapper.getSerialNumberForUser(shortcutInfo.userHandle)
-
-        val icon = androidLauncherAppsWrapper.getShortcutBadgedIconByteArray(
-            shortcutInfo = shortcutInfo,
-            density = 0,
-        )
-
-        onGetPinGridItem(
-            PinItemRequestType.ShortcutInfo(
-                serialNumber = serialNumber,
-                shortcutId = shortcutInfo.id,
-                packageName = shortcutInfo.`package`,
-                shortLabel = shortcutInfo.shortLabel.toString(),
-                longLabel = shortcutInfo.longLabel.toString(),
-                isEnabled = shortcutInfo.isEnabled,
-                disabledMessage = shortcutInfo.disabledMessage?.toString(),
-                icon = icon,
-            ),
-        )
-    }
-
-    private suspend fun PinItemRequest.handleAppWidgetRequestType() {
-        val appWidgetProviderInfo = getAppWidgetProviderInfo(context) ?: return
-
-        val componentName = appWidgetProviderInfo.provider.flattenToString()
-
-        val serialNumber = androidUserManagerWrapper.getSerialNumberForUser(
-            appWidgetProviderInfo.profile,
-        )
-
-        val preview = androidAppWidgetManagerWrapper.loadPreviewImageByteArray(
-            appWidgetProviderInfo = appWidgetProviderInfo,
-            density = 0,
-        )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            onGetPinGridItem(
-                PinItemRequestType.Widget(
-                    appWidgetId = 0,
-                    componentName = componentName,
-                    packageName = appWidgetProviderInfo.provider.packageName,
-                    serialNumber = serialNumber,
-                    configure = appWidgetProviderInfo.configure?.flattenToString(),
-                    minWidth = appWidgetProviderInfo.minWidth,
-                    minHeight = appWidgetProviderInfo.minHeight,
-                    resizeMode = appWidgetProviderInfo.resizeMode,
-                    minResizeWidth = appWidgetProviderInfo.minResizeWidth,
-                    minResizeHeight = appWidgetProviderInfo.minResizeHeight,
-                    maxResizeWidth = appWidgetProviderInfo.maxResizeWidth,
-                    maxResizeHeight = appWidgetProviderInfo.maxResizeHeight,
-                    targetCellHeight = appWidgetProviderInfo.targetCellHeight,
-                    targetCellWidth = appWidgetProviderInfo.targetCellWidth,
-                    preview = preview,
-                ),
-            )
-        } else {
-            onGetPinGridItem(
-                PinItemRequestType.Widget(
-                    appWidgetId = 0,
-                    componentName = componentName,
-                    packageName = appWidgetProviderInfo.provider.packageName,
-                    serialNumber = serialNumber,
-                    configure = appWidgetProviderInfo.configure?.flattenToString(),
-                    minWidth = appWidgetProviderInfo.minWidth,
-                    minHeight = appWidgetProviderInfo.minHeight,
-                    resizeMode = appWidgetProviderInfo.resizeMode,
-                    minResizeWidth = appWidgetProviderInfo.minResizeWidth,
-                    minResizeHeight = appWidgetProviderInfo.minResizeHeight,
-                    maxResizeWidth = 0,
-                    maxResizeHeight = 0,
-                    targetCellHeight = 0,
-                    targetCellWidth = 0,
-                    preview = preview,
-                ),
-            )
         }
     }
 
@@ -1754,81 +1700,135 @@ internal class PagerScreenState(
             movingGridItem,
         )
     }
-}
 
-@Composable
-internal fun rememberPagerScreenState(
-    // Settings
-    gestureSettings: GestureSettings,
-    wallpaperScroll: Boolean,
-    lockMovement: Boolean,
-    pageCount: Int,
-    infiniteScroll: Boolean,
-    initialPage: Int,
-    dockInfiniteScroll: Boolean,
-    dockInitialPage: Int,
-    dockPageCount: Int,
-    // Dimensions
-    screenHeight: Int,
-    // Callbacks
-    onGetPinGridItem: (PinItemRequestType) -> Unit,
-    onResetPinGridItem: () -> Unit,
-): PagerScreenState {
-    val scope = rememberCoroutineScope()
+    private fun resetIdleDrag() {
+        if (overlayImageBitmap == null && (drag == Drag.End || drag == Drag.Cancel)) {
+            updateDrag(Drag.None)
+        }
+    }
 
-    val context = LocalContext.current
+    private fun showOverlay(
+        imageBitmap: ImageBitmap?,
+        intOffset: IntOffset,
+        intSize: IntSize,
+        newSharedElementKey: SharedElementKey,
+        onWithoutOverlay: (() -> Unit)? = null,
+        onShowOverlay: () -> Unit,
+    ): Boolean = when {
+        lockMovement -> {
+            onWithoutOverlay?.invoke()
+            resetIdleDrag()
+            false
+        }
 
-    val androidAppWidgetManagerWrapper = LocalAppWidgetManager.current
+        drag == Drag.Cancel -> {
+            resetIdleDrag()
+            false
+        }
 
-    val androidLauncherAppsWrapper = LocalLauncherApps.current
+        drag == Drag.End || imageBitmap == null -> {
+            onWithoutOverlay?.invoke()
+            resetIdleDrag()
+            false
+        }
 
-    val androidWallpaperManagerWrapper = LocalWallpaperManager.current
+        else -> {
+            overlayImageBitmap = imageBitmap
 
-    val density = LocalDensity.current
+            overlayIntOffset = if (drag == Drag.Start || drag == Drag.Dragging) {
+                intOffset + accumulatedDragOffset.round()
+            } else {
+                intOffset
+            }
 
-    val androidUserManagerWrapper = LocalUserManager.current
+            overlayIntSize = intSize
 
-    val pinItemRequestWrapper = LocalPinItemRequest.current
+            sharedElementKey = newSharedElementKey
 
-    val androidStatusBarManagerWrapper = LocalStatusBarManager.current
+            onShowOverlay()
+            true
+        }
+    }
 
-    val onRecordAppLaunch = LocalRecordAppLaunch.current
+    private suspend fun PinItemRequest.handleRequestTypeShortcut() {
+        val shortcutInfo = shortcutInfo ?: return
 
-    return remember(
-        screenHeight,
-        gestureSettings,
-        wallpaperScroll,
-        lockMovement,
-        pageCount,
-        infiniteScroll,
-        initialPage,
-        dockInfiniteScroll,
-        dockInitialPage,
-        dockPageCount,
-    ) {
-        PagerScreenState(
-            density = density,
-            screenHeight = screenHeight,
-            androidAppWidgetManagerWrapper = androidAppWidgetManagerWrapper,
-            androidLauncherAppsWrapper = androidLauncherAppsWrapper,
-            androidStatusBarManagerWrapper = androidStatusBarManagerWrapper,
-            scope = scope,
-            context = context,
-            androidUserManagerWrapper = androidUserManagerWrapper,
-            pinItemRequestWrapper = pinItemRequestWrapper,
-            gestureSettings = gestureSettings,
-            wallpaperScroll = wallpaperScroll,
-            lockMovement = lockMovement,
-            pageCount = pageCount,
-            infiniteScroll = infiniteScroll,
-            initialPage = initialPage,
-            dockInfiniteScroll = dockInfiniteScroll,
-            dockInitialPage = dockInitialPage,
-            dockPageCount = dockPageCount,
-            androidWallpaperManagerWrapper = androidWallpaperManagerWrapper,
-            onGetPinGridItem = onGetPinGridItem,
-            onResetPinGridItem = onResetPinGridItem,
-            onRecordAppLaunch = onRecordAppLaunch,
+        val serialNumber =
+            androidUserManagerWrapper.getSerialNumberForUser(shortcutInfo.userHandle)
+
+        val icon = androidLauncherAppsWrapper.getShortcutBadgedIconByteArray(
+            shortcutInfo = shortcutInfo,
+            density = 0,
         )
+
+        onGetPinGridItem(
+            PinItemRequestType.ShortcutInfo(
+                serialNumber = serialNumber,
+                shortcutId = shortcutInfo.id,
+                packageName = shortcutInfo.`package`,
+                shortLabel = shortcutInfo.shortLabel.toString(),
+                longLabel = shortcutInfo.longLabel.toString(),
+                isEnabled = shortcutInfo.isEnabled,
+                disabledMessage = shortcutInfo.disabledMessage?.toString(),
+                icon = icon,
+            ),
+        )
+    }
+
+    private suspend fun PinItemRequest.handleAppWidgetRequestType() {
+        val appWidgetProviderInfo = getAppWidgetProviderInfo(context) ?: return
+
+        val componentName = appWidgetProviderInfo.provider.flattenToString()
+
+        val serialNumber = androidUserManagerWrapper.getSerialNumberForUser(
+            appWidgetProviderInfo.profile,
+        )
+
+        val preview = androidAppWidgetManagerWrapper.loadPreviewImageByteArray(
+            appWidgetProviderInfo = appWidgetProviderInfo,
+            density = 0,
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            onGetPinGridItem(
+                PinItemRequestType.Widget(
+                    appWidgetId = 0,
+                    componentName = componentName,
+                    packageName = appWidgetProviderInfo.provider.packageName,
+                    serialNumber = serialNumber,
+                    configure = appWidgetProviderInfo.configure?.flattenToString(),
+                    minWidth = appWidgetProviderInfo.minWidth,
+                    minHeight = appWidgetProviderInfo.minHeight,
+                    resizeMode = appWidgetProviderInfo.resizeMode,
+                    minResizeWidth = appWidgetProviderInfo.minResizeWidth,
+                    minResizeHeight = appWidgetProviderInfo.minResizeHeight,
+                    maxResizeWidth = appWidgetProviderInfo.maxResizeWidth,
+                    maxResizeHeight = appWidgetProviderInfo.maxResizeHeight,
+                    targetCellHeight = appWidgetProviderInfo.targetCellHeight,
+                    targetCellWidth = appWidgetProviderInfo.targetCellWidth,
+                    preview = preview,
+                ),
+            )
+        } else {
+            onGetPinGridItem(
+                PinItemRequestType.Widget(
+                    appWidgetId = 0,
+                    componentName = componentName,
+                    packageName = appWidgetProviderInfo.provider.packageName,
+                    serialNumber = serialNumber,
+                    configure = appWidgetProviderInfo.configure?.flattenToString(),
+                    minWidth = appWidgetProviderInfo.minWidth,
+                    minHeight = appWidgetProviderInfo.minHeight,
+                    resizeMode = appWidgetProviderInfo.resizeMode,
+                    minResizeWidth = appWidgetProviderInfo.minResizeWidth,
+                    minResizeHeight = appWidgetProviderInfo.minResizeHeight,
+                    maxResizeWidth = 0,
+                    maxResizeHeight = 0,
+                    targetCellHeight = 0,
+                    targetCellWidth = 0,
+                    preview = preview,
+                ),
+            )
+        }
     }
 }

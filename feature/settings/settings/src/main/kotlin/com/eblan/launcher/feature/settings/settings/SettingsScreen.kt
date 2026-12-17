@@ -76,6 +76,7 @@ internal fun SettingsRoute(
     onGeneral: () -> Unit,
     onGestures: () -> Unit,
     onHome: () -> Unit,
+    onIcons: () -> Unit,
     onFolder: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -90,6 +91,7 @@ internal fun SettingsRoute(
         onGeneral = onGeneral,
         onGestures = onGestures,
         onHome = onHome,
+        onIcons = onIcons,
         onFolder = onFolder,
         onSearch = onSearch,
     )
@@ -108,6 +110,7 @@ internal fun SettingsScreen(
     onGeneral: () -> Unit,
     onGestures: () -> Unit,
     onHome: () -> Unit,
+    onIcons: () -> Unit,
     onFolder: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -198,6 +201,17 @@ internal fun SettingsScreen(
                     shape = if (!isDefaultLauncher) EblanShapes.middle else EblanShapes.first,
                     // Action
                     onClick = onGeneral,
+                )
+
+                SettingsRowItem(
+                    // Content
+                    title = stringResource(commonR.string.icons),
+                    subtitle = stringResource(R.string.icons_subtitle),
+                    imageVector = EblanLauncherIcons.Image,
+                    // Appearance
+                    shape = EblanShapes.middle,
+                    // Action
+                    onClick = onIcons,
                 )
 
                 SettingsRowItem(

@@ -74,7 +74,7 @@ sealed interface PinItemRequestType {
             result = 31 * result + targetCellWidth
             result = 31 * result + componentName.hashCode()
             result = 31 * result + packageName.hashCode()
-            result = 31 * result + (configure?.hashCode() ?: 0)
+            result = 31 * result + configure.hashCode()
             result = 31 * result + (preview?.contentHashCode() ?: 0)
             return result
         }
@@ -115,7 +115,7 @@ sealed interface PinItemRequestType {
             result = 31 * result + packageName.hashCode()
             result = 31 * result + shortLabel.hashCode()
             result = 31 * result + longLabel.hashCode()
-            result = 31 * result + (disabledMessage?.hashCode() ?: 0)
+            result = 31 * result + disabledMessage.hashCode()
             result = 31 * result + (icon?.contentHashCode() ?: 0)
             return result
         }

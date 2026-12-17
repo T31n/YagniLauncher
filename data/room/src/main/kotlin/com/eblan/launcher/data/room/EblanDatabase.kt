@@ -23,6 +23,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import com.eblan.launcher.data.room.dao.AiIconsDao
 import com.eblan.launcher.data.room.dao.ApplicationInfoGridItemDao
 import com.eblan.launcher.data.room.dao.EblanAppWidgetProviderInfoDao
 import com.eblan.launcher.data.room.dao.EblanApplicationInfoDao
@@ -39,6 +40,7 @@ import com.eblan.launcher.data.room.dao.SearchHistoryDao
 import com.eblan.launcher.data.room.dao.ShortcutConfigGridItemDao
 import com.eblan.launcher.data.room.dao.ShortcutInfoGridItemDao
 import com.eblan.launcher.data.room.dao.WidgetGridItemDao
+import com.eblan.launcher.data.room.entity.AiIconsEntity
 import com.eblan.launcher.data.room.entity.ApplicationInfoGridItemEntity
 import com.eblan.launcher.data.room.entity.EblanAppWidgetProviderInfoEntity
 import com.eblan.launcher.data.room.entity.EblanApplicationInfoEntity
@@ -82,6 +84,7 @@ import com.eblan.launcher.data.room.migration.Migration24To25
         FolderEblanApplicationInfoEntity::class,
         SearchHistoryEntity::class,
         RecentEblanApplicationInfoEntity::class,
+        AiIconsEntity::class,
     ],
     version = EblanDatabase.DATABASE_VERSION,
     exportSchema = true,
@@ -116,6 +119,10 @@ import com.eblan.launcher.data.room.migration.Migration24To25
         AutoMigration(
             from = 25,
             to = 26,
+        ),
+        AutoMigration(
+            from = 26,
+            to = 27,
         ),
     ],
 )
@@ -152,12 +159,14 @@ internal abstract class EblanDatabase : RoomDatabase() {
 
     abstract fun recentEblanApplicationInfoDao(): RecentEblanApplicationInfoDao
 
+    abstract fun aiIconsDao(): AiIconsDao
+
     companion object {
-        const val DATABASE_NAME = "Eblan.db"
+        const val DATABASE_VERSION = 27
 
-        const val DATABASE_VERSION = 26
+        private const val DATABASE_NAME = "Eblan.db"
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+        private val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             Migration18To19(),
             Migration19To20(),
             Migration20To21(),
@@ -167,7 +176,7 @@ internal abstract class EblanDatabase : RoomDatabase() {
             Migration24To25(),
         )
 
-        val DESTRUCTIVE_MIGRATION_START_VERSIONS: IntArray = (1..17).toList().toIntArray()
+        private val DESTRUCTIVE_MIGRATION_START_VERSIONS: IntArray = (1..17).toList().toIntArray()
 
         fun create(
             context: Context,

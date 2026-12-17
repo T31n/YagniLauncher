@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network
+package com.eblan.launcher.data.network.aiorganizer
 
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.organizer.AiOrganizerNetworkResult

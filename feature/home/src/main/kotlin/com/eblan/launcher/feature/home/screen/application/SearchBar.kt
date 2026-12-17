@@ -26,7 +26,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
@@ -45,7 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
@@ -53,7 +50,6 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.model.SearchScreenSharedBoundsKey
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
 import com.eblan.launcher.feature.home.util.getBackgroundColor
-import com.eblan.launcher.common.R as commonR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +60,6 @@ internal fun ApplicationSearchBar(
     sharedBoundsEnabled: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
-    enableAiOrganizer: Boolean,
     // Appearance
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
@@ -74,7 +69,6 @@ internal fun ApplicationSearchBar(
     modifier: Modifier = Modifier,
     // Callbacks
     onTapSearchBar: () -> Unit,
-    onTapAiOrganizer: () -> Unit,
 ) {
     val containerColor = getBackgroundColor(
         backgroundColor = backgroundColor,
@@ -128,53 +122,29 @@ internal fun ApplicationSearchBar(
                 Modifier
             }
 
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = sharedBoundsModifier.fillMaxSize(),
+                onClick = {
+                    if (!isVisibleOverlay) {
+                        onTapSearchBar()
+                    }
+                },
+                shape = searchBarShape,
+                color = containerColor,
+                contentColor = contentColor,
             ) {
-                Surface(
-                    modifier = sharedBoundsModifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    onClick = {
-                        if (!isVisibleOverlay) {
-                            onTapSearchBar()
-                        }
-                    },
-                    shape = searchBarShape,
-                    color = containerColor,
-                    contentColor = contentColor,
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = EblanSpacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = EblanSpacing.medium),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
-                    ) {
-                        Icon(
-                            imageVector = EblanLauncherIcons.Search,
-                            contentDescription = null,
-                            tint = contentColor,
-                        )
-                    }
-                }
-
-                if (enableAiOrganizer) {
-                    IconButton(
-                        onClick = {
-                            if (!isVisibleOverlay) {
-                                onTapAiOrganizer()
-                            }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = EblanLauncherIcons.AutoAwesome,
-                            contentDescription = stringResource(commonR.string.ai_organizer),
-                            tint = contentColor,
-                        )
-                    }
+                    Icon(
+                        imageVector = EblanLauncherIcons.Search,
+                        contentDescription = null,
+                        tint = contentColor,
+                    )
                 }
             }
         }

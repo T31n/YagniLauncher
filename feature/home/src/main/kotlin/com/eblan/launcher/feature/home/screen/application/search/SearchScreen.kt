@@ -145,6 +145,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
+import kotlin.time.Duration.Companion.seconds
 import com.eblan.launcher.common.R as commonR
 
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
@@ -623,6 +624,452 @@ internal fun SearchScreen(
                         },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchSectionHeader(
+    title: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title,
+        color = color,
+        style = MaterialTheme.typography.titleSmall,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = EblanSpacing.large,
+                top = EblanSpacing.large,
+                end = EblanSpacing.large,
+                bottom = EblanSpacing.small,
+            ),
+    )
+}
+
+@Composable
+private fun SearchShortcutRowItem(
+    searchShortcutItem: SearchShortcutItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: (Rect) -> Unit,
+) {
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
+    val eblanShortcutInfo = searchShortcutItem.eblanShortcutInfo
+    val icon = eblanShortcutInfo.icon ?: searchShortcutItem.eblanApplicationInfoIcon
+    val label = eblanShortcutInfo.shortLabel.ifBlank { eblanShortcutInfo.longLabel }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .captureLayoutCoordinates(coordinatesHolder),
+        shape = shape,
+        onClick = { onClick(coordinatesHolder.boundsInRootOrEmpty()) },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = EblanSpacing.large,
+                    vertical = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                AsyncImage(
+                    model = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = EblanLauncherIcons.Shortcut,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Text(
+                    text = searchShortcutItem.eblanApplicationInfoLabel,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchContactRowItem(
+    searchContactItem: SearchContactItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onCall: (String) -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val initial = searchContactItem.displayName
+        .firstOrNull { currentChar -> currentChar.isLetterOrDigit() }
+        ?.uppercaseChar()
+    val phoneNumber = searchContactItem.phoneNumber
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = EblanSpacing.large,
+                    top = EblanSpacing.medium,
+                    end = if (phoneNumber != null) {
+                        EblanSpacing.small
+                    } else {
+                        EblanSpacing.large
+                    },
+                    bottom = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (initial != null) {
+                        Text(
+                            text = initial.toString(),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = EblanLauncherIcons.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+
+                    if (searchContactItem.photoUri != null) {
+                        AsyncImage(
+                            model = searchContactItem.photoUri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = searchContactItem.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (phoneNumber != null) {
+                    Text(
+                        text = phoneNumber,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            if (phoneNumber != null) {
+                IconButton(
+                    onClick = { onCall(phoneNumber) },
+                ) {
+                    Icon(
+                        imageVector = EblanLauncherIcons.Call,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                IconButton(
+                    onClick = { onMessage(phoneNumber) },
+                ) {
+                    Icon(
+                        imageVector = EblanLauncherIcons.Message,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchFileRowItem(
+    searchFileItem: SearchFileItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val metadata = remember(
+        key1 = searchFileItem.sizeBytes,
+        key2 = searchFileItem.dateModifiedSeconds,
+    ) {
+        buildList {
+            if (searchFileItem.sizeBytes > 0L) {
+                add(Formatter.formatShortFileSize(context, searchFileItem.sizeBytes))
+            }
+            if (searchFileItem.dateModifiedSeconds > 0L) {
+                add(
+                    DateUtils.formatDateTime(
+                        context,
+                        searchFileItem.dateModifiedSeconds.seconds.inWholeMilliseconds,
+                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+                    ),
+                )
+            }
+        }.joinToString(separator = " · ")
+    }
+
+    val iconVector = when (searchFileItem.searchFileType) {
+        SearchFileType.Image -> EblanLauncherIcons.Image
+        SearchFileType.Video -> EblanLauncherIcons.VideoFile
+        SearchFileType.Audio -> EblanLauncherIcons.AudioFile
+        SearchFileType.Document -> EblanLauncherIcons.Description
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = EblanSpacing.large,
+                    vertical = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+
+                    if (searchFileItem.searchFileType == SearchFileType.Image) {
+                        AsyncImage(
+                            model = searchFileItem.contentUri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = searchFileItem.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (metadata.isNotEmpty()) {
+                    Text(
+                        text = metadata,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchAndroidSettingRowItem(
+    searchAndroidSettingItem: SearchAndroidSettingItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = EblanSpacing.large,
+                    vertical = EblanSpacing.medium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = EblanLauncherIcons.Settings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Text(
+                text = searchAndroidSettingItem.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchWebSuggestionRowItem(
+    searchWebSuggestionItem: SearchWebSuggestionItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onInsertSuggestion: () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = EblanSpacing.large,
+                    top = EblanSpacing.small,
+                    end = EblanSpacing.small,
+                    bottom = EblanSpacing.small,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = EblanLauncherIcons.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Text(
+                text = searchWebSuggestionItem.suggestion,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+
+            IconButton(onClick = onInsertSuggestion) {
+                Icon(
+                    imageVector = EblanLauncherIcons.NorthWest,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHistoryRowItem(
+    searchHistoryItem: SearchHistoryItem,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = EblanSpacing.large,
+                    top = EblanSpacing.small,
+                    end = EblanSpacing.small,
+                    bottom = EblanSpacing.small,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = EblanLauncherIcons.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.width(EblanSpacing.large))
+
+            Text(
+                text = searchHistoryItem.query,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = EblanLauncherIcons.Close,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -1219,452 +1666,6 @@ private fun getSearchSectionItemShape(
     index == 0 -> EblanShapes.first
     index == itemCount - 1 -> EblanShapes.last
     else -> EblanShapes.middle
-}
-
-@Composable
-private fun SearchSectionHeader(
-    title: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = title,
-        color = color,
-        style = MaterialTheme.typography.titleSmall,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = EblanSpacing.large,
-                top = EblanSpacing.large,
-                end = EblanSpacing.large,
-                bottom = EblanSpacing.small,
-            ),
-    )
-}
-
-@Composable
-private fun SearchShortcutRowItem(
-    searchShortcutItem: SearchShortcutItem,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: (Rect) -> Unit,
-) {
-    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
-    val eblanShortcutInfo = searchShortcutItem.eblanShortcutInfo
-    val icon = eblanShortcutInfo.icon ?: searchShortcutItem.eblanApplicationInfoIcon
-    val label = eblanShortcutInfo.shortLabel.ifBlank { eblanShortcutInfo.longLabel }
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .captureLayoutCoordinates(coordinatesHolder),
-        shape = shape,
-        onClick = { onClick(coordinatesHolder.boundsInRootOrEmpty()) },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = EblanSpacing.large,
-                    vertical = EblanSpacing.medium,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                AsyncImage(
-                    model = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = EblanLauncherIcons.Shortcut,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                )
-            }
-
-            Spacer(modifier = Modifier.width(EblanSpacing.large))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                Text(
-                    text = searchShortcutItem.eblanApplicationInfoLabel,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchContactRowItem(
-    searchContactItem: SearchContactItem,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onCall: (String) -> Unit,
-    onMessage: (String) -> Unit,
-) {
-    val initial = searchContactItem.displayName
-        .firstOrNull { currentChar -> currentChar.isLetterOrDigit() }
-        ?.uppercaseChar()
-    val phoneNumber = searchContactItem.phoneNumber
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = EblanSpacing.large,
-                    top = EblanSpacing.medium,
-                    end = if (phoneNumber != null) {
-                        EblanSpacing.small
-                    } else {
-                        EblanSpacing.large
-                    },
-                    bottom = EblanSpacing.medium,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (initial != null) {
-                        Text(
-                            text = initial.toString(),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = EblanLauncherIcons.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-
-                    if (searchContactItem.photoUri != null) {
-                        AsyncImage(
-                            model = searchContactItem.photoUri,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape),
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(EblanSpacing.large))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = searchContactItem.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (phoneNumber != null) {
-                    Text(
-                        text = phoneNumber,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            if (phoneNumber != null) {
-                IconButton(
-                    onClick = { onCall(phoneNumber) },
-                ) {
-                    Icon(
-                        imageVector = EblanLauncherIcons.Call,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                IconButton(
-                    onClick = { onMessage(phoneNumber) },
-                ) {
-                    Icon(
-                        imageVector = EblanLauncherIcons.Message,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchFileRowItem(
-    searchFileItem: SearchFileItem,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    val metadata = remember(
-        key1 = searchFileItem.sizeBytes,
-        key2 = searchFileItem.dateModifiedSeconds,
-    ) {
-        buildList {
-            if (searchFileItem.sizeBytes > 0L) {
-                add(Formatter.formatShortFileSize(context, searchFileItem.sizeBytes))
-            }
-            if (searchFileItem.dateModifiedSeconds > 0L) {
-                add(
-                    DateUtils.formatDateTime(
-                        context,
-                        searchFileItem.dateModifiedSeconds * 1_000L,
-                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
-                    ),
-                )
-            }
-        }.joinToString(separator = " · ")
-    }
-
-    val iconVector = when (searchFileItem.searchFileType) {
-        SearchFileType.Image -> EblanLauncherIcons.Image
-        SearchFileType.Video -> EblanLauncherIcons.VideoFile
-        SearchFileType.Audio -> EblanLauncherIcons.AudioFile
-        SearchFileType.Document -> EblanLauncherIcons.Description
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = EblanSpacing.large,
-                    vertical = EblanSpacing.medium,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = iconVector,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-
-                    if (searchFileItem.searchFileType == SearchFileType.Image) {
-                        AsyncImage(
-                            model = searchFileItem.contentUri,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(8.dp)),
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(EblanSpacing.large))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = searchFileItem.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (metadata.isNotEmpty()) {
-                    Text(
-                        text = metadata,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchAndroidSettingRowItem(
-    searchAndroidSettingItem: SearchAndroidSettingItem,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = EblanSpacing.large,
-                    vertical = EblanSpacing.medium,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = EblanLauncherIcons.Settings,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(EblanSpacing.large))
-
-            Text(
-                text = searchAndroidSettingItem.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SearchWebSuggestionRowItem(
-    searchWebSuggestionItem: SearchWebSuggestionItem,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onInsertSuggestion: () -> Unit,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = EblanSpacing.large,
-                    top = EblanSpacing.small,
-                    end = EblanSpacing.small,
-                    bottom = EblanSpacing.small,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = EblanLauncherIcons.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.width(EblanSpacing.large))
-
-            Text(
-                text = searchWebSuggestionItem.suggestion,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-
-            IconButton(onClick = onInsertSuggestion) {
-                Icon(
-                    imageVector = EblanLauncherIcons.NorthWest,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchHistoryRowItem(
-    searchHistoryItem: SearchHistoryItem,
-    shape: Shape,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = EblanSpacing.large,
-                    top = EblanSpacing.small,
-                    end = EblanSpacing.small,
-                    bottom = EblanSpacing.small,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = EblanLauncherIcons.History,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.width(EblanSpacing.large))
-
-            Text(
-                text = searchHistoryItem.query,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = EblanLauncherIcons.Close,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
 
 private fun launchTopSearchResult(

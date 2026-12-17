@@ -364,9 +364,6 @@ class GetSearchAppsAndShortcutsUseCaseTest {
                 systemBarsTheme = Theme.System,
                 colorSource = ColorSource.None,
                 customSeedColor = 0,
-                iconPackPackageName = "",
-                iconTint = false,
-                iconShape = IconShape.None,
             ),
             experimentalSettings = ExperimentalSettings(
                 syncData = false,
@@ -575,6 +572,8 @@ class GetSearchAppsAndShortcutsUseCaseTest {
             name: String,
             byteArray: ByteArray,
         ): String? = null
+
+        override suspend fun deleteDirectory(directory: File): Boolean = true
     }
 
     private class FakeIconKeyGenerator : IconKeyGenerator {
@@ -594,12 +593,12 @@ class GetSearchAppsAndShortcutsUseCaseTest {
         override suspend fun getHashedName(name: String): String = name
     }
 
-    companion object {
-        private val ZERO_SIMILARITY = object : JaroWinklerSimilarityWrapper {
+    private companion object {
+        val ZERO_SIMILARITY = object : JaroWinklerSimilarityWrapper {
             override suspend fun apply(left: CharSequence, right: CharSequence): Double = 0.0
         }
 
-        private val PERSONAL_USER = EblanUser(
+        val PERSONAL_USER = EblanUser(
             serialNumber = 0L,
             eblanUserType = EblanUserType.Personal,
             isPrivateSpaceEntryPointHidden = false,
@@ -607,7 +606,7 @@ class GetSearchAppsAndShortcutsUseCaseTest {
             isQuietModeEnabled = false,
         )
 
-        private val WORK_USER = EblanUser(
+        val WORK_USER = EblanUser(
             serialNumber = 1L,
             eblanUserType = EblanUserType.Work,
             isPrivateSpaceEntryPointHidden = false,
@@ -615,7 +614,7 @@ class GetSearchAppsAndShortcutsUseCaseTest {
             isQuietModeEnabled = false,
         )
 
-        private val PRIVATE_USER = EblanUser(
+        val PRIVATE_USER = EblanUser(
             serialNumber = 2L,
             eblanUserType = EblanUserType.Private,
             isPrivateSpaceEntryPointHidden = false,
@@ -623,7 +622,7 @@ class GetSearchAppsAndShortcutsUseCaseTest {
             isQuietModeEnabled = false,
         )
 
-        private val PAUSED_WORK_USER = EblanUser(
+        val PAUSED_WORK_USER = EblanUser(
             serialNumber = 3L,
             eblanUserType = EblanUserType.Work,
             isPrivateSpaceEntryPointHidden = false,
@@ -631,7 +630,7 @@ class GetSearchAppsAndShortcutsUseCaseTest {
             isQuietModeEnabled = true,
         )
 
-        private val LOCKED_PRIVATE_USER = EblanUser(
+        val LOCKED_PRIVATE_USER = EblanUser(
             serialNumber = 4L,
             eblanUserType = EblanUserType.Private,
             isPrivateSpaceEntryPointHidden = false,

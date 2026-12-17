@@ -69,6 +69,7 @@ internal class EditApplicationInfoViewModel @Inject constructor(
         EditApplicationInfoUiState.Success(
             eblanApplicationInfo = eblanApplicationInfo,
             generalSettings = userData.generalSettings,
+            iconsSettings = userData.iconsSettings,
         )
     }.onStart {
         getApplicationInfo()

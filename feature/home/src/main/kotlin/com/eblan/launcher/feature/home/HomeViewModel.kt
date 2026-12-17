@@ -31,14 +31,12 @@ import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridIt
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.home.PageItem
 import com.eblan.launcher.domain.model.launcherapps.PinItemRequestType
-import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.search.SearchAndroidSettingItem
 import com.eblan.launcher.domain.model.search.SearchContactItem
 import com.eblan.launcher.domain.model.search.SearchFileItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
-import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
@@ -68,10 +66,6 @@ import com.eblan.launcher.domain.usecase.launcherapps.ChangePackageUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.ChangeShortcutsUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.RemovePackageUseCase
 import com.eblan.launcher.domain.usecase.launcherapps.SyncDataUseCase
-import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUseCase
-import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCase
-import com.eblan.launcher.domain.usecase.organizer.ClearAppDrawerOrganizationUseCase
-import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.page.CachePageItemsUseCase
 import com.eblan.launcher.domain.usecase.page.UpdatePageItemsUseCase
 import com.eblan.launcher.domain.usecase.pin.GetPinGridItemUseCase
@@ -80,13 +74,10 @@ import com.eblan.launcher.domain.usecase.search.GetSearchAppsAndShortcutsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchWebSuggestionItemsUseCase
 import com.eblan.launcher.domain.usecase.search.GetSearchZeroStateUseCase
 import com.eblan.launcher.domain.usecase.search.SaveSearchHistoryUseCase
-import com.eblan.launcher.feature.home.model.AiOrganizerFailedAction
-import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.HomeUiState
 import com.eblan.launcher.feature.home.model.Screen
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -144,10 +135,6 @@ internal class HomeViewModel @Inject constructor(
     private val getRecursiveFolderEblanApplicationInfosUseCase: GetRecursiveFolderEblanApplicationInfosUseCase,
     private val deleteFolderEblanApplicationInfoGridItemsUseCase: DeleteFolderEblanApplicationInfoGridItemsUseCase,
     private val cleanupFolderGridItemsUseCase: CleanupFolderGridItemsUseCase,
-    private val generateAppOrganizationPlanUseCase: GenerateAppOrganizationPlanUseCase,
-    private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
-    private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
-    private val clearAppDrawerOrganizationUseCase: ClearAppDrawerOrganizationUseCase,
 ) : ViewModel() {
     val homeUiState = getHomeDataUseCase().map(HomeUiState::Success).stateIn(
         scope = viewModelScope,
@@ -163,8 +150,6 @@ internal class HomeViewModel @Inject constructor(
 
     private val _pageItems = MutableStateFlow<List<PageItem>?>(null)
     val pageItems = _pageItems.asStateFlow()
-
-    private var moveGridItemJob: Job? = null
 
     private val _pinGridItem = MutableStateFlow<GridItem?>(null)
     val pinGridItem = _pinGridItem.asStateFlow()
@@ -293,13 +278,6 @@ internal class HomeViewModel @Inject constructor(
         initialValue = emptyList(),
     )
 
-    private var syncDataJob: Job? = null
-    private var localSearchJob: Job? = null
-    private var packageRemovedJob: Job? = null
-    private var packageAddedJob: Job? = null
-    private var packageChangedJob: Job? = null
-    private var shortcutsChangedJob: Job? = null
-
     private val _folderGridItemEntries = MutableStateFlow<List<FolderEntry>>(emptyList())
     val folderGridItemEntries = combine(
         _folderGridItemEntries,
@@ -373,12 +351,13 @@ internal class HomeViewModel @Inject constructor(
     val moveFolderEblanApplicationInfoGridItemResult =
         _moveFolderEblanApplicationInfoGridItemResult.asStateFlow()
 
-    private val _aiOrganizerUiState = MutableStateFlow<AiOrganizerUiState>(AiOrganizerUiState.Idle)
-    val aiOrganizerUiState = _aiOrganizerUiState.asStateFlow()
-
-    private var aiOrganizerGenerateJob: Job? = null
-
-    private var aiOrganizerApplyJob: Job? = null
+    private var moveGridItemJob: Job? = null
+    private var syncDataJob: Job? = null
+    private var localSearchJob: Job? = null
+    private var packageRemovedJob: Job? = null
+    private var packageAddedJob: Job? = null
+    private var packageChangedJob: Job? = null
+    private var shortcutsChangedJob: Job? = null
 
     fun moveGridItem(
         movingGridItem: GridItem,
@@ -1173,129 +1152,6 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    fun generateAppOrganizationPlan(
-        aiOrganizerSettings: AiOrganizerSettings,
-        prompt: String,
-        onlyUnorganized: Boolean,
-        reuseExistingGroups: Boolean,
-    ) {
-        if (aiOrganizerApplyJob?.isActive == true) return
-
-        aiOrganizerGenerateJob?.cancel()
-        aiOrganizerGenerateJob = viewModelScope.launch {
-            _aiOrganizerUiState.update {
-                AiOrganizerUiState.Generating(
-                    currentBatch = 1,
-                    totalBatches = 1,
-                )
-            }
-
-            val generateOrganizationPlanResult = generateAppOrganizationPlanUseCase(
-                aiOrganizerSettings = aiOrganizerSettings,
-                prompt = prompt,
-                onlyUnorganized = onlyUnorganized,
-                reuseExistingGroups = reuseExistingGroups,
-                onBatchProgress = { currentBatch, totalBatches ->
-                    _aiOrganizerUiState.update {
-                        AiOrganizerUiState.Generating(
-                            currentBatch = currentBatch,
-                            totalBatches = totalBatches,
-                        )
-                    }
-                },
-            )
-
-            _aiOrganizerUiState.update {
-                AiOrganizerUiState.Generated(generateOrganizationPlanResult)
-            }
-        }
-    }
-
-    fun cancelAppOrganizationPlan() {
-        aiOrganizerGenerateJob?.cancel()
-        aiOrganizerGenerateJob = null
-
-        if (aiOrganizerApplyJob?.isActive != true) {
-            _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
-        }
-    }
-
-    fun applyAppOrganizationPlan(appOrganizationPlan: AppOrganizationPlan) {
-        launchAiOrganizerMutation(
-            failedAction = AiOrganizerFailedAction.Apply(appOrganizationPlan),
-        ) {
-            when (appOrganizationPlan) {
-                is AppOrganizationPlan.Tags -> {
-                    applyTagOrganizationPlanUseCase(appOrganizationPlan)
-                }
-
-                is AppOrganizationPlan.Folders -> {
-                    applyFolderOrganizationPlanUseCase(appOrganizationPlan)
-                }
-            }
-        }
-    }
-
-    fun resetAppOrganizationPlan() {
-        aiOrganizerGenerateJob?.cancel()
-        aiOrganizerGenerateJob = null
-
-        if (aiOrganizerApplyJob?.isActive != true) {
-            _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
-        }
-    }
-
-    fun clearAppDrawerOrganization(
-        clearTags: Boolean,
-        clearFolders: Boolean,
-    ) {
-        launchAiOrganizerMutation(
-            failedAction = AiOrganizerFailedAction.Clear(
-                clearTags = clearTags,
-                clearFolders = clearFolders,
-            ),
-        ) {
-            clearAppDrawerOrganizationUseCase(
-                clearTags = clearTags,
-                clearFolders = clearFolders,
-            )
-
-            if (clearTags) {
-                _eblanApplicationInfoTagId.update { null }
-            }
-
-            if (clearFolders) {
-                resetFolderEblanApplicationInfoEntries()
-            }
-        }
-    }
-
-    private fun launchAiOrganizerMutation(
-        failedAction: AiOrganizerFailedAction,
-        block: suspend () -> Unit,
-    ) {
-        if (aiOrganizerApplyJob?.isActive == true) return
-
-        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
-            _aiOrganizerUiState.update {
-                AiOrganizerUiState.ApplyFailed(
-                    message = throwable.message.orEmpty(),
-                    failedAction = failedAction,
-                )
-            }
-        }
-
-        aiOrganizerGenerateJob?.cancel()
-        aiOrganizerGenerateJob = null
-        aiOrganizerApplyJob = viewModelScope.launch(exceptionHandler) {
-            _aiOrganizerUiState.update { AiOrganizerUiState.Applying }
-
-            block()
-
-            _aiOrganizerUiState.update { AiOrganizerUiState.Applied }
-        }
-    }
-
     private fun resetGridState() {
         _isVisibleOverlay.update {
             false
@@ -1322,9 +1178,9 @@ internal class HomeViewModel @Inject constructor(
         val searchWebSuggestionItems: List<SearchWebSuggestionItem>,
     )
 
-    companion object {
-        private const val DEFAULT_DELAY = 500L
-        private const val MOVE_DELAY = 50L
-        private const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
+    private companion object {
+        const val DEFAULT_DELAY = 500L
+        const val MOVE_DELAY = 50L
+        const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
     }
 }

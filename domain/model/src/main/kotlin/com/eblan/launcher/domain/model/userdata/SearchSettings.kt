@@ -38,4 +38,10 @@ data class SearchSettings(
     val enableRecentApps: Boolean,
     val enableSearchHistory: Boolean,
     val maxSearchHistoryItems: Int,
-)
+) {
+    companion object {
+        const val MIN_WEB_SUGGESTION_TIMEOUT_MILLIS = 500
+        const val MAX_WEB_SUGGESTION_TIMEOUT_MILLIS = 5_000
+        const val DEFAULT_WEB_SUGGESTION_TIMEOUT_MILLIS = 1_500
+    }
+}

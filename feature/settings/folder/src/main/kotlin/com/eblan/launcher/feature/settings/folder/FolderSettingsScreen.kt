@@ -419,11 +419,6 @@ private fun FolderPreviewStyle.getTitle(): String = when (this) {
     FolderPreviewStyle.Fan -> stringResource(R.string.folder_preview_style_fan)
 }
 
-private val FOLDER_CELL_DIMENSION_RANGE = 40..160
-private const val FOLDER_CELL_DIMENSION_STEP = 4
-private val FOLDER_MAX_GRID_RANGE = 1..10
-private val FOLDER_PREVIEW_GRID_RANGE = 1..5
-
 @Composable
 private fun EditFolderCellDimensionDialog(
     // Dimensions
@@ -653,3 +648,8 @@ private fun EditFolderPreviewGridDialog(
         }
     }
 }
+
+private val FOLDER_CELL_DIMENSION_RANGE = 40..160
+private const val FOLDER_CELL_DIMENSION_STEP = 4
+private val FOLDER_MAX_GRID_RANGE = 1..10
+private val FOLDER_PREVIEW_GRID_RANGE = 1..5

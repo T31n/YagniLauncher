@@ -37,13 +37,15 @@ import com.eblan.launcher.feature.settings.gestures.navigation.gesturesSettingsS
 import com.eblan.launcher.feature.settings.gestures.navigation.navigateToGesturesSettings
 import com.eblan.launcher.feature.settings.home.navigation.homeSettingsScreen
 import com.eblan.launcher.feature.settings.home.navigation.navigateToHomeSettings
+import com.eblan.launcher.feature.settings.icons.navigation.iconsSettingsScreen
+import com.eblan.launcher.feature.settings.icons.navigation.navigateToIconsSettings
 import com.eblan.launcher.feature.settings.search.navigation.navigateToSearchSettings
 import com.eblan.launcher.feature.settings.search.navigation.searchSettingsScreen
 import com.eblan.launcher.feature.settings.settings.navigation.SettingsRouteData
 import com.eblan.launcher.feature.settings.settings.navigation.settingsScreen
 
 @Composable
-fun SettingsNavHost(
+internal fun SettingsNavHost(
     navController: NavHostController,
     onFinish: () -> Unit,
 ) {
@@ -83,11 +85,14 @@ fun SettingsNavHost(
             onGeneral = navController::navigateToGeneralSettings,
             onGestures = navController::navigateToGesturesSettings,
             onHome = navController::navigateToHomeSettings,
+            onIcons = navController::navigateToIconsSettings,
             onFolder = navController::navigateToFolderSettings,
             onSearch = navController::navigateToSearchSettings,
         )
 
         homeSettingsScreen(navController::navigateUp)
+
+        iconsSettingsScreen(navController::navigateUp)
 
         folderSettingsScreen(navController::navigateUp)
 

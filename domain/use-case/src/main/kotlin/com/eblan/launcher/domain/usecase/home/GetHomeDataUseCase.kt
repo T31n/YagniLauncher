@@ -89,7 +89,7 @@ class GetHomeDataUseCase @Inject constructor(
         )
 
         val iconPackFilePaths = getIconPackFilePaths(
-            iconPackPackageName = userData.generalSettings.iconPackPackageName,
+            activeIconSource = userData.iconsSettings.activeIconSource,
             componentNames = gridItems.applicationInfoGridItems.map { currentApplicationInfoGridItem ->
                 currentApplicationInfoGridItem.componentName
             },

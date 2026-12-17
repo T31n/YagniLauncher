@@ -23,15 +23,27 @@ plugins {
 
 android {
     namespace = "com.eblan.launcher.data.network"
+
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
+    }
 }
 
 dependencies {
     // Projects
     implementation(projects.domain.common)
     implementation(projects.domain.model)
+    implementation(projects.domain.platform)
 
     // Libraries
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+
+    // Tests
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

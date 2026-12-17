@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 
 @Module
 @InstallIn(SingletonComponent::class)
-object DispatchersModule {
+internal object DispatchersModule {
     @Provides
     @Dispatcher(EblanDispatchers.IO)
     fun providesIODispatcher(): CoroutineDispatcher = Dispatchers.IO

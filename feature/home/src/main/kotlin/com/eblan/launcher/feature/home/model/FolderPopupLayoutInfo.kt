@@ -17,7 +17,7 @@
  */
 package com.eblan.launcher.feature.home.model
 
-data class FolderPopupLayoutInfo(
+internal data class FolderPopupLayoutInfo(
     val minCellWidthPx: Int,
     val minCellHeightPx: Int,
     val folderGridWidthPx: Int,

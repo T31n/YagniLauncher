@@ -15,9 +15,21 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.domain.model.launcherapps
+package com.eblan.launcher.domain.model.aiicons
 
-data class LaunchedEblanApplicationInfo(
-    val serialNumber: Long,
-    val componentName: String,
-)
+sealed interface AiIconNetworkResult {
+    data class Success(val imageBytes: ByteArray) : AiIconNetworkResult {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (javaClass != other?.javaClass) return false
+
+            other as Success
+
+            return imageBytes.contentEquals(other.imageBytes)
+        }
+
+        override fun hashCode(): Int = imageBytes.contentHashCode()
+    }
+
+    data class Failure(val message: String) : AiIconNetworkResult
+}

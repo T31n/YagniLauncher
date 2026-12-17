@@ -70,7 +70,6 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         eblanApplicationInfoRepository.eblanApplicationInfosFlow,
         folderEblanApplicationInfoRepository.folderEblanApplicationInfosFlow,
     ) { tagId, _, userData, eblanApplicationInfos, folderEblanApplicationInfos ->
-        val iconPackPackageName = userData.generalSettings.iconPackPackageName
         val appDrawerSettings = userData.appDrawerSettings
 
         val eblanApplicationInfosByTag = filterAndSortApplications(
@@ -87,7 +86,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         )
 
         val iconPackFilePaths = getIconPackFilePaths(
-            iconPackPackageName = iconPackPackageName,
+            activeIconSource = userData.iconsSettings.activeIconSource,
             componentNames = eblanApplicationInfos.map { currentEblanApplicationInfo ->
                 currentEblanApplicationInfo.componentName
             },

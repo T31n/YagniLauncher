@@ -17,6 +17,8 @@
  */
 package com.eblan.launcher.data.datastore
 
+import com.eblan.launcher.data.datastore.proto.aiicons.AiIconsSettingsProto
+import com.eblan.launcher.data.datastore.proto.aiicons.AiImageApiFormatProto
 import com.eblan.launcher.data.datastore.proto.aiorganizer.AiOrganizerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
@@ -46,6 +48,8 @@ import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalAlignmentProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
+import com.eblan.launcher.data.datastore.proto.icons.IconSourceProto
+import com.eblan.launcher.data.datastore.proto.icons.IconsSettingsProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
 import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
@@ -55,6 +59,8 @@ import com.eblan.launcher.domain.model.grid.HorizontalArrangement
 import com.eblan.launcher.domain.model.grid.LayoutType
 import com.eblan.launcher.domain.model.grid.VerticalAlignment
 import com.eblan.launcher.domain.model.grid.VerticalArrangement
+import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
@@ -74,6 +80,8 @@ import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconSource
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
@@ -157,9 +165,6 @@ internal fun GeneralSettingsProto.toGeneralSettings(): GeneralSettings = General
     systemBarsTheme = systemBarsThemeProto.toTheme(),
     colorSource = colorSourceProto.toColorSource(),
     customSeedColor = customSeedColor,
-    iconPackPackageName = iconPackPackageName,
-    iconTint = iconTint,
-    iconShape = iconShapeProto.toIconShape(),
     colorSchemeSettings = ColorSchemeSettings(
         paletteStyle = colorSchemePaletteStyleProto.toColorSchemePaletteStyle(),
         contrastPreset = colorSchemeContrastPresetProto.toColorSchemeContrastPreset(),
@@ -241,9 +246,6 @@ internal fun GeneralSettings.toGeneralSettingsProto(): GeneralSettingsProto = Ge
     builder.systemBarsThemeProto = systemBarsTheme.toThemeProto()
     builder.colorSourceProto = colorSource.toColorSourceProto()
     builder.customSeedColor = customSeedColor
-    builder.iconPackPackageName = iconPackPackageName
-    builder.iconTint = iconTint
-    builder.iconShapeProto = iconShape.toIconShapeProto()
     builder.colorSchemePaletteStyleProto =
         colorSchemeSettings.paletteStyle.toColorSchemePaletteStyleProto()
     builder.colorSchemeContrastPresetProto =
@@ -307,28 +309,6 @@ internal fun FolderSettings.toFolderSettingsProto(): FolderSettingsProto = Folde
     builder.folderPreviewItemCount = folderPreviewItemCount
 }.build()
 
-private fun FolderPreviewStyle.toFolderPreviewStyleProto(): FolderPreviewStyleProto = when (this) {
-    FolderPreviewStyle.Grid -> FolderPreviewStyleProto.FolderPreviewStyleGrid
-    FolderPreviewStyle.FullGrid -> FolderPreviewStyleProto.FolderPreviewStyleFullGrid
-    FolderPreviewStyle.SingleIcon -> FolderPreviewStyleProto.FolderPreviewStyleSingleIcon
-    FolderPreviewStyle.Stack -> FolderPreviewStyleProto.FolderPreviewStyleStack
-    FolderPreviewStyle.Fan -> FolderPreviewStyleProto.FolderPreviewStyleFan
-}
-
-private fun FolderPreviewStyleProto.toFolderPreviewStyle(): FolderPreviewStyle = when (this) {
-    FolderPreviewStyleProto.FolderPreviewStyleGrid,
-    FolderPreviewStyleProto.UNRECOGNIZED,
-    -> FolderPreviewStyle.Grid
-
-    FolderPreviewStyleProto.FolderPreviewStyleFullGrid -> FolderPreviewStyle.FullGrid
-
-    FolderPreviewStyleProto.FolderPreviewStyleSingleIcon -> FolderPreviewStyle.SingleIcon
-
-    FolderPreviewStyleProto.FolderPreviewStyleStack -> FolderPreviewStyle.Stack
-
-    FolderPreviewStyleProto.FolderPreviewStyleFan -> FolderPreviewStyle.Fan
-}
-
 internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSettings(
     enableAppsAndShortcuts = enableAppsAndShortcuts,
     enableShortcuts = enableShortcuts,
@@ -376,7 +356,6 @@ internal fun SearchSettings.toSearchSettingsProto(): SearchSettingsProto = Searc
 }.build()
 
 internal fun AiOrganizerSettingsProto.toAiOrganizerSettings(): AiOrganizerSettings = AiOrganizerSettings(
-    enableAiOrganizer = enableAiOrganizer,
     baseUrl = baseUrl,
     model = model,
     apiKey = apiKey,
@@ -384,11 +363,42 @@ internal fun AiOrganizerSettingsProto.toAiOrganizerSettings(): AiOrganizerSettin
 )
 
 internal fun AiOrganizerSettings.toAiOrganizerSettingsProto(): AiOrganizerSettingsProto = AiOrganizerSettingsProto.newBuilder().also { builder ->
-    builder.enableAiOrganizer = enableAiOrganizer
     builder.baseUrl = baseUrl
     builder.model = model
     builder.apiKey = apiKey
     builder.customSystemPrompt = customSystemPrompt
+}.build()
+
+internal fun IconsSettingsProto.toIconsSettings(): IconsSettings = IconsSettings(
+    iconSource = iconSourceProto.toIconSource(),
+    iconPackPackageName = iconPackPackageName,
+    aiIconsName = aiIconsName,
+    iconTint = iconTint,
+    iconShape = iconShapeProto.toIconShape(),
+    aiIconsSettings = aiIconsSettingsProto.toAiIconsSettings(),
+)
+
+internal fun IconsSettings.toIconsSettingsProto(): IconsSettingsProto = IconsSettingsProto.newBuilder().also { builder ->
+    builder.iconSourceProto = iconSource.toIconSourceProto()
+    builder.iconPackPackageName = iconPackPackageName
+    builder.aiIconsName = aiIconsName
+    builder.iconTint = iconTint
+    builder.iconShapeProto = iconShape.toIconShapeProto()
+    builder.aiIconsSettingsProto = aiIconsSettings.toAiIconsSettingsProto()
+}.build()
+
+internal fun AiIconsSettingsProto.toAiIconsSettings(): AiIconsSettings = AiIconsSettings(
+    baseUrl = baseUrl,
+    model = model,
+    apiKey = apiKey,
+    apiFormat = apiFormatProto.toAiImageApiFormat(),
+)
+
+internal fun AiIconsSettings.toAiIconsSettingsProto(): AiIconsSettingsProto = AiIconsSettingsProto.newBuilder().also { builder ->
+    builder.baseUrl = baseUrl
+    builder.model = model
+    builder.apiKey = apiKey
+    builder.apiFormatProto = apiFormat.toAiImageApiFormatProto()
 }.build()
 
 internal fun EblanAction.toEblanActionProto(): EblanActionProto = EblanActionProto.newBuilder().also { builder ->
@@ -414,6 +424,28 @@ internal fun Theme.toThemeProto(): ThemeProto = when (this) {
     Theme.Light -> ThemeProto.ThemeLight
     Theme.Dark -> ThemeProto.ThemeDark
     Theme.Wallpaper -> ThemeProto.ThemeWallpaper
+}
+
+private fun FolderPreviewStyle.toFolderPreviewStyleProto(): FolderPreviewStyleProto = when (this) {
+    FolderPreviewStyle.Grid -> FolderPreviewStyleProto.FolderPreviewStyleGrid
+    FolderPreviewStyle.FullGrid -> FolderPreviewStyleProto.FolderPreviewStyleFullGrid
+    FolderPreviewStyle.SingleIcon -> FolderPreviewStyleProto.FolderPreviewStyleSingleIcon
+    FolderPreviewStyle.Stack -> FolderPreviewStyleProto.FolderPreviewStyleStack
+    FolderPreviewStyle.Fan -> FolderPreviewStyleProto.FolderPreviewStyleFan
+}
+
+private fun FolderPreviewStyleProto.toFolderPreviewStyle(): FolderPreviewStyle = when (this) {
+    FolderPreviewStyleProto.FolderPreviewStyleGrid,
+    FolderPreviewStyleProto.UNRECOGNIZED,
+    -> FolderPreviewStyle.Grid
+
+    FolderPreviewStyleProto.FolderPreviewStyleFullGrid -> FolderPreviewStyle.FullGrid
+
+    FolderPreviewStyleProto.FolderPreviewStyleSingleIcon -> FolderPreviewStyle.SingleIcon
+
+    FolderPreviewStyleProto.FolderPreviewStyleStack -> FolderPreviewStyle.Stack
+
+    FolderPreviewStyleProto.FolderPreviewStyleFan -> FolderPreviewStyle.Fan
 }
 
 private fun PagerTransitionEffect.toPagerTransitionEffectProto(): PagerTransitionEffectProto = when (this) {
@@ -812,4 +844,36 @@ private fun WebSearchProviderType.toWebSearchProviderTypeProto(): WebSearchProvi
     WebSearchProviderType.StartpageEu -> WebSearchProviderTypeProto.WebSearchProviderTypeStartpageEu
     WebSearchProviderType.Kagi -> WebSearchProviderTypeProto.WebSearchProviderTypeKagi
     WebSearchProviderType.Custom -> WebSearchProviderTypeProto.WebSearchProviderTypeCustom
+}
+
+private fun AiImageApiFormatProto.toAiImageApiFormat(): AiImageApiFormat = when (this) {
+    AiImageApiFormatProto.AiImageApiFormatChatCompletions,
+    AiImageApiFormatProto.UNRECOGNIZED,
+    -> AiImageApiFormat.ChatCompletions
+
+    AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits -> AiImageApiFormat.OpenAiImageEdits
+
+    AiImageApiFormatProto.AiImageApiFormatGemini -> AiImageApiFormat.Gemini
+}
+
+private fun AiImageApiFormat.toAiImageApiFormatProto(): AiImageApiFormatProto = when (this) {
+    AiImageApiFormat.ChatCompletions -> AiImageApiFormatProto.AiImageApiFormatChatCompletions
+    AiImageApiFormat.OpenAiImageEdits -> AiImageApiFormatProto.AiImageApiFormatOpenAiImageEdits
+    AiImageApiFormat.Gemini -> AiImageApiFormatProto.AiImageApiFormatGemini
+}
+
+private fun IconSourceProto.toIconSource(): IconSource = when (this) {
+    IconSourceProto.IconSourceDefault,
+    IconSourceProto.UNRECOGNIZED,
+    -> IconSource.Default
+
+    IconSourceProto.IconSourceIconPack -> IconSource.IconPack
+
+    IconSourceProto.IconSourceAiIcons -> IconSource.AiIcons
+}
+
+private fun IconSource.toIconSourceProto(): IconSourceProto = when (this) {
+    IconSource.Default -> IconSourceProto.IconSourceDefault
+    IconSource.IconPack -> IconSourceProto.IconSourceIconPack
+    IconSource.AiIcons -> IconSourceProto.IconSourceAiIcons
 }

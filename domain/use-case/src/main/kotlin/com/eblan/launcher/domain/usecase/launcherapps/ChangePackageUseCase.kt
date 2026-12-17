@@ -21,6 +21,7 @@ import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.platform.AppWidgetManagerWrapper
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
@@ -73,12 +74,15 @@ class ChangePackageUseCase @Inject constructor(
         packageName: String,
     ) {
         withContext(ioDispatcher) {
-            val generalSettings = userDataRepository.userDataFlow.first().generalSettings
+            val userData = userDataRepository.userDataFlow.first()
+            val generalSettings = userData.generalSettings
+            val iconsSettings = userData.iconsSettings
 
             syncPackageApplications(
                 packageName = packageName,
                 serialNumber = serialNumber,
                 generalSettings = generalSettings,
+                iconsSettings = iconsSettings,
             )
 
             syncPackageWidgetProviders(
@@ -93,7 +97,7 @@ class ChangePackageUseCase @Inject constructor(
 
             if (serialNumber == PERSONAL_USER_SERIAL_NUMBER &&
                 (
-                    generalSettings.iconPackPackageName == packageName ||
+                    iconsSettings.iconPackPackageName == packageName ||
                         eblanIconPackInfoRepository.getEblanIconPackByPackageName(packageName) != null
                     )
             ) {
@@ -107,14 +111,15 @@ class ChangePackageUseCase @Inject constructor(
         packageName: String,
         serialNumber: Long,
         generalSettings: GeneralSettings,
+        iconsSettings: IconsSettings,
     ) {
         val launcherAppsActivityInfosByPackageName = launcherAppsWrapper.getActivityListWithCacheIcons(
             serialNumber = serialNumber,
             packageName = packageName,
-            iconTint = generalSettings.iconTint,
+            iconTint = iconsSettings.iconTint,
             colorSource = generalSettings.colorSource,
             customSeedColor = generalSettings.customSeedColor,
-            iconShape = generalSettings.iconShape,
+            iconShape = iconsSettings.iconShape,
             theme = generalSettings.theme,
             colorSchemeSettings = generalSettings.colorSchemeSettings,
         )

@@ -27,5 +27,6 @@ internal sealed interface AiOrganizerSettingsUiState {
         val aiOrganizerSettings: AiOrganizerSettings,
         val aiConnectionTestResult: AiConnectionTestResult? = null,
         val isTestingConnection: Boolean = false,
+        val aiOrganizerUiState: AiOrganizerUiState = AiOrganizerUiState.Idle,
     ) : AiOrganizerSettingsUiState
 }

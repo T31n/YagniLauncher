@@ -15,9 +15,9 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.feature.settings.general.model
+package com.eblan.launcher.feature.settings.icons.navigation
 
-internal data class IconPackCacheProgress(
-    val isInProgress: Boolean = false,
-    val progress: Float = 0f,
-)
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object IconsSettingsRouteData

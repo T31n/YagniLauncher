@@ -45,18 +45,15 @@ import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.MoveFolderEblanApplicationInfoGridItemResult
 import com.eblan.launcher.domain.model.grid.MoveGridItemResult
 import com.eblan.launcher.domain.model.launcherapps.EblanUser
-import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
 import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
-import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
-import com.eblan.launcher.feature.home.model.AiOrganizerUiState
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.ApplicationScreen
@@ -83,7 +80,6 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
     folderSettings: FolderSettings,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
-    aiOrganizerSettings: AiOrganizerSettings,
     lockMovement: Boolean,
     animations: Boolean,
     textColor: TextColor,
@@ -102,7 +98,6 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
     universalSearchResultFlow: StateFlow<UniversalSearchResult>,
     searchZeroStateFlow: StateFlow<SearchZeroState>,
     getEblanApplicationInfosByTagFlow: StateFlow<GetEblanApplicationInfosByTag>,
-    aiOrganizerUiStateFlow: StateFlow<AiOrganizerUiState>,
     statusBarNotifications: Map<String, Int>,
     // State
     pagerScreenState: PagerScreenState,
@@ -174,20 +169,6 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
     onDeleteSearchHistory: (String) -> Unit,
     onGetEblanApplicationInfosByTagId: (Long?) -> Unit,
     onGetEblanShortcutConfigsByLabel: (String) -> Unit,
-    onSettings: () -> Unit,
-    onGenerateAppOrganizationPlan: (
-        aiOrganizerSettings: AiOrganizerSettings,
-        prompt: String,
-        onlyUnorganized: Boolean,
-        reuseExistingGroups: Boolean,
-    ) -> Unit,
-    onCancelAppOrganizationPlan: () -> Unit,
-    onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
-    onResetAppOrganizationPlan: () -> Unit,
-    onClearAppDrawerOrganization: (
-        clearTags: Boolean,
-        clearFolders: Boolean,
-    ) -> Unit,
 ) {
     val isVisibleFolderGridItems = folderGridItemEntries.isNotEmpty()
     val isVisibleFolderEblanApplicationInfos = folderEblanApplicationInfoEntries.isNotEmpty()
@@ -293,8 +274,6 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
             folderEblanApplicationInfoPopupsFlow = folderEblanApplicationInfoPopupsFlow,
             appDrawerSettings = appDrawerSettings,
             searchSettings = searchSettings,
-            aiOrganizerSettings = aiOrganizerSettings,
-            aiOrganizerUiStateFlow = aiOrganizerUiStateFlow,
             folderSettings = folderSettings,
             isVisibleFolderEblanApplicationInfos = isVisibleFolderEblanApplicationInfos,
             folderEblanApplicationInfoEntries = folderEblanApplicationInfoEntries,
@@ -305,12 +284,6 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
             onUpdateSearchQuery = onUpdateSearchQuery,
             onSaveSearchHistory = onSaveSearchHistory,
             onDeleteSearchHistory = onDeleteSearchHistory,
-            onOpenSettings = onSettings,
-            onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
-            onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
-            onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
-            onResetAppOrganizationPlan = onResetAppOrganizationPlan,
-            onClearAppDrawerOrganization = onClearAppDrawerOrganization,
             onDragFolderEblanApplicationInfo = onDragFolderEblanApplicationInfo,
             onUpdateGridItemSource = onUpdateGridItemSource,
             onUpdateMoveGridItemResult = onUpdateMoveGridItemResult,
@@ -454,6 +427,75 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
 }
 
 @Composable
+internal fun SharedTransitionScope.OverlayImage(
+    // Overlay Image
+    overlayImageBitmap: ImageBitmap?,
+    overlayIntOffset: IntOffset?,
+    overlayIntSize: IntSize?,
+    // Overlay State
+    isVisibleOverlay: Boolean,
+    animations: Boolean,
+    lockMovement: Boolean,
+    // Screen Dimensions
+    screenWidth: Int,
+    // Shared Element
+    sharedElementKey: SharedElementKey?,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onResetOverlay: () -> Unit,
+) {
+    if (lockMovement ||
+        overlayImageBitmap == null ||
+        sharedElementKey == null ||
+        overlayIntOffset == null ||
+        overlayIntSize == null
+    ) {
+        return
+    }
+
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+
+    val size = with(density) {
+        DpSize(width = overlayIntSize.width.toDp(), height = overlayIntSize.height.toDp())
+    }
+
+    LaunchedEffect(isVisibleOverlay) {
+        if (!isVisibleOverlay) {
+            onResetOverlay()
+        }
+    }
+
+    Image(
+        modifier = modifier
+            .offset {
+                when (layoutDirection) {
+                    LayoutDirection.Ltr -> overlayIntOffset
+
+                    LayoutDirection.Rtl -> IntOffset(
+                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
+                        y = overlayIntOffset.y,
+                    )
+                }
+            }
+            .size(size)
+            .run {
+                if (animations) {
+                    sharedElementWithCallerManagedVisibility(
+                        rememberSharedContentState(sharedElementKey),
+                        visible = isVisibleOverlay,
+                    )
+                } else {
+                    this
+                }
+            },
+        bitmap = overlayImageBitmap,
+        contentDescription = null,
+    )
+}
+
+@Composable
 private fun ApplicationScreenOverlay(
     sharedTransitionScope: SharedTransitionScope,
     screenHeight: Int,
@@ -468,8 +510,6 @@ private fun ApplicationScreenOverlay(
     folderEblanApplicationInfoPopupsFlow: StateFlow<Map<String, FolderEblanApplicationInfoPopup>>,
     appDrawerSettings: AppDrawerSettings,
     searchSettings: SearchSettings,
-    aiOrganizerSettings: AiOrganizerSettings,
-    aiOrganizerUiStateFlow: StateFlow<AiOrganizerUiState>,
     folderSettings: FolderSettings,
     isVisibleFolderEblanApplicationInfos: Boolean,
     folderEblanApplicationInfoEntries: List<FolderEntry>,
@@ -480,20 +520,6 @@ private fun ApplicationScreenOverlay(
     onUpdateSearchQuery: (String) -> Unit,
     onSaveSearchHistory: (String) -> Unit,
     onDeleteSearchHistory: (String) -> Unit,
-    onOpenSettings: () -> Unit,
-    onGenerateAppOrganizationPlan: (
-        aiOrganizerSettings: AiOrganizerSettings,
-        prompt: String,
-        onlyUnorganized: Boolean,
-        reuseExistingGroups: Boolean,
-    ) -> Unit,
-    onCancelAppOrganizationPlan: () -> Unit,
-    onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
-    onResetAppOrganizationPlan: () -> Unit,
-    onClearAppDrawerOrganization: (
-        clearTags: Boolean,
-        clearFolders: Boolean,
-    ) -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -507,7 +533,6 @@ private fun ApplicationScreenOverlay(
     val universalSearchResult by universalSearchResultFlow.collectAsStateWithLifecycle()
     val searchZeroState by searchZeroStateFlow.collectAsStateWithLifecycle()
     val folderEblanApplicationInfoPopups by folderEblanApplicationInfoPopupsFlow.collectAsStateWithLifecycle()
-    val aiOrganizerUiState by aiOrganizerUiStateFlow.collectAsStateWithLifecycle()
 
     ApplicationScreen(
         // Layout and Transition
@@ -526,8 +551,6 @@ private fun ApplicationScreenOverlay(
         searchZeroState = searchZeroState,
         appDrawerSettings = appDrawerSettings,
         searchSettings = searchSettings,
-        aiOrganizerSettings = aiOrganizerSettings,
-        aiOrganizerUiState = aiOrganizerUiState,
         // Folder Settings
         folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
         folderCornerRadius = folderSettings.folderCornerRadius,
@@ -559,12 +582,6 @@ private fun ApplicationScreenOverlay(
         onUpdateSearchQuery = onUpdateSearchQuery,
         onSaveSearchHistory = onSaveSearchHistory,
         onDeleteSearchHistory = onDeleteSearchHistory,
-        onOpenSettings = onOpenSettings,
-        onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
-        onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
-        onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
-        onResetAppOrganizationPlan = onResetAppOrganizationPlan,
-        onClearAppDrawerOrganization = onClearAppDrawerOrganization,
         onDragFolderEblanApplicationInfo = { folderId, movingGridItem ->
             pagerScreenState.dragFolderEblanApplicationInfo(
                 // Data
@@ -853,73 +870,4 @@ private fun FolderApplicationScreenOverlay(
             onTapFolderEblanApplicationInfoItem = onUpsertFolderEblanApplicationInfoEntry,
         )
     }
-}
-
-@Composable
-internal fun SharedTransitionScope.OverlayImage(
-    // Overlay Image
-    overlayImageBitmap: ImageBitmap?,
-    overlayIntOffset: IntOffset?,
-    overlayIntSize: IntSize?,
-    // Overlay State
-    isVisibleOverlay: Boolean,
-    animations: Boolean,
-    lockMovement: Boolean,
-    // Screen Dimensions
-    screenWidth: Int,
-    // Shared Element
-    sharedElementKey: SharedElementKey?,
-    // Layout
-    modifier: Modifier = Modifier,
-    // Callbacks
-    onResetOverlay: () -> Unit,
-) {
-    if (lockMovement ||
-        overlayImageBitmap == null ||
-        sharedElementKey == null ||
-        overlayIntOffset == null ||
-        overlayIntSize == null
-    ) {
-        return
-    }
-
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-
-    val size = with(density) {
-        DpSize(width = overlayIntSize.width.toDp(), height = overlayIntSize.height.toDp())
-    }
-
-    LaunchedEffect(isVisibleOverlay) {
-        if (!isVisibleOverlay) {
-            onResetOverlay()
-        }
-    }
-
-    Image(
-        modifier = modifier
-            .offset {
-                when (layoutDirection) {
-                    LayoutDirection.Ltr -> overlayIntOffset
-
-                    LayoutDirection.Rtl -> IntOffset(
-                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
-                        y = overlayIntOffset.y,
-                    )
-                }
-            }
-            .size(size)
-            .run {
-                if (animations) {
-                    sharedElementWithCallerManagedVisibility(
-                        rememberSharedContentState(sharedElementKey),
-                        visible = isVisibleOverlay,
-                    )
-                } else {
-                    this
-                }
-            },
-        bitmap = overlayImageBitmap,
-        contentDescription = null,
-    )
 }

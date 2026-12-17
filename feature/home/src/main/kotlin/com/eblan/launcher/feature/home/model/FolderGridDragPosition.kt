@@ -17,7 +17,7 @@
  */
 package com.eblan.launcher.feature.home.model
 
-data class FolderGridDragPosition(
+internal data class FolderGridDragPosition(
     val x: Int,
     val y: Int,
     val width: Int,

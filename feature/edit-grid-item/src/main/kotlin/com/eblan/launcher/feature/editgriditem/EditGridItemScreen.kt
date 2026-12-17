@@ -155,10 +155,10 @@ internal fun EditGridItemScreen(
                     // Data
                     eblanApplicationInfos = eblanApplicationInfos,
                     gridItem = editGridItemUiState.gridItem,
-                    iconTint = editGridItemUiState.generalSettings.iconTint,
+                    iconTint = editGridItemUiState.iconsSettings.iconTint,
                     colorSource = editGridItemUiState.generalSettings.colorSource,
                     customSeedColor = editGridItemUiState.generalSettings.customSeedColor,
-                    iconShape = editGridItemUiState.generalSettings.iconShape,
+                    iconShape = editGridItemUiState.iconsSettings.iconShape,
                     theme = editGridItemUiState.generalSettings.theme,
                     colorSchemeSettings = editGridItemUiState.generalSettings.colorSchemeSettings,
                     // Actions

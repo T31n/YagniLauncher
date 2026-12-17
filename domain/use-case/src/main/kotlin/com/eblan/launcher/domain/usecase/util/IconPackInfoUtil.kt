@@ -17,7 +17,9 @@
  */
 package com.eblan.launcher.domain.usecase.util
 
+import com.eblan.launcher.domain.model.aiicons.ActiveIconSource
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.IconPackManager
@@ -30,6 +32,7 @@ internal suspend fun cacheIconPackFilesForComponents(
     iconPackPackageName: String,
     componentNames: List<String>,
     generalSettings: GeneralSettings,
+    iconsSettings: IconsSettings,
     fileManager: FileManager,
     iconPackManager: IconPackManager,
     iconKeyGenerator: IconKeyGenerator,
@@ -68,10 +71,10 @@ internal suspend fun cacheIconPackFilesForComponents(
                 packageName = iconPackPackageName,
                 drawableName = drawableName,
                 file = file,
-                iconTint = generalSettings.iconTint,
+                iconTint = iconsSettings.iconTint,
                 colorSource = generalSettings.colorSource,
                 customSeedColor = generalSettings.customSeedColor,
-                iconShape = generalSettings.iconShape,
+                iconShape = iconsSettings.iconShape,
                 theme = generalSettings.theme,
                 colorSchemeSettings = generalSettings.colorSchemeSettings,
             )
@@ -82,37 +85,45 @@ internal suspend fun cacheIconPackFilesForComponents(
 }
 
 /**
- * Resolves cached icon-pack file paths for the requested components.
+ * Resolves cached icon file paths for the requested components from the active icon source.
  *
  * @return A map from component name to an existing cached file path, or `null` when absent.
  */
 internal suspend fun getIconPackFilePaths(
-    iconPackPackageName: String,
+    activeIconSource: ActiveIconSource,
     componentNames: List<String>,
     fileManager: FileManager,
     iconKeyGenerator: IconKeyGenerator,
 ): Map<String, String?> {
-    if (iconPackPackageName.isEmpty()) {
-        return emptyMap()
+    val sourceDirectory = when (activeIconSource) {
+        ActiveIconSource.Default -> return emptyMap()
+
+        is ActiveIconSource.IconPack -> File(
+            fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+            activeIconSource.packageName,
+        )
+
+        is ActiveIconSource.AiIcons -> File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR),
+            activeIconSource.name,
+        )
     }
 
-    val iconPacksDirectory = fileManager.getFilesDirectory(
-        FileManager.ICON_PACKS_DIR,
-    )
-
-    val iconPackDirectory = File(
-        iconPacksDirectory,
-        iconPackPackageName,
-    )
-
     return componentNames.associateWith { currentComponentName ->
-        val iconPackInfoFile = File(
-            iconPackDirectory,
+        val iconFile = File(
+            sourceDirectory,
             iconKeyGenerator.getHashedName(currentComponentName),
         )
 
-        iconPackInfoFile
+        iconFile
             .takeIf(File::exists)
             ?.absolutePath
-    }.toMap()
+    }
 }
+
+internal fun isValidPathSegment(value: String): Boolean = value.isNotBlank() &&
+    value == value.trim() &&
+    value != "." &&
+    value != ".." &&
+    !value.contains('/') &&
+    !value.contains('\\')

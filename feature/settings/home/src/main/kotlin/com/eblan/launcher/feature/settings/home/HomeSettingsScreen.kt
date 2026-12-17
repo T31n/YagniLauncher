@@ -592,11 +592,6 @@ private fun PageIndicatorType.getTitle(): String = when (this) {
     PageIndicatorType.None -> stringResource(commonR.string.none)
 }
 
-private val CORNER_RADIUS_RANGE = 0..50
-private val DOCK_COLUMNS_RANGE = 1..12
-private val DOCK_ROWS_RANGE = 1..4
-private val GRID_RANGE = 1..12
-
 @Composable
 private fun EditDockCornerRadiusDialog(
     // Corner Radii
@@ -845,3 +840,8 @@ private fun EditGridDialog(
         }
     }
 }
+
+private val CORNER_RADIUS_RANGE = 0..50
+private val DOCK_COLUMNS_RANGE = 1..12
+private val DOCK_ROWS_RANGE = 1..4
+private val GRID_RANGE = 1..12

@@ -16,8 +16,10 @@
   ~
   -->
 <resources>
-    <string name="enable_ai_organizer">Enable AI Organizer</string>
-    <string name="enable_ai_organizer_subtitle">Show the AI organizer button in the app drawer</string>
+    <string name="organize_apps">Organize Apps</string>
+    <string name="organize_apps_subtitle">Organize app drawer apps into tags or folders with AI</string>
+    <string name="reset_organization">Reset Organization</string>
+    <string name="reset_organization_subtitle">Clear app drawer tags or folders</string>
     <string name="base_url">Base URL</string>
     <string name="base_url_placeholder">https://your-endpoint/v1</string>
     <string name="base_url_error">Enter a valid http:// or https:// URL</string>
@@ -36,4 +38,35 @@
     <string name="custom_instructions_placeholder">Optional extra instructions appended to the organizer prompt</string>
     <string name="ai_organizer_privacy_notice">Bring your own OpenAI-compatible API endpoint. When organizing, your prompt, custom instructions, installed app names, package names, personal-profile flags, and existing group names are sent to your configured endpoint.</string>
     <string name="toggle_api_key_visibility">Toggle API key visibility</string>
+
+    <string name="ai_organizer_not_configured">Set Base URL and Model first to organize apps.</string>
+    <string name="ai_organizer_prompt_label">How should your apps be organized?</string>
+    <string name="ai_organizer_prompt_placeholder">e.g. Organize my apps by category, or create folders…</string>
+    <string name="ai_organizer_starter_by_category">Organize by category</string>
+    <string name="ai_organizer_starter_folders_by_category">Create folders by category</string>
+    <string name="ai_organizer_starter_games_and_social">Group games and social apps</string>
+    <string name="ai_organizer_only_unorganized">Only unorganized</string>
+    <string name="ai_organizer_reuse_existing">Reuse existing</string>
+    <string name="ai_organizer_organize">Organize</string>
+    <string name="ai_organizer_generating">Organizing your apps…</string>
+    <string name="ai_organizer_generating_batch">Organizing apps (batch %1$d of %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">Proposed Tags</string>
+    <string name="ai_organizer_proposed_folders">Proposed Folders</string>
+    <string name="ai_organizer_preview_summary">%1$d of %2$d groups selected · %3$d apps</string>
+    <string name="ai_organizer_folders_personal_profile_note">Folders apply to Personal profile apps only.</string>
+    <string name="ai_organizer_new_badge">New</string>
+    <string name="ai_organizer_uncategorized_count">%1$d apps left uncategorized</string>
+    <string name="ai_organizer_apply">Apply</string>
+    <string name="ai_organizer_applying">Applying changes…</string>
+    <string name="ai_organizer_no_eligible_apps">No eligible apps were found to organize. Try disabling "Only unorganized" or adjusting your prompt.</string>
+    <string name="ai_organizer_error">AI Organizer Error</string>
+    <string name="ai_organizer_unknown_error">Something went wrong while organizing your apps.</string>
+    <string name="ai_organizer_retry">Retry</string>
+    <string name="ai_organizer_reset">Reset</string>
+    <string name="ai_organizer_reset_title">Reset Organization</string>
+    <string name="ai_organizer_reset_message">Choose what to clear from the app drawer. Your apps will not be uninstalled.</string>
+    <string name="ai_organizer_reset_tags">Tags</string>
+    <string name="ai_organizer_reset_tags_subtitle">Remove all tags and tag assignments</string>
+    <string name="ai_organizer_reset_folders">Folders</string>
+    <string name="ai_organizer_reset_folders_subtitle">Remove all app drawer folders and restore apps to the drawer</string>
 </resources>

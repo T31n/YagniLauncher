@@ -135,7 +135,6 @@ internal fun VerticalApplicationScreen(
     isSwiping: Boolean,
     isVisibleOverlay: Boolean,
     isVisibleSearchScreen: Boolean,
-    enableAiOrganizer: Boolean,
     // Callbacks
     onDismiss: () -> Unit,
     onDragEnd: () -> Unit,
@@ -143,7 +142,6 @@ internal fun VerticalApplicationScreen(
     onVerticalDrag: (Float) -> Unit,
     onUpdateIsVisibleOverlay: (Boolean) -> Unit,
     onTapSearchBar: () -> Unit,
-    onTapAiOrganizer: () -> Unit,
     onDragFolderEblanApplicationInfo: (
         folderId: String,
         movingGridItem: GridItem,
@@ -234,7 +232,6 @@ internal fun VerticalApplicationScreen(
                 sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
-                enableAiOrganizer = enableAiOrganizer,
                 // Appearance
                 backgroundColor = backgroundColor,
                 customBackgroundColor = customBackgroundColor,
@@ -242,7 +239,6 @@ internal fun VerticalApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
                 onTapSearchBar = onTapSearchBar,
-                onTapAiOrganizer = onTapAiOrganizer,
             )
         }
 
@@ -359,7 +355,6 @@ internal fun VerticalApplicationScreen(
                 sharedBoundsEnabled = isSearchSharedBoundsEnabled,
                 isVisibleOverlay = isVisibleOverlay,
                 isVisibleSearchScreen = isVisibleSearchScreen,
-                enableAiOrganizer = enableAiOrganizer,
                 // Appearance
                 backgroundColor = backgroundColor,
                 customBackgroundColor = customBackgroundColor,
@@ -367,7 +362,6 @@ internal fun VerticalApplicationScreen(
                 systemCustomTextColor = systemCustomTextColor,
                 // Callbacks
                 onTapSearchBar = onTapSearchBar,
-                onTapAiOrganizer = onTapAiOrganizer,
             )
         }
     }

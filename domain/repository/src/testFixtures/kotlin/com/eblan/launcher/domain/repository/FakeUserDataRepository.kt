@@ -24,6 +24,7 @@ import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import kotlinx.coroutines.flow.Flow
@@ -94,6 +95,14 @@ class FakeUserDataRepository(initialUserData: UserData) : UserDataRepository {
         userDataFlow.update { currentUserData ->
             currentUserData.copy(
                 aiOrganizerSettings = aiOrganizerSettings,
+            )
+        }
+    }
+
+    override suspend fun updateIconsSettings(iconsSettings: IconsSettings) {
+        userDataFlow.update { currentUserData ->
+            currentUserData.copy(
+                iconsSettings = iconsSettings,
             )
         }
     }

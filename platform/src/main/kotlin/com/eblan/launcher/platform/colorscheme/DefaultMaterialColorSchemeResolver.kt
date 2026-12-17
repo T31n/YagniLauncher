@@ -79,7 +79,7 @@ internal class DefaultMaterialColorSchemeResolver @Inject constructor(
         isDarkTheme: Boolean,
         colorSchemeSettings: ColorSchemeSettings,
     ): ColorScheme {
-        val opaqueSeedColor = (seedColor and 0x00FFFFFF) or 0xFF000000.toInt()
+        val opaqueSeedColor = (seedColor and RGB_MASK) or OPAQUE_ALPHA_MASK
 
         return dynamicColorScheme(
             seedColor = Color(opaqueSeedColor),
@@ -167,6 +167,8 @@ internal class DefaultMaterialColorSchemeResolver @Inject constructor(
     }
 
     private companion object {
+        const val RGB_MASK = 0x00FFFFFF
+        const val OPAQUE_ALPHA_MASK = 0xFF000000.toInt()
         const val LIGHT_THEME_PRIMARY_COLOR = 0xFF4C662B.toInt()
         const val DARK_THEME_PRIMARY_COLOR = 0xFFB1D18A.toInt()
         const val LIGHT_THEME_SURFACE_CONTAINER_HIGHEST_COLOR = 0xFFE2E3D8.toInt()

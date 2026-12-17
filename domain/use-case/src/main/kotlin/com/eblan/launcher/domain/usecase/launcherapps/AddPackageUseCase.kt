@@ -79,14 +79,15 @@ class AddPackageUseCase @Inject constructor(
         withContext(ioDispatcher) {
             val userData = userDataRepository.userDataFlow.first()
             val generalSettings = userData.generalSettings
+            val iconsSettings = userData.iconsSettings
 
             val launcherAppsActivityInfos = launcherAppsWrapper.getActivityListWithCacheIcons(
                 serialNumber = serialNumber,
                 packageName = packageName,
-                iconTint = generalSettings.iconTint,
+                iconTint = iconsSettings.iconTint,
                 colorSource = generalSettings.colorSource,
                 customSeedColor = generalSettings.customSeedColor,
-                iconShape = generalSettings.iconShape,
+                iconShape = iconsSettings.iconShape,
                 theme = generalSettings.theme,
                 colorSchemeSettings = generalSettings.colorSchemeSettings,
             )
@@ -134,11 +135,12 @@ class AddPackageUseCase @Inject constructor(
             }
 
             cacheIconPackFilesForComponents(
-                iconPackPackageName = generalSettings.iconPackPackageName,
+                iconPackPackageName = iconsSettings.iconPackPackageName,
                 componentNames = launcherAppsActivityInfos.map { launcherAppsActivityInfo ->
                     launcherAppsActivityInfo.componentName
                 },
                 generalSettings = generalSettings,
+                iconsSettings = iconsSettings,
                 fileManager = fileManager,
                 iconPackManager = iconPackManager,
                 iconKeyGenerator = iconKeyGenerator,
