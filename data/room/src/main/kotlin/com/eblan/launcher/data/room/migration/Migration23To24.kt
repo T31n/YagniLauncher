@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration23To24 : Migration(23, 24) {
+internal class Migration23To24 : Migration(23, 24) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """

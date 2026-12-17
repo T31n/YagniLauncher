@@ -42,13 +42,13 @@ internal class DefaultContactSearchWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : ContactSearchWrapper {
-    private val contentResolver = context.contentResolver
-
     override val hasReadContactsPermission: Boolean
         get() = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.READ_CONTACTS,
         ) == PackageManager.PERMISSION_GRANTED
+
+    private val contentResolver = context.contentResolver
 
     override suspend fun getSearchContactItems(
         query: String,
@@ -212,8 +212,8 @@ internal class DefaultContactSearchWrapper @Inject constructor(
         val hasPhoneNumber: Boolean,
     )
 
-    companion object {
-        private val CONTACT_PROJECTION = arrayOf(
+    private companion object {
+        val CONTACT_PROJECTION = arrayOf(
             ContactsContract.Contacts._ID,
             ContactsContract.Contacts.LOOKUP_KEY,
             ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
@@ -221,15 +221,15 @@ internal class DefaultContactSearchWrapper @Inject constructor(
             ContactsContract.Contacts.HAS_PHONE_NUMBER,
         )
 
-        private const val CONTACT_SORT_ORDER =
+        const val CONTACT_SORT_ORDER =
             "${ContactsContract.Contacts.STARRED} DESC, ${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE NOCASE ASC"
 
-        private val PHONE_PROJECTION = arrayOf(
+        val PHONE_PROJECTION = arrayOf(
             ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
             ContactsContract.CommonDataKinds.Phone.NUMBER,
         )
 
-        private const val PHONE_SORT_ORDER =
+        const val PHONE_SORT_ORDER =
             "${ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY} DESC, ${ContactsContract.CommonDataKinds.Phone.IS_PRIMARY} DESC"
     }
 }

@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 @HiltViewModel
-class MainActivityViewModel @Inject constructor(userDataRepository: UserDataRepository) : ViewModel() {
+internal class MainActivityViewModel @Inject constructor(userDataRepository: UserDataRepository) : ViewModel() {
     val generalSettingsFlow = userDataRepository.userDataFlow.map { userData ->
         userData.generalSettings
     }

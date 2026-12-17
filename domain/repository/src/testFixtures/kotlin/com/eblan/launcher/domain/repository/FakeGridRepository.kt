@@ -123,14 +123,6 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
         }
     }
 
-    private class TransactionContextElement(
-        val owner: FakeGridRepository,
-    ) : CoroutineContext.Element {
-        override val key: CoroutineContext.Key<*> = Key
-
-        companion object Key : CoroutineContext.Key<TransactionContextElement>
-    }
-
     private fun GridItems.add(
         gridItem: GridItem,
     ): GridItems = when (val data = gridItem.data) {
@@ -312,4 +304,12 @@ class FakeGridRepository(initialGridItems: GridItems) : GridRepository {
         folderGridItems =
         folderGridItems.filterNot { it.id == id },
     )
+
+    private class TransactionContextElement(
+        val owner: FakeGridRepository,
+    ) : CoroutineContext.Element {
+        override val key: CoroutineContext.Key<*> = Key
+
+        companion object Key : CoroutineContext.Key<TransactionContextElement>
+    }
 }

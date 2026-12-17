@@ -23,11 +23,15 @@ import kotlinx.coroutines.flow.Flow
 interface EblanApplicationInfoTagRepository {
     val eblanApplicationInfoTagsFlow: Flow<List<EblanApplicationInfoTag>>
 
-    suspend fun insertEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag)
+    suspend fun getEblanApplicationInfoTags(): List<EblanApplicationInfoTag>
+
+    suspend fun insertEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag): Long
 
     suspend fun updateEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag)
 
     suspend fun deleteEblanApplicationInfoTag(eblanApplicationInfoTag: EblanApplicationInfoTag)
+
+    suspend fun deleteAllEblanApplicationInfoTags()
 
     suspend fun updateEblanApplicationInfoTags(eblanApplicationInfoTags: List<EblanApplicationInfoTag>)
 }

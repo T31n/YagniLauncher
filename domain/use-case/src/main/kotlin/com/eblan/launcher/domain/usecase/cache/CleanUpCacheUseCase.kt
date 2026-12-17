@@ -20,58 +20,37 @@ package com.eblan.launcher.domain.usecase.cache
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.platform.FileManager
-import com.eblan.launcher.domain.platform.IconKeyGenerator
-import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.FileReferenceRepository
-import com.eblan.launcher.domain.repository.UserDataRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
 
-/**
- * Deletes cached files that no database row or icon pack uses anymore.
- *
- * This is the only place that removes cache files, so other use cases only need to care about
- * database transactions.
- */
+/** Deletes cached files that no database row references anymore. */
 class CleanUpCacheUseCase @Inject constructor(
     private val fileManager: FileManager,
     private val fileReferenceRepository: FileReferenceRepository,
     private val eblanIconPackInfoRepository: EblanIconPackInfoRepository,
-    private val eblanApplicationInfoRepository: EblanApplicationInfoRepository,
-    private val userDataRepository: UserDataRepository,
-    private val iconKeyGenerator: IconKeyGenerator,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    /** Deletes the unreferenced files. */
+    /** Deletes the unreferenced files and empty legacy or abandoned icon-pack directories. */
     suspend operator fun invoke() = withContext(ioDispatcher) {
         val cacheSnapshot = getCacheSnapshot(
             fileManager = fileManager,
             fileReferenceRepository = fileReferenceRepository,
             eblanIconPackInfoRepository = eblanIconPackInfoRepository,
-            eblanApplicationInfoRepository = eblanApplicationInfoRepository,
-            userDataRepository = userDataRepository,
-            iconKeyGenerator = iconKeyGenerator,
         )
 
-        cacheSnapshot.unreferencedFiles.forEach { file ->
+        cacheSnapshot.unreferencedFiles.forEach { currentFile ->
             currentCoroutineContext().ensureActive()
 
-            file.delete()
+            currentFile.delete()
         }
 
-        cacheSnapshot.legacyDirectories
+        cacheSnapshot.removableDirectories
             .filter { currentDirectory -> currentDirectory.list().isNullOrEmpty() }
             .forEach { currentDirectory -> currentDirectory.delete() }
-
-        fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR)
-            .listFiles()
-            ?.filter(File::isDirectory)
-            ?.filter { currentFile -> currentFile.list().isNullOrEmpty() }
-            ?.forEach { currentFile -> currentFile.delete() }
     }
 }

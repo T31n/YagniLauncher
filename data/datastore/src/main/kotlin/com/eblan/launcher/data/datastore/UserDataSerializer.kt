@@ -20,6 +20,9 @@ package com.eblan.launcher.data.datastore
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import com.eblan.launcher.data.datastore.proto.UserDataProto
+import com.eblan.launcher.data.datastore.proto.aiicons.AiIconsSettingsProto
+import com.eblan.launcher.data.datastore.proto.aiicons.AiImageApiFormatProto
+import com.eblan.launcher.data.datastore.proto.aiorganizer.AiOrganizerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSettingsProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortByProto
 import com.eblan.launcher.data.datastore.proto.appdrawer.AppDrawerSortOrderProto
@@ -44,28 +47,28 @@ import com.eblan.launcher.data.datastore.proto.home.PagerTransitionEffectProto
 import com.eblan.launcher.data.datastore.proto.home.ScreenOrientationProto
 import com.eblan.launcher.data.datastore.proto.home.TextColorProto
 import com.eblan.launcher.data.datastore.proto.home.VerticalArrangementProto
+import com.eblan.launcher.data.datastore.proto.icons.IconSourceProto
+import com.eblan.launcher.data.datastore.proto.icons.IconsSettingsProto
 import com.eblan.launcher.data.datastore.proto.model.BackgroundColorProto
 import com.eblan.launcher.data.datastore.proto.search.SearchSettingsProto
 import com.eblan.launcher.data.datastore.proto.search.WebSearchProviderTypeProto
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.google.protobuf.InvalidProtocolBufferException
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 
-class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
+internal class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
     private val defaultGeneralSettingsProto = GeneralSettingsProto.newBuilder().apply {
         themeProto = ThemeProto.ThemeWallpaper
         systemBarsThemeProto = ThemeProto.ThemeWallpaper
         colorSourceProto = ColorSourceProto.ColorSourceNone
-        customSeedColor = 0xFF6750A4.toInt()
+        customSeedColor = DEFAULT_CUSTOM_SEED_COLOR
         colorSchemePaletteStyleProto = ColorSchemePaletteStyleProto.ColorSchemePaletteStyleTonalSpot
         colorSchemeContrastPresetProto = ColorSchemeContrastPresetProto.ColorSchemeContrastPresetStandard
         amoledBlack = false
-        iconPackPackageName = ""
-        iconTint = false
-        iconShapeProto = IconShapeProto.IconShapeNone
     }.build()
 
     private val defaultGridItemSettingsProto = GridItemSettingsProto.newBuilder().apply {
@@ -75,9 +78,9 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         singleLineLabel = true
         horizontalAlignmentProto = HorizontalAlignmentProto.HorizontalAlignmentCenterHorizontally
         verticalArrangementProto = VerticalArrangementProto.VerticalArrangementTop
-        customTextColor = 0x00000000
+        customTextColor = DEFAULT_TRANSPARENT_COLOR
         backgroundColorProto = BackgroundColorProto.BackgroundColorSystem
-        customBackgroundColor = 0x00000000
+        customBackgroundColor = DEFAULT_TRANSPARENT_COLOR
         padding = 0
         cornerRadius = 0
         layoutTypeProto = LayoutTypeProto.LayoutTypeTopIconBottomLabel
@@ -101,7 +104,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         addNewAppsToHomeScreen = true
         pageIndicatorTypeProto = PageIndicatorTypeProto.PageIndicatorTypeDots
         dockBackgroundColorProto = BackgroundColorProto.BackgroundColorSystem
-        dockCustomBackgroundColor = 0x00000000
+        dockCustomBackgroundColor = DEFAULT_TRANSPARENT_COLOR
         dockPadding = 0
         dockTopStartCornerRadius = 0
         dockTopEndCornerRadius = 0
@@ -120,7 +123,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         appDrawerRowsHeight = 100
         gridItemSettingsProto = defaultGridItemSettingsProto
         backgroundColorProto = BackgroundColorProto.BackgroundColorSystem
-        customBackgroundColor = 0x00000000
+        customBackgroundColor = DEFAULT_TRANSPARENT_COLOR
         appDrawerTypeProto = AppDrawerTypeProto.Vertical
         horizontalAppDrawerColumns = 5
         horizontalAppDrawerRows = 5
@@ -169,9 +172,9 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         maxFolderRows = 4
         folderCornerRadius = 5
         folderBackgroundColorProto = BackgroundColorProto.BackgroundColorSystem
-        customFolderBackgroundColor = 0x00000000
+        customFolderBackgroundColor = DEFAULT_TRANSPARENT_COLOR
         folderBorderColorProto = BackgroundColorProto.BackgroundColorSystem
-        customFolderBorderColor = 0x00000000
+        customFolderBorderColor = DEFAULT_TRANSPARENT_COLOR
         borderWidth = 0
         folderPreviewStyleProto = FolderPreviewStyleProto.FolderPreviewStyleGrid
         folderPreviewColumns = 2
@@ -190,7 +193,7 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         customWebSearchUrl = ""
         customWebSuggestionsUrl = ""
         maxWebSuggestionResults = 5
-        webSuggestionTimeoutMillis = 1500
+        webSuggestionTimeoutMillis = SearchSettings.DEFAULT_WEB_SUGGESTION_TIMEOUT_MILLIS
         enablePeople = false
         maxPeopleResults = 5
         enableFiles = false
@@ -202,6 +205,29 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         maxSearchHistoryItems = 5
     }.build()
 
+    private val defaultAiOrganizerSettingsProto = AiOrganizerSettingsProto.newBuilder().apply {
+        baseUrl = ""
+        model = ""
+        apiKey = ""
+        customSystemPrompt = ""
+    }.build()
+
+    private val defaultAiIconsSettingsProto = AiIconsSettingsProto.newBuilder().apply {
+        baseUrl = ""
+        model = ""
+        apiKey = ""
+        apiFormatProto = AiImageApiFormatProto.AiImageApiFormatChatCompletions
+    }.build()
+
+    private val defaultIconsSettingsProto = IconsSettingsProto.newBuilder().apply {
+        iconSourceProto = IconSourceProto.IconSourceDefault
+        iconPackPackageName = ""
+        aiIconsName = ""
+        iconTint = false
+        iconShapeProto = IconShapeProto.IconShapeNone
+        aiIconsSettingsProto = defaultAiIconsSettingsProto
+    }.build()
+
     override val defaultValue: UserDataProto = UserDataProto.newBuilder().apply {
         homeSettingsProto = defaultHomeSettingsProto
         appDrawerSettingsProto = defaultAppDrawerSettingsProto
@@ -210,6 +236,8 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
         experimentalSettingsProto = defaultExperimentalSettings
         folderSettingsProto = defaultFolderSettingsProto
         searchSettingsProto = defaultSearchSettingsProto
+        aiOrganizerSettingsProto = defaultAiOrganizerSettingsProto
+        iconsSettingsProto = defaultIconsSettingsProto
     }.build()
 
     override suspend fun readFrom(input: InputStream): UserDataProto = try {
@@ -222,5 +250,10 @@ class UserDataSerializer @Inject constructor() : Serializer<UserDataProto> {
 
     override suspend fun writeTo(t: UserDataProto, output: OutputStream) {
         t.writeTo(output)
+    }
+
+    private companion object {
+        const val DEFAULT_CUSTOM_SEED_COLOR = 0xFF6750A4.toInt()
+        const val DEFAULT_TRANSPARENT_COLOR = 0x00000000
     }
 }

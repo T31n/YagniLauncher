@@ -48,12 +48,14 @@
             <option value="$PROJECT_DIR$/feature/home" />
             <option value="$PROJECT_DIR$/feature/pin" />
             <option value="$PROJECT_DIR$/feature/settings" />
+            <option value="$PROJECT_DIR$/feature/settings/ai-organizer" />
             <option value="$PROJECT_DIR$/feature/settings/app-drawer" />
             <option value="$PROJECT_DIR$/feature/settings/experimental" />
             <option value="$PROJECT_DIR$/feature/settings/folder" />
             <option value="$PROJECT_DIR$/feature/settings/general" />
             <option value="$PROJECT_DIR$/feature/settings/gestures" />
             <option value="$PROJECT_DIR$/feature/settings/home" />
+            <option value="$PROJECT_DIR$/feature/settings/icons" />
             <option value="$PROJECT_DIR$/feature/settings/search" />
             <option value="$PROJECT_DIR$/feature/settings/settings" />
             <option value="$PROJECT_DIR$/platform" />

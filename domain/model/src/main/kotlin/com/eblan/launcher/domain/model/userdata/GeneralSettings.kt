@@ -22,8 +22,5 @@ data class GeneralSettings(
     val systemBarsTheme: Theme,
     val colorSource: ColorSource,
     val customSeedColor: Int,
-    val iconPackPackageName: String,
-    val iconTint: Boolean,
-    val iconShape: IconShape,
     val colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
 )

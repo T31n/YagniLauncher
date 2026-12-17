@@ -19,6 +19,7 @@ package com.eblan.launcher.feature.editapplicationinfo.model
 
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 
 internal sealed interface EditApplicationInfoUiState {
     data object Loading : EditApplicationInfoUiState
@@ -26,5 +27,6 @@ internal sealed interface EditApplicationInfoUiState {
     data class Success(
         val eblanApplicationInfo: EblanApplicationInfo?,
         val generalSettings: GeneralSettings,
+        val iconsSettings: IconsSettings,
     ) : EditApplicationInfoUiState
 }

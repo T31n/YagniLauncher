@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration22To23 : Migration(22, 23) {
+internal class Migration22To23 : Migration(22, 23) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "ALTER TABLE `ApplicationInfoGridItemEntity` ADD COLUMN `backgroundColor` TEXT NOT NULL DEFAULT 'System'",

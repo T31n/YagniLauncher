@@ -69,12 +69,14 @@ internal fun SettingsRoute(
     // Layout
     modifier: Modifier = Modifier,
     // Navigation Actions
+    onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
     onExperimental: () -> Unit,
     onFinish: () -> Unit,
     onGeneral: () -> Unit,
     onGestures: () -> Unit,
     onHome: () -> Unit,
+    onIcons: () -> Unit,
     onFolder: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -82,12 +84,14 @@ internal fun SettingsRoute(
         // Layout
         modifier = modifier,
         // Navigation Actions
+        onAiOrganizer = onAiOrganizer,
         onAppDrawer = onAppDrawer,
         onExperimental = onExperimental,
         onFinish = onFinish,
         onGeneral = onGeneral,
         onGestures = onGestures,
         onHome = onHome,
+        onIcons = onIcons,
         onFolder = onFolder,
         onSearch = onSearch,
     )
@@ -99,12 +103,14 @@ internal fun SettingsScreen(
     // Layout
     modifier: Modifier = Modifier,
     // Navigation Actions
+    onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
     onExperimental: () -> Unit,
     onFinish: () -> Unit,
     onGeneral: () -> Unit,
     onGestures: () -> Unit,
     onHome: () -> Unit,
+    onIcons: () -> Unit,
     onFolder: () -> Unit,
     onSearch: () -> Unit,
 ) {
@@ -199,6 +205,17 @@ internal fun SettingsScreen(
 
                 SettingsRowItem(
                     // Content
+                    title = stringResource(commonR.string.icons),
+                    subtitle = stringResource(R.string.icons_subtitle),
+                    imageVector = EblanLauncherIcons.Image,
+                    // Appearance
+                    shape = EblanShapes.middle,
+                    // Action
+                    onClick = onIcons,
+                )
+
+                SettingsRowItem(
+                    // Content
                     title = stringResource(commonR.string.home),
                     subtitle = stringResource(R.string.grid_icon_dock_and_more),
                     imageVector = EblanLauncherIcons.Home,
@@ -239,6 +256,17 @@ internal fun SettingsScreen(
                     shape = EblanShapes.middle,
                     // Action
                     onClick = onSearch,
+                )
+
+                SettingsRowItem(
+                    // Content
+                    title = stringResource(commonR.string.ai_organizer),
+                    subtitle = stringResource(R.string.ai_organizer_subtitle),
+                    imageVector = EblanLauncherIcons.AutoAwesome,
+                    // Appearance
+                    shape = EblanShapes.middle,
+                    // Action
+                    onClick = onAiOrganizer,
                 )
 
                 SettingsRowItem(

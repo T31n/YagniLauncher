@@ -26,8 +26,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 
 internal class DefaultFileManager @Inject constructor(
@@ -46,22 +49,60 @@ internal class DefaultFileManager @Inject constructor(
         byteArray: ByteArray,
     ): String? = withContext(ioDispatcher) {
         val file = File(directory, name)
+        val targetDirectory = file.parentFile ?: directory
+        if (!targetDirectory.exists() && !targetDirectory.mkdirs()) {
+            return@withContext null
+        }
+
+        if (!targetDirectory.isDirectory || file.isDirectory) {
+            return@withContext null
+        }
 
         val oldFile = readFileBytes(file)
 
         if (oldFile.contentEquals(byteArray)) {
             file.absolutePath
         } else {
+            var tempPath: Path? = null
+            var moved = false
+
             try {
-                FileOutputStream(file).use { fos ->
-                    fos.write(byteArray)
+                tempPath = Files.createTempFile(targetDirectory.toPath(), ".tmp-", ".tmp")
+                Files.write(tempPath, byteArray)
+
+                try {
+                    Files.move(
+                        tempPath,
+                        file.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(
+                        tempPath,
+                        file.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
                 }
 
+                moved = true
                 file.absolutePath
             } catch (_: IOException) {
                 null
+            } finally {
+                if (!moved && tempPath != null) {
+                    try {
+                        Files.deleteIfExists(tempPath)
+                    } catch (_: IOException) {
+                        // Best-effort cleanup of the temporary file.
+                    }
+                }
             }
         }
+    }
+
+    override suspend fun deleteDirectory(directory: File): Boolean = withContext(ioDispatcher) {
+        !directory.exists() || directory.deleteRecursively()
     }
 
     private fun readFileBytes(file: File): ByteArray? = if (file.exists()) {

@@ -134,8 +134,8 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
             }
     }
 
-    companion object {
-        private val ALLOWED_FIELD_NAMES = setOf(
+    private companion object {
+        val ALLOWED_FIELD_NAMES = setOf(
             "ACTION_ACCESSIBILITY_SETTINGS",
             "ACTION_ADD_ACCOUNT",
             "ACTION_ADVANCED_MEMORY_PROTECTION_SETTINGS",
@@ -209,7 +209,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
             "ACTION_ZEN_MODE_PRIORITY_SETTINGS",
         )
 
-        private val TOKEN_OVERRIDES = mapOf(
+        val TOKEN_OVERRIDES = mapOf(
             "WIFI" to "Wi-Fi",
             "VPN" to "VPN",
             "NFC" to "NFC",

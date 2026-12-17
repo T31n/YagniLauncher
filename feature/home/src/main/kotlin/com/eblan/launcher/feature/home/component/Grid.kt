@@ -239,18 +239,6 @@ internal fun HorizontalAppDrawerGridLayout(
     }
 }
 
-private class GridItemAnimState(
-    startColumn: Float,
-    startRow: Float,
-    columnSpan: Float,
-    rowSpan: Float,
-) {
-    val startColumn = Animatable(startColumn)
-    val startRow = Animatable(startRow)
-    val columnSpan = Animatable(columnSpan)
-    val rowSpan = Animatable(rowSpan)
-}
-
 @Composable
 private fun GridLayoutItem(
     // Item and Dimensions
@@ -341,14 +329,6 @@ private fun GridLayoutItem(
     )
 }
 
-private data class GridItemParentData(
-    val startColumn: Int,
-    val startRow: Int,
-    val columnSpan: Int,
-    val rowSpan: Int,
-    val animState: GridItemAnimState,
-)
-
 private fun Modifier.gridItemParentData(
     startColumn: Int,
     startRow: Int,
@@ -363,6 +343,26 @@ private fun Modifier.gridItemParentData(
         rowSpan = rowSpan,
         animState = animState,
     ),
+)
+
+private class GridItemAnimState(
+    startColumn: Float,
+    startRow: Float,
+    columnSpan: Float,
+    rowSpan: Float,
+) {
+    val startColumn = Animatable(startColumn)
+    val startRow = Animatable(startRow)
+    val columnSpan = Animatable(columnSpan)
+    val rowSpan = Animatable(rowSpan)
+}
+
+private data class GridItemParentData(
+    val startColumn: Int,
+    val startRow: Int,
+    val columnSpan: Int,
+    val rowSpan: Int,
+    val animState: GridItemAnimState,
 )
 
 private data class GridItemParentDataElement(

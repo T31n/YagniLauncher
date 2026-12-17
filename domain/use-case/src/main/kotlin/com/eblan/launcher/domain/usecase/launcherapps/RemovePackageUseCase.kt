@@ -19,6 +19,7 @@ package com.eblan.launcher.domain.usecase.launcherapps
 
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
+import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.repository.ApplicationInfoGridItemRepository
 import com.eblan.launcher.domain.repository.EblanAppWidgetProviderInfoRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
@@ -36,6 +37,7 @@ import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 
 /** Removes a package's stored components and grid items. */
@@ -51,6 +53,7 @@ class RemovePackageUseCase @Inject constructor(
     private val eblanIconPackInfoRepository: EblanIconPackInfoRepository,
     private val userDataRepository: UserDataRepository,
     private val gridRepository: GridRepository,
+    private val fileManager: FileManager,
     private val cleanupFolderGridItemsUseCase: CleanupFolderGridItemsUseCase,
     private val cleanupFolderEblanApplicationInfosUseCase: CleanupFolderEblanApplicationInfosUseCase,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
@@ -66,8 +69,8 @@ class RemovePackageUseCase @Inject constructor(
         packageName: String,
     ) {
         withContext(ioDispatcher) {
-            val generalSettings = if (serialNumber == PERSONAL_USER_SERIAL_NUMBER) {
-                userDataRepository.userDataFlow.first().generalSettings
+            val iconsSettings = if (serialNumber == PERSONAL_USER_SERIAL_NUMBER) {
+                userDataRepository.userDataFlow.first().iconsSettings
             } else {
                 null
             }
@@ -117,6 +120,12 @@ class RemovePackageUseCase @Inject constructor(
                     eblanIconPackInfoRepository.getEblanIconPackByPackageName(packageName)
                         ?.let { currentEblanIconPackInfo ->
                             eblanIconPackInfoRepository.deleteEblanIconPackInfo(currentEblanIconPackInfo)
+
+                            val iconPackDirectory = File(
+                                fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
+                                currentEblanIconPackInfo.packageName,
+                            )
+                            fileManager.deleteDirectory(iconPackDirectory)
                         }
                 }
 
@@ -125,9 +134,9 @@ class RemovePackageUseCase @Inject constructor(
                 cleanupFolderEblanApplicationInfosUseCase()
             }
 
-            if (generalSettings != null && generalSettings.iconPackPackageName == packageName) {
-                userDataRepository.updateGeneralSettings(
-                    generalSettings.copy(iconPackPackageName = ""),
+            if (iconsSettings != null && iconsSettings.iconPackPackageName == packageName) {
+                userDataRepository.updateIconsSettings(
+                    iconsSettings.copy(iconPackPackageName = ""),
                 )
             }
         }

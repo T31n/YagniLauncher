@@ -148,13 +148,8 @@ internal class HomeViewModel @Inject constructor(
     private val _moveGridItemResult = MutableStateFlow<MoveGridItemResult?>(null)
     val movedGridItemResult = _moveGridItemResult.asStateFlow()
 
-    private val defaultDelay = 500L.milliseconds
-    private val moveDelay = 50L.milliseconds
-
     private val _pageItems = MutableStateFlow<List<PageItem>?>(null)
     val pageItems = _pageItems.asStateFlow()
-
-    private var moveGridItemJob: Job? = null
 
     private val _pinGridItem = MutableStateFlow<GridItem?>(null)
     val pinGridItem = _pinGridItem.asStateFlow()
@@ -178,7 +173,13 @@ internal class HomeViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
     private val _localUniversalSearchResults = MutableStateFlow(
-        emptyLocalUniversalSearchResults(query = ""),
+        LocalUniversalSearchResults(
+            query = "",
+            searchContactItems = emptyList(),
+            searchFileItems = emptyList(),
+            searchAndroidSettingItems = emptyList(),
+            searchWebSuggestionItems = emptyList(),
+        ),
     )
     val universalSearchResult = combine(
         getSearchAppsAndShortcutsUseCase(queryFlow = _searchQuery),
@@ -277,13 +278,6 @@ internal class HomeViewModel @Inject constructor(
         initialValue = emptyList(),
     )
 
-    private var syncDataJob: Job? = null
-    private var localSearchJob: Job? = null
-    private var packageRemovedJob: Job? = null
-    private var packageAddedJob: Job? = null
-    private var packageChangedJob: Job? = null
-    private var shortcutsChangedJob: Job? = null
-
     private val _folderGridItemEntries = MutableStateFlow<List<FolderEntry>>(emptyList())
     val folderGridItemEntries = combine(
         _folderGridItemEntries,
@@ -357,6 +351,14 @@ internal class HomeViewModel @Inject constructor(
     val moveFolderEblanApplicationInfoGridItemResult =
         _moveFolderEblanApplicationInfoGridItemResult.asStateFlow()
 
+    private var moveGridItemJob: Job? = null
+    private var syncDataJob: Job? = null
+    private var localSearchJob: Job? = null
+    private var packageRemovedJob: Job? = null
+    private var packageAddedJob: Job? = null
+    private var packageChangedJob: Job? = null
+    private var shortcutsChangedJob: Job? = null
+
     fun moveGridItem(
         movingGridItem: GridItem,
         x: Int,
@@ -369,7 +371,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             val moveGridItemResult = moveGridItemUseCase(
                 movingGridItem = movingGridItem,
@@ -399,7 +401,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             _resizeGridItem.update {
                 resizeGridItemUseCase(
@@ -427,7 +429,7 @@ internal class HomeViewModel @Inject constructor(
                 )
             }
 
-            delay(defaultDelay)
+            delay(DEFAULT_DELAY.milliseconds)
 
             _screen.update {
                 when (associate) {
@@ -456,7 +458,7 @@ internal class HomeViewModel @Inject constructor(
                 associate = associate,
             )
 
-            delay(defaultDelay)
+            delay(DEFAULT_DELAY.milliseconds)
 
             _screen.update {
                 Screen.Pager
@@ -532,7 +534,13 @@ internal class HomeViewModel @Inject constructor(
         _searchQuery.update { query }
         localSearchJob?.cancel()
         _localUniversalSearchResults.update {
-            emptyLocalUniversalSearchResults(query = query)
+            LocalUniversalSearchResults(
+                query = query,
+                searchContactItems = emptyList(),
+                searchFileItems = emptyList(),
+                searchAndroidSettingItems = emptyList(),
+                searchWebSuggestionItems = emptyList(),
+            )
         }
 
         if (query.isEmpty()) {
@@ -782,7 +790,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             val folderMoveGridItemResult = moveFolderGridItemUseCase(
                 columns = columns,
@@ -1011,7 +1019,7 @@ internal class HomeViewModel @Inject constructor(
         moveGridItemJob?.cancel()
 
         moveGridItemJob = viewModelScope.launch {
-            delay(moveDelay)
+            delay(MOVE_DELAY.milliseconds)
 
             val moveFolderEblanApplicationInfoGridItemResult =
                 moveFolderEblanApplicationInfoGridItemUseCase(
@@ -1162,16 +1170,6 @@ internal class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun emptyLocalUniversalSearchResults(
-        query: String,
-    ): LocalUniversalSearchResults = LocalUniversalSearchResults(
-        query = query,
-        searchContactItems = emptyList(),
-        searchFileItems = emptyList(),
-        searchAndroidSettingItems = emptyList(),
-        searchWebSuggestionItems = emptyList(),
-    )
-
     private data class LocalUniversalSearchResults(
         val query: String,
         val searchContactItems: List<SearchContactItem>,
@@ -1180,7 +1178,9 @@ internal class HomeViewModel @Inject constructor(
         val searchWebSuggestionItems: List<SearchWebSuggestionItem>,
     )
 
-    companion object {
-        private const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
+    private companion object {
+        const val DEFAULT_DELAY = 500L
+        const val MOVE_DELAY = 50L
+        const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
     }
 }

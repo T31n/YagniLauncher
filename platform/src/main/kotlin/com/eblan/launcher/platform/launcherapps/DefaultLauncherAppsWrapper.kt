@@ -79,10 +79,6 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : LauncherAppsWrapper,
     AndroidLauncherAppsWrapper {
-    private val launcherApps =
-        context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-    private val packageManager = context.packageManager
-
     override val hasShortcutHostPermission
         get() = launcherApps.hasShortcutHostPermission()
 
@@ -121,6 +117,10 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                 context.unregisterReceiver(receiver)
             }
         }.flowOn(ioDispatcher)
+
+    private val launcherApps =
+        context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+    private val packageManager = context.packageManager
 
     override fun registerCallback(
         callback: LauncherApps.Callback,

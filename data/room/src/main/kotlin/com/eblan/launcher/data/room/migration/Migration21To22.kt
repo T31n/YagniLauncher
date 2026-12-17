@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration21To22 : Migration(21, 22) {
+internal class Migration21To22 : Migration(21, 22) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "ALTER TABLE `EblanShortcutInfoEntity` ADD COLUMN `activityComponentName` TEXT",

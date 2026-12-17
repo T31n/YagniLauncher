@@ -17,7 +17,7 @@
  */
 package com.eblan.launcher.data.repository.impl
 
-import com.eblan.launcher.data.network.WebSuggestionDataSource
+import com.eblan.launcher.data.network.websuggestion.WebSuggestionDataSource
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.domain.repository.WebSuggestionRepository

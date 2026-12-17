@@ -20,12 +20,14 @@ package com.eblan.launcher.data.datastore
 import androidx.datastore.core.DataStore
 import com.eblan.launcher.data.datastore.proto.UserDataProto
 import com.eblan.launcher.data.datastore.proto.copy
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.UserData
 import kotlinx.coroutines.flow.map
@@ -41,6 +43,8 @@ class UserDataStore @Inject constructor(private val dataStore: DataStore<UserDat
             experimentalSettings = currentUserDataProto.experimentalSettingsProto.toExperimentalSettings(),
             folderSettings = currentUserDataProto.folderSettingsProto.toFolderSettings(),
             searchSettings = currentUserDataProto.searchSettingsProto.toSearchSettings(),
+            aiOrganizerSettings = currentUserDataProto.aiOrganizerSettingsProto.toAiOrganizerSettings(),
+            iconsSettings = currentUserDataProto.iconsSettingsProto.toIconsSettings(),
         )
     }
 
@@ -96,6 +100,22 @@ class UserDataStore @Inject constructor(private val dataStore: DataStore<UserDat
         dataStore.updateData { currentUserDataProto ->
             currentUserDataProto.copy {
                 searchSettingsProto = searchSettings.toSearchSettingsProto()
+            }
+        }
+    }
+
+    suspend fun updateAiOrganizerSettings(aiOrganizerSettings: AiOrganizerSettings) {
+        dataStore.updateData { currentUserDataProto ->
+            currentUserDataProto.copy {
+                aiOrganizerSettingsProto = aiOrganizerSettings.toAiOrganizerSettingsProto()
+            }
+        }
+    }
+
+    suspend fun updateIconsSettings(iconsSettings: IconsSettings) {
+        dataStore.updateData { currentUserDataProto ->
+            currentUserDataProto.copy {
+                iconsSettingsProto = iconsSettings.toIconsSettingsProto()
             }
         }
     }

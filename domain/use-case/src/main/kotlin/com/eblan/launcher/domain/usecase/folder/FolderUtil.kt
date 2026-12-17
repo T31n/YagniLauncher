@@ -63,6 +63,18 @@ internal fun <T> List<T>.reorderFolderItemByDrag(
     return updatedItems
 }
 
+/** Builds a preview popup for each stored folder and indexes the results by folder ID. */
+internal suspend fun List<FolderEblanApplicationInfoWrapper>.asPreviewFolderEblanApplicationInfos(
+    maxFolderColumns: Int,
+    maxFolderRows: Int,
+): Map<String, FolderEblanApplicationInfoPopup> = associate { currentFolderEblanApplicationInfoWrapper ->
+    currentFolderEblanApplicationInfoWrapper.folderEblanApplicationInfo.id to
+        currentFolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplicationInfo(
+            maxFolderColumns = maxFolderColumns,
+            maxFolderRows = maxFolderRows,
+        )
+}
+
 /** Converts a stored folder record to its folder-grid-item representation. */
 private fun FolderEblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): FolderEblanApplicationInfoGridItem = FolderEblanApplicationInfoGridItem(
     id = id,
@@ -94,18 +106,6 @@ private fun EblanApplicationInfo.asFolderEblanApplicationInfoGridItem(): FolderE
         folderId = folderId,
     ),
 )
-
-/** Builds a preview popup for each stored folder and indexes the results by folder ID. */
-internal suspend fun List<FolderEblanApplicationInfoWrapper>.asPreviewFolderEblanApplicationInfos(
-    maxFolderColumns: Int,
-    maxFolderRows: Int,
-): Map<String, FolderEblanApplicationInfoPopup> = associate { currentFolderEblanApplicationInfoWrapper ->
-    currentFolderEblanApplicationInfoWrapper.folderEblanApplicationInfo.id to
-        currentFolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplicationInfo(
-            maxFolderColumns = maxFolderColumns,
-            maxFolderRows = maxFolderRows,
-        )
-}
 
 /** Converts an application-folder wrapper into a popup with its nested folder contents. */
 private suspend fun FolderEblanApplicationInfoWrapper.asPreviewFolderEblanApplicationInfo(

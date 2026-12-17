@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="icon_source">Icon Source</string>
+    <string name="icon_source_default">Default</string>
+    <string name="icon_source_icon_pack">Icon Pack</string>
+    <string name="icon_source_ai_icons">AI Icons (Experimental)</string>
+    <string name="import_icon_pack">Import Icon Pack</string>
+    <string name="apply_icons_from_supported_icon_packs">Apply icons from supported icon packs</string>
+    <string name="caching_icon_pack">Caching Icon Pack</string>
+    <string name="caching_icon_pack_description">Caching icons for your apps. This may take a moment.</string>
+    <string name="no_icon_packs">No icon packs</string>
+    <string name="select_icon_pack">Select Icon Pack</string>
+    <string name="please_import_an_icon_pack_first">Please import an icon pack first</string>
+    <string name="reset">Reset</string>
+    <string name="icon_tint">Icon Tint</string>
+    <string name="tint_icons_using_the_selected_color_source">Tint icons using the selected color source</string>
+    <string name="icon_shape">Icon Shape</string>
+    <string name="circle">Circle</string>
+    <string name="square">Square</string>
+    <string name="rounded_square">Rounded Square</string>
+    <string name="tear_drop">Tear Drop</string>
+    <string name="hexagon">Hexagon</string>
+    <string name="octagon">Octagon</string>
+    <string name="diamond">Diamond</string>
+    <string name="pentagon">Pentagon</string>
+    <string name="clover">Clover</string>
+    <string name="cookie">Cookie</string>
+    <string name="flower">Flower</string>
+    <string name="shield">Shield</string>
+    <string name="squircle">Squircle</string>
+    <string name="leaf">Leaf</string>
+    <string name="arch">Arch</string>
+    <string name="scallop">Scallop</string>
+    <string name="heart">Heart</string>
+    <string name="star">Star</string>
+    <string name="cloud">Cloud</string>
+    <string name="cat">Cat</string>
+    <string name="ghost">Ghost</string>
+    <string name="pac_man">Pac-Man</string>
+
+    <string name="generate_ai_icons">Generate AI Icons</string>
+    <string name="generate_ai_icons_subtitle">Create a new AI icons set from your app icons</string>
+    <string name="select_ai_icons">Select AI Icons</string>
+    <string name="no_ai_icons">No AI icons generated yet</string>
+    <string name="base_url">Base URL</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Enter a valid https:// URL (http:// is only allowed for localhost)</string>
+    <string name="image_model">Image Model</string>
+    <string name="image_model_placeholder">Image model identifier</string>
+    <string name="api_key">API Key</string>
+    <string name="api_key_placeholder">Optional for local endpoints</string>
+    <string name="api_key_error">API key contains unsupported characters</string>
+    <string name="api_key_configured">Configured</string>
+    <string name="not_set">Not set</string>
+    <string name="api_format">API Format</string>
+    <string name="api_format_chat_completions">Chat Completions</string>
+    <string name="api_format_openai_image_edits">OpenAI Image Edits</string>
+    <string name="api_format_gemini" translatable="false">Gemini</string>
+    <string name="test_connection">Test Connection</string>
+    <string name="test_connection_idle">Verify your endpoint, model, and API key</string>
+    <string name="test_connection_testing">Testing connection…</string>
+    <string name="test_connection_success">Connection successful</string>
+    <string name="test_connection_endpoint_only">Endpoint reachable (model not verified)</string>
+    <string name="test_connection_missing_fields">Set Base URL and Image Model first</string>
+    <string name="toggle_api_key_visibility">Toggle API key visibility</string>
+    <string name="ai_icons_privacy_notice">Bring your own AI image endpoint. When generating, your style prompt, app names, and cached source app icons are sent to your configured endpoint. Launcher icon tint and shape are not applied to AI icons.</string>
+
+    <string name="ai_icons_not_configured">Set Base URL and Image Model first to generate icons.</string>
+    <string name="ai_icons_name">Name</string>
+    <string name="ai_icons_name_placeholder">e.g. Minimal Pastel</string>
+    <string name="ai_icons_name_error">Enter a valid name without / or \\</string>
+    <string name="style_prompt">Style Prompt</string>
+    <string name="style_prompt_placeholder">Describe the icon style, colors, and finish</string>
+    <string name="scope">Scope</string>
+    <string name="scope_home_screen">Home Screen</string>
+    <string name="scope_all_apps">All Apps</string>
+    <string name="preview_sample">Preview (3)</string>
+    <string name="generate">Generate</string>
+    <string name="generating_ai_icons">Generating AI Icons</string>
+    <string name="generating_sample_ai_icons">Generating Sample</string>
+    <string name="generating_progress_count">%1$d / %2$d</string>
+    <string name="preview_ai_icons">Preview AI Icons</string>
+    <string name="preview_summary">%1$d generated</string>
+    <string name="preview_summary_with_failures">%1$d generated, %2$d failed</string>
+    <string name="tap_icon_to_regenerate_or_remove">Tap an icon to regenerate or remove it</string>
+    <string name="regenerate">Regenerate</string>
+    <string name="remove">Remove</string>
+    <string name="discard">Discard</string>
+    <string name="generate_home_screen">Home Screen</string>
+    <string name="save_and_apply">Save &amp; Apply</string>
+    <string name="update_existing_ai_icons_title">Update \"%1$s\"?</string>
+    <string name="update_existing_ai_icons_message">This set already exists. Keep existing icons to preserve previously saved icons (excluding icons you removed), or replace all to keep only the %1$d previewed icon(s).</string>
+    <string name="update_existing_ai_icons_with_failures_message">This set already exists, and %1$d icon(s) failed to generate. Keep existing icons to preserve previously saved icons, or replace all to keep only the %2$d previewed icon(s).</string>
+    <string name="keep_existing">Keep Existing</string>
+    <string name="replace_all">Replace All</string>
+    <string name="applying_ai_icons">Applying AI Icons…</string>
+    <string name="ai_icons_error">AI Icons Error</string>
+    <string name="no_icons_remaining">No icons remaining</string>
+</resources>

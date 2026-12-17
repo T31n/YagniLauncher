@@ -8,7 +8,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 
-fun CommonExtension.configureAndroid() {
+internal fun CommonExtension.configureAndroid() {
     compileSdk = 37
 
     defaultConfig.apply {

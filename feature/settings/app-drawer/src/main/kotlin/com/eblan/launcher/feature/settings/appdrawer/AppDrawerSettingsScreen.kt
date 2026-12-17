@@ -21,26 +21,41 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -52,14 +67,13 @@ import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
-import com.eblan.launcher.feature.settings.appdrawer.dialog.EditHorizontalGridDialog
-import com.eblan.launcher.feature.settings.appdrawer.dialog.EditVerticalGridDialog
-import com.eblan.launcher.feature.settings.appdrawer.dialog.HiddenEblanApplicationInfosDialog
-import com.eblan.launcher.feature.settings.appdrawer.dialog.ManageFoldersDialog
-import com.eblan.launcher.feature.settings.appdrawer.dialog.ManageTagsDialog
 import com.eblan.launcher.feature.settings.appdrawer.model.AppDrawerSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
+import com.eblan.launcher.ui.lazylist.DraggableColumnItem
+import com.eblan.launcher.ui.lazylist.dragColumnContainer
+import com.eblan.launcher.ui.lazylist.rememberLazyColumnDragDropState
 import com.eblan.launcher.ui.settings.GridItemSettings
+import com.eblan.launcher.ui.settings.LabeledSlider
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
@@ -529,3 +543,461 @@ private fun AppDrawerSortOrder.getTitle(): String = when (this) {
     AppDrawerSortOrder.Ascending -> stringResource(R.string.ascending)
     AppDrawerSortOrder.Descending -> stringResource(R.string.descending)
 }
+
+@Composable
+private fun EditHorizontalGridDialog(
+    // Grid Dimensions
+    horizontalAppDrawerColumns: Int,
+    horizontalAppDrawerRows: Int,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateHorizontalGrid: (
+        horizontalAppDrawerColumns: Int,
+        horizontalAppDrawerRows: Int,
+    ) -> Unit,
+) {
+    var currentHorizontalAppDrawerColumns by remember(horizontalAppDrawerColumns) {
+        mutableIntStateOf(
+            horizontalAppDrawerColumns.coerceIn(
+                HORIZONTAL_GRID_RANGE.first,
+                HORIZONTAL_GRID_RANGE.last,
+            ),
+        )
+    }
+    var currentHorizontalAppDrawerRows by remember(horizontalAppDrawerRows) {
+        mutableIntStateOf(
+            horizontalAppDrawerRows.coerceIn(
+                HORIZONTAL_GRID_RANGE.first,
+                HORIZONTAL_GRID_RANGE.last,
+            ),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.horizontal_grid),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.columns),
+            value = currentHorizontalAppDrawerColumns,
+            valueRange = HORIZONTAL_GRID_RANGE,
+            onValueChange = { currentHorizontalAppDrawerColumns = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.rows),
+            value = currentHorizontalAppDrawerRows,
+            valueRange = HORIZONTAL_GRID_RANGE,
+            onValueChange = { currentHorizontalAppDrawerRows = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateHorizontalGrid(
+                        currentHorizontalAppDrawerColumns,
+                        currentHorizontalAppDrawerRows,
+                    )
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditVerticalGridDialog(
+    // Grid Properties
+    appDrawerColumns: Int,
+    appDrawerRowsHeight: Int,
+    // Modifier
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateVerticalGrid: (
+        appDrawerColumns: Int,
+        appDrawerRowsHeight: Int,
+    ) -> Unit,
+) {
+    var currentAppDrawerColumns by remember(appDrawerColumns) {
+        mutableIntStateOf(
+            appDrawerColumns.coerceIn(VERTICAL_COLUMNS_RANGE.first, VERTICAL_COLUMNS_RANGE.last),
+        )
+    }
+    var currentAppDrawerRowsHeight by remember(appDrawerRowsHeight) {
+        mutableIntStateOf(
+            appDrawerRowsHeight.coerceIn(
+                VERTICAL_ROWS_HEIGHT_RANGE.first,
+                VERTICAL_ROWS_HEIGHT_RANGE.last,
+            ),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.vertical_grid),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.columns),
+            value = currentAppDrawerColumns,
+            valueRange = VERTICAL_COLUMNS_RANGE,
+            onValueChange = { currentAppDrawerColumns = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.rows_height),
+            value = currentAppDrawerRowsHeight,
+            valueRange = VERTICAL_ROWS_HEIGHT_RANGE,
+            step = VERTICAL_ROWS_HEIGHT_STEP,
+            onValueChange = { currentAppDrawerRowsHeight = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateVerticalGrid(
+                        currentAppDrawerColumns,
+                        currentAppDrawerRowsHeight,
+                    )
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HiddenEblanApplicationInfosDialog(
+    // Data
+    eblanApplicationInfos: List<EblanApplicationInfo>,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateEblanApplicationInfo: (EblanApplicationInfo) -> Unit,
+) {
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.hidden_applications),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        when {
+            eblanApplicationInfos.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.no_hidden_applications),
+                )
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(
+                        weight = 1f,
+                        fill = false,
+                    ),
+                ) {
+                    items(eblanApplicationInfos) { eblanApplicationInfo ->
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = {
+                                Text(text = eblanApplicationInfo.label)
+                            },
+                            leadingContent = {
+                                AsyncImage(
+                                    model = eblanApplicationInfo.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                )
+                            },
+                            trailingContent = {
+                                IconButton(
+                                    onClick = {
+                                        onUpdateEblanApplicationInfo(
+                                            eblanApplicationInfo.copy(
+                                                isHidden = false,
+                                            ),
+                                        )
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = EblanLauncherIcons.Delete,
+                                        contentDescription = null,
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.okay))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageFoldersDialog(
+    // Modifiers
+    modifier: Modifier = Modifier,
+    // Data
+    folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
+    // Callbacks
+    onUpdateFolderEblanApplicationInfos: (List<FolderEblanApplicationInfo>) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var currentFolderEblanApplicationInfos by remember { mutableStateOf(folderEblanApplicationInfos) }
+
+    val lazyListState = rememberLazyListState()
+
+    val lazyColumnDragDropState = rememberLazyColumnDragDropState(lazyListState) { from, to ->
+        currentFolderEblanApplicationInfos =
+            currentFolderEblanApplicationInfos.toMutableList().apply {
+                add(
+                    index = to,
+                    element = removeAt(from),
+                )
+            }
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.manage_folders),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        when {
+            currentFolderEblanApplicationInfos.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.no_folders),
+                )
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .dragColumnContainer(lazyColumnDragDropState)
+                        .weight(
+                            weight = 1f,
+                            fill = false,
+                        ),
+                    state = lazyListState,
+                    verticalArrangement = Arrangement.spacedBy(EblanSpacing.extraSmall),
+                    userScrollEnabled = lazyColumnDragDropState.draggingItemIndex == null,
+                ) {
+                    itemsIndexed(
+                        items = currentFolderEblanApplicationInfos,
+                        key = { _, folderEblanApplicationInfo -> folderEblanApplicationInfo.id },
+                    ) { index, folderEblanApplicationInfo ->
+                        DraggableColumnItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            lazyColumnDragDropState = lazyColumnDragDropState,
+                            index = index,
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(EblanSpacing.medium),
+                            ) {
+                                Text(
+                                    text = folderEblanApplicationInfo.label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    val indexedFolderEblanApplicationInfos =
+                        currentFolderEblanApplicationInfos.mapIndexed { index, folderEblanApplicationInfo ->
+                            folderEblanApplicationInfo.copy(index = index)
+                        }
+
+                    if (folderEblanApplicationInfos != indexedFolderEblanApplicationInfos) {
+                        onUpdateFolderEblanApplicationInfos(indexedFolderEblanApplicationInfos)
+                    }
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageTagsDialog(
+    // Modifier
+    modifier: Modifier = Modifier,
+    // Tags
+    eblanApplicationInfoTags: List<EblanApplicationInfoTag>,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateEblanApplicationInfoTags: (List<EblanApplicationInfoTag>) -> Unit,
+) {
+    var currentEblanApplicationInfoTags by remember { mutableStateOf(eblanApplicationInfoTags) }
+
+    val lazyListState = rememberLazyListState()
+
+    val lazyColumnDragDropState = rememberLazyColumnDragDropState(lazyListState) { from, to ->
+        currentEblanApplicationInfoTags = currentEblanApplicationInfoTags.toMutableList().apply {
+            add(
+                index = to,
+                element = removeAt(from),
+            )
+        }
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.manage_tags),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        when {
+            currentEblanApplicationInfoTags.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.no_tags),
+                )
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .dragColumnContainer(lazyColumnDragDropState)
+                        .weight(
+                            weight = 1f,
+                            fill = false,
+                        ),
+                    state = lazyListState,
+                    verticalArrangement = Arrangement.spacedBy(EblanSpacing.extraSmall),
+                    userScrollEnabled = lazyColumnDragDropState.draggingItemIndex == null,
+                ) {
+                    itemsIndexed(
+                        items = currentEblanApplicationInfoTags,
+                        key = { _, eblanApplicationInfoTag -> eblanApplicationInfoTag.id },
+                    ) { index, eblanApplicationInfoTag ->
+                        DraggableColumnItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            lazyColumnDragDropState = lazyColumnDragDropState,
+                            index = index,
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(EblanSpacing.medium),
+                            ) {
+                                Text(
+                                    text = eblanApplicationInfoTag.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    val indexedEblanApplicationInfoTags =
+                        currentEblanApplicationInfoTags.mapIndexed { index, eblanApplicationInfoTag ->
+                            eblanApplicationInfoTag.copy(index = index)
+                        }
+
+                    if (eblanApplicationInfoTags != indexedEblanApplicationInfoTags) {
+                        onUpdateEblanApplicationInfoTags(indexedEblanApplicationInfoTags)
+                    }
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+private val HORIZONTAL_GRID_RANGE = 3..12
+private val VERTICAL_COLUMNS_RANGE = 1..12
+private val VERTICAL_ROWS_HEIGHT_RANGE = 48..200
+private const val VERTICAL_ROWS_HEIGHT_STEP = 4

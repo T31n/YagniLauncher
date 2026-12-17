@@ -20,18 +20,23 @@ package com.eblan.launcher.feature.settings.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -48,12 +54,10 @@ import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
-import com.eblan.launcher.feature.settings.home.dialog.EditDockCornerRadiusDialog
-import com.eblan.launcher.feature.settings.home.dialog.EditDockGridDialog
-import com.eblan.launcher.feature.settings.home.dialog.EditGridDialog
 import com.eblan.launcher.feature.settings.home.model.HomeSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
 import com.eblan.launcher.ui.settings.GridItemSettings
+import com.eblan.launcher.ui.settings.LabeledSlider
 import com.eblan.launcher.ui.settings.SettingsCategoryText
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
@@ -587,3 +591,257 @@ private fun PageIndicatorType.getTitle(): String = when (this) {
     PageIndicatorType.PacMan -> stringResource(R.string.page_indicator_pac_man)
     PageIndicatorType.None -> stringResource(commonR.string.none)
 }
+
+@Composable
+private fun EditDockCornerRadiusDialog(
+    // Corner Radii
+    dockTopStartCornerRadius: Int,
+    dockTopEndCornerRadius: Int,
+    dockBottomStartCornerRadius: Int,
+    dockBottomEndCornerRadius: Int,
+    // Modifiers
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateCornerRadius: (
+        dockTopStartCornerRadius: Int,
+        dockTopEndCornerRadius: Int,
+        dockBottomStartCornerRadius: Int,
+        dockBottomEndCornerRadius: Int,
+    ) -> Unit,
+) {
+    var currentDockTopStartCornerRadius by remember(dockTopStartCornerRadius) {
+        mutableIntStateOf(
+            dockTopStartCornerRadius.coerceIn(CORNER_RADIUS_RANGE.first, CORNER_RADIUS_RANGE.last),
+        )
+    }
+    var currentDockTopEndCornerRadius by remember(dockTopEndCornerRadius) {
+        mutableIntStateOf(
+            dockTopEndCornerRadius.coerceIn(CORNER_RADIUS_RANGE.first, CORNER_RADIUS_RANGE.last),
+        )
+    }
+    var currentDockBottomStartCornerRadius by remember(dockBottomStartCornerRadius) {
+        mutableIntStateOf(
+            dockBottomStartCornerRadius.coerceIn(
+                CORNER_RADIUS_RANGE.first,
+                CORNER_RADIUS_RANGE.last,
+            ),
+        )
+    }
+    var currentDockBottomEndCornerRadius by remember(dockBottomEndCornerRadius) {
+        mutableIntStateOf(
+            dockBottomEndCornerRadius.coerceIn(CORNER_RADIUS_RANGE.first, CORNER_RADIUS_RANGE.last),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.dock_corner_radius),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+        ) {
+            LabeledSlider(
+                label = stringResource(R.string.top_start),
+                value = currentDockTopStartCornerRadius,
+                valueRange = CORNER_RADIUS_RANGE,
+                onValueChange = { currentDockTopStartCornerRadius = it },
+            )
+
+            LabeledSlider(
+                label = stringResource(R.string.top_end),
+                value = currentDockTopEndCornerRadius,
+                valueRange = CORNER_RADIUS_RANGE,
+                onValueChange = { currentDockTopEndCornerRadius = it },
+            )
+
+            LabeledSlider(
+                label = stringResource(R.string.bottom_start),
+                value = currentDockBottomStartCornerRadius,
+                valueRange = CORNER_RADIUS_RANGE,
+                onValueChange = { currentDockBottomStartCornerRadius = it },
+            )
+
+            LabeledSlider(
+                label = stringResource(R.string.bottom_end),
+                value = currentDockBottomEndCornerRadius,
+                valueRange = CORNER_RADIUS_RANGE,
+                onValueChange = { currentDockBottomEndCornerRadius = it },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateCornerRadius(
+                        currentDockTopStartCornerRadius,
+                        currentDockTopEndCornerRadius,
+                        currentDockBottomStartCornerRadius,
+                        currentDockBottomEndCornerRadius,
+                    )
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditDockGridDialog(
+    // Grid
+    dockColumns: Int,
+    dockRows: Int,
+    // Modifier
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateDockGrid: (
+        dockColumns: Int,
+        dockRows: Int,
+    ) -> Unit,
+) {
+    var currentDockColumns by remember(dockColumns) {
+        mutableIntStateOf(dockColumns)
+    }
+    var currentDockRows by remember(dockRows) {
+        mutableIntStateOf(dockRows)
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.dock_grid),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.columns),
+            value = currentDockColumns,
+            valueRange = DOCK_COLUMNS_RANGE,
+            onValueChange = { currentDockColumns = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.rows),
+            value = currentDockRows,
+            valueRange = DOCK_ROWS_RANGE,
+            onValueChange = { currentDockRows = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateDockGrid(currentDockColumns, currentDockRows)
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditGridDialog(
+    // Modifier
+    modifier: Modifier = Modifier,
+    // Grid Dimensions
+    columns: Int,
+    rows: Int,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateGrid: (
+        columns: Int,
+        rows: Int,
+    ) -> Unit,
+) {
+    var currentColumns by remember(columns) {
+        mutableIntStateOf(columns)
+    }
+    var currentRows by remember(rows) {
+        mutableIntStateOf(rows)
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(commonR.string.grid),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.columns),
+            value = currentColumns,
+            valueRange = GRID_RANGE,
+            onValueChange = { currentColumns = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(commonR.string.rows),
+            value = currentRows,
+            valueRange = GRID_RANGE,
+            onValueChange = { currentRows = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateGrid(currentColumns, currentRows)
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+private val CORNER_RADIUS_RANGE = 0..50
+private val DOCK_COLUMNS_RANGE = 1..12
+private val DOCK_ROWS_RANGE = 1..4
+private val GRID_RANGE = 1..12

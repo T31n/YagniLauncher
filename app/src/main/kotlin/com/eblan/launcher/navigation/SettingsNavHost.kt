@@ -23,6 +23,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.eblan.launcher.feature.settings.aiorganizer.navigation.aiOrganizerSettingsScreen
+import com.eblan.launcher.feature.settings.aiorganizer.navigation.navigateToAiOrganizerSettings
 import com.eblan.launcher.feature.settings.appdrawer.navigation.appDrawerSettingsScreen
 import com.eblan.launcher.feature.settings.appdrawer.navigation.navigateToAppDrawerSettings
 import com.eblan.launcher.feature.settings.experimental.navigation.experimentalSettingsScreen
@@ -35,13 +37,15 @@ import com.eblan.launcher.feature.settings.gestures.navigation.gesturesSettingsS
 import com.eblan.launcher.feature.settings.gestures.navigation.navigateToGesturesSettings
 import com.eblan.launcher.feature.settings.home.navigation.homeSettingsScreen
 import com.eblan.launcher.feature.settings.home.navigation.navigateToHomeSettings
+import com.eblan.launcher.feature.settings.icons.navigation.iconsSettingsScreen
+import com.eblan.launcher.feature.settings.icons.navigation.navigateToIconsSettings
 import com.eblan.launcher.feature.settings.search.navigation.navigateToSearchSettings
 import com.eblan.launcher.feature.settings.search.navigation.searchSettingsScreen
 import com.eblan.launcher.feature.settings.settings.navigation.SettingsRouteData
 import com.eblan.launcher.feature.settings.settings.navigation.settingsScreen
 
 @Composable
-fun SettingsNavHost(
+internal fun SettingsNavHost(
     navController: NavHostController,
     onFinish: () -> Unit,
 ) {
@@ -74,23 +78,29 @@ fun SettingsNavHost(
         },
     ) {
         settingsScreen(
+            onAiOrganizer = navController::navigateToAiOrganizerSettings,
             onAppDrawer = navController::navigateToAppDrawerSettings,
             onExperimental = navController::navigateToExperimentalSettings,
             onFinish = onFinish,
             onGeneral = navController::navigateToGeneralSettings,
             onGestures = navController::navigateToGesturesSettings,
             onHome = navController::navigateToHomeSettings,
+            onIcons = navController::navigateToIconsSettings,
             onFolder = navController::navigateToFolderSettings,
             onSearch = navController::navigateToSearchSettings,
         )
 
         homeSettingsScreen(navController::navigateUp)
 
+        iconsSettingsScreen(navController::navigateUp)
+
         folderSettingsScreen(navController::navigateUp)
 
         appDrawerSettingsScreen(navController::navigateUp)
 
         searchSettingsScreen(navController::navigateUp)
+
+        aiOrganizerSettingsScreen(navController::navigateUp)
 
         gesturesSettingsScreen(navController::navigateUp)
 

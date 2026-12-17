@@ -30,14 +30,20 @@ interface EblanApplicationInfoTagDao {
     @Query("SELECT * FROM EblanApplicationInfoTagEntity ORDER BY name")
     fun getEblanApplicationInfoTagEntitiesFlow(): Flow<List<EblanApplicationInfoTagEntity>>
 
+    @Query("SELECT * FROM EblanApplicationInfoTagEntity ORDER BY name")
+    suspend fun getEblanApplicationInfoTagEntities(): List<EblanApplicationInfoTagEntity>
+
     @Insert
-    suspend fun insertEblanApplicationInfoTagEntity(entity: EblanApplicationInfoTagEntity)
+    suspend fun insertEblanApplicationInfoTagEntity(entity: EblanApplicationInfoTagEntity): Long
 
     @Update
     suspend fun updateEblanApplicationInfoTagEntity(entity: EblanApplicationInfoTagEntity)
 
     @Delete
     suspend fun deleteEblanApplicationInfoTagEntity(entity: EblanApplicationInfoTagEntity)
+
+    @Query("DELETE FROM EblanApplicationInfoTagEntity")
+    suspend fun deleteAllEblanApplicationInfoTagEntities()
 
     @Update
     suspend fun updateEblanApplicationInfoTagEntities(entities: List<EblanApplicationInfoTagEntity>)

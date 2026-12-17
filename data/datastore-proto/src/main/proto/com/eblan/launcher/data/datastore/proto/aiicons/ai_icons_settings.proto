@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+import "com/eblan/launcher/data/datastore/proto/aiicons/ai_image_api_format.proto";
+
+option java_package = "com.eblan.launcher.data.datastore.proto.aiicons";
+option java_multiple_files = true;
+
+message AiIconsSettingsProto {
+  optional string baseUrl = 1;
+  optional string model = 2;
+  optional string apiKey = 3;
+  optional AiImageApiFormatProto apiFormatProto = 4;
+}

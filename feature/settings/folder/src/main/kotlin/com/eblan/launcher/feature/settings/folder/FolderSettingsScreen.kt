@@ -20,18 +20,23 @@ package com.eblan.launcher.feature.settings.folder
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,17 +45,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.FolderSettings
-import com.eblan.launcher.feature.settings.folder.dialog.EditFolderCellDimensionDialog
-import com.eblan.launcher.feature.settings.folder.dialog.EditFolderMaxGridDialog
-import com.eblan.launcher.feature.settings.folder.dialog.EditFolderPreviewGridDialog
 import com.eblan.launcher.feature.settings.folder.model.FolderSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
+import com.eblan.launcher.ui.settings.LabeledSlider
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsSliderItem
@@ -414,3 +418,238 @@ private fun FolderPreviewStyle.getTitle(): String = when (this) {
     FolderPreviewStyle.Stack -> stringResource(R.string.folder_preview_style_stack)
     FolderPreviewStyle.Fan -> stringResource(R.string.folder_preview_style_fan)
 }
+
+@Composable
+private fun EditFolderCellDimensionDialog(
+    // Dimensions
+    folderCellWidth: Int,
+    folderCellHeight: Int,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateFolderCellDimension: (
+        folderCellWidth: Int,
+        folderCellHeight: Int,
+    ) -> Unit,
+) {
+    var currentFolderCellWidth by remember(folderCellWidth) {
+        mutableIntStateOf(
+            folderCellWidth.coerceIn(
+                FOLDER_CELL_DIMENSION_RANGE.first,
+                FOLDER_CELL_DIMENSION_RANGE.last,
+            ),
+        )
+    }
+    var currentFolderCellHeight by remember(folderCellHeight) {
+        mutableIntStateOf(
+            folderCellHeight.coerceIn(
+                FOLDER_CELL_DIMENSION_RANGE.first,
+                FOLDER_CELL_DIMENSION_RANGE.last,
+            ),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.folder_cell_dimension),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.cell_width),
+            value = currentFolderCellWidth,
+            valueRange = FOLDER_CELL_DIMENSION_RANGE,
+            step = FOLDER_CELL_DIMENSION_STEP,
+            onValueChange = { currentFolderCellWidth = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.cell_height),
+            value = currentFolderCellHeight,
+            valueRange = FOLDER_CELL_DIMENSION_RANGE,
+            step = FOLDER_CELL_DIMENSION_STEP,
+            onValueChange = { currentFolderCellHeight = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateFolderCellDimension(currentFolderCellWidth, currentFolderCellHeight)
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditFolderMaxGridDialog(
+    // Grid Dimensions
+    maxFolderColumns: Int,
+    maxFolderRows: Int,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Actions
+    onDismissRequest: () -> Unit,
+    onUpdateFolderMaxGrid: (
+        maxFolderColumns: Int,
+        maxFolderRows: Int,
+    ) -> Unit,
+) {
+    var currentMaxFolderColumns by remember(maxFolderColumns) {
+        mutableIntStateOf(
+            maxFolderColumns.coerceIn(FOLDER_MAX_GRID_RANGE.first, FOLDER_MAX_GRID_RANGE.last),
+        )
+    }
+    var currentMaxFolderRows by remember(maxFolderRows) {
+        mutableIntStateOf(
+            maxFolderRows.coerceIn(FOLDER_MAX_GRID_RANGE.first, FOLDER_MAX_GRID_RANGE.last),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.folder_max_grid),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.max_columns),
+            value = currentMaxFolderColumns,
+            valueRange = FOLDER_MAX_GRID_RANGE,
+            onValueChange = { currentMaxFolderColumns = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.max_rows),
+            value = currentMaxFolderRows,
+            valueRange = FOLDER_MAX_GRID_RANGE,
+            onValueChange = { currentMaxFolderRows = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateFolderMaxGrid(currentMaxFolderColumns, currentMaxFolderRows)
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditFolderPreviewGridDialog(
+    // Grid Dimensions
+    folderPreviewColumns: Int,
+    folderPreviewRows: Int,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Actions
+    onDismissRequest: () -> Unit,
+    onUpdateFolderPreviewGrid: (
+        folderPreviewColumns: Int,
+        folderPreviewRows: Int,
+    ) -> Unit,
+) {
+    var currentFolderPreviewColumns by remember(folderPreviewColumns) {
+        mutableIntStateOf(
+            folderPreviewColumns.coerceIn(
+                FOLDER_PREVIEW_GRID_RANGE.first,
+                FOLDER_PREVIEW_GRID_RANGE.last,
+            ),
+        )
+    }
+    var currentFolderPreviewRows by remember(folderPreviewRows) {
+        mutableIntStateOf(
+            folderPreviewRows.coerceIn(
+                FOLDER_PREVIEW_GRID_RANGE.first,
+                FOLDER_PREVIEW_GRID_RANGE.last,
+            ),
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.folder_preview_grid),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.preview_columns),
+            value = currentFolderPreviewColumns,
+            valueRange = FOLDER_PREVIEW_GRID_RANGE,
+            onValueChange = { currentFolderPreviewColumns = it },
+        )
+
+        LabeledSlider(
+            label = stringResource(R.string.preview_rows),
+            value = currentFolderPreviewRows,
+            valueRange = FOLDER_PREVIEW_GRID_RANGE,
+            onValueChange = { currentFolderPreviewRows = it },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateFolderPreviewGrid(
+                        currentFolderPreviewColumns,
+                        currentFolderPreviewRows,
+                    )
+
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+private val FOLDER_CELL_DIMENSION_RANGE = 40..160
+private const val FOLDER_CELL_DIMENSION_STEP = 4
+private val FOLDER_MAX_GRID_RANGE = 1..10
+private val FOLDER_PREVIEW_GRID_RANGE = 1..5

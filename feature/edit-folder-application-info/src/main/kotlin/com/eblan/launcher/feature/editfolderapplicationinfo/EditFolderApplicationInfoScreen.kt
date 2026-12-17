@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,8 +35,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -58,7 +63,6 @@ import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
-import com.eblan.launcher.feature.editfolderapplicationinfo.dialog.EditFolderLabelDialog
 import com.eblan.launcher.feature.editfolderapplicationinfo.model.EditFolderApplicationInfoUiState
 import com.eblan.launcher.ui.dialog.AddFolderDialog
 import com.eblan.launcher.ui.dialog.IconPackInfoFilesDialog
@@ -161,10 +165,10 @@ internal fun EditFolderApplicationInfoScreen(
                     folderEblanApplicationInfos = folderEblanApplicationInfos,
                     topLevelFolderEblanApplicationInfos = folderEblanApplicationInfos,
                     folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
-                    iconTint = editFolderApplicationInfoUiState.generalSettings.iconTint,
+                    iconTint = editFolderApplicationInfoUiState.iconsSettings.iconTint,
                     colorSource = editFolderApplicationInfoUiState.generalSettings.colorSource,
                     customSeedColor = editFolderApplicationInfoUiState.generalSettings.customSeedColor,
-                    iconShape = editFolderApplicationInfoUiState.generalSettings.iconShape,
+                    iconShape = editFolderApplicationInfoUiState.iconsSettings.iconShape,
                     theme = editFolderApplicationInfoUiState.generalSettings.theme,
                     colorSchemeSettings = editFolderApplicationInfoUiState.generalSettings.colorSchemeSettings,
                     // Callbacks
@@ -492,4 +496,75 @@ private fun AddFolder(
             )
         },
     )
+}
+
+@Composable
+private fun EditFolderLabelDialog(
+    // Modifier
+    modifier: Modifier = Modifier,
+    // Data
+    label: String,
+    // Callbacks
+    onDismissRequest: () -> Unit,
+    onUpdateLabel: (String) -> Unit,
+) {
+    var value by remember { mutableStateOf(label) }
+
+    var isError by remember { mutableStateOf(false) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(commonR.string.label),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        TextField(
+            value = value,
+            onValueChange = { currentFolderLabel ->
+                value = currentFolderLabel
+                isError = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = {
+                Text(text = stringResource(commonR.string.label))
+            },
+            isError = isError,
+            supportingText = if (isError) {
+                {
+                    Text(text = stringResource(commonR.string.label_is_not_valid))
+                }
+            } else {
+                null
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    val trimmedValue = value.trim()
+                    if (trimmedValue.isNotEmpty()) {
+                        onUpdateLabel(trimmedValue)
+
+                        onDismissRequest()
+                    } else {
+                        isError = true
+                    }
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
 }

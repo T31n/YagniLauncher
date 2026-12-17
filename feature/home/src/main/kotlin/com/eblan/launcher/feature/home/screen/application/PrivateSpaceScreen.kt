@@ -82,74 +82,6 @@ import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.settings.produceIsDefaultLauncherState
 import kotlinx.coroutines.launch
 
-internal fun LazyGridScope.privateSpace(
-    // User and Application Data
-    privateSerialNumber: Long?,
-    isPrivateSpaceVisible: Boolean,
-    privateEblanApplicationInfos: List<EblanApplicationInfo>,
-    // App Drawer and Appearance Settings
-    gridItemSettings: GridItemSettings,
-    appDrawerRowsHeight: Int,
-    iconPackFilePaths: Map<String, String?>,
-    // Space State
-    isQuietModeEnabled: Boolean,
-    isVisibleOverlay: Boolean,
-    // Layout and Colors
-    leftPadding: Int,
-    topPadding: Int,
-    backgroundColor: BackgroundColor,
-    customBackgroundColor: Int,
-    systemTextColor: TextColor,
-    systemCustomTextColor: Int,
-    // Callbacks
-    onDismiss: () -> Unit,
-    onLongPressPrivateSpaceApplicationInfoItem: (
-        eblanApplicationInfo: EblanApplicationInfo,
-        intOffset: IntOffset,
-        intSize: IntSize,
-    ) -> Unit,
-) {
-    if (!isPrivateSpaceVisible || privateSerialNumber == null) {
-        return
-    }
-
-    stickyHeader {
-        PrivateSpaceStickyHeader(
-            // Device State
-            serialNumber = privateSerialNumber,
-            isQuietModeEnabled = isQuietModeEnabled,
-            // Appearance
-            backgroundColor = backgroundColor,
-            customBackgroundColor = customBackgroundColor,
-            systemTextColor = systemTextColor,
-            systemCustomTextColor = systemCustomTextColor,
-        )
-    }
-
-    if (!isQuietModeEnabled) {
-        items(privateEblanApplicationInfos) { eblanApplicationInfo ->
-            PrivateSpaceEblanApplicationInfoItem(
-                // Application Info
-                eblanApplicationInfo = eblanApplicationInfo,
-                // Settings and Styling
-                gridItemSettings = gridItemSettings,
-                appDrawerRowsHeight = appDrawerRowsHeight,
-                iconPackFilePath = iconPackFilePaths[eblanApplicationInfo.componentName],
-                isVisibleOverlay = isVisibleOverlay,
-                backgroundColor = backgroundColor,
-                customBackgroundColor = customBackgroundColor,
-                systemTextColor = systemTextColor,
-                systemCustomTextColor = systemCustomTextColor,
-                leftPadding = leftPadding,
-                topPadding = topPadding,
-                // Actions
-                onDismiss = onDismiss,
-                onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
-            )
-        }
-    }
-}
-
 @Composable
 internal fun PrivateSpaceStickyHeader(
     // Device State
@@ -422,6 +354,74 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
         labelContent = labelContent,
         labelOnlyContent = labelContent,
     )
+}
+
+internal fun LazyGridScope.privateSpace(
+    // User and Application Data
+    privateSerialNumber: Long?,
+    isPrivateSpaceVisible: Boolean,
+    privateEblanApplicationInfos: List<EblanApplicationInfo>,
+    // App Drawer and Appearance Settings
+    gridItemSettings: GridItemSettings,
+    appDrawerRowsHeight: Int,
+    iconPackFilePaths: Map<String, String?>,
+    // Space State
+    isQuietModeEnabled: Boolean,
+    isVisibleOverlay: Boolean,
+    // Layout and Colors
+    leftPadding: Int,
+    topPadding: Int,
+    backgroundColor: BackgroundColor,
+    customBackgroundColor: Int,
+    systemTextColor: TextColor,
+    systemCustomTextColor: Int,
+    // Callbacks
+    onDismiss: () -> Unit,
+    onLongPressPrivateSpaceApplicationInfoItem: (
+        eblanApplicationInfo: EblanApplicationInfo,
+        intOffset: IntOffset,
+        intSize: IntSize,
+    ) -> Unit,
+) {
+    if (!isPrivateSpaceVisible || privateSerialNumber == null) {
+        return
+    }
+
+    stickyHeader {
+        PrivateSpaceStickyHeader(
+            // Device State
+            serialNumber = privateSerialNumber,
+            isQuietModeEnabled = isQuietModeEnabled,
+            // Appearance
+            backgroundColor = backgroundColor,
+            customBackgroundColor = customBackgroundColor,
+            systemTextColor = systemTextColor,
+            systemCustomTextColor = systemCustomTextColor,
+        )
+    }
+
+    if (!isQuietModeEnabled) {
+        items(privateEblanApplicationInfos) { eblanApplicationInfo ->
+            PrivateSpaceEblanApplicationInfoItem(
+                // Application Info
+                eblanApplicationInfo = eblanApplicationInfo,
+                // Settings and Styling
+                gridItemSettings = gridItemSettings,
+                appDrawerRowsHeight = appDrawerRowsHeight,
+                iconPackFilePath = iconPackFilePaths[eblanApplicationInfo.componentName],
+                isVisibleOverlay = isVisibleOverlay,
+                backgroundColor = backgroundColor,
+                customBackgroundColor = customBackgroundColor,
+                systemTextColor = systemTextColor,
+                systemCustomTextColor = systemCustomTextColor,
+                leftPadding = leftPadding,
+                topPadding = topPadding,
+                // Actions
+                onDismiss = onDismiss,
+                onLongPressPrivateSpaceApplicationInfoItem = onLongPressPrivateSpaceApplicationInfoItem,
+            )
+        }
+    }
 }
 
 private fun handleOnLongPressPrivateSpaceEblanApplicationInfoItem(

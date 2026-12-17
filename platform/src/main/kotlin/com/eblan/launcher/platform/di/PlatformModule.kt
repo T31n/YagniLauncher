@@ -26,6 +26,7 @@ import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.FileSearchWrapper
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.IconPackManager
+import com.eblan.launcher.domain.platform.ImageSerializer
 import com.eblan.launcher.domain.platform.JaroWinklerSimilarityWrapper
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.platform.PackageManagerWrapper
@@ -180,6 +181,10 @@ internal interface PlatformModule {
     @Binds
     @Singleton
     fun appWidgetHostWrapper(impl: DefaultAppWidgetHostWrapper): AppWidgetHostWrapper
+
+    @Binds
+    @Singleton
+    fun imageSerializer(impl: DefaultImageSerializer): ImageSerializer
 
     @Binds
     @Singleton

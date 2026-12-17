@@ -51,18 +51,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
-import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.userdata.ColorSchemeContrastPreset
 import com.eblan.launcher.domain.model.userdata.ColorSchemePaletteStyle
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
-import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
-import com.eblan.launcher.feature.settings.general.dialog.CachingIconPackDialog
-import com.eblan.launcher.feature.settings.general.dialog.ImportIconPackInfoDialog
-import com.eblan.launcher.feature.settings.general.dialog.SelectIconPackInfoDialog
 import com.eblan.launcher.feature.settings.general.model.GeneralSettingsUiState
-import com.eblan.launcher.feature.settings.general.model.IconPackCacheProgress
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
 import com.eblan.launcher.ui.local.LocalLocaleWrapper
 import com.eblan.launcher.ui.settings.SettingsColumnItem
@@ -79,40 +73,22 @@ internal fun GeneralSettingsRoute(
     onNavigateUp: () -> Unit,
 ) {
     val generalSettingsUiState by viewModel.generalSettingsUiState.collectAsStateWithLifecycle()
-    val eblanIconPackInfos by viewModel.eblanIconPacks.collectAsStateWithLifecycle()
-    val iconPackCacheState by viewModel.iconPackCacheProgress.collectAsStateWithLifecycle()
 
     GeneralSettingsScreen(
-        // State
         generalSettingsUiState = generalSettingsUiState,
-        iconPackCacheProgress = iconPackCacheState,
-        // Content
-        eblanIconPackInfos = eblanIconPackInfos,
         modifier = modifier,
-        // Actions
-        onCancelUpdateIconPackInfo = viewModel::cancelUpdateIconPackInfo,
-        onDeleteEblanIconPackInfo = viewModel::deleteIconPackInfo,
         onNavigateUp = onNavigateUp,
         onUpdateGeneralSettings = viewModel::updateGeneralSettings,
-        onUpdateIconPackInfo = viewModel::updateIconPackInfo,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GeneralSettingsScreen(
-    // State
     generalSettingsUiState: GeneralSettingsUiState,
-    iconPackCacheProgress: IconPackCacheProgress,
-    // Content
-    eblanIconPackInfos: List<EblanIconPackInfo>,
     modifier: Modifier = Modifier,
-    // Actions
-    onCancelUpdateIconPackInfo: () -> Unit,
-    onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
     onNavigateUp: () -> Unit,
     onUpdateGeneralSettings: (GeneralSettings) -> Unit,
-    onUpdateIconPackInfo: (String) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
@@ -139,17 +115,8 @@ internal fun GeneralSettingsScreen(
         ) {
             if (generalSettingsUiState is GeneralSettingsUiState.Success) {
                 Success(
-                    // Icon Packs
-                    eblanIconPackInfos = eblanIconPackInfos,
-                    // State
-                    iconPackCacheProgress = iconPackCacheProgress,
-                    // Settings
                     generalSettings = generalSettingsUiState.generalSettings,
-                    // Callbacks
-                    onCancelUpdateIconPackInfo = onCancelUpdateIconPackInfo,
-                    onDeleteEblanIconPackInfo = onDeleteEblanIconPackInfo,
                     onUpdateGeneralSettings = onUpdateGeneralSettings,
-                    onUpdateIconPackInfo = onUpdateIconPackInfo,
                 )
             }
         }
@@ -158,19 +125,9 @@ internal fun GeneralSettingsScreen(
 
 @Composable
 private fun Success(
-    // Icon Packs
-    eblanIconPackInfos: List<EblanIconPackInfo>,
-    // State
-    iconPackCacheProgress: IconPackCacheProgress,
-    // Settings
     generalSettings: GeneralSettings,
-    // UI
     modifier: Modifier = Modifier,
-    // Callbacks
-    onCancelUpdateIconPackInfo: () -> Unit,
-    onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
     onUpdateGeneralSettings: (GeneralSettings) -> Unit,
-    onUpdateIconPackInfo: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val localeWrapper = LocalLocaleWrapper.current
@@ -181,8 +138,6 @@ private fun Success(
 
     val isNotificationAccessGranted by produceIsNotificationAccessGrantedState()
 
-    var showImportIconPackDialog by remember { mutableStateOf(false) }
-    var selectIconPackDialog by remember { mutableStateOf(false) }
     var showCustomSeedColorPickerDialog by remember { mutableStateOf(false) }
     val applicationLanguageTag = localeWrapper.getApplicationLanguageTag()
 
@@ -193,82 +148,46 @@ private fun Success(
             .padding(EblanSpacing.large),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        SettingsColumnItem(
-            // Content
-            title = stringResource(R.string.import_icon_pack),
-            subtitle = stringResource(R.string.apply_icons_from_supported_icon_packs),
-            // Layout
-            shape = EblanShapes.first,
-            // Actions
-            onClick = {
-                showImportIconPackDialog = true
-            },
-        )
-
-        SettingsColumnItem(
-            // Content
-            title = stringResource(R.string.select_icon_pack),
-            subtitle = generalSettings.iconPackPackageName.ifEmpty {
-                stringResource(R.string.default_icon_pack)
-            },
-            // Layout
-            shape = EblanShapes.middle,
-            // Actions
-            onClick = {
-                selectIconPackDialog = true
-            },
-        )
-
         SettingsDropdownItem(
-            // Content
             title = stringResource(R.string.language),
             options = applicationLanguageTags,
             selected = applicationLanguageTag,
             label = { currentLanguageTag ->
                 getLanguageLabel(currentLanguageTag)
             },
-            // Layout
-            shape = EblanShapes.middle,
-            // Actions
+            shape = EblanShapes.first,
             onSelectedChange = { currentLanguageTag ->
                 localeWrapper.setApplicationLanguageTag(currentLanguageTag)
             },
         )
 
         SettingsDropdownItem(
-            // Content
             title = stringResource(R.string.theme),
             options = Theme.entries,
             selected = generalSettings.theme,
             label = { currentTheme ->
                 currentTheme.getTitle()
             },
-            // Layout
             shape = EblanShapes.middle,
-            // Actions
             onSelectedChange = { currentTheme ->
                 onUpdateGeneralSettings(generalSettings.copy(theme = currentTheme))
             },
         )
 
         SettingsDropdownItem(
-            // Content
             title = stringResource(R.string.system_bars_theme),
             options = Theme.entries,
             selected = generalSettings.systemBarsTheme,
             label = { currentSystemBarsTheme ->
                 currentSystemBarsTheme.getTitle()
             },
-            // Layout
             shape = EblanShapes.middle,
-            // Actions
             onSelectedChange = { currentSystemBarsTheme ->
                 onUpdateGeneralSettings(generalSettings.copy(systemBarsTheme = currentSystemBarsTheme))
             },
         )
 
         SettingsDropdownItem(
-            // Content
             title = stringResource(R.string.color_source),
             options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 ColorSource.entries
@@ -281,9 +200,11 @@ private fun Success(
             label = { currentColorSource ->
                 currentColorSource.getTitle()
             },
-            // Layout
-            shape = EblanShapes.middle,
-            // Actions
+            shape = if (generalSettings.colorSource != ColorSource.Custom && isNotificationAccessGranted) {
+                EblanShapes.last
+            } else {
+                EblanShapes.middle
+            },
             onSelectedChange = { currentColorSource ->
                 if (currentColorSource == ColorSource.Custom) {
                     showCustomSeedColorPickerDialog = true
@@ -295,16 +216,13 @@ private fun Success(
 
         if (generalSettings.colorSource == ColorSource.Custom) {
             SettingsDropdownItem(
-                // Content
                 title = stringResource(R.string.palette_style),
                 options = ColorSchemePaletteStyle.entries,
                 selected = generalSettings.colorSchemeSettings.paletteStyle,
                 label = { currentColorSchemePaletteStyle ->
                     currentColorSchemePaletteStyle.getTitle()
                 },
-                // Layout
                 shape = EblanShapes.middle,
-                // Actions
                 onSelectedChange = { currentColorSchemePaletteStyle ->
                     onUpdateGeneralSettings(
                         generalSettings.copy(
@@ -317,16 +235,13 @@ private fun Success(
             )
 
             SettingsDropdownItem(
-                // Content
                 title = stringResource(R.string.contrast_preset),
                 options = ColorSchemeContrastPreset.entries,
                 selected = generalSettings.colorSchemeSettings.contrastPreset,
                 label = { currentColorSchemeContrastPreset ->
                     currentColorSchemeContrastPreset.getTitle()
                 },
-                // Layout
                 shape = EblanShapes.middle,
-                // Actions
                 onSelectedChange = { currentColorSchemeContrastPreset ->
                     onUpdateGeneralSettings(
                         generalSettings.copy(
@@ -339,14 +254,14 @@ private fun Success(
             )
 
             SettingsSwitchItem(
-                // Content
                 title = stringResource(R.string.amoled_black),
                 subtitle = stringResource(R.string.use_pure_black_surfaces_in_dark_mode),
-                // State
                 checked = generalSettings.colorSchemeSettings.amoledBlack,
-                // Appearance
-                shape = EblanShapes.middle,
-                // Callbacks
+                shape = if (isNotificationAccessGranted) {
+                    EblanShapes.last
+                } else {
+                    EblanShapes.middle
+                },
                 onClick = {
                     onUpdateGeneralSettings(
                         generalSettings.copy(
@@ -368,51 +283,11 @@ private fun Success(
             )
         }
 
-        SettingsSwitchItem(
-            // Content
-            title = stringResource(R.string.icon_tint),
-            subtitle = stringResource(R.string.tint_icons_using_the_selected_color_source),
-            // State
-            checked = generalSettings.iconTint,
-            // Appearance
-            shape = EblanShapes.middle,
-            // Callbacks
-            onClick = {
-                onUpdateGeneralSettings(generalSettings.copy(iconTint = !generalSettings.iconTint))
-            },
-            onCheckedChange = { currentIconTint ->
-                onUpdateGeneralSettings(generalSettings.copy(iconTint = currentIconTint))
-            },
-        )
-
-        SettingsDropdownItem(
-            // Content
-            title = stringResource(R.string.icon_shape),
-            options = IconShape.entries,
-            selected = generalSettings.iconShape,
-            label = { currentIconShape ->
-                currentIconShape.getTitle()
-            },
-            // Layout
-            shape = if (isNotificationAccessGranted) {
-                EblanShapes.last
-            } else {
-                EblanShapes.middle
-            },
-            // Actions
-            onSelectedChange = { currentIconShape ->
-                onUpdateGeneralSettings(generalSettings.copy(iconShape = currentIconShape))
-            },
-        )
-
         if (!isNotificationAccessGranted) {
             SettingsColumnItem(
-                // Content
                 title = stringResource(R.string.notification_dots),
                 subtitle = stringResource(R.string.show_notification_dots),
-                // Layout
                 shape = EblanShapes.last,
-                // Actions
                 onClick = {
                     context.startActivity(
                         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
@@ -423,51 +298,11 @@ private fun Success(
         }
     }
 
-    if (showImportIconPackDialog) {
-        ImportIconPackInfoDialog(
-            // Actions
-            onDismissRequest = {
-                showImportIconPackDialog = false
-            },
-            onUpdateIconPackInfo = onUpdateIconPackInfo,
-        )
-    }
-
-    if (iconPackCacheProgress.isInProgress) {
-        CachingIconPackDialog(
-            progress = iconPackCacheProgress.progress,
-            onCancel = onCancelUpdateIconPackInfo,
-        )
-    }
-
-    if (selectIconPackDialog) {
-        SelectIconPackInfoDialog(
-            // Icon Pack Data
-            eblanIconPackInfos = eblanIconPackInfos,
-            iconPackPackageName = generalSettings.iconPackPackageName,
-            // Actions
-            onDeleteEblanIconPackInfo = onDeleteEblanIconPackInfo,
-            onDismissRequest = {
-                selectIconPackDialog = false
-            },
-            onReset = {
-                onUpdateGeneralSettings(generalSettings.copy(iconPackPackageName = ""))
-            },
-            onUpdateIconPackPackageName = { currentIconPackPackageName ->
-                onUpdateGeneralSettings(
-                    generalSettings.copy(iconPackPackageName = currentIconPackPackageName),
-                )
-            },
-        )
-    }
-
     if (showCustomSeedColorPickerDialog) {
         ColorPickerDialog(
-            // Content
             title = stringResource(R.string.color_source),
             customColor = generalSettings.customSeedColor,
             showAlphaSlider = false,
-            // Callbacks
             onDismissRequest = {
                 showCustomSeedColorPickerDialog = false
             },
@@ -517,33 +352,6 @@ private fun ColorSchemeContrastPreset.getTitle() = when (this) {
     ColorSchemeContrastPreset.Reduced -> stringResource(R.string.reduced)
     ColorSchemeContrastPreset.Medium -> stringResource(R.string.medium)
     ColorSchemeContrastPreset.High -> stringResource(R.string.high)
-}
-
-@Composable
-private fun IconShape.getTitle() = when (this) {
-    IconShape.None -> stringResource(commonR.string.none)
-    IconShape.Circle -> stringResource(R.string.circle)
-    IconShape.Squircle -> stringResource(R.string.squircle)
-    IconShape.RoundedSquare -> stringResource(R.string.rounded_square)
-    IconShape.Square -> stringResource(R.string.square)
-    IconShape.TearDrop -> stringResource(R.string.tear_drop)
-    IconShape.Leaf -> stringResource(R.string.leaf)
-    IconShape.Arch -> stringResource(R.string.arch)
-    IconShape.Hexagon -> stringResource(R.string.hexagon)
-    IconShape.Octagon -> stringResource(R.string.octagon)
-    IconShape.Pentagon -> stringResource(R.string.pentagon)
-    IconShape.Diamond -> stringResource(R.string.diamond)
-    IconShape.Clover -> stringResource(R.string.clover)
-    IconShape.Cookie -> stringResource(R.string.cookie)
-    IconShape.Flower -> stringResource(R.string.flower)
-    IconShape.Scallop -> stringResource(R.string.scallop)
-    IconShape.Shield -> stringResource(R.string.shield)
-    IconShape.Heart -> stringResource(R.string.heart)
-    IconShape.Star -> stringResource(R.string.star)
-    IconShape.Cloud -> stringResource(R.string.cloud)
-    IconShape.Cat -> stringResource(R.string.cat)
-    IconShape.Ghost -> stringResource(R.string.ghost)
-    IconShape.PacMan -> stringResource(R.string.pac_man)
 }
 
 @Composable

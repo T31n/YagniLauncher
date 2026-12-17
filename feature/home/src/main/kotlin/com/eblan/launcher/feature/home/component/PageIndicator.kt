@@ -569,11 +569,6 @@ private fun NumbersPageIndicator(
     }
 }
 
-private class PacManDirectionState {
-    var lastPosition: Float = Float.NaN
-    var facingForward: Boolean = true
-}
-
 @Composable
 private fun PacManPageIndicator(
     gridHorizontalPagerState: PagerState,
@@ -664,12 +659,6 @@ private inline fun DrawScope.drawWithLayoutDirection(
     }
 }
 
-private data class PageTransition(
-    val fromPage: Int,
-    val toPage: Int,
-    val fraction: Float,
-)
-
 private fun pagerPosition(
     gridHorizontalPagerState: PagerState,
     pageCount: Int,
@@ -758,3 +747,14 @@ private fun resolveTransition(
         )
     }
 }
+
+private class PacManDirectionState {
+    var lastPosition: Float = Float.NaN
+    var facingForward: Boolean = true
+}
+
+private data class PageTransition(
+    val fromPage: Int,
+    val toPage: Int,
+    val fraction: Float,
+)

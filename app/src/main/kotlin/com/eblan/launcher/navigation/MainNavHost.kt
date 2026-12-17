@@ -33,7 +33,7 @@ import com.eblan.launcher.feature.home.navigation.HomeRouteData
 import com.eblan.launcher.feature.home.navigation.homeScreen
 
 @Composable
-fun MainNavHost(
+internal fun MainNavHost(
     configureResultCode: Int?,
     navController: NavHostController,
     onResetConfigureResultCode: () -> Unit,

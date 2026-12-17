@@ -94,6 +94,7 @@ internal fun ApplicationSearchBar(
             .fillMaxWidth()
             .padding(
                 start = EblanSpacing.medium,
+                top = EblanSpacing.small,
                 end = EblanSpacing.medium,
                 bottom = EblanSpacing.small,
             )

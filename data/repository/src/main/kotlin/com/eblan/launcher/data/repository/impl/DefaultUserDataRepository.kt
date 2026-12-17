@@ -18,12 +18,14 @@
 package com.eblan.launcher.data.repository.impl
 
 import com.eblan.launcher.data.datastore.UserDataStore
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.repository.UserDataRepository
 import javax.inject.Inject
@@ -57,5 +59,13 @@ internal class DefaultUserDataRepository @Inject constructor(private val userDat
 
     override suspend fun updateSearchSettings(searchSettings: SearchSettings) {
         userDataStore.updateSearchSettings(searchSettings)
+    }
+
+    override suspend fun updateAiOrganizerSettings(aiOrganizerSettings: AiOrganizerSettings) {
+        userDataStore.updateAiOrganizerSettings(aiOrganizerSettings)
+    }
+
+    override suspend fun updateIconsSettings(iconsSettings: IconsSettings) {
+        userDataStore.updateIconsSettings(iconsSettings)
     }
 }
