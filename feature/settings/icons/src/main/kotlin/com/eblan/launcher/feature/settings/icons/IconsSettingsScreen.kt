@@ -95,7 +95,6 @@ import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
 import com.eblan.launcher.feature.settings.icons.util.isValidHeaderValue
 import com.eblan.launcher.feature.settings.icons.util.isValidHttpUrl
 import com.eblan.launcher.feature.settings.icons.util.isValidPathSegment
-import com.eblan.launcher.feature.settings.icons.util.sanitized
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsItemCard
@@ -128,6 +127,7 @@ internal fun IconsSettingsRoute(
         onTestAiIconsConnection = viewModel::testAiIconsConnection,
         onResetAiConnectionTestResult = viewModel::resetAiConnectionTestResult,
         onGenerateAiIcons = viewModel::generateAiIcons,
+        onGenerateHomeScreenFromPreview = viewModel::generateHomeScreenFromPreview,
         onGenerateMissingAiIcons = viewModel::generateMissingAiIcons,
         onCancelGenerateAiIcons = viewModel::cancelGenerateAiIcons,
         onRegenerateSingleAiIcon = viewModel::regenerateSingleAiIcon,
@@ -154,13 +154,14 @@ internal fun IconsSettingsScreen(
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
     onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
-    onGenerateAiIcons: (String, String, AiIconsScope, String?) -> Unit,
+    onGenerateAiIcons: (String, String, AiIconsScope) -> Unit,
+    onGenerateHomeScreenFromPreview: () -> Unit,
     onGenerateMissingAiIcons: (AiIcons, AiIconsScope) -> Unit,
-    onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
-    onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
-    onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
-    onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onCancelGenerateAiIcons: () -> Unit,
+    onRegenerateSingleAiIcon: (String) -> Unit,
+    onRemovePreviewAiIcon: (AiIconsPreviewItem) -> Unit,
+    onDiscardAiIconsPreview: () -> Unit,
+    onApplyAiIconsPreview: () -> Unit,
     onDismissAiIconsMessage: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
@@ -188,19 +189,13 @@ internal fun IconsSettingsScreen(
                 .padding(paddingValues),
         ) {
             if (iconsSettingsUiState is IconsSettingsUiState.Success) {
-                val displayedSanitizedAiIconsSettings =
-                    iconsSettingsUiState.iconsSettings.aiIconsSettings.sanitized()
-                val matchingConnectionTestState = aiConnectionTestState
-                    .takeIf { currentTestState ->
-                        currentTestState.settings == displayedSanitizedAiIconsSettings
-                    }
                 Success(
                     iconsSettings = iconsSettingsUiState.iconsSettings,
                     eblanIconPackInfos = iconsSettingsUiState.eblanIconPackInfos,
                     aiIconsList = iconsSettingsUiState.aiIconsList,
                     iconPackCacheProgress = iconPackCacheProgress,
-                    aiConnectionTestResult = matchingConnectionTestState?.result,
-                    isTestingConnection = matchingConnectionTestState?.isTesting == true,
+                    aiConnectionTestResult = aiConnectionTestState.result,
+                    isTestingConnection = aiConnectionTestState.isTesting,
                     aiIconsGenerationUiState = aiIconsGenerationUiState,
                     onUpdateIconsSettings = onUpdateIconsSettings,
                     onUpdateIconPackInfo = onUpdateIconPackInfo,
@@ -209,6 +204,7 @@ internal fun IconsSettingsScreen(
                     onTestAiIconsConnection = onTestAiIconsConnection,
                     onResetAiConnectionTestResult = onResetAiConnectionTestResult,
                     onGenerateAiIcons = onGenerateAiIcons,
+                    onGenerateHomeScreenFromPreview = onGenerateHomeScreenFromPreview,
                     onGenerateMissingAiIcons = onGenerateMissingAiIcons,
                     onCancelGenerateAiIcons = onCancelGenerateAiIcons,
                     onRegenerateSingleAiIcon = onRegenerateSingleAiIcon,
@@ -239,13 +235,14 @@ private fun Success(
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
     onTestAiIconsConnection: (AiIconsSettings) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
-    onGenerateAiIcons: (String, String, AiIconsScope, String?) -> Unit,
+    onGenerateAiIcons: (String, String, AiIconsScope) -> Unit,
+    onGenerateHomeScreenFromPreview: () -> Unit,
     onGenerateMissingAiIcons: (AiIcons, AiIconsScope) -> Unit,
-    onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
-    onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
-    onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
-    onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onCancelGenerateAiIcons: () -> Unit,
+    onRegenerateSingleAiIcon: (String) -> Unit,
+    onRemovePreviewAiIcon: (AiIconsPreviewItem) -> Unit,
+    onDiscardAiIconsPreview: () -> Unit,
+    onApplyAiIconsPreview: () -> Unit,
     onDismissAiIconsMessage: () -> Unit,
     onDeleteAiIcons: (AiIcons) -> Unit,
 ) {
@@ -518,7 +515,7 @@ private fun Success(
             onDismissRequest = { showGenerateAiIconsDialog = false },
             onGenerate = { currentName, currentStylePrompt, currentAiIconsScope ->
                 showGenerateAiIconsDialog = false
-                onGenerateAiIcons(currentName, currentStylePrompt, currentAiIconsScope, null)
+                onGenerateAiIcons(currentName, currentStylePrompt, currentAiIconsScope)
             },
         )
     }
@@ -529,14 +526,7 @@ private fun Success(
             onCancelGenerate = onCancelGenerateAiIcons,
             onRegenerateSingleAiIcon = onRegenerateSingleAiIcon,
             onRemovePreviewAiIcon = onRemovePreviewAiIcon,
-            onGenerateHomeScreen = { currentAiIconsGenerationPreview ->
-                onGenerateAiIcons(
-                    currentAiIconsGenerationPreview.name,
-                    currentAiIconsGenerationPreview.stylePrompt,
-                    AiIconsScope.HomeScreen,
-                    currentAiIconsGenerationPreview.previewSessionId,
-                )
-            },
+            onGenerateHomeScreen = onGenerateHomeScreenFromPreview,
             onDiscardPreview = onDiscardAiIconsPreview,
             onApplyPreview = onApplyAiIconsPreview,
             onDismissMessage = onDismissAiIconsMessage,
@@ -1275,12 +1265,12 @@ private fun GenerateAiIconsDialog(
 private fun AiIconsGenerationDialog(
     aiIconsGenerationUiState: AiIconsGenerationUiState,
     modifier: Modifier = Modifier,
-    onCancelGenerate: (AiIconsGenerationUiState.Generating) -> Unit,
-    onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String) -> Unit,
-    onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
-    onGenerateHomeScreen: (AiIconsGenerationUiState.Preview) -> Unit,
-    onDiscardPreview: (AiIconsGenerationUiState.Preview) -> Unit,
-    onApplyPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onCancelGenerate: () -> Unit,
+    onRegenerateSingleAiIcon: (String) -> Unit,
+    onRemovePreviewAiIcon: (AiIconsPreviewItem) -> Unit,
+    onGenerateHomeScreen: () -> Unit,
+    onDiscardPreview: () -> Unit,
+    onApplyPreview: () -> Unit,
     onDismissMessage: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1388,7 +1378,7 @@ private fun AiIconsGenerationDialog(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(
-                        onClick = { onCancelGenerate(aiIconsGenerationUiState) },
+                        onClick = onCancelGenerate,
                     ) {
                         Text(text = stringResource(commonR.string.cancel))
                     }
@@ -1506,7 +1496,6 @@ private fun AiIconsGenerationDialog(
                             enabled = !isBusy,
                             onClick = {
                                 onRegenerateSingleAiIcon(
-                                    aiIconsGenerationUiState,
                                     selectedAiIconsPreviewItem.aiIconsGeneratedItem.componentName,
                                 )
                             },
@@ -1518,10 +1507,7 @@ private fun AiIconsGenerationDialog(
                             enabled = !isBusy,
                             onClick = {
                                 selectedComponentName = null
-                                onRemovePreviewAiIcon(
-                                    aiIconsGenerationUiState,
-                                    selectedAiIconsPreviewItem,
-                                )
+                                onRemovePreviewAiIcon(selectedAiIconsPreviewItem)
                             },
                         ) {
                             Text(text = stringResource(R.string.remove))
@@ -1557,7 +1543,7 @@ private fun AiIconsGenerationDialog(
                     horizontalArrangement = Arrangement.End,
                 ) {
                     TextButton(
-                        onClick = { onDiscardPreview(aiIconsGenerationUiState) },
+                        onClick = onDiscardPreview,
                     ) {
                         Text(text = stringResource(R.string.discard))
                     }
@@ -1565,7 +1551,7 @@ private fun AiIconsGenerationDialog(
                     if (aiIconsGenerationUiState.isSample) {
                         TextButton(
                             enabled = !isBusy && !aiIconsGenerationUiState.isPublished,
-                            onClick = { onGenerateHomeScreen(aiIconsGenerationUiState) },
+                            onClick = onGenerateHomeScreen,
                         ) {
                             Text(text = stringResource(R.string.generate_home_screen))
                         }
@@ -1573,9 +1559,7 @@ private fun AiIconsGenerationDialog(
 
                     TextButton(
                         enabled = !isBusy && aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
-                        onClick = {
-                            onApplyPreview(aiIconsGenerationUiState)
-                        },
+                        onClick = onApplyPreview,
                     ) {
                         Text(text = stringResource(R.string.save_and_apply))
                     }
