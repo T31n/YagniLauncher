@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration20To21 : Migration(20, 21) {
+internal class Migration20To21 : Migration(20, 21) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE `ApplicationInfoGridItemEntity_backup` AS SELECT * FROM `ApplicationInfoGridItemEntity`",

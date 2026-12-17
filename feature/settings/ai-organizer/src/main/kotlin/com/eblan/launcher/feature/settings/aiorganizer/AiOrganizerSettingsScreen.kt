@@ -853,55 +853,6 @@ private fun AiOrganizerPreviewDialog(
     }
 }
 
-private fun toggleProposedAppGroup(
-    appOrganizationPlan: AppOrganizationPlan,
-    groupId: String,
-): AppOrganizationPlan {
-    val updatedProposedAppGroups = appOrganizationPlan.groups.map { currentProposedAppGroup ->
-        if (currentProposedAppGroup.id == groupId) {
-            currentProposedAppGroup.copy(isEnabled = !currentProposedAppGroup.isEnabled)
-        } else {
-            currentProposedAppGroup
-        }
-    }
-
-    val enabledAppKeys = updatedProposedAppGroups
-        .asSequence()
-        .filter { currentProposedAppGroup -> currentProposedAppGroup.isEnabled }
-        .flatMap { currentProposedAppGroup -> currentProposedAppGroup.apps.asSequence() }
-        .map { currentEblanApplicationInfo ->
-            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
-        }
-        .toSet()
-
-    val updatedUncategorizedApps = (
-        appOrganizationPlan.uncategorizedApps.asSequence() +
-            updatedProposedAppGroups.asSequence().flatMap { currentProposedAppGroup ->
-                currentProposedAppGroup.apps.asSequence()
-            }
-        )
-        .distinctBy { currentEblanApplicationInfo ->
-            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
-        }
-        .filterNot { currentEblanApplicationInfo ->
-            (currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber) in
-                enabledAppKeys
-        }
-        .toList()
-
-    return when (appOrganizationPlan) {
-        is AppOrganizationPlan.Tags -> appOrganizationPlan.copy(
-            groups = updatedProposedAppGroups,
-            uncategorizedApps = updatedUncategorizedApps,
-        )
-
-        is AppOrganizationPlan.Folders -> appOrganizationPlan.copy(
-            groups = updatedProposedAppGroups,
-            uncategorizedApps = updatedUncategorizedApps,
-        )
-    }
-}
-
 @Composable
 private fun ProposedAppGroupCard(
     proposedAppGroup: ProposedAppGroup,
@@ -1318,5 +1269,54 @@ private fun AiOrganizerTextFieldDialog(
                 Text(text = stringResource(commonR.string.save))
             }
         }
+    }
+}
+
+private fun toggleProposedAppGroup(
+    appOrganizationPlan: AppOrganizationPlan,
+    groupId: String,
+): AppOrganizationPlan {
+    val updatedProposedAppGroups = appOrganizationPlan.groups.map { currentProposedAppGroup ->
+        if (currentProposedAppGroup.id == groupId) {
+            currentProposedAppGroup.copy(isEnabled = !currentProposedAppGroup.isEnabled)
+        } else {
+            currentProposedAppGroup
+        }
+    }
+
+    val enabledAppKeys = updatedProposedAppGroups
+        .asSequence()
+        .filter { currentProposedAppGroup -> currentProposedAppGroup.isEnabled }
+        .flatMap { currentProposedAppGroup -> currentProposedAppGroup.apps.asSequence() }
+        .map { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
+        }
+        .toSet()
+
+    val updatedUncategorizedApps = (
+        appOrganizationPlan.uncategorizedApps.asSequence() +
+            updatedProposedAppGroups.asSequence().flatMap { currentProposedAppGroup ->
+                currentProposedAppGroup.apps.asSequence()
+            }
+        )
+        .distinctBy { currentEblanApplicationInfo ->
+            currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber
+        }
+        .filterNot { currentEblanApplicationInfo ->
+            (currentEblanApplicationInfo.componentName to currentEblanApplicationInfo.serialNumber) in
+                enabledAppKeys
+        }
+        .toList()
+
+    return when (appOrganizationPlan) {
+        is AppOrganizationPlan.Tags -> appOrganizationPlan.copy(
+            groups = updatedProposedAppGroups,
+            uncategorizedApps = updatedUncategorizedApps,
+        )
+
+        is AppOrganizationPlan.Folders -> appOrganizationPlan.copy(
+            groups = updatedProposedAppGroups,
+            uncategorizedApps = updatedUncategorizedApps,
+        )
     }
 }

@@ -35,6 +35,7 @@ dependencies {
     // Projects
     implementation(projects.domain.common)
     implementation(projects.domain.model)
+    implementation(projects.domain.platform)
 
     // Libraries
     implementation(libs.kotlinx.coroutines.core)

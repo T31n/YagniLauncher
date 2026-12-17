@@ -162,11 +162,11 @@ internal abstract class EblanDatabase : RoomDatabase() {
     abstract fun aiIconsDao(): AiIconsDao
 
     companion object {
-        const val DATABASE_NAME = "Eblan.db"
-
         const val DATABASE_VERSION = 27
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+        private const val DATABASE_NAME = "Eblan.db"
+
+        private val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             Migration18To19(),
             Migration19To20(),
             Migration20To21(),
@@ -176,7 +176,7 @@ internal abstract class EblanDatabase : RoomDatabase() {
             Migration24To25(),
         )
 
-        val DESTRUCTIVE_MIGRATION_START_VERSIONS: IntArray = (1..17).toList().toIntArray()
+        private val DESTRUCTIVE_MIGRATION_START_VERSIONS: IntArray = (1..17).toList().toIntArray()
 
         fun create(
             context: Context,

@@ -270,14 +270,6 @@ internal fun <T> FolderGridLayout(
     }
 }
 
-private class FolderGridItemAnimState(
-    column: Float,
-    row: Float,
-) {
-    val column = Animatable(column)
-    val row = Animatable(row)
-}
-
 @Composable
 private fun <T> FolderGridLayoutItem(
     // Item Data
@@ -355,6 +347,28 @@ private fun Modifier.previewFolderItemIndex(index: Int): Modifier = then(
     PreviewFolderItemIndexElement(index = index),
 )
 
+private fun Modifier.folderGridItemParentData(
+    column: Int,
+    row: Int,
+    startSlot: FolderPreviewSlot,
+    animState: FolderGridItemAnimState,
+): Modifier = then(
+    FolderGridItemParentDataElement(
+        column = column,
+        row = row,
+        startSlot = startSlot,
+        animState = animState,
+    ),
+)
+
+private class FolderGridItemAnimState(
+    column: Float,
+    row: Float,
+) {
+    val column = Animatable(column)
+    val row = Animatable(row)
+}
+
 private data class PreviewFolderItemIndexElement(
     val index: Int,
 ) : ModifierNodeElement<PreviewFolderItemIndexNode>() {
@@ -375,20 +389,6 @@ private class PreviewFolderItemIndexNode(
     ParentDataModifierNode {
     override fun Density.modifyParentData(parentData: Any?): Any = index
 }
-
-private fun Modifier.folderGridItemParentData(
-    column: Int,
-    row: Int,
-    startSlot: FolderPreviewSlot,
-    animState: FolderGridItemAnimState,
-): Modifier = then(
-    FolderGridItemParentDataElement(
-        column = column,
-        row = row,
-        startSlot = startSlot,
-        animState = animState,
-    ),
-)
 
 private data class FolderGridItemParentData(
     val column: Int,

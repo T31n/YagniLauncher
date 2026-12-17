@@ -24,8 +24,6 @@ import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-private const val PAGE_INDICATOR_HEIGHT_DP = 30
-
 /**
  * Checks whether a grid item's full span fits within the grid.
  *
@@ -336,3 +334,5 @@ fun getPageIndicatorHeight(
     PageIndicatorType.None -> 0
     else -> PAGE_INDICATOR_HEIGHT_DP
 }
+
+private const val PAGE_INDICATOR_HEIGHT_DP = 30

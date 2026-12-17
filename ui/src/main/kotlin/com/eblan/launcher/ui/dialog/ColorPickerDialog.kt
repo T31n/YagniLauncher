@@ -78,30 +78,6 @@ import java.util.Locale
 import kotlin.math.ceil
 import com.eblan.launcher.common.R as commonR
 
-private const val HUE_SEGMENT_COUNT = 6
-
-private val hueGradientColors = List(HUE_SEGMENT_COUNT + 1) { hueSegmentIndex ->
-    Color.hsv(hueSegmentIndex * 360f / HUE_SEGMENT_COUNT, 1f, 1f)
-}
-
-private const val COLOR_PRESET_HUE_COUNT = 16
-private const val COLOR_PRESET_NEUTRAL_COUNT = 5
-
-private val colorPresets = buildList(COLOR_PRESET_HUE_COUNT + COLOR_PRESET_NEUTRAL_COUNT) {
-    repeat(COLOR_PRESET_HUE_COUNT) { hueIndex ->
-        add(Color.hsv(hueIndex * 360f / COLOR_PRESET_HUE_COUNT, 1f, 1f))
-    }
-
-    repeat(COLOR_PRESET_NEUTRAL_COUNT) { neutralIndex ->
-        val neutralValue = neutralIndex / (COLOR_PRESET_NEUTRAL_COUNT - 1f)
-        add(Color.hsv(0f, 0f, neutralValue))
-    }
-}
-
-private val SATURATION_VALUE_HEIGHT = 200.dp
-private val SLIDER_BAR_HEIGHT = 28.dp
-private val PREVIEW_SWATCH_SIZE = 48.dp
-
 @Composable
 fun ColorPickerDialog(
     // Content
@@ -581,7 +557,7 @@ private fun ColorPresetRow(
                     )
                     .semantics {
                         contentDescription =
-                            "#%06X".format(Locale.ROOT, 0xFFFFFF and presetColorArgb)
+                            "#%06X".format(Locale.ROOT, RGB_MASK and presetColorArgb)
                     },
             )
         }
@@ -642,23 +618,53 @@ private fun formatHexColor(
 ): String = if (includeAlpha) {
     "%08X".format(Locale.ROOT, argb)
 } else {
-    "%06X".format(Locale.ROOT, 0xFFFFFF and argb)
+    "%06X".format(Locale.ROOT, RGB_MASK and argb)
 }
 
 private fun isValidHexColor(
     hex: String,
     includeAlpha: Boolean,
-): Boolean = hex.length == 6 || (includeAlpha && hex.length == 8)
+): Boolean = hex.length == RGB_HEX_LENGTH || (includeAlpha && hex.length == ARGB_HEX_LENGTH)
 
 private fun parseHexColor(
     hex: String,
     includeAlpha: Boolean,
 ): Int? {
-    val parsed = hex.toLongOrNull(16) ?: return null
+    val parsed = hex.toLongOrNull(HEX_RADIX) ?: return null
 
     return when {
-        hex.length == 6 -> (0xFF000000L or parsed).toInt()
-        includeAlpha && hex.length == 8 -> parsed.toInt()
+        hex.length == RGB_HEX_LENGTH -> (OPAQUE_ALPHA_MASK or parsed).toInt()
+        includeAlpha && hex.length == ARGB_HEX_LENGTH -> parsed.toInt()
         else -> null
     }
 }
+
+private const val RGB_MASK = 0xFFFFFF
+private const val OPAQUE_ALPHA_MASK = 0xFF000000L
+private const val HEX_RADIX = 16
+private const val RGB_HEX_LENGTH = 6
+private const val ARGB_HEX_LENGTH = 8
+
+private const val HUE_SEGMENT_COUNT = 6
+
+private val hueGradientColors = List(HUE_SEGMENT_COUNT + 1) { hueSegmentIndex ->
+    Color.hsv(hueSegmentIndex * 360f / HUE_SEGMENT_COUNT, 1f, 1f)
+}
+
+private const val COLOR_PRESET_HUE_COUNT = 16
+private const val COLOR_PRESET_NEUTRAL_COUNT = 5
+
+private val colorPresets = buildList(COLOR_PRESET_HUE_COUNT + COLOR_PRESET_NEUTRAL_COUNT) {
+    repeat(COLOR_PRESET_HUE_COUNT) { hueIndex ->
+        add(Color.hsv(hueIndex * 360f / COLOR_PRESET_HUE_COUNT, 1f, 1f))
+    }
+
+    repeat(COLOR_PRESET_NEUTRAL_COUNT) { neutralIndex ->
+        val neutralValue = neutralIndex / (COLOR_PRESET_NEUTRAL_COUNT - 1f)
+        add(Color.hsv(0f, 0f, neutralValue))
+    }
+}
+
+private val SATURATION_VALUE_HEIGHT = 200.dp
+private val SLIDER_BAR_HEIGHT = 28.dp
+private val PREVIEW_SWATCH_SIZE = 48.dp

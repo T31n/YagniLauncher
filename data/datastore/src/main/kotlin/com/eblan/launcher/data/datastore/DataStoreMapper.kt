@@ -309,28 +309,6 @@ internal fun FolderSettings.toFolderSettingsProto(): FolderSettingsProto = Folde
     builder.folderPreviewItemCount = folderPreviewItemCount
 }.build()
 
-private fun FolderPreviewStyle.toFolderPreviewStyleProto(): FolderPreviewStyleProto = when (this) {
-    FolderPreviewStyle.Grid -> FolderPreviewStyleProto.FolderPreviewStyleGrid
-    FolderPreviewStyle.FullGrid -> FolderPreviewStyleProto.FolderPreviewStyleFullGrid
-    FolderPreviewStyle.SingleIcon -> FolderPreviewStyleProto.FolderPreviewStyleSingleIcon
-    FolderPreviewStyle.Stack -> FolderPreviewStyleProto.FolderPreviewStyleStack
-    FolderPreviewStyle.Fan -> FolderPreviewStyleProto.FolderPreviewStyleFan
-}
-
-private fun FolderPreviewStyleProto.toFolderPreviewStyle(): FolderPreviewStyle = when (this) {
-    FolderPreviewStyleProto.FolderPreviewStyleGrid,
-    FolderPreviewStyleProto.UNRECOGNIZED,
-    -> FolderPreviewStyle.Grid
-
-    FolderPreviewStyleProto.FolderPreviewStyleFullGrid -> FolderPreviewStyle.FullGrid
-
-    FolderPreviewStyleProto.FolderPreviewStyleSingleIcon -> FolderPreviewStyle.SingleIcon
-
-    FolderPreviewStyleProto.FolderPreviewStyleStack -> FolderPreviewStyle.Stack
-
-    FolderPreviewStyleProto.FolderPreviewStyleFan -> FolderPreviewStyle.Fan
-}
-
 internal fun SearchSettingsProto.toSearchSettings(): SearchSettings = SearchSettings(
     enableAppsAndShortcuts = enableAppsAndShortcuts,
     enableShortcuts = enableShortcuts,
@@ -446,6 +424,28 @@ internal fun Theme.toThemeProto(): ThemeProto = when (this) {
     Theme.Light -> ThemeProto.ThemeLight
     Theme.Dark -> ThemeProto.ThemeDark
     Theme.Wallpaper -> ThemeProto.ThemeWallpaper
+}
+
+private fun FolderPreviewStyle.toFolderPreviewStyleProto(): FolderPreviewStyleProto = when (this) {
+    FolderPreviewStyle.Grid -> FolderPreviewStyleProto.FolderPreviewStyleGrid
+    FolderPreviewStyle.FullGrid -> FolderPreviewStyleProto.FolderPreviewStyleFullGrid
+    FolderPreviewStyle.SingleIcon -> FolderPreviewStyleProto.FolderPreviewStyleSingleIcon
+    FolderPreviewStyle.Stack -> FolderPreviewStyleProto.FolderPreviewStyleStack
+    FolderPreviewStyle.Fan -> FolderPreviewStyleProto.FolderPreviewStyleFan
+}
+
+private fun FolderPreviewStyleProto.toFolderPreviewStyle(): FolderPreviewStyle = when (this) {
+    FolderPreviewStyleProto.FolderPreviewStyleGrid,
+    FolderPreviewStyleProto.UNRECOGNIZED,
+    -> FolderPreviewStyle.Grid
+
+    FolderPreviewStyleProto.FolderPreviewStyleFullGrid -> FolderPreviewStyle.FullGrid
+
+    FolderPreviewStyleProto.FolderPreviewStyleSingleIcon -> FolderPreviewStyle.SingleIcon
+
+    FolderPreviewStyleProto.FolderPreviewStyleStack -> FolderPreviewStyle.Stack
+
+    FolderPreviewStyleProto.FolderPreviewStyleFan -> FolderPreviewStyle.Fan
 }
 
 private fun PagerTransitionEffect.toPagerTransitionEffectProto(): PagerTransitionEffectProto = when (this) {

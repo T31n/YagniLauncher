@@ -18,6 +18,7 @@
 package com.eblan.launcher.data.network.websuggestion
 
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
+import com.eblan.launcher.domain.model.userdata.SearchSettings
 import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -72,8 +73,8 @@ internal class DefaultWebSuggestionDataSource(
         ) ?: return emptyList()
 
         val timeoutMillis = webSuggestionTimeoutMillis.coerceIn(
-            minimumValue = MIN_TIMEOUT_MILLIS,
-            maximumValue = MAX_TIMEOUT_MILLIS,
+            minimumValue = SearchSettings.MIN_WEB_SUGGESTION_TIMEOUT_MILLIS,
+            maximumValue = SearchSettings.MAX_WEB_SUGGESTION_TIMEOUT_MILLIS,
         )
 
         return withContext(ioDispatcher) {
@@ -240,30 +241,28 @@ internal class DefaultWebSuggestionDataSource(
         }
     }
 
-    companion object {
-        private const val MIN_TIMEOUT_MILLIS = 500
-        private const val MAX_TIMEOUT_MILLIS = 5000
-        private const val QUERY_PLACEHOLDER = "%s"
-        private const val USER_AGENT = "Mozilla/5.0"
+    private companion object {
+        const val QUERY_PLACEHOLDER = "%s"
+        const val USER_AGENT = "Mozilla/5.0"
 
-        private const val GOOGLE_SEARCH_URL = "https://www.google.com/search?q=%s"
-        private const val GOOGLE_SUGGESTIONS_URL =
+        const val GOOGLE_SEARCH_URL = "https://www.google.com/search?q=%s"
+        const val GOOGLE_SUGGESTIONS_URL =
             "https://www.google.com/complete/search?client=firefox&q=%s"
 
-        private const val DUCKDUCKGO_SEARCH_URL = "https://duckduckgo.com/?q=%s"
-        private const val DUCKDUCKGO_SUGGESTIONS_URL =
+        const val DUCKDUCKGO_SEARCH_URL = "https://duckduckgo.com/?q=%s"
+        const val DUCKDUCKGO_SUGGESTIONS_URL =
             "https://ac.duckduckgo.com/ac/?q=%s&type=list"
 
-        private const val STARTPAGE_SEARCH_URL = "https://www.startpage.com/do/dsearch?query=%s"
-        private const val STARTPAGE_SUGGESTIONS_URL =
+        const val STARTPAGE_SEARCH_URL = "https://www.startpage.com/do/dsearch?query=%s"
+        const val STARTPAGE_SUGGESTIONS_URL =
             "https://www.startpage.com/osuggestions?q=%s"
 
-        private const val STARTPAGE_EU_SEARCH_URL =
+        const val STARTPAGE_EU_SEARCH_URL =
             "https://eu-browse.startpage.com/do/dsearch?query=%s"
-        private const val STARTPAGE_EU_SUGGESTIONS_URL =
+        const val STARTPAGE_EU_SUGGESTIONS_URL =
             "https://eu-browse.startpage.com/osuggestions?q=%s"
 
-        private const val KAGI_SEARCH_URL = "https://kagi.com/search?q=%s"
-        private const val KAGI_SUGGESTIONS_URL = "https://kagi.com/api/autosuggest?q=%s"
+        const val KAGI_SEARCH_URL = "https://kagi.com/search?q=%s"
+        const val KAGI_SUGGESTIONS_URL = "https://kagi.com/api/autosuggest?q=%s"
     }
 }

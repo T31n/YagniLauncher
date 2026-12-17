@@ -73,6 +73,32 @@ fun rememberLazyColumnDragDropState(
     return state
 }
 
+@Composable
+fun LazyItemScope.DraggableColumnItem(
+    modifier: Modifier = Modifier,
+    lazyColumnDragDropState: LazyColumnDragDropState,
+    index: Int,
+    content: @Composable ColumnScope.(isDragging: Boolean) -> Unit,
+) {
+    val dragging = index == lazyColumnDragDropState.draggingItemIndex
+
+    val draggingModifier = if (dragging) {
+        Modifier
+            .zIndex(1f)
+            .graphicsLayer { translationY = lazyColumnDragDropState.draggingItemOffset }
+    } else if (index == lazyColumnDragDropState.previousIndexOfDraggedItem) {
+        Modifier
+            .zIndex(1f)
+            .graphicsLayer {
+                translationY = lazyColumnDragDropState.previousItemOffset.value
+            }
+    } else {
+        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+    }
+
+    Column(modifier = modifier.then(draggingModifier)) { content(dragging) }
+}
+
 class LazyColumnDragDropState(
     private val state: LazyListState,
     private val scope: CoroutineScope,
@@ -83,23 +109,28 @@ class LazyColumnDragDropState(
 
     val scrollChannel = Channel<Float>()
 
-    private var draggingItemDraggedDelta by mutableFloatStateOf(0f)
-    private var draggingItemInitialOffset by mutableIntStateOf(0)
     val draggingItemOffset: Float
         get() = draggingItemLayoutInfo?.let { item ->
             draggingItemInitialOffset + draggingItemDraggedDelta - item.offset
         } ?: 0f
-
-    private val draggingItemLayoutInfo: LazyListItemInfo?
-        get() = state.layoutInfo.visibleItemsInfo.firstOrNull { currentLazyListItemInfo ->
-            currentLazyListItemInfo.index == draggingItemIndex
-        }
 
     var previousIndexOfDraggedItem by mutableStateOf<Int?>(null)
         private set
 
     var previousItemOffset = Animatable(0f)
         private set
+
+    private var draggingItemDraggedDelta by mutableFloatStateOf(0f)
+
+    private var draggingItemInitialOffset by mutableIntStateOf(0)
+
+    private val draggingItemLayoutInfo: LazyListItemInfo?
+        get() = state.layoutInfo.visibleItemsInfo.firstOrNull { currentLazyListItemInfo ->
+            currentLazyListItemInfo.index == draggingItemIndex
+        }
+
+    private val LazyListItemInfo.offsetEnd: Int
+        get() = this.offset + this.size
 
     fun onDragStart(offset: Offset) {
         val contentOffsetY = offset.y - state.layoutInfo.beforeContentPadding
@@ -166,9 +197,6 @@ class LazyColumnDragDropState(
             }
         }
     }
-
-    private val LazyListItemInfo.offsetEnd: Int
-        get() = this.offset + this.size
 }
 
 fun Modifier.dragColumnContainer(lazyColumnDragDropState: LazyColumnDragDropState): Modifier = pointerInput(lazyColumnDragDropState) {
@@ -181,30 +209,4 @@ fun Modifier.dragColumnContainer(lazyColumnDragDropState: LazyColumnDragDropStat
         onDragEnd = { lazyColumnDragDropState.onDragInterrupted() },
         onDragCancel = { lazyColumnDragDropState.onDragInterrupted() },
     )
-}
-
-@Composable
-fun LazyItemScope.DraggableColumnItem(
-    modifier: Modifier = Modifier,
-    lazyColumnDragDropState: LazyColumnDragDropState,
-    index: Int,
-    content: @Composable ColumnScope.(isDragging: Boolean) -> Unit,
-) {
-    val dragging = index == lazyColumnDragDropState.draggingItemIndex
-
-    val draggingModifier = if (dragging) {
-        Modifier
-            .zIndex(1f)
-            .graphicsLayer { translationY = lazyColumnDragDropState.draggingItemOffset }
-    } else if (index == lazyColumnDragDropState.previousIndexOfDraggedItem) {
-        Modifier
-            .zIndex(1f)
-            .graphicsLayer {
-                translationY = lazyColumnDragDropState.previousItemOffset.value
-            }
-    } else {
-        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-    }
-
-    Column(modifier = modifier.then(draggingModifier)) { content(dragging) }
 }

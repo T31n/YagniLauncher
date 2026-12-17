@@ -45,7 +45,7 @@ import com.eblan.launcher.feature.settings.settings.navigation.SettingsRouteData
 import com.eblan.launcher.feature.settings.settings.navigation.settingsScreen
 
 @Composable
-fun SettingsNavHost(
+internal fun SettingsNavHost(
     navController: NavHostController,
     onFinish: () -> Unit,
 ) {

@@ -55,7 +55,7 @@ class SaveSearchHistoryUseCase @Inject constructor(
         }
     }
 
-    companion object {
-        private const val MAX_STORED_HISTORY_ITEMS = 20
+    private companion object {
+        const val MAX_STORED_HISTORY_ITEMS = 20
     }
 }

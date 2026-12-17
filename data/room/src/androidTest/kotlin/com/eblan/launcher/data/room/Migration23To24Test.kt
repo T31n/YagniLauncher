@@ -30,13 +30,13 @@ import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 class Migration23To24Test {
-    private val testDatabase = "migration-test"
-
     @get:Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
         InstrumentationRegistry.getInstrumentation(),
         EblanDatabase::class.java,
     )
+
+    private val testDatabase = "migration-test"
 
     @Test
     @Throws(IOException::class)

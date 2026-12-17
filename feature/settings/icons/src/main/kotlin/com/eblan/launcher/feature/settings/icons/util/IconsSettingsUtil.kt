@@ -48,14 +48,14 @@ internal fun isValidHttpUrl(value: String): Boolean = try {
     false
 }
 
+internal fun isValidHeaderValue(value: String): Boolean = value.all { currentChar ->
+    currentChar in '\u0020'..'\u007E'
+}
+
 private fun isLoopbackHost(host: String): Boolean {
     val normalizedHost = host.lowercase(Locale.US).removePrefix("[").removeSuffix("]")
     return normalizedHost == "localhost" ||
         normalizedHost == "127.0.0.1" ||
         normalizedHost == "::1" ||
         normalizedHost == "0:0:0:0:0:0:0:1"
-}
-
-internal fun isValidHeaderValue(value: String): Boolean = value.all { currentChar ->
-    currentChar in '\u0020'..'\u007E'
 }

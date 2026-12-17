@@ -304,7 +304,7 @@ class GetSearchAppsAndShortcutsUseCase @Inject constructor(
         val eblanApplicationInfo: EblanApplicationInfo,
     )
 
-    companion object {
-        private const val MAX_SHORTCUT_RESULTS = 8
+    private companion object {
+        const val MAX_SHORTCUT_RESULTS = 8
     }
 }

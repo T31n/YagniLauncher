@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration3To4 : Migration(3, 4) {
+internal class Migration3To4 : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         updateEblanApplicationInfoEntities(db)
 

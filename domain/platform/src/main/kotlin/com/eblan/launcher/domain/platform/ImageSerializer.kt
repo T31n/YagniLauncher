@@ -25,5 +25,8 @@ interface ImageSerializer {
 
     companion object {
         const val DEFAULT_ICON_SIZE_PX = 256
+        const val MAX_IMAGE_BYTES = 15 * 1024 * 1024
+        const val MIN_ICON_DIMENSION_PX = 32
+        const val MAX_ICON_DIMENSION_PX = 8192
     }
 }

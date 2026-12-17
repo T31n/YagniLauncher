@@ -544,11 +544,6 @@ private fun AppDrawerSortOrder.getTitle(): String = when (this) {
     AppDrawerSortOrder.Descending -> stringResource(R.string.descending)
 }
 
-private val HORIZONTAL_GRID_RANGE = 3..12
-private val VERTICAL_COLUMNS_RANGE = 1..12
-private val VERTICAL_ROWS_HEIGHT_RANGE = 48..200
-private const val VERTICAL_ROWS_HEIGHT_STEP = 4
-
 @Composable
 private fun EditHorizontalGridDialog(
     // Grid Dimensions
@@ -1001,3 +996,8 @@ private fun ManageTagsDialog(
         }
     }
 }
+
+private val HORIZONTAL_GRID_RANGE = 3..12
+private val VERTICAL_COLUMNS_RANGE = 1..12
+private val VERTICAL_ROWS_HEIGHT_RANGE = 48..200
+private const val VERTICAL_ROWS_HEIGHT_STEP = 4

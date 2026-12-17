@@ -654,66 +654,6 @@ private fun SearchBarPosition.getTitle(): String = when (this) {
     SearchBarPosition.None -> stringResource(commonR.string.none)
 }
 
-private fun hasReadContactsPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
-    context,
-    Manifest.permission.READ_CONTACTS,
-) == PackageManager.PERMISSION_GRANTED
-
-private fun hasAllFilesAccessPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-    Environment.isExternalStorageManager()
-} else {
-    ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.READ_EXTERNAL_STORAGE,
-    ) == PackageManager.PERMISSION_GRANTED
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
-private fun openAppDetailsSettings(context: Context) {
-    val intent = Intent(
-        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.fromParts("package", context.packageName, null),
-    )
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        // Ignore when no settings activity can handle the intent.
-    }
-}
-
-private fun openAllFilesAccessSettings(context: Context) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-
-    val appIntent = Intent(
-        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-        Uri.fromParts("package", context.packageName, null),
-    )
-    try {
-        context.startActivity(appIntent)
-    } catch (_: ActivityNotFoundException) {
-        val fallbackIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-        try {
-            context.startActivity(fallbackIntent)
-        } catch (_: ActivityNotFoundException) {
-            // Ignore when no settings activity can handle the intent.
-        }
-    }
-}
-
-private val MAX_ANDROID_SETTINGS_RESULTS_RANGE = 2..10
-private val MAX_APP_RESULTS_RANGE = 2..20
-private val MAX_FILE_RESULTS_RANGE = 2..10
-private val MAX_PEOPLE_RESULTS_RANGE = 2..10
-private val MAX_SEARCH_HISTORY_ITEMS_RANGE = 2..10
-private val MAX_WEB_SUGGESTION_RESULTS_RANGE = 2..10
-private val WEB_SUGGESTION_TIMEOUT_MILLIS_RANGE = 500..5000
-private const val WEB_SUGGESTION_TIMEOUT_STEP = 250
-
 @Composable
 private fun AndroidSettingsSearchDialog(
     maxAndroidSettingsResults: Int,
@@ -1298,3 +1238,64 @@ private fun WebSearchProviderType.getTitle(): String = when (this) {
     WebSearchProviderType.Kagi -> stringResource(R.string.web_search_provider_kagi)
     WebSearchProviderType.Custom -> stringResource(R.string.web_search_provider_custom)
 }
+
+private fun hasReadContactsPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
+    context,
+    Manifest.permission.READ_CONTACTS,
+) == PackageManager.PERMISSION_GRANTED
+
+private fun hasAllFilesAccessPermission(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    Environment.isExternalStorageManager()
+} else {
+    ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.READ_EXTERNAL_STORAGE,
+    ) == PackageManager.PERMISSION_GRANTED
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun openAppDetailsSettings(context: Context) {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null),
+    )
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // Ignore when no settings activity can handle the intent.
+    }
+}
+
+private fun openAllFilesAccessSettings(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+
+    val appIntent = Intent(
+        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+        Uri.fromParts("package", context.packageName, null),
+    )
+    try {
+        context.startActivity(appIntent)
+    } catch (_: ActivityNotFoundException) {
+        val fallbackIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+        try {
+            context.startActivity(fallbackIntent)
+        } catch (_: ActivityNotFoundException) {
+            // Ignore when no settings activity can handle the intent.
+        }
+    }
+}
+
+private val MAX_ANDROID_SETTINGS_RESULTS_RANGE = 2..10
+private val MAX_APP_RESULTS_RANGE = 2..20
+private val MAX_FILE_RESULTS_RANGE = 2..10
+private val MAX_PEOPLE_RESULTS_RANGE = 2..10
+private val MAX_SEARCH_HISTORY_ITEMS_RANGE = 2..10
+private val MAX_WEB_SUGGESTION_RESULTS_RANGE = 2..10
+private val WEB_SUGGESTION_TIMEOUT_MILLIS_RANGE =
+    SearchSettings.MIN_WEB_SUGGESTION_TIMEOUT_MILLIS..SearchSettings.MAX_WEB_SUGGESTION_TIMEOUT_MILLIS
+private const val WEB_SUGGESTION_TIMEOUT_STEP = 250

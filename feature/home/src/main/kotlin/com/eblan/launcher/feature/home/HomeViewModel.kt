@@ -151,8 +151,6 @@ internal class HomeViewModel @Inject constructor(
     private val _pageItems = MutableStateFlow<List<PageItem>?>(null)
     val pageItems = _pageItems.asStateFlow()
 
-    private var moveGridItemJob: Job? = null
-
     private val _pinGridItem = MutableStateFlow<GridItem?>(null)
     val pinGridItem = _pinGridItem.asStateFlow()
 
@@ -280,13 +278,6 @@ internal class HomeViewModel @Inject constructor(
         initialValue = emptyList(),
     )
 
-    private var syncDataJob: Job? = null
-    private var localSearchJob: Job? = null
-    private var packageRemovedJob: Job? = null
-    private var packageAddedJob: Job? = null
-    private var packageChangedJob: Job? = null
-    private var shortcutsChangedJob: Job? = null
-
     private val _folderGridItemEntries = MutableStateFlow<List<FolderEntry>>(emptyList())
     val folderGridItemEntries = combine(
         _folderGridItemEntries,
@@ -359,6 +350,14 @@ internal class HomeViewModel @Inject constructor(
         MutableStateFlow<MoveFolderEblanApplicationInfoGridItemResult?>(null)
     val moveFolderEblanApplicationInfoGridItemResult =
         _moveFolderEblanApplicationInfoGridItemResult.asStateFlow()
+
+    private var moveGridItemJob: Job? = null
+    private var syncDataJob: Job? = null
+    private var localSearchJob: Job? = null
+    private var packageRemovedJob: Job? = null
+    private var packageAddedJob: Job? = null
+    private var packageChangedJob: Job? = null
+    private var shortcutsChangedJob: Job? = null
 
     fun moveGridItem(
         movingGridItem: GridItem,
@@ -1179,9 +1178,9 @@ internal class HomeViewModel @Inject constructor(
         val searchWebSuggestionItems: List<SearchWebSuggestionItem>,
     )
 
-    companion object {
-        private const val DEFAULT_DELAY = 500L
-        private const val MOVE_DELAY = 50L
-        private const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
+    private companion object {
+        const val DEFAULT_DELAY = 500L
+        const val MOVE_DELAY = 50L
+        const val WEB_SUGGESTIONS_DEBOUNCE_MILLIS = 250L
     }
 }

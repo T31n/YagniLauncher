@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration12To13 : Migration(12, 13) {
+internal class Migration12To13 : Migration(12, 13) {
     override fun migrate(db: SupportSQLiteDatabase) {
         // 1. Create the new table with the 3-column Primary Key
         db.execSQL(

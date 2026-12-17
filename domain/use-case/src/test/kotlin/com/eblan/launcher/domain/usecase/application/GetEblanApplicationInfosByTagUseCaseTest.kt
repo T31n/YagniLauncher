@@ -941,8 +941,8 @@ class GetEblanApplicationInfosByTagUseCaseTest {
         override suspend fun getHashedName(name: String): String = name
     }
 
-    companion object {
-        private val PERSONAL_USER = EblanUser(
+    private companion object {
+        val PERSONAL_USER = EblanUser(
             serialNumber = 0L,
             eblanUserType = EblanUserType.Personal,
             isPrivateSpaceEntryPointHidden = false,
@@ -950,7 +950,7 @@ class GetEblanApplicationInfosByTagUseCaseTest {
             isQuietModeEnabled = false,
         )
 
-        private val WORK_USER = EblanUser(
+        val WORK_USER = EblanUser(
             serialNumber = 1L,
             eblanUserType = EblanUserType.Work,
             isPrivateSpaceEntryPointHidden = false,
@@ -958,7 +958,7 @@ class GetEblanApplicationInfosByTagUseCaseTest {
             isQuietModeEnabled = false,
         )
 
-        private val PRIVATE_USER = EblanUser(
+        val PRIVATE_USER = EblanUser(
             serialNumber = 2L,
             eblanUserType = EblanUserType.Private,
             isPrivateSpaceEntryPointHidden = false,

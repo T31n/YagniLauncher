@@ -20,7 +20,7 @@ package com.eblan.launcher.data.room.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-class Migration24To25 : Migration(24, 25) {
+internal class Migration24To25 : Migration(24, 25) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "ALTER TABLE `EblanApplicationInfoEntity` ADD COLUMN `firstInstallTime` INTEGER NOT NULL DEFAULT 0",

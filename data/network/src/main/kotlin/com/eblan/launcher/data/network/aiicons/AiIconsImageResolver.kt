@@ -18,6 +18,7 @@
 package com.eblan.launcher.data.network.aiicons
 
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
+import com.eblan.launcher.domain.platform.ImageSerializer
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonArray
@@ -76,18 +77,6 @@ internal class AiIconsImageResolver(
             else -> Unit
         }
 
-        return candidates
-    }
-
-    fun extractImageCandidatesFromElement(element: JsonElement): List<ImageCandidate> {
-        val candidates = mutableListOf<ImageCandidate>()
-        candidates += extractExplicitImageCandidatesFromElement(element)
-        extractInlineDataImageCandidate(element)?.let { inlineCandidate ->
-            candidates += inlineCandidate
-        }
-        extractTextImageCandidateFromElement(element)?.let { textCandidate ->
-            candidates += textCandidate
-        }
         return candidates
     }
 
@@ -220,7 +209,19 @@ internal class AiIconsImageResolver(
         }
     }
 
-    suspend fun resolveImageCandidate(
+    private fun extractImageCandidatesFromElement(element: JsonElement): List<ImageCandidate> {
+        val candidates = mutableListOf<ImageCandidate>()
+        candidates += extractExplicitImageCandidatesFromElement(element)
+        extractInlineDataImageCandidate(element)?.let { inlineCandidate ->
+            candidates += inlineCandidate
+        }
+        extractTextImageCandidateFromElement(element)?.let { textCandidate ->
+            candidates += textCandidate
+        }
+        return candidates
+    }
+
+    private suspend fun resolveImageCandidate(
         candidate: ImageCandidate,
         downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
     ): AiIconNetworkResult = when (candidate) {
@@ -238,7 +239,7 @@ internal class AiIconsImageResolver(
         }
     }
 
-    suspend fun resolveImageReference(
+    private suspend fun resolveImageReference(
         reference: String,
         downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
     ): AiIconNetworkResult {
@@ -278,7 +279,7 @@ internal class AiIconsImageResolver(
         return decodeBase64Image(trimmed)
     }
 
-    fun decodeBase64Image(rawBase64: String): AiIconNetworkResult {
+    private fun decodeBase64Image(rawBase64: String): AiIconNetworkResult {
         val cleaned = rawBase64.filterNot(Char::isWhitespace)
         if (cleaned.isEmpty()) {
             return AiIconNetworkResult.Failure("AI returned empty image data.")
@@ -297,10 +298,10 @@ internal class AiIconsImageResolver(
         return validateImageBytes(decoded)
     }
 
-    fun validateImageBytes(bytes: ByteArray): AiIconNetworkResult = when {
+    private fun validateImageBytes(bytes: ByteArray): AiIconNetworkResult = when {
         bytes.isEmpty() -> AiIconNetworkResult.Failure("AI returned an empty image.")
 
-        bytes.size > MAX_IMAGE_BYTES -> AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
+        bytes.size > ImageSerializer.MAX_IMAGE_BYTES -> AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
 
         isSvgPayload(bytes) -> AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
 
@@ -427,7 +428,7 @@ internal class AiIconsImageResolver(
         }
     }
 
-    internal companion object {
+    companion object {
         private const val MAX_BASE64_CHARS = 20 * 1024 * 1024
         private const val SVG_SNIFF_PREFIX_BYTES = 512
         private const val INVALID_IMAGE_MESSAGE = "AI returned an invalid or unsupported image."

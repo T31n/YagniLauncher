@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.data.network.aiicons
 
+import com.eblan.launcher.domain.platform.ImageSerializer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
@@ -195,7 +196,7 @@ internal class AiIconsHttpClient(
         readTimeoutSeconds = DOWNLOAD_READ_TIMEOUT_SECONDS,
         writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
         callTimeoutMillis = minOf(downloadCallTimeoutMillis, callTimeoutMillis).coerceAtLeast(1L),
-        maxResponseBytes = MAX_IMAGE_BYTES,
+        maxResponseBytes = ImageSerializer.MAX_IMAGE_BYTES,
     )
 
     private suspend fun executeRequest(
@@ -469,7 +470,6 @@ internal const val INVALID_API_KEY_MESSAGE =
 internal const val REQUEST_TIMED_OUT_MESSAGE = "Request timed out."
 internal const val IMAGE_SIZE_LIMIT_MESSAGE = "Image response exceeded the 15 MB size limit."
 internal const val SVG_UNSUPPORTED_MESSAGE = "AI returned an SVG image, which is not supported."
-internal const val MAX_IMAGE_BYTES = 15 * 1024 * 1024
 internal const val MAX_TEXT_SNIPPET_LENGTH = 120
 
 internal val aiIconsJson = Json {
@@ -506,14 +506,6 @@ internal fun rewriteProviderUrl(
     return validateHttpUrl(updatedUrl.toString())
 }
 
-private fun isLoopbackHost(host: String): Boolean {
-    val normalizedHost = host.lowercase(Locale.US).removePrefix("[").removeSuffix("]")
-    return normalizedHost == "localhost" ||
-        normalizedHost == "127.0.0.1" ||
-        normalizedHost == "::1" ||
-        normalizedHost == "0:0:0:0:0:0:0:1"
-}
-
 internal fun parseJsonObjectOrNull(text: String): JsonObject? = try {
     aiIconsJson.parseToJsonElement(text) as? JsonObject
 } catch (_: SerializationException) {
@@ -546,3 +538,11 @@ internal fun extractProviderErrorMessage(root: JsonObject?): String? = when (val
 }
 
 internal fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.contentOrNull
+
+private fun isLoopbackHost(host: String): Boolean {
+    val normalizedHost = host.lowercase(Locale.US).removePrefix("[").removeSuffix("]")
+    return normalizedHost == "localhost" ||
+        normalizedHost == "127.0.0.1" ||
+        normalizedHost == "::1" ||
+        normalizedHost == "0:0:0:0:0:0:0:1"
+}

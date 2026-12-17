@@ -44,11 +44,12 @@ internal class DefaultPackageManagerWrapper @Inject constructor(
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : PackageManagerWrapper,
     AndroidPackageManagerWrapper {
+    override val hasSystemFeatureAppWidgets
+        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_APP_WIDGETS)
+
     private val packageManager = context.packageManager
     private val launcherApps =
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-    override val hasSystemFeatureAppWidgets
-        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_APP_WIDGETS)
 
     override suspend fun getApplicationIconCache(
         packageName: String,
@@ -124,6 +125,28 @@ internal class DefaultPackageManagerWrapper @Inject constructor(
 
     override fun isSystem(flags: Int): Boolean = (flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
 
+    override suspend fun getUserBadgedLabel(
+        label: CharSequence,
+        userHandle: UserHandle,
+    ): CharSequence = withContext(ioDispatcher) {
+        packageManager.getUserBadgedLabel(label, userHandle)
+    }
+
+    override suspend fun getUserBadgedIcon(
+        drawable: Drawable,
+        userHandle: UserHandle,
+    ): Drawable? = withContext(ioDispatcher) {
+        try {
+            packageManager.getUserBadgedIcon(drawable, userHandle)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    override fun isUserInstalled(flags: Int): Boolean = (flags and ApplicationInfo.FLAG_INSTALLED) != 0 &&
+        (flags and ApplicationInfo.FLAG_SYSTEM) == 0 &&
+        (flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+
     private fun getApplicationInfoForUser(
         packageName: String,
         serialNumber: Long?,
@@ -152,26 +175,4 @@ internal class DefaultPackageManagerWrapper @Inject constructor(
     } catch (_: PackageManager.NameNotFoundException) {
         null
     }
-
-    override suspend fun getUserBadgedLabel(
-        label: CharSequence,
-        userHandle: UserHandle,
-    ): CharSequence = withContext(ioDispatcher) {
-        packageManager.getUserBadgedLabel(label, userHandle)
-    }
-
-    override suspend fun getUserBadgedIcon(
-        drawable: Drawable,
-        userHandle: UserHandle,
-    ): Drawable? = withContext(ioDispatcher) {
-        try {
-            packageManager.getUserBadgedIcon(drawable, userHandle)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-
-    override fun isUserInstalled(flags: Int): Boolean = (flags and ApplicationInfo.FLAG_INSTALLED) != 0 &&
-        (flags and ApplicationInfo.FLAG_SYSTEM) == 0 &&
-        (flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
 }

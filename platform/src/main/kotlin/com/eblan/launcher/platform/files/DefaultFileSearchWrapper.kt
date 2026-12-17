@@ -48,8 +48,6 @@ internal class DefaultFileSearchWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : FileSearchWrapper {
-    private val contentResolver = context.contentResolver
-
     override val hasAllFilesAccessPermission: Boolean
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
@@ -59,6 +57,8 @@ internal class DefaultFileSearchWrapper @Inject constructor(
                 Manifest.permission.READ_EXTERNAL_STORAGE,
             ) == PackageManager.PERMISSION_GRANTED
         }
+
+    private val contentResolver = context.contentResolver
 
     override suspend fun getSearchFileItems(
         query: String,
@@ -232,9 +232,9 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         .replace("%", "\\%")
         .replace("_", "\\_")
 
-    companion object {
+    private companion object {
         @Suppress("DEPRECATION")
-        private val FILE_PROJECTION = arrayOf(
+        val FILE_PROJECTION = arrayOf(
             MediaStore.Files.FileColumns._ID,
             MediaStore.Files.FileColumns.DISPLAY_NAME,
             MediaStore.Files.FileColumns.MIME_TYPE,
@@ -244,10 +244,10 @@ internal class DefaultFileSearchWrapper @Inject constructor(
             MediaStore.Files.FileColumns.DATA,
         )
 
-        private const val FILE_SELECTION =
+        const val FILE_SELECTION =
             "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ? ESCAPE '\\' AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE '.%'"
 
-        private const val FILE_SORT_ORDER =
+        const val FILE_SORT_ORDER =
             "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
     }
 }

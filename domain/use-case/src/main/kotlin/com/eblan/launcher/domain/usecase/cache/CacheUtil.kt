@@ -32,13 +32,6 @@ internal val referenceCheckedDirectoryNames = listOf(
     FileManager.CUSTOM_ICONS_DIR,
 )
 
-/** Legacy icon cache directories replaced by [FileManager.THEMED_ICONS_DIR]. */
-private val legacyReferenceCheckedDirectoryNames = listOf(
-    "tinted_icons",
-    "shaped_icons",
-    "tinted_shaped_icons",
-)
-
 /**
  * The result of scanning the cache.
  *
@@ -101,6 +94,13 @@ internal suspend fun getCacheSnapshot(
         referencedPaths = fileReferenceRepository.getReferencedFilePaths(),
     )
 }
+
+/** Legacy icon cache directories replaced by [FileManager.THEMED_ICONS_DIR]. */
+private val legacyReferenceCheckedDirectoryNames = listOf(
+    "tinted_icons",
+    "shaped_icons",
+    "tinted_shaped_icons",
+)
 
 /**
  * Splits the cached files into the ones that are still in use and the ones that can be deleted.

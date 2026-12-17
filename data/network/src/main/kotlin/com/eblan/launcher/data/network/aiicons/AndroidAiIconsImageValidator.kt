@@ -19,6 +19,7 @@ package com.eblan.launcher.data.network.aiicons
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.eblan.launcher.domain.platform.ImageSerializer
 
 internal fun isDecodableAndroidIconImage(bytes: ByteArray): Boolean {
     if (!AiIconsImageResolver.hasSupportedRasterImageSignature(bytes)) {
@@ -32,8 +33,8 @@ internal fun isDecodableAndroidIconImage(bytes: ByteArray): Boolean {
 
     val sourceWidth = boundsOptions.outWidth
     val sourceHeight = boundsOptions.outHeight
-    if (sourceWidth !in MIN_ICON_DIMENSION_PX..MAX_ICON_DIMENSION_PX ||
-        sourceHeight !in MIN_ICON_DIMENSION_PX..MAX_ICON_DIMENSION_PX
+    if (sourceWidth !in ImageSerializer.MIN_ICON_DIMENSION_PX..ImageSerializer.MAX_ICON_DIMENSION_PX ||
+        sourceHeight !in ImageSerializer.MIN_ICON_DIMENSION_PX..ImageSerializer.MAX_ICON_DIMENSION_PX
     ) {
         return false
     }
@@ -66,11 +67,13 @@ private fun calculateValidationSampleSize(
     height: Int,
 ): Int {
     var inSampleSize = 1
-    if (width > VALIDATION_TARGET_SIZE_PX && height > VALIDATION_TARGET_SIZE_PX) {
+    if (width > ImageSerializer.DEFAULT_ICON_SIZE_PX &&
+        height > ImageSerializer.DEFAULT_ICON_SIZE_PX
+    ) {
         val halfWidth = width / 2
         val halfHeight = height / 2
-        while ((halfWidth / inSampleSize) >= VALIDATION_TARGET_SIZE_PX &&
-            (halfHeight / inSampleSize) >= VALIDATION_TARGET_SIZE_PX
+        while ((halfWidth / inSampleSize) >= ImageSerializer.DEFAULT_ICON_SIZE_PX &&
+            (halfHeight / inSampleSize) >= ImageSerializer.DEFAULT_ICON_SIZE_PX
         ) {
             inSampleSize *= 2
         }
@@ -95,7 +98,3 @@ private fun hasVisibleCenterSquarePixels(bitmap: Bitmap): Boolean {
     }
     return false
 }
-
-private const val MIN_ICON_DIMENSION_PX = 32
-private const val MAX_ICON_DIMENSION_PX = 8192
-private const val VALIDATION_TARGET_SIZE_PX = 256

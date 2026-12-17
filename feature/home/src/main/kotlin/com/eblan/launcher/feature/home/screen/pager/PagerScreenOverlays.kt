@@ -427,6 +427,75 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
 }
 
 @Composable
+internal fun SharedTransitionScope.OverlayImage(
+    // Overlay Image
+    overlayImageBitmap: ImageBitmap?,
+    overlayIntOffset: IntOffset?,
+    overlayIntSize: IntSize?,
+    // Overlay State
+    isVisibleOverlay: Boolean,
+    animations: Boolean,
+    lockMovement: Boolean,
+    // Screen Dimensions
+    screenWidth: Int,
+    // Shared Element
+    sharedElementKey: SharedElementKey?,
+    // Layout
+    modifier: Modifier = Modifier,
+    // Callbacks
+    onResetOverlay: () -> Unit,
+) {
+    if (lockMovement ||
+        overlayImageBitmap == null ||
+        sharedElementKey == null ||
+        overlayIntOffset == null ||
+        overlayIntSize == null
+    ) {
+        return
+    }
+
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+
+    val size = with(density) {
+        DpSize(width = overlayIntSize.width.toDp(), height = overlayIntSize.height.toDp())
+    }
+
+    LaunchedEffect(isVisibleOverlay) {
+        if (!isVisibleOverlay) {
+            onResetOverlay()
+        }
+    }
+
+    Image(
+        modifier = modifier
+            .offset {
+                when (layoutDirection) {
+                    LayoutDirection.Ltr -> overlayIntOffset
+
+                    LayoutDirection.Rtl -> IntOffset(
+                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
+                        y = overlayIntOffset.y,
+                    )
+                }
+            }
+            .size(size)
+            .run {
+                if (animations) {
+                    sharedElementWithCallerManagedVisibility(
+                        rememberSharedContentState(sharedElementKey),
+                        visible = isVisibleOverlay,
+                    )
+                } else {
+                    this
+                }
+            },
+        bitmap = overlayImageBitmap,
+        contentDescription = null,
+    )
+}
+
+@Composable
 private fun ApplicationScreenOverlay(
     sharedTransitionScope: SharedTransitionScope,
     screenHeight: Int,
@@ -801,73 +870,4 @@ private fun FolderApplicationScreenOverlay(
             onTapFolderEblanApplicationInfoItem = onUpsertFolderEblanApplicationInfoEntry,
         )
     }
-}
-
-@Composable
-internal fun SharedTransitionScope.OverlayImage(
-    // Overlay Image
-    overlayImageBitmap: ImageBitmap?,
-    overlayIntOffset: IntOffset?,
-    overlayIntSize: IntSize?,
-    // Overlay State
-    isVisibleOverlay: Boolean,
-    animations: Boolean,
-    lockMovement: Boolean,
-    // Screen Dimensions
-    screenWidth: Int,
-    // Shared Element
-    sharedElementKey: SharedElementKey?,
-    // Layout
-    modifier: Modifier = Modifier,
-    // Callbacks
-    onResetOverlay: () -> Unit,
-) {
-    if (lockMovement ||
-        overlayImageBitmap == null ||
-        sharedElementKey == null ||
-        overlayIntOffset == null ||
-        overlayIntSize == null
-    ) {
-        return
-    }
-
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-
-    val size = with(density) {
-        DpSize(width = overlayIntSize.width.toDp(), height = overlayIntSize.height.toDp())
-    }
-
-    LaunchedEffect(isVisibleOverlay) {
-        if (!isVisibleOverlay) {
-            onResetOverlay()
-        }
-    }
-
-    Image(
-        modifier = modifier
-            .offset {
-                when (layoutDirection) {
-                    LayoutDirection.Ltr -> overlayIntOffset
-
-                    LayoutDirection.Rtl -> IntOffset(
-                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
-                        y = overlayIntOffset.y,
-                    )
-                }
-            }
-            .size(size)
-            .run {
-                if (animations) {
-                    sharedElementWithCallerManagedVisibility(
-                        rememberSharedContentState(sharedElementKey),
-                        visible = isVisibleOverlay,
-                    )
-                } else {
-                    this
-                }
-            },
-        bitmap = overlayImageBitmap,
-        contentDescription = null,
-    )
 }

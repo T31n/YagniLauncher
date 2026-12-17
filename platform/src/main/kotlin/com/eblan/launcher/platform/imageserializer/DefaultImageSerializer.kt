@@ -40,6 +40,7 @@ import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.Theme
+import com.eblan.launcher.domain.platform.ImageSerializer
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -173,6 +174,92 @@ internal class DefaultImageSerializer @Inject constructor(
             drawable = tintedDrawable,
             iconShape = iconShape,
         )
+    }
+
+    override suspend fun createNormalizedIconByteArray(
+        byteArray: ByteArray,
+        sizePx: Int,
+    ): ByteArray? = withContext(defaultDispatcher) {
+        if (sizePx <= 0 || byteArray.isEmpty() || byteArray.size > ImageSerializer.MAX_IMAGE_BYTES) {
+            return@withContext null
+        }
+
+        val boundsOptions = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size, boundsOptions)
+
+        val sourceWidth = boundsOptions.outWidth
+        val sourceHeight = boundsOptions.outHeight
+        if (sourceWidth !in ImageSerializer.MIN_ICON_DIMENSION_PX..ImageSerializer.MAX_ICON_DIMENSION_PX ||
+            sourceHeight !in ImageSerializer.MIN_ICON_DIMENSION_PX..ImageSerializer.MAX_ICON_DIMENSION_PX
+        ) {
+            return@withContext null
+        }
+
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(
+                width = sourceWidth,
+                height = sourceHeight,
+                targetSizePx = sizePx,
+            )
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        var decodedBitmap: Bitmap? = null
+        var croppedBitmap: Bitmap? = null
+        var scaledBitmap: Bitmap? = null
+
+        try {
+            decodedBitmap = BitmapFactory.decodeByteArray(
+                byteArray,
+                0,
+                byteArray.size,
+                decodeOptions,
+            ) ?: return@withContext null
+
+            croppedBitmap = centerCropSquare(decodedBitmap)
+            scaledBitmap = if (
+                croppedBitmap.width == sizePx &&
+                croppedBitmap.height == sizePx
+            ) {
+                croppedBitmap
+            } else {
+                croppedBitmap.scale(
+                    width = sizePx,
+                    height = sizePx,
+                )
+            }
+
+            if (!hasVisiblePixels(scaledBitmap)) {
+                return@withContext null
+            }
+
+            ByteArrayOutputStream().use { stream ->
+                val compressed = scaledBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                if (compressed) {
+                    stream.toByteArray().takeIf { currentByteArray ->
+                        currentByteArray.isNotEmpty()
+                    }
+                } else {
+                    null
+                }
+            }
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        } finally {
+            if (scaledBitmap != null && scaledBitmap !== croppedBitmap && !scaledBitmap.isRecycled) {
+                scaledBitmap.recycle()
+            }
+            if (croppedBitmap != null && croppedBitmap !== decodedBitmap && !croppedBitmap.isRecycled) {
+                croppedBitmap.recycle()
+            }
+            if (decodedBitmap != null && !decodedBitmap.isRecycled) {
+                decodedBitmap.recycle()
+            }
+        }
     }
 
     private fun circlePath(bounds: RectF) = Path().apply {
@@ -668,92 +755,6 @@ internal class DefaultImageSerializer @Inject constructor(
         )
     }
 
-    override suspend fun createNormalizedIconByteArray(
-        byteArray: ByteArray,
-        sizePx: Int,
-    ): ByteArray? = withContext(defaultDispatcher) {
-        if (sizePx <= 0 || byteArray.isEmpty() || byteArray.size > MAX_IMAGE_BYTES) {
-            return@withContext null
-        }
-
-        val boundsOptions = BitmapFactory.Options().apply {
-            inJustDecodeBounds = true
-        }
-        BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size, boundsOptions)
-
-        val sourceWidth = boundsOptions.outWidth
-        val sourceHeight = boundsOptions.outHeight
-        if (sourceWidth !in MIN_ICON_DIMENSION_PX..MAX_ICON_DIMENSION_PX ||
-            sourceHeight !in MIN_ICON_DIMENSION_PX..MAX_ICON_DIMENSION_PX
-        ) {
-            return@withContext null
-        }
-
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = calculateInSampleSize(
-                width = sourceWidth,
-                height = sourceHeight,
-                targetSizePx = sizePx,
-            )
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-
-        var decodedBitmap: Bitmap? = null
-        var croppedBitmap: Bitmap? = null
-        var scaledBitmap: Bitmap? = null
-
-        try {
-            decodedBitmap = BitmapFactory.decodeByteArray(
-                byteArray,
-                0,
-                byteArray.size,
-                decodeOptions,
-            ) ?: return@withContext null
-
-            croppedBitmap = centerCropSquare(decodedBitmap)
-            scaledBitmap = if (
-                croppedBitmap.width == sizePx &&
-                croppedBitmap.height == sizePx
-            ) {
-                croppedBitmap
-            } else {
-                croppedBitmap.scale(
-                    width = sizePx,
-                    height = sizePx,
-                )
-            }
-
-            if (!hasVisiblePixels(scaledBitmap)) {
-                return@withContext null
-            }
-
-            ByteArrayOutputStream().use { stream ->
-                val compressed = scaledBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-                if (compressed) {
-                    stream.toByteArray().takeIf { currentByteArray ->
-                        currentByteArray.isNotEmpty()
-                    }
-                } else {
-                    null
-                }
-            }
-        } catch (_: OutOfMemoryError) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        } finally {
-            if (scaledBitmap != null && scaledBitmap !== croppedBitmap && !scaledBitmap.isRecycled) {
-                scaledBitmap.recycle()
-            }
-            if (croppedBitmap != null && croppedBitmap !== decodedBitmap && !croppedBitmap.isRecycled) {
-                croppedBitmap.recycle()
-            }
-            if (decodedBitmap != null && !decodedBitmap.isRecycled) {
-                decodedBitmap.recycle()
-            }
-        }
-    }
-
     private fun calculateInSampleSize(
         width: Int,
         height: Int,
@@ -793,8 +794,5 @@ internal class DefaultImageSerializer @Inject constructor(
 
     private companion object {
         const val ROUNDED_SQUARE_CORNER_RATIO = 0.2f
-        const val MAX_IMAGE_BYTES = 15 * 1024 * 1024
-        const val MIN_ICON_DIMENSION_PX = 32
-        const val MAX_ICON_DIMENSION_PX = 8192
     }
 }

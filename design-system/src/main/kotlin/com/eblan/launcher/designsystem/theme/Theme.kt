@@ -22,6 +22,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
+fun getDefaultColorScheme(isDarkTheme: Boolean): ColorScheme = if (isDarkTheme) DarkColorScheme else LightColorScheme
+
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF4C662B),
     onPrimary = Color(0xFFFFFFFF),
@@ -97,5 +99,3 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHigh = Color(0xFF282B24),
     surfaceContainerHighest = Color(0xFF33362E),
 )
-
-fun getDefaultColorScheme(isDarkTheme: Boolean): ColorScheme = if (isDarkTheme) DarkColorScheme else LightColorScheme

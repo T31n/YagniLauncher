@@ -245,58 +245,6 @@ class DeleteIconPackUseCaseTest {
         assertTrue(existingDirectory.exists())
     }
 
-    private class FakeEblanIconPackInfoRepository(
-        initialEblanIconPackInfos: MutableList<EblanIconPackInfo>,
-    ) : EblanIconPackInfoRepository {
-        private val eblanIconPackInfosStateFlow = MutableStateFlow(initialEblanIconPackInfos.toList())
-
-        override val eblanIconPacksFlow: Flow<List<EblanIconPackInfo>> = eblanIconPackInfosStateFlow
-
-        override suspend fun getEblanIconPacks(): List<EblanIconPackInfo> = eblanIconPackInfosStateFlow.value
-
-        override suspend fun getEblanIconPackByPackageName(packageName: String): EblanIconPackInfo? = eblanIconPackInfosStateFlow.value.firstOrNull { currentEblanIconPackInfo ->
-            currentEblanIconPackInfo.packageName == packageName
-        }
-
-        override suspend fun upsertEblanIconPackInfo(eblanIconPackInfo: EblanIconPackInfo): Long {
-            eblanIconPackInfosStateFlow.value = eblanIconPackInfosStateFlow.value
-                .filterNot { currentEblanIconPackInfo ->
-                    currentEblanIconPackInfo.packageName == eblanIconPackInfo.packageName
-                } + eblanIconPackInfo
-            return 1L
-        }
-
-        override suspend fun deleteEblanIconPackInfo(eblanIconPackInfo: EblanIconPackInfo) {
-            eblanIconPackInfosStateFlow.value = eblanIconPackInfosStateFlow.value
-                .filterNot { currentEblanIconPackInfo ->
-                    currentEblanIconPackInfo.packageName == eblanIconPackInfo.packageName
-                }
-        }
-    }
-
-    private class TestFileManager(
-        private val rootDirectory: File,
-        private val failDeleteDirectory: Boolean = false,
-    ) : FileManager {
-        override suspend fun getFilesDirectory(name: String): File = File(rootDirectory, name).apply { if (!exists()) mkdirs() }
-
-        override suspend fun updateAndGetFilePath(
-            directory: File,
-            name: String,
-            byteArray: ByteArray,
-        ): String {
-            val file = File(directory, name)
-            file.writeBytes(byteArray)
-            return file.absolutePath
-        }
-
-        override suspend fun deleteDirectory(directory: File): Boolean = when {
-            !directory.exists() -> true
-            failDeleteDirectory -> false
-            else -> directory.deleteRecursively()
-        }
-    }
-
     private fun defaultUserData(iconsSettings: IconsSettings): UserData {
         val gridItemSettings = getGridItemSettings()
         return UserData(
@@ -402,5 +350,57 @@ class DeleteIconPackUseCaseTest {
                 maxSearchHistoryItems = 5,
             ),
         )
+    }
+
+    private class FakeEblanIconPackInfoRepository(
+        initialEblanIconPackInfos: MutableList<EblanIconPackInfo>,
+    ) : EblanIconPackInfoRepository {
+        private val eblanIconPackInfosStateFlow = MutableStateFlow(initialEblanIconPackInfos.toList())
+
+        override val eblanIconPacksFlow: Flow<List<EblanIconPackInfo>> = eblanIconPackInfosStateFlow
+
+        override suspend fun getEblanIconPacks(): List<EblanIconPackInfo> = eblanIconPackInfosStateFlow.value
+
+        override suspend fun getEblanIconPackByPackageName(packageName: String): EblanIconPackInfo? = eblanIconPackInfosStateFlow.value.firstOrNull { currentEblanIconPackInfo ->
+            currentEblanIconPackInfo.packageName == packageName
+        }
+
+        override suspend fun upsertEblanIconPackInfo(eblanIconPackInfo: EblanIconPackInfo): Long {
+            eblanIconPackInfosStateFlow.value = eblanIconPackInfosStateFlow.value
+                .filterNot { currentEblanIconPackInfo ->
+                    currentEblanIconPackInfo.packageName == eblanIconPackInfo.packageName
+                } + eblanIconPackInfo
+            return 1L
+        }
+
+        override suspend fun deleteEblanIconPackInfo(eblanIconPackInfo: EblanIconPackInfo) {
+            eblanIconPackInfosStateFlow.value = eblanIconPackInfosStateFlow.value
+                .filterNot { currentEblanIconPackInfo ->
+                    currentEblanIconPackInfo.packageName == eblanIconPackInfo.packageName
+                }
+        }
+    }
+
+    private class TestFileManager(
+        private val rootDirectory: File,
+        private val failDeleteDirectory: Boolean = false,
+    ) : FileManager {
+        override suspend fun getFilesDirectory(name: String): File = File(rootDirectory, name).apply { if (!exists()) mkdirs() }
+
+        override suspend fun updateAndGetFilePath(
+            directory: File,
+            name: String,
+            byteArray: ByteArray,
+        ): String {
+            val file = File(directory, name)
+            file.writeBytes(byteArray)
+            return file.absolutePath
+        }
+
+        override suspend fun deleteDirectory(directory: File): Boolean = when {
+            !directory.exists() -> true
+            failDeleteDirectory -> false
+            else -> directory.deleteRecursively()
+        }
     }
 }
