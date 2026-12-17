@@ -1,0 +1,3 @@
+- Meet AI Organizer: Let AI automatically sort your apps into smart categories and folders. Keep your app drawer organized effortlessly.
+- Create Icons Your Way: Turn your ideas into unique app icons with AI-powered generation. Just describe what you want!
+- Your AI, Your Rules: Bring Your Own Key (BYOK) and connect your preferred AI provider using your own API key. Take control of your AI experience.

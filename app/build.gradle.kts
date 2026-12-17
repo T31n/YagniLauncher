@@ -27,8 +27,8 @@ android {
 
     defaultConfig {
         applicationId = "com.eblan.launcher"
-        versionCode = 121
-        versionName = "1.2.1-alpha"
+        versionCode = 122
+        versionName = "1.2.2-alpha"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
