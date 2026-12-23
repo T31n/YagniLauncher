@@ -43,6 +43,7 @@ class GetLocalSearchResultsUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(query: String): LocalSearchResults {
         require(query.isNotBlank()) { "Query must not be blank" }
+        require(query == query.trim()) { "Query must already be sanitized" }
 
         return withContext(defaultDispatcher) {
             val searchSettings = userDataRepository.userDataFlow.first().searchSettings

@@ -26,6 +26,7 @@ import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
@@ -35,7 +36,6 @@ import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsPreviewItemUseCase
 import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsUseCase
 import com.eblan.launcher.domain.usecase.aiicons.DiscardAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.aiicons.GenerateAiIconsUseCase
-import com.eblan.launcher.domain.usecase.aiicons.TestAiIconsConnectionUseCase
 import com.eblan.launcher.domain.usecase.iconpack.DeleteIconPackUseCase
 import com.eblan.launcher.domain.usecase.iconpack.UpdateIconPacksUseCase
 import com.eblan.launcher.feature.settings.icons.model.AiConnectionTestState
@@ -43,7 +43,6 @@ import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
 import com.eblan.launcher.feature.settings.icons.model.AiIconsPreviewItem
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
 import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
-import com.eblan.launcher.feature.settings.icons.util.sanitized
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
@@ -61,7 +60,7 @@ import javax.inject.Inject
 internal class IconsSettingsViewModel @Inject constructor(
     private val userDataRepository: UserDataRepository,
     eblanIconPackInfoRepository: EblanIconPackInfoRepository,
-    aiIconsRepository: AiIconsRepository,
+    private val aiIconsRepository: AiIconsRepository,
     private val updateIconPacksUseCase: UpdateIconPacksUseCase,
     private val deleteIconPackUseCase: DeleteIconPackUseCase,
     private val generateAiIconsUseCase: GenerateAiIconsUseCase,
@@ -69,7 +68,6 @@ internal class IconsSettingsViewModel @Inject constructor(
     private val deleteAiIconsPreviewItemUseCase: DeleteAiIconsPreviewItemUseCase,
     private val discardAiIconsPreviewUseCase: DiscardAiIconsPreviewUseCase,
     private val deleteAiIconsUseCase: DeleteAiIconsUseCase,
-    private val testAiIconsConnectionUseCase: TestAiIconsConnectionUseCase,
 ) : ViewModel() {
     val iconsSettingsUiState = combine(
         userDataRepository.userDataFlow,
@@ -95,8 +93,7 @@ internal class IconsSettingsViewModel @Inject constructor(
         userDataRepository.userDataFlow,
         _aiConnectionTestState,
     ) { currentUserData, currentAiConnectionTestState ->
-        val currentSettings = currentUserData.iconsSettings.aiIconsSettings.sanitized()
-        if (currentAiConnectionTestState.settings == currentSettings) {
+        if (currentAiConnectionTestState.settings == currentUserData.iconsSettings.aiIconsSettings) {
             currentAiConnectionTestState
         } else {
             AiConnectionTestState()
@@ -161,24 +158,37 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun testAiIconsConnection(aiIconsSettings: AiIconsSettings) {
-        val sanitizedAiIconsSettings = aiIconsSettings.sanitized()
+    fun testAiIconsConnection(
+        baseUrl: String,
+        model: String,
+        apiFormat: AiImageApiFormat,
+        apiKey: String,
+    ) {
+        val aiIconsSettings = AiIconsSettings(
+            baseUrl = baseUrl,
+            model = model,
+            apiKey = apiKey,
+            apiFormat = apiFormat,
+        )
         testConnectionJob?.cancel()
         testConnectionJob = viewModelScope.launch {
             _aiConnectionTestState.update {
                 AiConnectionTestState(
-                    settings = sanitizedAiIconsSettings,
+                    settings = aiIconsSettings,
                     isTesting = true,
                     result = null,
                 )
             }
 
-            val aiConnectionTestResult = testAiIconsConnectionUseCase(
-                aiIconsSettings = sanitizedAiIconsSettings,
+            val aiConnectionTestResult = aiIconsRepository.testConnection(
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+                apiFormat = apiFormat,
             )
 
             _aiConnectionTestState.update { currentState ->
-                if (currentState.settings == sanitizedAiIconsSettings) {
+                if (currentState.settings == aiIconsSettings) {
                     currentState.copy(
                         isTesting = false,
                         result = aiConnectionTestResult,
@@ -199,17 +209,30 @@ internal class IconsSettingsViewModel @Inject constructor(
         name: String,
         stylePrompt: String,
         aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
     ) {
         startAiIconsGeneration(
             name = name,
             stylePrompt = stylePrompt,
             aiIconsScope = aiIconsScope,
+            baseUrl = baseUrl,
+            model = model,
+            apiKey = apiKey,
+            apiFormat = apiFormat,
             isUpdateExisting = false,
             priorPreview = null,
         )
     }
 
-    fun generateHomeScreenFromPreview() {
+    fun generateHomeScreenFromPreview(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) {
         if (previewActionJob?.isActive == true) return
         val currentPreview = _aiIconsGenerationUiState.value
         if (currentPreview !is AiIconsGenerationUiState.Preview) return
@@ -218,6 +241,10 @@ internal class IconsSettingsViewModel @Inject constructor(
             name = currentPreview.name,
             stylePrompt = currentPreview.stylePrompt,
             aiIconsScope = AiIconsScope.HomeScreen,
+            baseUrl = baseUrl,
+            model = model,
+            apiKey = apiKey,
+            apiFormat = apiFormat,
             isUpdateExisting = currentPreview.isUpdateExisting,
             priorPreview = currentPreview.copy(applyErrorMessage = null),
         )
@@ -226,11 +253,19 @@ internal class IconsSettingsViewModel @Inject constructor(
     fun generateMissingAiIcons(
         aiIcons: AiIcons,
         aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
     ) {
         startAiIconsGeneration(
             name = aiIcons.name,
             stylePrompt = aiIcons.stylePrompt,
             aiIconsScope = aiIconsScope,
+            baseUrl = baseUrl,
+            model = model,
+            apiKey = apiKey,
+            apiFormat = apiFormat,
             isUpdateExisting = true,
             priorPreview = null,
         )
@@ -240,6 +275,10 @@ internal class IconsSettingsViewModel @Inject constructor(
         name: String,
         stylePrompt: String,
         aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
         isUpdateExisting: Boolean,
         priorPreview: AiIconsGenerationUiState.Preview?,
     ) {
@@ -274,6 +313,10 @@ internal class IconsSettingsViewModel @Inject constructor(
                 name = name,
                 stylePrompt = stylePrompt,
                 aiIconsScope = aiIconsScope,
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+                apiFormat = apiFormat,
                 overwriteExisting = false,
                 saveMetadata = false,
                 previewSessionId = previewSessionId,
@@ -391,7 +434,13 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun regenerateSingleAiIcon(componentName: String) {
+    fun regenerateSingleAiIcon(
+        componentName: String,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) {
         if (previewActionJob?.isActive == true) return
         val currentPreview = _aiIconsGenerationUiState.value
         if (currentPreview !is AiIconsGenerationUiState.Preview) return
@@ -415,6 +464,10 @@ internal class IconsSettingsViewModel @Inject constructor(
                 name = currentPreview.name,
                 stylePrompt = currentPreview.stylePrompt,
                 aiIconsScope = AiIconsScope.Selected(setOf(componentName)),
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+                apiFormat = apiFormat,
                 overwriteExisting = true,
                 saveMetadata = false,
                 previewSessionId = previewSessionId,

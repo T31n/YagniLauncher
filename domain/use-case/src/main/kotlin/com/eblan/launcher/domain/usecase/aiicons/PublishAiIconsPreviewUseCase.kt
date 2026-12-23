@@ -53,6 +53,7 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
     ): List<AiIconsGeneratedItem>? {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
         require(stylePrompt.isNotBlank()) { "stylePrompt must not be blank" }
+        require(stylePrompt == stylePrompt.trim()) { "stylePrompt must already be sanitized" }
         require(isValidPathSegment(previewSessionId)) {
             "previewSessionId must be a valid path segment"
         }
@@ -141,7 +142,7 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
             aiIconsRepository.upsertAiIcons(
                 AiIcons(
                     name = resolvedName,
-                    stylePrompt = stylePrompt.trim(),
+                    stylePrompt = stylePrompt,
                     previewIcon = resolvedPreviewIcon,
                     createdAt = existingAiIcons?.createdAt ?: System.currentTimeMillis(),
                 ),

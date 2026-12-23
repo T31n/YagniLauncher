@@ -50,37 +50,23 @@ internal class DefaultWebSuggestionDataSource(
         maxWebSuggestionResults: Int,
         webSuggestionTimeoutMillis: Int,
     ): List<SearchWebSuggestionItem> {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty() || maxWebSuggestionResults <= 0) {
-            return emptyList()
-        }
-
         val searchUrlTemplate = getSearchUrlTemplate(
             webSearchProviderType = webSearchProviderType,
             customWebSearchUrl = customWebSearchUrl,
         )
-        if (!isValidHttpsUrlTemplate(searchUrlTemplate)) {
-            return emptyList()
-        }
-
         val suggestionsUrlTemplate = getSuggestionsUrlTemplate(
             webSearchProviderType = webSearchProviderType,
             customWebSuggestionsUrl = customWebSuggestionsUrl,
         )
         val suggestionsUrl = formatUrlTemplate(
             urlTemplate = suggestionsUrlTemplate,
-            query = trimmedQuery,
+            query = query,
         ) ?: return emptyList()
-
-        val timeoutMillis = webSuggestionTimeoutMillis.coerceIn(
-            minimumValue = SearchSettings.MIN_WEB_SUGGESTION_TIMEOUT_MILLIS,
-            maximumValue = SearchSettings.MAX_WEB_SUGGESTION_TIMEOUT_MILLIS,
-        )
 
         return withContext(ioDispatcher) {
             val responseBody = fetchResponseBody(
                 suggestionsUrl = suggestionsUrl,
-                timeoutMillis = timeoutMillis,
+                timeoutMillis = webSuggestionTimeoutMillis,
             ) ?: return@withContext emptyList()
 
             parseSuggestions(responseBody)
@@ -109,11 +95,6 @@ internal class DefaultWebSuggestionDataSource(
         webSearchProviderType: WebSearchProviderType,
         customWebSearchUrl: String,
     ): String? {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isEmpty()) {
-            return null
-        }
-
         val searchUrlTemplate = getSearchUrlTemplate(
             webSearchProviderType = webSearchProviderType,
             customWebSearchUrl = customWebSearchUrl,
@@ -121,7 +102,7 @@ internal class DefaultWebSuggestionDataSource(
 
         return formatUrlTemplate(
             urlTemplate = searchUrlTemplate,
-            query = trimmedQuery,
+            query = query,
         )
     }
 
@@ -208,7 +189,7 @@ internal class DefaultWebSuggestionDataSource(
         WebSearchProviderType.Startpage -> STARTPAGE_SEARCH_URL
         WebSearchProviderType.StartpageEu -> STARTPAGE_EU_SEARCH_URL
         WebSearchProviderType.Kagi -> KAGI_SEARCH_URL
-        WebSearchProviderType.Custom -> customWebSearchUrl.trim()
+        WebSearchProviderType.Custom -> customWebSearchUrl
     }
 
     private fun getSuggestionsUrlTemplate(
@@ -220,7 +201,7 @@ internal class DefaultWebSuggestionDataSource(
         WebSearchProviderType.Startpage -> STARTPAGE_SUGGESTIONS_URL
         WebSearchProviderType.StartpageEu -> STARTPAGE_EU_SUGGESTIONS_URL
         WebSearchProviderType.Kagi -> KAGI_SUGGESTIONS_URL
-        WebSearchProviderType.Custom -> customWebSuggestionsUrl.trim()
+        WebSearchProviderType.Custom -> customWebSuggestionsUrl
     }
 
     private fun isValidHttpsUrlTemplate(urlTemplate: String): Boolean = urlTemplate.startsWith("https://")

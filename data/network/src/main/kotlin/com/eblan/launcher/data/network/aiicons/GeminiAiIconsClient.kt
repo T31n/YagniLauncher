@@ -167,7 +167,7 @@ internal class GeminiAiIconsClient(
     }
 
     private fun normalizeGeminiModelName(model: String): String? {
-        val normalized = model.trim().removePrefix("models/")
+        val normalized = model.removePrefix("models/")
         if (normalized.isEmpty()) return null
         if (normalized.any { character ->
                 character.isWhitespace() ||

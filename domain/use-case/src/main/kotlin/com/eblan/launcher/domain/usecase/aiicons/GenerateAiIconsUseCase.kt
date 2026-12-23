@@ -27,6 +27,7 @@ import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationProgress
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.ImageSerializer
@@ -63,6 +64,10 @@ class GenerateAiIconsUseCase @Inject constructor(
         name: String,
         stylePrompt: String,
         aiIconsScope: AiIconsScope,
+        baseUrl: String = "https://example.com/v1",
+        model: String = "test-model",
+        apiKey: String = "",
+        apiFormat: AiImageApiFormat = AiImageApiFormat.ChatCompletions,
         overwriteExisting: Boolean = false,
         saveMetadata: Boolean = true,
         previewSessionId: String? = null,
@@ -72,6 +77,12 @@ class GenerateAiIconsUseCase @Inject constructor(
     ): AiIconsGenerationResult {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
         require(stylePrompt.isNotBlank()) { "stylePrompt must not be blank" }
+        require(stylePrompt == stylePrompt.trim()) { "stylePrompt must already be sanitized" }
+        require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }
+        require(baseUrl == baseUrl.trim()) { "baseUrl must already be sanitized" }
+        require(model.isNotBlank()) { "model must not be blank" }
+        require(model == model.trim()) { "model must already be sanitized" }
+        require(apiKey == apiKey.trim()) { "apiKey must already be sanitized" }
         if (previewSessionId != null) {
             require(isValidPathSegment(previewSessionId)) {
                 "previewSessionId must be a valid path segment"
@@ -79,8 +90,6 @@ class GenerateAiIconsUseCase @Inject constructor(
         }
 
         return withContext(ioDispatcher) {
-            val trimmedStylePrompt = stylePrompt.trim()
-
             val existingSavedAiIcons = aiIconsRepository.getAiIcons()
                 .firstOrNull { currentAiIcons ->
                     currentAiIcons.name.equals(name, ignoreCase = true)
@@ -98,16 +107,6 @@ class GenerateAiIconsUseCase @Inject constructor(
             }
 
             val resolvedName = existingSavedAiIcons?.name ?: name
-
-            val aiIconsSettings = userDataRepository.userDataFlow.first().iconsSettings.aiIconsSettings
-            val baseUrl = aiIconsSettings.baseUrl.trim()
-            val model = aiIconsSettings.model.trim()
-            val apiKey = aiIconsSettings.apiKey.trim()
-            if (baseUrl.isEmpty() || model.isEmpty()) {
-                return@withContext AiIconsGenerationResult.Error(
-                    "AI Icons base URL and model must be configured first.",
-                )
-            }
 
             val eblanApplicationInfoSourceIcons = resolveEblanApplicationInfoSourceIcons(
                 aiIconsScope = aiIconsScope,
@@ -222,8 +221,8 @@ class GenerateAiIconsUseCase @Inject constructor(
                                 baseUrl = baseUrl,
                                 model = model,
                                 apiKey = apiKey,
-                                apiFormat = aiIconsSettings.apiFormat,
-                                stylePrompt = trimmedStylePrompt,
+                                apiFormat = apiFormat,
+                                stylePrompt = stylePrompt,
                                 appLabel = currentEblanApplicationInfoSourceIcon.label,
                                 sourceIconBytes = sourceIconByteArray,
                             )
@@ -293,7 +292,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                 aiIconsRepository.upsertAiIcons(
                     AiIcons(
                         name = resolvedName,
-                        stylePrompt = trimmedStylePrompt,
+                        stylePrompt = stylePrompt,
                         previewIcon = previewIcon,
                         createdAt = existingAiIcons?.createdAt ?: System.currentTimeMillis(),
                     ),

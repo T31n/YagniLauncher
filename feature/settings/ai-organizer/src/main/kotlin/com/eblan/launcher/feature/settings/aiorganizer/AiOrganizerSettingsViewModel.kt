@@ -23,12 +23,12 @@ import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.organizer.AppOrganizationPlan
 import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult
 import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
+import com.eblan.launcher.domain.repository.AiOrganizerRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.organizer.ClearAppDrawerOrganizationUseCase
 import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
-import com.eblan.launcher.domain.usecase.organizer.TestAiOrganizerConnectionUseCase
 import com.eblan.launcher.domain.usecase.organizer.ToggleProposedAppGroupUseCase
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerFailedAction
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerSettingsUiState
@@ -47,7 +47,7 @@ import javax.inject.Inject
 @HiltViewModel
 internal class AiOrganizerSettingsViewModel @Inject constructor(
     private val userDataRepository: UserDataRepository,
-    private val testAiOrganizerConnectionUseCase: TestAiOrganizerConnectionUseCase,
+    private val aiOrganizerRepository: AiOrganizerRepository,
     private val generateAppOrganizationPlanUseCase: GenerateAppOrganizationPlanUseCase,
     private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
     private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
@@ -95,16 +95,20 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
         }
     }
 
-    fun testConnection(aiOrganizerSettings: AiOrganizerSettings) {
+    fun testConnection(
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+    ) {
         testConnectionJob?.cancel()
         testConnectionJob = viewModelScope.launch {
             _isTestingConnection.update { true }
             _aiConnectionTestResult.update { null }
 
-            val aiConnectionTestResult = testAiOrganizerConnectionUseCase(
-                baseUrl = aiOrganizerSettings.baseUrl,
-                model = aiOrganizerSettings.model,
-                apiKey = aiOrganizerSettings.apiKey,
+            val aiConnectionTestResult = aiOrganizerRepository.testConnection(
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
             )
 
             _aiConnectionTestResult.update { aiConnectionTestResult }
@@ -119,7 +123,10 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
     }
 
     fun generateAppOrganizationPlan(
-        aiOrganizerSettings: AiOrganizerSettings,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        customSystemPrompt: String,
         prompt: String,
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
@@ -136,7 +143,10 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
             }
 
             val generateOrganizationPlanResult = generateAppOrganizationPlanUseCase(
-                aiOrganizerSettings = aiOrganizerSettings,
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+                customSystemPrompt = customSystemPrompt,
                 prompt = prompt,
                 onlyUnorganized = onlyUnorganized,
                 reuseExistingGroups = reuseExistingGroups,

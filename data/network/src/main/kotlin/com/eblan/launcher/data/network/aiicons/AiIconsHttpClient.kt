@@ -55,44 +55,38 @@ internal class AiIconsHttpClient(
         apiKey: String,
         acceptHeader: String,
         requestBody: RequestBody,
-    ): Request? {
-        val trimmedApiKey = apiKey.trim()
-        return try {
-            Request.Builder()
-                .url(endpointUrl)
-                .header("Accept", acceptHeader)
-                .post(requestBody)
-                .apply {
-                    if (trimmedApiKey.isNotEmpty()) {
-                        header("Authorization", "Bearer $trimmedApiKey")
-                    }
+    ): Request? = try {
+        Request.Builder()
+            .url(endpointUrl)
+            .header("Accept", acceptHeader)
+            .post(requestBody)
+            .apply {
+                if (apiKey.isNotEmpty()) {
+                    header("Authorization", "Bearer $apiKey")
                 }
-                .build()
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+            }
+            .build()
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     fun buildBearerGetRequest(
         endpointUrl: String,
         apiKey: String,
         acceptHeader: String = JSON_MEDIA_TYPE,
-    ): Request? {
-        val trimmedApiKey = apiKey.trim()
-        return try {
-            Request.Builder()
-                .url(endpointUrl)
-                .header("Accept", acceptHeader)
-                .get()
-                .apply {
-                    if (trimmedApiKey.isNotEmpty()) {
-                        header("Authorization", "Bearer $trimmedApiKey")
-                    }
+    ): Request? = try {
+        Request.Builder()
+            .url(endpointUrl)
+            .header("Accept", acceptHeader)
+            .get()
+            .apply {
+                if (apiKey.isNotEmpty()) {
+                    header("Authorization", "Bearer $apiKey")
                 }
-                .build()
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+            }
+            .build()
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     fun buildHeaderPostRequest(
@@ -101,22 +95,19 @@ internal class AiIconsHttpClient(
         headerValue: String,
         acceptHeader: String,
         requestBody: RequestBody,
-    ): Request? {
-        val trimmedHeaderValue = headerValue.trim()
-        return try {
-            Request.Builder()
-                .url(endpointUrl)
-                .header("Accept", acceptHeader)
-                .post(requestBody)
-                .apply {
-                    if (trimmedHeaderValue.isNotEmpty()) {
-                        header(headerName, trimmedHeaderValue)
-                    }
+    ): Request? = try {
+        Request.Builder()
+            .url(endpointUrl)
+            .header("Accept", acceptHeader)
+            .post(requestBody)
+            .apply {
+                if (headerValue.isNotEmpty()) {
+                    header(headerName, headerValue)
                 }
-                .build()
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+            }
+            .build()
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     fun buildHeaderGetRequest(
@@ -124,22 +115,19 @@ internal class AiIconsHttpClient(
         headerName: String,
         headerValue: String,
         acceptHeader: String = JSON_MEDIA_TYPE,
-    ): Request? {
-        val trimmedHeaderValue = headerValue.trim()
-        return try {
-            Request.Builder()
-                .url(endpointUrl)
-                .header("Accept", acceptHeader)
-                .get()
-                .apply {
-                    if (trimmedHeaderValue.isNotEmpty()) {
-                        header(headerName, trimmedHeaderValue)
-                    }
+    ): Request? = try {
+        Request.Builder()
+            .url(endpointUrl)
+            .header("Accept", acceptHeader)
+            .get()
+            .apply {
+                if (headerValue.isNotEmpty()) {
+                    header(headerName, headerValue)
                 }
-                .build()
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+            }
+            .build()
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     suspend fun executeGenerateRequest(
@@ -488,10 +476,7 @@ internal fun rewriteProviderUrl(
     baseUrl: String,
     transformPath: (String) -> String?,
 ): String? {
-    val trimmed = baseUrl.trim()
-    if (trimmed.isEmpty()) return null
-
-    val validatedUrl = validateHttpUrl(trimmed)?.toHttpUrlOrNull() ?: return null
+    val validatedUrl = validateHttpUrl(baseUrl)?.toHttpUrlOrNull() ?: return null
     val rawPath = validatedUrl.encodedPath.trimEnd('/')
     val newPath = transformPath(rawPath) ?: return null
     val normalizedPath = if (newPath.startsWith("/")) newPath else "/$newPath"

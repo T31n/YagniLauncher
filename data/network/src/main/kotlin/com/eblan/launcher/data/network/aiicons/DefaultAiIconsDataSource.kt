@@ -71,23 +71,17 @@ internal class DefaultAiIconsDataSource(
         stylePrompt: String,
         appLabel: String,
         sourceIconBytes: ByteArray,
-    ): AiIconNetworkResult {
-        require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }
-        require(model.isNotBlank()) { "model must not be blank" }
-        require(sourceIconBytes.isNotEmpty()) { "sourceIconBytes must not be empty" }
-
-        return withContext(ioDispatcher) {
-            clientFor(apiFormat).generateIcon(
-                baseUrl = baseUrl,
-                model = model,
-                apiKey = apiKey,
-                prompt = buildPrompt(
-                    appLabel = appLabel,
-                    stylePrompt = stylePrompt,
-                ),
-                sourceIconBytes = sourceIconBytes,
-            )
-        }
+    ): AiIconNetworkResult = withContext(ioDispatcher) {
+        clientFor(apiFormat).generateIcon(
+            baseUrl = baseUrl,
+            model = model,
+            apiKey = apiKey,
+            prompt = buildPrompt(
+                appLabel = appLabel,
+                stylePrompt = stylePrompt,
+            ),
+            sourceIconBytes = sourceIconBytes,
+        )
     }
 
     override suspend fun testConnection(
@@ -95,19 +89,14 @@ internal class DefaultAiIconsDataSource(
         model: String,
         apiKey: String,
         apiFormat: AiImageApiFormat,
-    ): AiConnectionTestResult {
-        require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }
-        require(model.isNotBlank()) { "model must not be blank" }
-
-        return withContext(ioDispatcher) {
-            withTimeoutOrNull(testCallTimeoutMillis.milliseconds) {
-                clientFor(apiFormat).testConnection(
-                    baseUrl = baseUrl,
-                    model = model,
-                    apiKey = apiKey,
-                )
-            } ?: AiConnectionTestResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
-        }
+    ): AiConnectionTestResult = withContext(ioDispatcher) {
+        withTimeoutOrNull(testCallTimeoutMillis.milliseconds) {
+            clientFor(apiFormat).testConnection(
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+            )
+        } ?: AiConnectionTestResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
     }
 
     private fun clientFor(apiFormat: AiImageApiFormat): AiIconsApiClient = when (apiFormat) {
@@ -119,13 +108,5 @@ internal class DefaultAiIconsDataSource(
     private fun buildPrompt(
         appLabel: String,
         stylePrompt: String,
-    ): String {
-        val effectiveLabel = appLabel.trim().ifEmpty { "App" }
-        val effectiveStyle = stylePrompt.trim().ifEmpty { DEFAULT_STYLE_PROMPT }
-        return String.format(Locale.US, promptTemplate, effectiveLabel, effectiveStyle)
-    }
-
-    private companion object {
-        const val DEFAULT_STYLE_PROMPT = "modern minimal vector icon"
-    }
+    ): String = String.format(Locale.US, promptTemplate, appLabel, stylePrompt)
 }

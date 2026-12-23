@@ -527,15 +527,16 @@ internal class HomeViewModel @Inject constructor(
     }
 
     fun updateSearchQuery(query: String) {
-        if (query == _searchQuery.value) {
+        val sanitizedQuery = query.trim()
+        if (sanitizedQuery == _searchQuery.value) {
             return
         }
 
-        _searchQuery.update { query }
+        _searchQuery.update { sanitizedQuery }
         localSearchJob?.cancel()
         _localUniversalSearchResults.update {
             LocalUniversalSearchResults(
-                query = query,
+                query = sanitizedQuery,
                 searchContactItems = emptyList(),
                 searchFileItems = emptyList(),
                 searchAndroidSettingItems = emptyList(),
@@ -543,15 +544,15 @@ internal class HomeViewModel @Inject constructor(
             )
         }
 
-        if (query.isEmpty()) {
+        if (sanitizedQuery.isEmpty()) {
             return
         }
 
         localSearchJob = viewModelScope.launch {
             launch {
-                val localSearchResults = getLocalSearchResultsUseCase(query = query)
+                val localSearchResults = getLocalSearchResultsUseCase(query = sanitizedQuery)
                 _localUniversalSearchResults.update { currentResults ->
-                    if (currentResults.query == query) {
+                    if (currentResults.query == sanitizedQuery) {
                         currentResults.copy(
                             searchContactItems = localSearchResults.searchContactItems,
                             searchFileItems = localSearchResults.searchFileItems,
@@ -566,9 +567,9 @@ internal class HomeViewModel @Inject constructor(
             launch {
                 delay(WEB_SUGGESTIONS_DEBOUNCE_MILLIS.milliseconds)
                 val searchWebSuggestionItems =
-                    getSearchWebSuggestionItemsUseCase(query = query)
+                    getSearchWebSuggestionItemsUseCase(query = sanitizedQuery)
                 _localUniversalSearchResults.update { currentResults ->
-                    if (currentResults.query == query) {
+                    if (currentResults.query == sanitizedQuery) {
                         currentResults.copy(
                             searchWebSuggestionItems = searchWebSuggestionItems,
                         )

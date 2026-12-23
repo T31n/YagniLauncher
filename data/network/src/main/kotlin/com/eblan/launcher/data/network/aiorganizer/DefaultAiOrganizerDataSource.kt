@@ -68,40 +68,42 @@ internal class DefaultAiOrganizerDataSource(
         apps: List<AppClassificationItem>,
         existingTagNames: List<String>,
         existingFolderNames: List<String>,
-    ): AiOrganizerNetworkResult = withContext(ioDispatcher) {
-        val endpointUrl = buildChatCompletionsUrl(baseUrl)
-            ?: return@withContext AiOrganizerNetworkResult.Failure("Invalid base URL")
+    ): AiOrganizerNetworkResult {
+        return withContext(ioDispatcher) {
+            val endpointUrl = buildChatCompletionsUrl(baseUrl)
+                ?: return@withContext AiOrganizerNetworkResult.Failure("Invalid base URL")
 
-        val systemInstruction = buildSystemInstruction(customSystemPrompt)
-        val userPayload = buildUserPayload(
-            userPrompt = userPrompt,
-            forcedTarget = forcedTarget,
-            apps = apps,
-            existingTagNames = existingTagNames,
-            existingFolderNames = existingFolderNames,
-        )
-        val requestBodyJson = buildChatRequestBody(
-            model = model.trim(),
-            systemInstruction = systemInstruction,
-            userMessage = userPayload,
-            maxTokens = null,
-        )
-
-        val httpResult = executeChatRequest(
-            endpointUrl = endpointUrl,
-            apiKey = apiKey,
-            requestBodyJson = requestBodyJson,
-            connectTimeoutSeconds = ORGANIZE_CONNECT_TIMEOUT_SECONDS,
-            readTimeoutSeconds = ORGANIZE_READ_TIMEOUT_SECONDS,
-        )
-
-        when (httpResult) {
-            is HttpExecutionResult.Failure -> AiOrganizerNetworkResult.Failure(httpResult.message)
-
-            is HttpExecutionResult.Success -> parseOrganizationResponse(
-                responseBody = httpResult.body,
+            val systemInstruction = buildSystemInstruction(customSystemPrompt)
+            val userPayload = buildUserPayload(
+                userPrompt = userPrompt,
                 forcedTarget = forcedTarget,
+                apps = apps,
+                existingTagNames = existingTagNames,
+                existingFolderNames = existingFolderNames,
             )
+            val requestBodyJson = buildChatRequestBody(
+                model = model,
+                systemInstruction = systemInstruction,
+                userMessage = userPayload,
+                maxTokens = null,
+            )
+
+            val httpResult = executeChatRequest(
+                endpointUrl = endpointUrl,
+                apiKey = apiKey,
+                requestBodyJson = requestBodyJson,
+                connectTimeoutSeconds = ORGANIZE_CONNECT_TIMEOUT_SECONDS,
+                readTimeoutSeconds = ORGANIZE_READ_TIMEOUT_SECONDS,
+            )
+
+            when (httpResult) {
+                is HttpExecutionResult.Failure -> AiOrganizerNetworkResult.Failure(httpResult.message)
+
+                is HttpExecutionResult.Success -> parseOrganizationResponse(
+                    responseBody = httpResult.body,
+                    forcedTarget = forcedTarget,
+                )
+            }
         }
     }
 
@@ -109,53 +111,53 @@ internal class DefaultAiOrganizerDataSource(
         baseUrl: String,
         model: String,
         apiKey: String,
-    ): AiConnectionTestResult = withContext(ioDispatcher) {
-        val endpointUrl = buildChatCompletionsUrl(baseUrl)
-            ?: return@withContext AiConnectionTestResult.Failure("Invalid base URL")
+    ): AiConnectionTestResult {
+        return withContext(ioDispatcher) {
+            val endpointUrl = buildChatCompletionsUrl(baseUrl)
+                ?: return@withContext AiConnectionTestResult.Failure("Invalid base URL")
 
-        val requestBodyJson = buildChatRequestBody(
-            model = model.trim(),
-            systemInstruction = "Reply with OK.",
-            userMessage = "ping",
-            maxTokens = 8,
-        )
+            val requestBodyJson = buildChatRequestBody(
+                model = model,
+                systemInstruction = "Reply with OK.",
+                userMessage = "ping",
+                maxTokens = 8,
+            )
 
-        val httpResult = executeChatRequest(
-            endpointUrl = endpointUrl,
-            apiKey = apiKey,
-            requestBodyJson = requestBodyJson,
-            connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
-            readTimeoutSeconds = TEST_READ_TIMEOUT_SECONDS,
-        )
+            val httpResult = executeChatRequest(
+                endpointUrl = endpointUrl,
+                apiKey = apiKey,
+                requestBodyJson = requestBodyJson,
+                connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
+                readTimeoutSeconds = TEST_READ_TIMEOUT_SECONDS,
+            )
 
-        when (httpResult) {
-            is HttpExecutionResult.Success -> {
-                val providerError = extractProviderErrorMessage(httpResult.body)
-                val assistantContent = extractAssistantContent(httpResult.body)
+            when (httpResult) {
+                is HttpExecutionResult.Success -> {
+                    val providerError = extractProviderErrorMessage(httpResult.body)
+                    val assistantContent = extractAssistantContent(httpResult.body)
 
-                when {
-                    !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
+                    when {
+                        !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
 
-                    assistantContent.isNullOrBlank() -> AiConnectionTestResult.Failure(
-                        "Endpoint did not return a valid chat completion response. Check your base URL and model.",
-                    )
+                        assistantContent.isNullOrBlank() -> AiConnectionTestResult.Failure(
+                            "Endpoint did not return a valid chat completion response. Check your base URL and model.",
+                        )
 
-                    else -> AiConnectionTestResult.Success
+                        else -> AiConnectionTestResult.Success
+                    }
                 }
-            }
 
-            is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
+                is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
+            }
         }
     }
 
     private fun buildSystemInstruction(customSystemPrompt: String): String {
         val baseInstruction = context.getString(R.string.ai_organizer_system_instruction)
-        val trimmedCustom = customSystemPrompt.trim()
-
-        return if (trimmedCustom.isEmpty()) {
+        return if (customSystemPrompt.isEmpty()) {
             baseInstruction
         } else {
-            "$baseInstruction\n\nAdditional user instructions:\n$trimmedCustom"
+            "$baseInstruction\n\nAdditional user instructions:\n$customSystemPrompt"
         }
     }
 
@@ -166,13 +168,8 @@ internal class DefaultAiOrganizerDataSource(
         existingTagNames: List<String>,
         existingFolderNames: List<String>,
     ): String {
-        val trimmedPrompt = userPrompt.trim()
-        val effectivePrompt = trimmedPrompt.ifEmpty {
-            "Organize my apps logically."
-        }
-
         val payload = buildJsonObject {
-            put("userPrompt", effectivePrompt)
+            put("userPrompt", userPrompt)
             forcedTarget?.let { currentAppOrganizationTarget ->
                 put("forcedTarget", currentAppOrganizationTarget.toWireValue())
             }
@@ -249,13 +246,12 @@ internal class DefaultAiOrganizerDataSource(
     }
 
     private fun buildChatCompletionsUrl(baseUrl: String): String? {
-        val trimmed = baseUrl.trim().trimEnd('/')
-        if (trimmed.isEmpty()) return null
+        val urlWithoutTrailingSlash = baseUrl
 
-        val candidate = if (trimmed.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true)) {
-            trimmed
+        val candidate = if (urlWithoutTrailingSlash.endsWith(CHAT_COMPLETIONS_SUFFIX, ignoreCase = true)) {
+            urlWithoutTrailingSlash
         } else {
-            "$trimmed$CHAT_COMPLETIONS_SUFFIX"
+            "$urlWithoutTrailingSlash$CHAT_COMPLETIONS_SUFFIX"
         }
 
         val parsedUrl = candidate.toHttpUrlOrNull() ?: return null
@@ -272,15 +268,14 @@ internal class DefaultAiOrganizerDataSource(
         connectTimeoutSeconds: Long,
         readTimeoutSeconds: Long,
     ): HttpExecutionResult {
-        val trimmedApiKey = apiKey.trim()
         val request = try {
             Request.Builder()
                 .url(endpointUrl)
                 .header("Accept", JSON_MEDIA_TYPE)
                 .post(requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()))
                 .apply {
-                    if (trimmedApiKey.isNotEmpty()) {
-                        header("Authorization", "Bearer $trimmedApiKey")
+                    if (apiKey.isNotEmpty()) {
+                        header("Authorization", "Bearer $apiKey")
                     }
                 }
                 .build()

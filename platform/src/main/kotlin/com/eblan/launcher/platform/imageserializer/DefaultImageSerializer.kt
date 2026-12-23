@@ -183,7 +183,6 @@ internal class DefaultImageSerializer @Inject constructor(
         if (sizePx <= 0 || byteArray.isEmpty() || byteArray.size > ImageSerializer.MAX_IMAGE_BYTES) {
             return@withContext null
         }
-
         val boundsOptions = BitmapFactory.Options().apply {
             inJustDecodeBounds = true
         }

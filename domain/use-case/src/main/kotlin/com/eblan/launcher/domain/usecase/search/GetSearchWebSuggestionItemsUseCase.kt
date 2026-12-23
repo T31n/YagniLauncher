@@ -20,6 +20,8 @@ package com.eblan.launcher.domain.usecase.search
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
+import com.eblan.launcher.domain.model.userdata.SearchSettings
+import com.eblan.launcher.domain.model.userdata.WebSearchProviderType
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.repository.WebSuggestionRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,11 +37,34 @@ class GetSearchWebSuggestionItemsUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(query: String): List<SearchWebSuggestionItem> {
         require(query.isNotBlank()) { "Query must not be blank" }
+        require(query == query.trim()) { "Query must already be sanitized" }
 
         return withContext(defaultDispatcher) {
             val searchSettings = userDataRepository.userDataFlow.first().searchSettings
             if (!searchSettings.enableWebSuggestions) {
                 return@withContext emptyList()
+            }
+            require(searchSettings.maxWebSuggestionResults > 0) {
+                "maxWebSuggestionResults must be greater than zero"
+            }
+            require(
+                searchSettings.webSuggestionTimeoutMillis in
+                    SearchSettings.MIN_WEB_SUGGESTION_TIMEOUT_MILLIS..SearchSettings.MAX_WEB_SUGGESTION_TIMEOUT_MILLIS,
+            ) { "webSuggestionTimeoutMillis is outside the configured bounds" }
+            if (searchSettings.webSearchProviderType == WebSearchProviderType.Custom) {
+                require(searchSettings.customWebSearchUrl == searchSettings.customWebSearchUrl.trim()) {
+                    "customWebSearchUrl must already be sanitized"
+                }
+                require(searchSettings.customWebSearchUrl.startsWith("https://")) {
+                    "customWebSearchUrl must use HTTPS"
+                }
+                require(
+                    searchSettings.customWebSuggestionsUrl ==
+                        searchSettings.customWebSuggestionsUrl.trim(),
+                ) { "customWebSuggestionsUrl must already be sanitized" }
+                require(searchSettings.customWebSuggestionsUrl.startsWith("https://")) {
+                    "customWebSuggestionsUrl must use HTTPS"
+                }
             }
 
             webSuggestionRepository.getSearchWebSuggestionItems(

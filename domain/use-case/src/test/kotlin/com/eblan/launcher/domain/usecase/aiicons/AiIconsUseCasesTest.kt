@@ -138,6 +138,10 @@ class AiIconsUseCasesTest {
             name = "Glass",
             stylePrompt = "frosted glass",
             aiIconsScope = AiIconsScope.HomeScreen,
+            baseUrl = "https://openrouter.ai/api/v1",
+            model = "google/gemini-2.5-flash-image-preview",
+            apiKey = "ai-icons-key",
+            apiFormat = AiImageApiFormat.ChatCompletions,
             onProgress = { currentAiIconsGenerationProgress ->
                 aiIconsGenerationProgresses += currentAiIconsGenerationProgress
             },
@@ -895,35 +899,6 @@ class AiIconsUseCasesTest {
 
         assertTrue(aiIconsRootDirectory.exists())
         assertTrue(existingDir.exists())
-    }
-
-    @Test
-    fun `testAiIconsConnection trims credentials and enforces required field preconditions`() = runTest {
-        val aiIconsRepository = FakeAiIconsRepository()
-        val testUseCase = TestAiIconsConnectionUseCase(
-            aiIconsRepository = aiIconsRepository,
-            defaultDispatcher = Dispatchers.Unconfined,
-        )
-
-        try {
-            testUseCase(aiIconsSettings = AiIconsSettings())
-            fail<Unit>("Expected IllegalArgumentException for missing baseUrl and model")
-        } catch (_: IllegalArgumentException) {
-            // Expected precondition failure
-        }
-
-        val configuredResult = testUseCase(
-            aiIconsSettings = AiIconsSettings(
-                baseUrl = " https://generativelanguage.googleapis.com/v1beta ",
-                model = " gemini-2.5-flash-image ",
-                apiKey = " gemini-secret ",
-                apiFormat = AiImageApiFormat.Gemini,
-            ),
-        )
-        assertEquals(AiConnectionTestResult.Success, configuredResult)
-        assertEquals("https://generativelanguage.googleapis.com/v1beta", aiIconsRepository.lastBaseUrl)
-        assertEquals("gemini-secret", aiIconsRepository.lastApiKey)
-        assertEquals("gemini-2.5-flash-image", aiIconsRepository.lastModel)
     }
 
     @Test

@@ -117,10 +117,13 @@ internal fun AiOrganizerSettingsScreen(
     aiOrganizerSettingsUiState: AiOrganizerSettingsUiState,
     onNavigateUp: () -> Unit,
     onUpdateAiOrganizerSettings: (AiOrganizerSettings) -> Unit,
-    onTestConnection: (AiOrganizerSettings) -> Unit,
+    onTestConnection: (baseUrl: String, model: String, apiKey: String) -> Unit,
     onResetConnectionTestResult: () -> Unit,
     onGenerateAppOrganizationPlan: (
-        aiOrganizerSettings: AiOrganizerSettings,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        customSystemPrompt: String,
         prompt: String,
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
@@ -186,10 +189,13 @@ private fun Success(
     isTestingConnection: Boolean,
     aiOrganizerUiState: AiOrganizerUiState,
     onUpdateAiOrganizerSettings: (AiOrganizerSettings) -> Unit,
-    onTestConnection: (AiOrganizerSettings) -> Unit,
+    onTestConnection: (baseUrl: String, model: String, apiKey: String) -> Unit,
     onResetConnectionTestResult: () -> Unit,
     onGenerateAppOrganizationPlan: (
-        aiOrganizerSettings: AiOrganizerSettings,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        customSystemPrompt: String,
         prompt: String,
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
@@ -311,7 +317,11 @@ private fun Success(
             isTestingConnection = isTestingConnection,
             onClick = {
                 if (!isTestingConnection) {
-                    onTestConnection(aiOrganizerSettings)
+                    onTestConnection(
+                        aiOrganizerSettings.baseUrl,
+                        aiOrganizerSettings.model,
+                        aiOrganizerSettings.apiKey,
+                    )
                 }
             },
         )
@@ -339,7 +349,10 @@ private fun Success(
                 lastReuseExistingGroups = currentReuseExistingGroups
                 showOrganizeAppsDialog = false
                 onGenerateAppOrganizationPlan(
-                    aiOrganizerSettings,
+                    aiOrganizerSettings.baseUrl,
+                    aiOrganizerSettings.model,
+                    aiOrganizerSettings.apiKey,
+                    aiOrganizerSettings.customSystemPrompt,
                     currentPrompt,
                     currentOnlyUnorganized,
                     currentReuseExistingGroups,
@@ -358,7 +371,10 @@ private fun Success(
             onDismiss = onResetAppOrganizationPlan,
             onRetryGenerate = {
                 onGenerateAppOrganizationPlan(
-                    aiOrganizerSettings,
+                    aiOrganizerSettings.baseUrl,
+                    aiOrganizerSettings.model,
+                    aiOrganizerSettings.apiKey,
+                    aiOrganizerSettings.customSystemPrompt,
                     lastPrompt,
                     lastOnlyUnorganized,
                     lastReuseExistingGroups,
@@ -394,7 +410,7 @@ private fun Success(
             onSave = { currentBaseUrl ->
                 onResetConnectionTestResult()
                 onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(baseUrl = currentBaseUrl),
+                    aiOrganizerSettings.copy(baseUrl = currentBaseUrl.trim()),
                 )
             },
         )
@@ -410,7 +426,7 @@ private fun Success(
             onSave = { currentModel ->
                 onResetConnectionTestResult()
                 onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(model = currentModel),
+                    aiOrganizerSettings.copy(model = currentModel.trim()),
                 )
             },
         )
@@ -427,7 +443,7 @@ private fun Success(
             onSave = { currentApiKey ->
                 onResetConnectionTestResult()
                 onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(apiKey = currentApiKey),
+                    aiOrganizerSettings.copy(apiKey = currentApiKey.trim()),
                 )
             },
         )
@@ -443,7 +459,9 @@ private fun Success(
             onDismissRequest = { showCustomInstructionsDialog = false },
             onSave = { currentCustomSystemPrompt ->
                 onUpdateAiOrganizerSettings(
-                    aiOrganizerSettings.copy(customSystemPrompt = currentCustomSystemPrompt),
+                    aiOrganizerSettings.copy(
+                        customSystemPrompt = currentCustomSystemPrompt.trim(),
+                    ),
                 )
             },
         )

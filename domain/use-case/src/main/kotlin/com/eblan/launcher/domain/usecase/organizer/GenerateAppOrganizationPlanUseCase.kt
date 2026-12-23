@@ -25,7 +25,6 @@ import com.eblan.launcher.domain.model.organizer.AppClassificationItem
 import com.eblan.launcher.domain.model.organizer.AppOrganizationTarget
 import com.eblan.launcher.domain.model.organizer.GenerateOrganizationPlanResult
 import com.eblan.launcher.domain.model.organizer.RawProposedGroup
-import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
 import com.eblan.launcher.domain.repository.AiOrganizerRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
@@ -52,12 +51,32 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
      * into either a tag or folder plan.
      */
     suspend operator fun invoke(
-        aiOrganizerSettings: AiOrganizerSettings,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        customSystemPrompt: String,
         prompt: String,
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
         onBatchProgress: (currentBatch: Int, totalBatches: Int) -> Unit = { _, _ -> },
     ): GenerateOrganizationPlanResult = withContext(defaultDispatcher) {
+        require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }
+        require(baseUrl == baseUrl.trim()) {
+            "baseUrl must already be sanitized"
+        }
+        require(model.isNotBlank()) { "model must not be blank" }
+        require(model == model.trim()) {
+            "model must already be sanitized"
+        }
+        require(apiKey == apiKey.trim()) {
+            "apiKey must already be sanitized"
+        }
+        require(prompt.isNotBlank()) { "prompt must not be blank" }
+        require(prompt == prompt.trim()) { "prompt must already be sanitized" }
+        require(
+            customSystemPrompt == customSystemPrompt.trim(),
+        ) { "customSystemPrompt must already be sanitized" }
+
         val usersBySerialNumber = mutableMapOf<Long, EblanUser>()
         val visibleEblanApplicationInfos = eblanApplicationInfoRepository.getEblanApplicationInfos()
             .filter { currentEblanApplicationInfo ->
@@ -138,11 +157,11 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
             if (unlockedChunk.isEmpty()) return@forEachIndexed
 
             val aiOrganizerNetworkResult = aiOrganizerRepository.organizeApps(
-                baseUrl = aiOrganizerSettings.baseUrl,
-                model = aiOrganizerSettings.model,
-                apiKey = aiOrganizerSettings.apiKey,
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
                 userPrompt = prompt,
-                customSystemPrompt = aiOrganizerSettings.customSystemPrompt,
+                customSystemPrompt = customSystemPrompt,
                 forcedTarget = resolvedAppOrganizationTarget,
                 apps = unlockedChunk,
                 existingTagNames = (existingTagNames + carriedGroupNames).distinct(),
