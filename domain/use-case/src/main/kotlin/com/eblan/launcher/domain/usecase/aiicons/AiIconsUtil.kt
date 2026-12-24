@@ -17,6 +17,8 @@
  */
 package com.eblan.launcher.domain.usecase.aiicons
 
+import com.eblan.launcher.domain.model.aiicons.AiIconsGeneratedItem
+import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewItem
 import java.io.File
 import java.io.IOException
 
@@ -28,6 +30,11 @@ internal fun ensureUsableDirectory(directory: File): Boolean {
     }
     return existsAsDirectory && directory.canWrite()
 }
+
+internal fun createAiIconsPreviewItem(aiIconsGeneratedItem: AiIconsGeneratedItem): AiIconsPreviewItem = AiIconsPreviewItem(
+    aiIconsGeneratedItem = aiIconsGeneratedItem,
+    lastModified = File(aiIconsGeneratedItem.filePath).lastModified(),
+)
 
 internal fun readFileBytesSafely(file: File): ByteArray? = try {
     file.readBytes()

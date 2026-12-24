@@ -69,9 +69,7 @@ class GenerateAiIconsUseCase @Inject constructor(
         overwriteExisting: Boolean,
         saveMetadata: Boolean,
         previewSessionId: String?,
-        excludedComponentNames: Set<String>,
         skipPublishedExisting: Boolean,
-        priorPreviewItems: List<AiIconsPreviewItem>,
         onProgress: (AiIconsGenerationProgress) -> Unit,
     ): AiIconsGenerationResult {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
@@ -109,7 +107,6 @@ class GenerateAiIconsUseCase @Inject constructor(
 
             val eblanApplicationInfoSourceIcons = resolveEblanApplicationInfoSourceIcons(
                 aiIconsScope = aiIconsScope,
-                excludedComponentNames = excludedComponentNames,
             )
             if (eblanApplicationInfoSourceIcons.isEmpty()) {
                 return@withContext AiIconsGenerationResult.Error(
@@ -179,7 +176,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                         total = targetSourceIcons.size,
                         currentAppLabel = currentEblanApplicationInfoSourceIcon.label,
                         generatedItems = aiIconsGeneratedItems.toList(),
-                        aiIconsPreviewItems = toAiIconsPreviewItems(generatedItems = aiIconsGeneratedItems.toList(), priorPreviewItems = priorPreviewItems),
+                        aiIconsPreviewItems = aiIconsGeneratedItems.toList().map(::createAiIconsPreviewItem),
                         failedItems = aiIconsFailedItems.toList(),
                     ),
                 )
@@ -280,7 +277,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                         total = targetSourceIcons.size,
                         currentAppLabel = currentEblanApplicationInfoSourceIcon.label,
                         generatedItems = aiIconsGeneratedItems.toList(),
-                        aiIconsPreviewItems = toAiIconsPreviewItems(generatedItems = aiIconsGeneratedItems.toList(), priorPreviewItems = priorPreviewItems),
+                        aiIconsPreviewItems = aiIconsGeneratedItems.toList().map(::createAiIconsPreviewItem),
                         failedItems = aiIconsFailedItems.toList(),
                     ),
                 )
@@ -305,10 +302,7 @@ class GenerateAiIconsUseCase @Inject constructor(
             AiIconsGenerationResult.Completed(
                 name = resolvedName,
                 generatedItems = aiIconsGeneratedItems,
-                previewItems = toAiIconsPreviewItems(
-                    generatedItems = aiIconsGeneratedItems.toList(),
-                    priorPreviewItems = priorPreviewItems,
-                ),
+                previewItems = aiIconsGeneratedItems.toList().map(::createAiIconsPreviewItem),
                 skippedCount = skippedCount,
                 failedItems = aiIconsFailedItems,
             )
@@ -317,7 +311,6 @@ class GenerateAiIconsUseCase @Inject constructor(
 
     private suspend fun resolveEblanApplicationInfoSourceIcons(
         aiIconsScope: AiIconsScope,
-        excludedComponentNames: Set<String>,
     ): List<EblanApplicationInfoSourceIcon> {
         val iconsDirectory = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
         val includeHidden = aiIconsScope is AiIconsScope.Selected
@@ -325,8 +318,7 @@ class GenerateAiIconsUseCase @Inject constructor(
         val eligibleEblanApplicationInfoSourceIcons = eblanApplicationInfoRepository
             .getEblanApplicationInfos()
             .filter { currentEblanApplicationInfo ->
-                (includeHidden || !currentEblanApplicationInfo.isHidden) &&
-                    currentEblanApplicationInfo.componentName !in excludedComponentNames
+                includeHidden || !currentEblanApplicationInfo.isHidden
             }
             .sortedWith(
                 compareBy<EblanApplicationInfo> { currentEblanApplicationInfo ->
@@ -430,27 +422,6 @@ class GenerateAiIconsUseCase @Inject constructor(
         val fallbackIconPath = eblanApplicationInfo.icon?.takeIf(String::isNotBlank) ?: return null
         return File(fallbackIconPath).takeIf { currentFile ->
             currentFile.isFile && currentFile.length() > 0L
-        }
-    }
-
-    private fun toAiIconsPreviewItems(generatedItems: List<AiIconsGeneratedItem>, priorPreviewItems: List<AiIconsPreviewItem>): List<AiIconsPreviewItem> {
-        val priorItemsByComponentName = priorPreviewItems.associateBy {
-            it.aiIconsGeneratedItem.componentName
-        }
-        return generatedItems.map { generatedItem ->
-            val priorItem = priorItemsByComponentName[generatedItem.componentName]
-            val revision = when {
-                priorItem == null -> 0
-
-                priorItem.aiIconsGeneratedItem.filePath == generatedItem.filePath ->
-                    priorItem.revision
-
-                else -> priorItem.revision + 1
-            }
-            AiIconsPreviewItem(
-                aiIconsGeneratedItem = generatedItem,
-                revision = revision,
-            )
         }
     }
 

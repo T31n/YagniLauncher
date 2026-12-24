@@ -130,8 +130,6 @@ internal fun IconsSettingsRoute(
         onGenerateHomeScreenFromPreview = viewModel::generateHomeScreenFromPreview,
         onGenerateMissingAiIcons = viewModel::generateMissingAiIcons,
         onCancelGenerateAiIcons = viewModel::cancelGenerateAiIcons,
-        onRegenerateSingleAiIcon = viewModel::regenerateSingleAiIcon,
-        onRemovePreviewAiIcon = viewModel::removePreviewAiIcon,
         onDiscardAiIconsPreview = viewModel::discardAiIconsPreview,
         onApplyAiIconsPreview = viewModel::applyAiIconsPreview,
         onDismissAiIconsMessage = viewModel::dismissAiIconsMessage,
@@ -158,8 +156,6 @@ internal fun IconsSettingsScreen(
     onGenerateHomeScreenFromPreview: (AiIconsGenerationUiState.Preview, String, String, String, AiImageApiFormat) -> Unit,
     onGenerateMissingAiIcons: (AiIcons, AiIconsScope, String, String, String, AiImageApiFormat) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
-    onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String, String, String, String, AiImageApiFormat) -> Unit,
-    onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onDismissAiIconsMessage: () -> Unit,
@@ -207,8 +203,6 @@ internal fun IconsSettingsScreen(
                     onGenerateHomeScreenFromPreview = onGenerateHomeScreenFromPreview,
                     onGenerateMissingAiIcons = onGenerateMissingAiIcons,
                     onCancelGenerateAiIcons = onCancelGenerateAiIcons,
-                    onRegenerateSingleAiIcon = onRegenerateSingleAiIcon,
-                    onRemovePreviewAiIcon = onRemovePreviewAiIcon,
                     onDiscardAiIconsPreview = onDiscardAiIconsPreview,
                     onApplyAiIconsPreview = onApplyAiIconsPreview,
                     onDismissAiIconsMessage = onDismissAiIconsMessage,
@@ -239,8 +233,6 @@ private fun Success(
     onGenerateHomeScreenFromPreview: (AiIconsGenerationUiState.Preview, String, String, String, AiImageApiFormat) -> Unit,
     onGenerateMissingAiIcons: (AiIcons, AiIconsScope, String, String, String, AiImageApiFormat) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
-    onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String, String, String, String, AiImageApiFormat) -> Unit,
-    onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onDismissAiIconsMessage: () -> Unit,
@@ -544,8 +536,6 @@ private fun Success(
         AiIconsGenerationDialog(
             aiIconsGenerationUiState = aiIconsGenerationUiState,
             onCancelGenerate = onCancelGenerateAiIcons,
-            onRegenerateSingleAiIcon = onRegenerateSingleAiIcon,
-            onRemovePreviewAiIcon = onRemovePreviewAiIcon,
             onGenerateHomeScreen = onGenerateHomeScreenFromPreview,
             onDiscardPreview = onDiscardAiIconsPreview,
             onApplyPreview = onApplyAiIconsPreview,
@@ -1290,8 +1280,6 @@ private fun AiIconsGenerationDialog(
     aiIconsGenerationUiState: AiIconsGenerationUiState,
     modifier: Modifier = Modifier,
     onCancelGenerate: (AiIconsGenerationUiState.Generating) -> Unit,
-    onRegenerateSingleAiIcon: (AiIconsGenerationUiState.Preview, String, String, String, String, AiImageApiFormat) -> Unit,
-    onRemovePreviewAiIcon: (AiIconsGenerationUiState.Preview, AiIconsPreviewItem) -> Unit,
     onGenerateHomeScreen: (AiIconsGenerationUiState.Preview, String, String, String, AiImageApiFormat) -> Unit,
     onDiscardPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyPreview: (AiIconsGenerationUiState.Preview) -> Unit,
@@ -1418,15 +1406,6 @@ private fun AiIconsGenerationDialog(
         }
 
         is AiIconsGenerationUiState.Preview -> {
-            var selectedComponentName by remember(aiIconsGenerationUiState.previewSessionId) {
-                mutableStateOf<String?>(null)
-            }
-
-            val selectedAiIconsPreviewItem = aiIconsGenerationUiState.aiIconsPreviewItems
-                .firstOrNull { currentAiIconsPreviewItem ->
-                    currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName == selectedComponentName
-                }
-
             val summaryText = if (aiIconsGenerationUiState.aiIconsFailedItems.isEmpty()) {
                 stringResource(
                     R.string.preview_summary,
@@ -1465,12 +1444,6 @@ private fun AiIconsGenerationDialog(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    Text(
-                        text = stringResource(R.string.tap_icon_to_regenerate_or_remove),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 72.dp),
                         modifier = Modifier
@@ -1485,71 +1458,7 @@ private fun AiIconsGenerationDialog(
                                 currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
                             },
                         ) { currentAiIconsPreviewItem ->
-                            AiIconsPreviewTile(
-                                aiIconsPreviewItem = currentAiIconsPreviewItem,
-                                isSelected = currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName ==
-                                    selectedComponentName,
-                                isRegenerating = currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName ==
-                                    aiIconsGenerationUiState.regeneratingComponentName,
-                                onClick = {
-                                    val componentName =
-                                        currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
-                                    selectedComponentName = if (selectedComponentName == componentName) {
-                                        null
-                                    } else {
-                                        componentName
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-
-                if (selectedAiIconsPreviewItem != null) {
-                    val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null ||
-                        aiIconsGenerationUiState.removingComponentName != null ||
-                        aiIconsGenerationUiState.isPublished
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = selectedAiIconsPreviewItem.aiIconsGeneratedItem.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-
-                        TextButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                onRegenerateSingleAiIcon(
-                                    aiIconsGenerationUiState,
-                                    selectedAiIconsPreviewItem.aiIconsGeneratedItem.componentName,
-                                    baseUrl,
-                                    model,
-                                    apiKey,
-                                    apiFormat,
-                                )
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.regenerate))
-                        }
-
-                        TextButton(
-                            enabled = !isBusy,
-                            onClick = {
-                                selectedComponentName = null
-                                onRemovePreviewAiIcon(
-                                    aiIconsGenerationUiState,
-                                    selectedAiIconsPreviewItem,
-                                )
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.remove))
+                            AiIconsPreviewTile(aiIconsPreviewItem = currentAiIconsPreviewItem)
                         }
                     }
                 }
@@ -1574,9 +1483,6 @@ private fun AiIconsGenerationDialog(
                     )
                 }
 
-                val isBusy = aiIconsGenerationUiState.regeneratingComponentName != null ||
-                    aiIconsGenerationUiState.removingComponentName != null
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -1591,7 +1497,7 @@ private fun AiIconsGenerationDialog(
 
                     if (aiIconsGenerationUiState.isSample) {
                         TextButton(
-                            enabled = !isBusy && !aiIconsGenerationUiState.isPublished,
+                            enabled = !aiIconsGenerationUiState.isPublished,
                             onClick = {
                                 onGenerateHomeScreen(
                                     aiIconsGenerationUiState,
@@ -1607,7 +1513,7 @@ private fun AiIconsGenerationDialog(
                     }
 
                     TextButton(
-                        enabled = !isBusy && aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
+                        enabled = aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
                         onClick = {
                             onApplyPreview(aiIconsGenerationUiState)
                         },
@@ -1700,10 +1606,7 @@ private fun AiIconsGenerationDialog(
 @Composable
 private fun AiIconsPreviewTile(
     aiIconsPreviewItem: AiIconsPreviewItem,
-    isSelected: Boolean,
-    isRegenerating: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val aiIconsGeneratedItem = aiIconsPreviewItem.aiIconsGeneratedItem
@@ -1712,11 +1615,11 @@ private fun AiIconsPreviewTile(
     val iconImageRequest = remember(
         context,
         aiIconsGeneratedItem.filePath,
-        aiIconsPreviewItem.revision,
+        aiIconsPreviewItem.lastModified,
     ) {
         ImageRequest.Builder(context)
             .data(aiIconsGeneratedItem.filePath)
-            .memoryCacheKey("${aiIconsGeneratedItem.filePath}_${aiIconsPreviewItem.revision}")
+            .memoryCacheKey("${aiIconsGeneratedItem.filePath}_${aiIconsPreviewItem.lastModified}")
             .addLastModifiedToFileCacheKey(true)
             .build()
     }
@@ -1725,37 +1628,13 @@ private fun AiIconsPreviewTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(tileShape)
-            .then(
-                if (isSelected) {
-                    Modifier.border(
-                        width = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = tileShape,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .clickable(onClick = onClick)
             .padding(6.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        AsyncImage(
+            model = iconImageRequest,
+            contentDescription = aiIconsGeneratedItem.label,
             modifier = Modifier.size(48.dp),
-        ) {
-            AsyncImage(
-                model = iconImageRequest,
-                contentDescription = aiIconsGeneratedItem.label,
-                modifier = Modifier.fillMaxSize(),
-            )
-
-            if (isRegenerating) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                )
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
 

@@ -25,7 +25,7 @@ data class AiIconsGeneratedItem(
 
 data class AiIconsPreviewItem(
     val aiIconsGeneratedItem: AiIconsGeneratedItem,
-    val revision: Int,
+    val lastModified: Long,
 )
 
 data class AiIconsFailedItem(
