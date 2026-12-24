@@ -64,7 +64,6 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         query: String,
         maxFileResults: Int,
     ): List<SearchFileItem> = withContext(ioDispatcher) {
-        val escapedQuery = escapeLikePattern(query)
         val filesUri = MediaStore.Files.getContentUri("external")
         val cancellationSignal = CancellationSignal()
         val cancellationJob = Job(coroutineContext[Job])
@@ -76,7 +75,7 @@ internal class DefaultFileSearchWrapper @Inject constructor(
 
         try {
             val results = mutableListOf<SearchFileItem>()
-            val selectionArgs = arrayOf("%$escapedQuery%")
+            val selectionArgs = arrayOf("%$query%")
 
             if (isActive) {
                 contentResolver.query(
@@ -227,11 +226,6 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         return ContentUris.withAppendedId(baseUri, id)
     }
 
-    private fun escapeLikePattern(query: String): String = query
-        .replace("\\", "\\\\")
-        .replace("%", "\\%")
-        .replace("_", "\\_")
-
     private companion object {
         @Suppress("DEPRECATION")
         val FILE_PROJECTION = arrayOf(
@@ -245,7 +239,7 @@ internal class DefaultFileSearchWrapper @Inject constructor(
         )
 
         const val FILE_SELECTION =
-            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ? ESCAPE '\\' AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE '.%'"
+            "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ? AND ${MediaStore.Files.FileColumns.DISPLAY_NAME} NOT LIKE '.%'"
 
         const val FILE_SORT_ORDER =
             "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"

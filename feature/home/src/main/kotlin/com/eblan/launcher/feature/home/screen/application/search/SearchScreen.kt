@@ -279,7 +279,13 @@ internal fun SearchScreen(
     }
 
     LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString().trim() }
+        snapshotFlow {
+            textFieldState.text.toString()
+                .trim()
+                .replace("\\", "")
+                .replace("%", "")
+                .replace("_", "")
+        }
             .distinctUntilChanged()
             .debounce { currentQuery ->
                 if (currentQuery.isEmpty()) 0L else 50L
