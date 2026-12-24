@@ -175,25 +175,28 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
         }
     }
 
-    fun toggleProposedAppGroup(groupId: String) {
+    fun toggleProposedAppGroup(
+        appOrganizationPlan: AppOrganizationPlan,
+        groupId: String,
+    ) {
         viewModelScope.launch {
-            val currentAiOrganizerUiState = _aiOrganizerUiState.value
-            if (currentAiOrganizerUiState is AiOrganizerUiState.Generated &&
-                currentAiOrganizerUiState.generateOrganizationPlanResult is GenerateOrganizationPlanResult.Success
-            ) {
-                val updatedAppOrganizationPlan = toggleProposedAppGroupUseCase(
-                    appOrganizationPlan = currentAiOrganizerUiState.generateOrganizationPlanResult.plan,
-                    groupId = groupId,
-                )
+            val updatedAppOrganizationPlan = toggleProposedAppGroupUseCase(
+                appOrganizationPlan = appOrganizationPlan,
+                groupId = groupId,
+            )
 
-                _aiOrganizerUiState.update { latestAiOrganizerUiState ->
-                    if (latestAiOrganizerUiState == currentAiOrganizerUiState) {
-                        AiOrganizerUiState.Generated(
-                            GenerateOrganizationPlanResult.Success(updatedAppOrganizationPlan),
-                        )
-                    } else {
-                        latestAiOrganizerUiState
-                    }
+            _aiOrganizerUiState.update { latestAiOrganizerUiState ->
+                if (latestAiOrganizerUiState is AiOrganizerUiState.Generated &&
+                    latestAiOrganizerUiState.generateOrganizationPlanResult is
+                        GenerateOrganizationPlanResult.Success &&
+                    latestAiOrganizerUiState.generateOrganizationPlanResult.plan ==
+                    appOrganizationPlan
+                ) {
+                    AiOrganizerUiState.Generated(
+                        GenerateOrganizationPlanResult.Success(updatedAppOrganizationPlan),
+                    )
+                } else {
+                    latestAiOrganizerUiState
                 }
             }
         }

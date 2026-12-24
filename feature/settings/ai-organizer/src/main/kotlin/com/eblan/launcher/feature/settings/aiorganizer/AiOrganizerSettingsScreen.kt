@@ -128,7 +128,7 @@ internal fun AiOrganizerSettingsScreen(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) -> Unit,
-    onToggleProposedAppGroup: (String) -> Unit,
+    onToggleProposedAppGroup: (AppOrganizationPlan, String) -> Unit,
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
@@ -200,7 +200,7 @@ private fun Success(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) -> Unit,
-    onToggleProposedAppGroup: (String) -> Unit,
+    onToggleProposedAppGroup: (AppOrganizationPlan, String) -> Unit,
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
@@ -594,7 +594,7 @@ private fun AiOrganizerDialog(
     aiOrganizerUiState: AiOrganizerUiState,
     canRetryGenerate: Boolean,
     modifier: Modifier = Modifier,
-    onToggleGroup: (String) -> Unit,
+    onToggleGroup: (AppOrganizationPlan, String) -> Unit,
     onCancelGenerate: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
     onDismiss: () -> Unit,
@@ -770,7 +770,7 @@ private fun AiOrganizerDialog(
 private fun AiOrganizerPreviewDialog(
     appOrganizationPlan: AppOrganizationPlan,
     modifier: Modifier = Modifier,
-    onToggleGroup: (String) -> Unit,
+    onToggleGroup: (AppOrganizationPlan, String) -> Unit,
     onDismiss: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
 ) {
@@ -825,7 +825,10 @@ private fun AiOrganizerPreviewDialog(
                 ProposedAppGroupCard(
                     proposedAppGroup = currentProposedAppGroup,
                     onToggle = {
-                        onToggleGroup(currentProposedAppGroup.id)
+                        onToggleGroup(
+                            appOrganizationPlan,
+                            currentProposedAppGroup.id,
+                        )
                     },
                 )
             }
