@@ -102,7 +102,6 @@ internal fun AiOrganizerSettingsRoute(
         onTestConnection = viewModel::testConnection,
         onResetConnectionTestResult = viewModel::resetConnectionTestResult,
         onGenerateAppOrganizationPlan = viewModel::generateAppOrganizationPlan,
-        onToggleProposedAppGroup = viewModel::toggleProposedAppGroup,
         onCancelAppOrganizationPlan = viewModel::cancelAppOrganizationPlan,
         onApplyAppOrganizationPlan = viewModel::applyAppOrganizationPlan,
         onResetAppOrganizationPlan = viewModel::resetAppOrganizationPlan,
@@ -128,7 +127,6 @@ internal fun AiOrganizerSettingsScreen(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) -> Unit,
-    onToggleProposedAppGroup: (AppOrganizationPlan, String) -> Unit,
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
@@ -170,7 +168,6 @@ internal fun AiOrganizerSettingsScreen(
                     onTestConnection = onTestConnection,
                     onResetConnectionTestResult = onResetConnectionTestResult,
                     onGenerateAppOrganizationPlan = onGenerateAppOrganizationPlan,
-                    onToggleProposedAppGroup = onToggleProposedAppGroup,
                     onCancelAppOrganizationPlan = onCancelAppOrganizationPlan,
                     onApplyAppOrganizationPlan = onApplyAppOrganizationPlan,
                     onResetAppOrganizationPlan = onResetAppOrganizationPlan,
@@ -200,7 +197,6 @@ private fun Success(
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
     ) -> Unit,
-    onToggleProposedAppGroup: (AppOrganizationPlan, String) -> Unit,
     onCancelAppOrganizationPlan: () -> Unit,
     onApplyAppOrganizationPlan: (AppOrganizationPlan) -> Unit,
     onResetAppOrganizationPlan: () -> Unit,
@@ -365,7 +361,6 @@ private fun Success(
         AiOrganizerDialog(
             aiOrganizerUiState = aiOrganizerUiState,
             canRetryGenerate = lastPrompt.isNotBlank() && isProviderConfigured,
-            onToggleGroup = onToggleProposedAppGroup,
             onCancelGenerate = onCancelAppOrganizationPlan,
             onApply = onApplyAppOrganizationPlan,
             onDismiss = onResetAppOrganizationPlan,
@@ -594,7 +589,6 @@ private fun AiOrganizerDialog(
     aiOrganizerUiState: AiOrganizerUiState,
     canRetryGenerate: Boolean,
     modifier: Modifier = Modifier,
-    onToggleGroup: (AppOrganizationPlan, String) -> Unit,
     onCancelGenerate: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
     onDismiss: () -> Unit,
@@ -670,7 +664,6 @@ private fun AiOrganizerDialog(
                     AiOrganizerPreviewDialog(
                         appOrganizationPlan = generateOrganizationPlanResult.plan,
                         modifier = modifier,
-                        onToggleGroup = onToggleGroup,
                         onDismiss = onDismiss,
                         onApply = onApply,
                     )
@@ -770,7 +763,6 @@ private fun AiOrganizerDialog(
 private fun AiOrganizerPreviewDialog(
     appOrganizationPlan: AppOrganizationPlan,
     modifier: Modifier = Modifier,
-    onToggleGroup: (AppOrganizationPlan, String) -> Unit,
     onDismiss: () -> Unit,
     onApply: (AppOrganizationPlan) -> Unit,
 ) {
@@ -824,12 +816,6 @@ private fun AiOrganizerPreviewDialog(
             ) { currentProposedAppGroup ->
                 ProposedAppGroupCard(
                     proposedAppGroup = currentProposedAppGroup,
-                    onToggle = {
-                        onToggleGroup(
-                            appOrganizationPlan,
-                            currentProposedAppGroup.id,
-                        )
-                    },
                 )
             }
         }
@@ -866,14 +852,12 @@ private fun AiOrganizerPreviewDialog(
 @Composable
 private fun ProposedAppGroupCard(
     proposedAppGroup: ProposedAppGroup,
-    onToggle: () -> Unit,
 ) {
     val isNewGroup =
         proposedAppGroup.existingTagId == null && proposedAppGroup.existingFolderId == null
 
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        onClick = onToggle,
     ) {
         Column(
             modifier = Modifier
@@ -886,11 +870,6 @@ private fun ProposedAppGroupCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
             ) {
-                Checkbox(
-                    checked = proposedAppGroup.isEnabled,
-                    onCheckedChange = { onToggle() },
-                )
-
                 Text(
                     modifier = Modifier.weight(1f),
                     text = proposedAppGroup.name,

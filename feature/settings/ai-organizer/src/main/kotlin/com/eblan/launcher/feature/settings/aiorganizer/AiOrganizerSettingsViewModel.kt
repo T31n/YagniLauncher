@@ -29,7 +29,6 @@ import com.eblan.launcher.domain.usecase.organizer.ApplyFolderOrganizationPlanUs
 import com.eblan.launcher.domain.usecase.organizer.ApplyTagOrganizationPlanUseCase
 import com.eblan.launcher.domain.usecase.organizer.ClearAppDrawerOrganizationUseCase
 import com.eblan.launcher.domain.usecase.organizer.GenerateAppOrganizationPlanUseCase
-import com.eblan.launcher.domain.usecase.organizer.ToggleProposedAppGroupUseCase
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerFailedAction
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerSettingsUiState
 import com.eblan.launcher.feature.settings.aiorganizer.model.AiOrganizerUiState
@@ -52,7 +51,6 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
     private val applyTagOrganizationPlanUseCase: ApplyTagOrganizationPlanUseCase,
     private val applyFolderOrganizationPlanUseCase: ApplyFolderOrganizationPlanUseCase,
     private val clearAppDrawerOrganizationUseCase: ClearAppDrawerOrganizationUseCase,
-    private val toggleProposedAppGroupUseCase: ToggleProposedAppGroupUseCase,
 ) : ViewModel() {
     private val _aiConnectionTestResult = MutableStateFlow<AiConnectionTestResult?>(null)
 
@@ -172,33 +170,6 @@ internal class AiOrganizerSettingsViewModel @Inject constructor(
 
         if (aiOrganizerApplyJob?.isActive != true) {
             _aiOrganizerUiState.update { AiOrganizerUiState.Idle }
-        }
-    }
-
-    fun toggleProposedAppGroup(
-        appOrganizationPlan: AppOrganizationPlan,
-        groupId: String,
-    ) {
-        viewModelScope.launch {
-            val updatedAppOrganizationPlan = toggleProposedAppGroupUseCase(
-                appOrganizationPlan = appOrganizationPlan,
-                groupId = groupId,
-            )
-
-            _aiOrganizerUiState.update { latestAiOrganizerUiState ->
-                if (latestAiOrganizerUiState is AiOrganizerUiState.Generated &&
-                    latestAiOrganizerUiState.generateOrganizationPlanResult is
-                        GenerateOrganizationPlanResult.Success &&
-                    latestAiOrganizerUiState.generateOrganizationPlanResult.plan ==
-                    appOrganizationPlan
-                ) {
-                    AiOrganizerUiState.Generated(
-                        GenerateOrganizationPlanResult.Success(updatedAppOrganizationPlan),
-                    )
-                } else {
-                    latestAiOrganizerUiState
-                }
-            }
         }
     }
 
