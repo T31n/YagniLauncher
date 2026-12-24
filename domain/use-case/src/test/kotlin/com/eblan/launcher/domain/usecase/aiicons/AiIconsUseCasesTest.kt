@@ -20,6 +20,7 @@ package com.eblan.launcher.domain.usecase.aiicons
 import com.eblan.launcher.domain.model.aiicons.ActiveIconSource
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.aiicons.AiIcons
+import com.eblan.launcher.domain.model.aiicons.AiIconsGeneratedItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationProgress
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
@@ -334,11 +335,7 @@ class AiIconsUseCasesTest {
         assertEquals(3.toByte(), regeneratedBetaFile.readBytes()[0])
         assertFalse(publishedBetaFile.exists())
 
-        val discardAiIconsPreviewUseCase = DiscardAiIconsPreviewUseCase(
-            fileManager = fileManager,
-            ioDispatcher = Dispatchers.Unconfined,
-        )
-        discardAiIconsPreviewUseCase(sessionId)
+        assertTrue(fileManager.deleteDirectory(previewDir))
 
         assertFalse(previewDir.exists())
         assertTrue(publishedAlphaFile.isFile)

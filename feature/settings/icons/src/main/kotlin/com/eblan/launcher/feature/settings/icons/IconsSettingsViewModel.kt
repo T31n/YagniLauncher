@@ -28,12 +28,12 @@ import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
+import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsPreviewItemUseCase
 import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsUseCase
-import com.eblan.launcher.domain.usecase.aiicons.DiscardAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.aiicons.GenerateAiIconsUseCase
 import com.eblan.launcher.domain.usecase.aiicons.PublishAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.iconpack.DeleteIconPackUseCase
@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 
@@ -67,7 +68,7 @@ internal class IconsSettingsViewModel @Inject constructor(
     private val generateAiIconsUseCase: GenerateAiIconsUseCase,
     private val publishAiIconsPreviewUseCase: PublishAiIconsPreviewUseCase,
     private val deleteAiIconsPreviewItemUseCase: DeleteAiIconsPreviewItemUseCase,
-    private val discardAiIconsPreviewUseCase: DiscardAiIconsPreviewUseCase,
+    private val fileManager: FileManager,
     private val deleteAiIconsUseCase: DeleteAiIconsUseCase,
 ) : ViewModel() {
     val iconsSettingsUiState = combine(
@@ -348,7 +349,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                             aiIconsPreviewItems.isEmpty() &&
                             aiIconsGenerationResult.failedItems.isEmpty() &&
                             aiIconsGenerationResult.skippedCount > 0 -> {
-                            discardAiIconsPreviewUseCase(previewSessionId)
+                            discardAiIconsPreviewSession(previewSessionId)
                             _aiIconsGenerationUiState.update {
                                 AiIconsGenerationUiState.UpToDate(aiIconsGenerationResult.name)
                             }
@@ -388,7 +389,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                             priorPreview.copy(applyErrorMessage = aiIconsGenerationResult.message)
                         }
                     } else {
-                        discardAiIconsPreviewUseCase(previewSessionId)
+                        discardAiIconsPreviewSession(previewSessionId)
                         _aiIconsGenerationUiState.update {
                             AiIconsGenerationUiState.Error(aiIconsGenerationResult.message)
                         }
@@ -433,7 +434,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                 _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
                 viewModelScope.launch {
                     activeGenerateAiIconsJob?.join()
-                    discardAiIconsPreviewUseCase(currentGenerating.previewSessionId)
+                    discardAiIconsPreviewSession(currentGenerating.previewSessionId)
                 }
             }
         }
@@ -623,7 +624,7 @@ internal class IconsSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             activeGenerateJob?.join()
             activePreviewActionJob?.join()
-            discardAiIconsPreviewUseCase(currentPreview.previewSessionId)
+            discardAiIconsPreviewSession(currentPreview.previewSessionId)
         }
     }
 
@@ -709,6 +710,13 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun discardAiIconsPreviewSession(previewSessionId: String) {
+        val previewDirectory = File(
+            fileManager.getFilesDirectory(FileManager.AI_ICONS_PREVIEW_DIR),
+            previewSessionId,
+        )
+        fileManager.deleteDirectory(previewDirectory)
+    }
     private fun List<AiIconsGeneratedItem>.toPreviewItems(
         priorPreviewItems: List<AiIconsPreviewItem> = emptyList(),
     ): List<AiIconsPreviewItem> {
