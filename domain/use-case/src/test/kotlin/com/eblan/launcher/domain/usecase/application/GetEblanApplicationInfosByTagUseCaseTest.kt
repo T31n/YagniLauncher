@@ -37,19 +37,27 @@ import com.eblan.launcher.domain.model.launcherapps.LauncherAppsActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutQuery
+import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.ColorSchemeContrastPreset
+import com.eblan.launcher.domain.model.userdata.ColorSchemePaletteStyle
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconSource
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
@@ -717,6 +725,11 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 systemBarsTheme = Theme.System,
                 colorSource = ColorSource.None,
                 customSeedColor = 0,
+                colorSchemeSettings = ColorSchemeSettings(
+                    paletteStyle = ColorSchemePaletteStyle.TonalSpot,
+                    contrastPreset = ColorSchemeContrastPreset.Standard,
+                    amoledBlack = false,
+                ),
             ),
             experimentalSettings = ExperimentalSettings(
                 syncData = false,
@@ -736,6 +749,10 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 folderBorderColor = BackgroundColor.System,
                 customFolderBorderColor = 0,
                 borderWidth = 0,
+                folderPreviewStyle = FolderPreviewStyle.Grid,
+                folderPreviewColumns = 2,
+                folderPreviewRows = 2,
+                folderPreviewItemCount = 3,
             ),
             searchSettings = SearchSettings(
                 enableAppsAndShortcuts = true,
@@ -758,6 +775,25 @@ class GetEblanApplicationInfosByTagUseCaseTest {
                 enableRecentApps = true,
                 enableSearchHistory = true,
                 maxSearchHistoryItems = 5,
+            ),
+            aiOrganizerSettings = AiOrganizerSettings(
+                baseUrl = "",
+                model = "",
+                apiKey = "",
+                customSystemPrompt = "",
+            ),
+            iconsSettings = IconsSettings(
+                iconSource = IconSource.Default,
+                iconPackPackageName = "",
+                aiIconsName = "",
+                iconTint = false,
+                iconShape = IconShape.None,
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "",
+                    model = "",
+                    apiKey = "",
+                    apiFormat = AiImageApiFormat.ChatCompletions,
+                ),
             ),
         )
     }

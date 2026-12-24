@@ -35,7 +35,16 @@ class ResizeGridItemUseCaseTest {
 
     @Test
     fun `resizes grid item when there are no conflicts`() = runTest(dispatcher) {
-        val applicationInfoGridItem = getApplicationInfoGridItem()
+        val applicationInfoGridItem = getApplicationInfoGridItem(
+            id = "app",
+            page = 0,
+            startColumn = 0,
+            startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
+        )
 
         val gridItems = GridItems(
             applicationInfoGridItems = listOf(applicationInfoGridItem),
@@ -75,14 +84,24 @@ class ResizeGridItemUseCaseTest {
     fun `resizes grid item and resolves conflict`() = runTest(dispatcher) {
         val applicationInfoGridItem = getApplicationInfoGridItem(
             id = "resizing",
+            page = 0,
+            startColumn = 0,
+            startRow = 0,
             columnSpan = 1,
             rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val conflictingApplicationInfoGridItem = getApplicationInfoGridItem(
             id = "conflicting",
+            page = 0,
             startColumn = 1,
             startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val gridItems = GridItems(
@@ -136,38 +155,55 @@ class ResizeGridItemUseCaseTest {
     fun `does not resize grid item when conflict cannot be resolved`() = runTest(dispatcher) {
         val applicationInfoGridItem = getApplicationInfoGridItem(
             id = "resizing",
+            page = 0,
+            startColumn = 0,
+            startRow = 0,
             columnSpan = 1,
             rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val conflictingApplicationInfoGridItems = listOf(
             getApplicationInfoGridItem(
                 id = "conflicting-1",
+                page = 0,
                 startColumn = 1,
                 startRow = 0,
                 columnSpan = 4,
                 rowSpan = 1,
+                associate = Associate.Grid,
+                folderId = null,
             ),
             getApplicationInfoGridItem(
                 id = "conflicting-2",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 4,
                 rowSpan = 1,
+                associate = Associate.Grid,
+                folderId = null,
             ),
             getApplicationInfoGridItem(
                 id = "conflicting-3",
+                page = 0,
                 startColumn = 1,
                 startRow = 2,
                 columnSpan = 4,
                 rowSpan = 1,
+                associate = Associate.Grid,
+                folderId = null,
             ),
             getApplicationInfoGridItem(
                 id = "conflicting-4",
+                page = 0,
                 startColumn = 1,
                 startRow = 3,
                 columnSpan = 4,
                 rowSpan = 1,
+                associate = Associate.Grid,
+                folderId = null,
             ),
         )
 
@@ -215,6 +251,12 @@ class ResizeGridItemUseCaseTest {
         val applicationInfoGridItem = getApplicationInfoGridItem(
             id = "resizing",
             page = 0,
+            startColumn = 0,
+            startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val otherPageApplicationInfoGridItem = getApplicationInfoGridItem(
@@ -222,6 +264,10 @@ class ResizeGridItemUseCaseTest {
             page = 1,
             startColumn = 1,
             startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val gridItems = GridItems(
@@ -267,14 +313,24 @@ class ResizeGridItemUseCaseTest {
     fun `ignores conflicting grid item with different associate`() = runTest(dispatcher) {
         val applicationInfoGridItem = getApplicationInfoGridItem(
             id = "resizing",
+            page = 0,
+            startColumn = 0,
+            startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
             associate = Associate.Grid,
+            folderId = null,
         )
 
         val dockApplicationInfoGridItem = getApplicationInfoGridItem(
             id = "dock",
-            associate = Associate.Dock,
+            page = 0,
             startColumn = 1,
             startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Dock,
+            folderId = null,
         )
 
         val gridItems = GridItems(
@@ -319,12 +375,23 @@ class ResizeGridItemUseCaseTest {
     fun `ignores conflicting non top level grid item`() = runTest(dispatcher) {
         val applicationInfoGridItem = getApplicationInfoGridItem(
             id = "resizing",
+            page = 0,
+            startColumn = 0,
+            startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val folderApplicationInfoGridItem = getApplicationInfoGridItem(
             id = "folder-item",
+            page = 0,
             startColumn = 1,
             startRow = 0,
+            columnSpan = 1,
+            rowSpan = 1,
+            associate = Associate.Grid,
             folderId = "folder",
         )
 
@@ -387,8 +454,13 @@ class ResizeGridItemUseCaseTest {
 
         val resizingGridItem = getApplicationInfoGridItem(
             id = "missing",
+            page = 0,
+            startColumn = 0,
+            startRow = 0,
             columnSpan = 2,
             rowSpan = 2,
+            associate = Associate.Grid,
+            folderId = null,
         )
 
         val gridItem = GridItems(
@@ -409,14 +481,14 @@ class ResizeGridItemUseCaseTest {
     }
 
     private fun getApplicationInfoGridItem(
-        id: String,
-        page: Int,
-        startColumn: Int,
-        startRow: Int,
-        columnSpan: Int,
-        rowSpan: Int,
-        associate: Associate,
-        folderId: String?,
+        id: String = "app",
+        page: Int = 0,
+        startColumn: Int = 0,
+        startRow: Int = 0,
+        columnSpan: Int = 1,
+        rowSpan: Int = 1,
+        associate: Associate = Associate.Grid,
+        folderId: String? = null,
     ) = ApplicationInfoGridItem(
         id = id,
         page = page,

@@ -33,7 +33,6 @@ class MoveGridItemTest {
     fun `returns unchanged items when there are no conflicts`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -42,7 +41,6 @@ class MoveGridItemTest {
 
         val other = getGridItem(
             id = "other",
-            page = 0,
             startColumn = 2,
             startRow = 0,
             columnSpan = 1,
@@ -75,7 +73,6 @@ class MoveGridItemTest {
     fun `moves conflicting item to the right`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -84,7 +81,6 @@ class MoveGridItemTest {
 
         val conflicting = getGridItem(
             id = "conflicting",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -120,7 +116,6 @@ class MoveGridItemTest {
     fun `moves conflicting item to the left`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 2,
             startRow = 0,
             columnSpan = 1,
@@ -129,7 +124,6 @@ class MoveGridItemTest {
 
         val conflicting = getGridItem(
             id = "conflicting",
-            page = 0,
             startColumn = 2,
             startRow = 0,
             columnSpan = 1,
@@ -165,7 +159,6 @@ class MoveGridItemTest {
     fun `returns null when conflicting item cannot move right`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 4,
             startRow = 3,
             columnSpan = 1,
@@ -174,7 +167,6 @@ class MoveGridItemTest {
 
         val conflicting = getGridItem(
             id = "conflicting",
-            page = 0,
             startColumn = 4,
             startRow = 3,
             columnSpan = 1,
@@ -201,7 +193,6 @@ class MoveGridItemTest {
     fun `returns null when conflicting item cannot move left`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -210,7 +201,6 @@ class MoveGridItemTest {
 
         val conflicting = getGridItem(
             id = "conflicting",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -237,7 +227,6 @@ class MoveGridItemTest {
     fun `does not change original items when resolution fails after moving a conflict`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -246,7 +235,6 @@ class MoveGridItemTest {
 
         val firstConflicting = getGridItem(
             id = "first-conflicting",
-            page = 0,
             startColumn = 0,
             startRow = 0,
             columnSpan = 1,
@@ -255,7 +243,6 @@ class MoveGridItemTest {
 
         val secondConflicting = getGridItem(
             id = "second-conflicting",
-            page = 0,
             startColumn = 0,
             startRow = 1,
             columnSpan = 1,
@@ -285,7 +272,6 @@ class MoveGridItemTest {
     fun `moves conflicting item to next row when moving right exceeds column bounds`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 4,
             startRow = 0,
             columnSpan = 1,
@@ -294,7 +280,6 @@ class MoveGridItemTest {
 
         val conflicting = getGridItem(
             id = "conflicting",
-            page = 0,
             startColumn = 4,
             startRow = 0,
             columnSpan = 1,
@@ -330,7 +315,6 @@ class MoveGridItemTest {
     fun `moves conflicting item to previous row when moving left exceeds column bounds`() {
         val moving = getGridItem(
             id = "moving",
-            page = 0,
             startColumn = 0,
             startRow = 1,
             columnSpan = 1,
@@ -339,7 +323,6 @@ class MoveGridItemTest {
 
         val conflicting = getGridItem(
             id = "conflicting",
-            page = 0,
             startColumn = 0,
             startRow = 1,
             columnSpan = 1,
@@ -372,8 +355,8 @@ class MoveGridItemTest {
     }
 
     private fun getGridItem(
-        id: String,
-        page: Int,
+        id: String = "Test",
+        page: Int = 0,
         startColumn: Int,
         startRow: Int,
         columnSpan: Int,

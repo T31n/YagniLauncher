@@ -30,8 +30,6 @@ class ResizeGridItemTest {
     @Test
     fun `converts pixel dimensions to grid spans`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 1,
             startRow = 1,
             columnSpan = 2,
@@ -61,8 +59,6 @@ class ResizeGridItemTest {
     @Test
     fun `rounds pixel dimensions up to next grid cell`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 1,
             startRow = 1,
             columnSpan = 1,
@@ -87,8 +83,6 @@ class ResizeGridItemTest {
     @Test
     fun `clamps zero pixel dimensions to one cell`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 1,
             startRow = 1,
             columnSpan = 2,
@@ -113,8 +107,6 @@ class ResizeGridItemTest {
     @Test
     fun `keeps top anchor fixed while resizing`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 2,
             startRow = 1,
             columnSpan = 2,
@@ -139,8 +131,6 @@ class ResizeGridItemTest {
     @Test
     fun `keeps bottom anchor fixed while resizing`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 2,
             startRow = 1,
             columnSpan = 2,
@@ -167,8 +157,6 @@ class ResizeGridItemTest {
     @Test
     fun `keeps left anchor fixed while resizing`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 2,
             startRow = 1,
             columnSpan = 2,
@@ -195,8 +183,6 @@ class ResizeGridItemTest {
     @Test
     fun `keeps right anchor fixed while resizing`() {
         val gridItem = getGridItem(
-            id = "Test",
-            page = 0,
             startColumn = 2,
             startRow = 1,
             columnSpan = 2,
@@ -221,8 +207,8 @@ class ResizeGridItemTest {
     }
 
     private fun getGridItem(
-        id: String,
-        page: Int,
+        id: String = "Test",
+        page: Int = 0,
         startColumn: Int,
         startRow: Int,
         columnSpan: Int,

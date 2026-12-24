@@ -20,17 +20,26 @@ package com.eblan.launcher.domain.usecase.iconpack
 import com.eblan.launcher.domain.model.getEblanAction
 import com.eblan.launcher.domain.model.getGridItemSettings
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
+import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.ColorSchemeContrastPreset
+import com.eblan.launcher.domain.model.userdata.ColorSchemePaletteStyle
+import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
+import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
@@ -81,10 +90,20 @@ class DeleteIconPackUseCaseTest {
             defaultUserData(
                 iconsSettings = IconsSettings(
                     iconPackPackageName = eblanIconPackInfo.packageName,
+                    iconSource = IconSource.Default,
+                    aiIconsName = "",
+                    iconTint = false,
+                    iconShape = IconShape.None,
+                    aiIconsSettings = AiIconsSettings(
+                        baseUrl = "",
+                        model = "",
+                        apiKey = "",
+                        apiFormat = AiImageApiFormat.ChatCompletions,
+                    ),
                 ),
             ),
         )
-        val fileManager = TestFileManager(tempDir)
+        val fileManager = TestFileManager(tempDir, failDeleteDirectory = false)
 
         val iconPackDirectory = File(
             fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
@@ -129,10 +148,20 @@ class DeleteIconPackUseCaseTest {
             defaultUserData(
                 iconsSettings = IconsSettings(
                     iconPackPackageName = "com.example.active",
+                    iconSource = IconSource.Default,
+                    aiIconsName = "",
+                    iconTint = false,
+                    iconShape = IconShape.None,
+                    aiIconsSettings = AiIconsSettings(
+                        baseUrl = "",
+                        model = "",
+                        apiKey = "",
+                        apiFormat = AiImageApiFormat.ChatCompletions,
+                    ),
                 ),
             ),
         )
-        val fileManager = TestFileManager(tempDir)
+        val fileManager = TestFileManager(tempDir, failDeleteDirectory = false)
         val inactiveIconPackDirectory = File(
             fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR),
             inactiveEblanIconPackInfo.packageName,
@@ -175,6 +204,16 @@ class DeleteIconPackUseCaseTest {
             defaultUserData(
                 iconsSettings = IconsSettings(
                     iconPackPackageName = lockedIconPackInfo.packageName,
+                    iconSource = IconSource.Default,
+                    aiIconsName = "",
+                    iconTint = false,
+                    iconShape = IconShape.None,
+                    aiIconsSettings = AiIconsSettings(
+                        baseUrl = "",
+                        model = "",
+                        apiKey = "",
+                        apiFormat = AiImageApiFormat.ChatCompletions,
+                    ),
                 ),
             ),
         )
@@ -214,13 +253,27 @@ class DeleteIconPackUseCaseTest {
 
     @Test
     fun `enforces valid path segment precondition on packageName`() = runTest {
-        val fileManager = TestFileManager(tempDir)
+        val fileManager = TestFileManager(tempDir, failDeleteDirectory = false)
         val iconPacksRootDirectory = fileManager.getFilesDirectory(FileManager.ICON_PACKS_DIR)
         val existingDirectory = File(iconPacksRootDirectory, "com.example.pack").apply { mkdirs() }
         val deleteIconPackUseCase = DeleteIconPackUseCase(
             eblanIconPackInfoRepository = FakeEblanIconPackInfoRepository(mutableListOf()),
             userDataRepository = FakeUserDataRepository(
-                defaultUserData(iconsSettings = IconsSettings()),
+                defaultUserData(
+                    iconsSettings = IconsSettings(
+                        iconSource = IconSource.Default,
+                        iconPackPackageName = "",
+                        aiIconsName = "",
+                        iconTint = false,
+                        iconShape = IconShape.None,
+                        aiIconsSettings = AiIconsSettings(
+                            baseUrl = "",
+                            model = "",
+                            apiKey = "",
+                            apiFormat = AiImageApiFormat.ChatCompletions,
+                        ),
+                    ),
+                ),
             ),
             fileManager = fileManager,
             ioDispatcher = Dispatchers.Unconfined,
@@ -306,6 +359,17 @@ class DeleteIconPackUseCaseTest {
                 systemBarsTheme = Theme.System,
                 colorSource = ColorSource.None,
                 customSeedColor = 0,
+                colorSchemeSettings = ColorSchemeSettings(
+                    paletteStyle = ColorSchemePaletteStyle.TonalSpot,
+                    contrastPreset = ColorSchemeContrastPreset.Standard,
+                    amoledBlack = false,
+                ),
+            ),
+            aiOrganizerSettings = AiOrganizerSettings(
+                baseUrl = "",
+                model = "",
+                apiKey = "",
+                customSystemPrompt = "",
             ),
             iconsSettings = iconsSettings,
             experimentalSettings = ExperimentalSettings(
@@ -326,6 +390,10 @@ class DeleteIconPackUseCaseTest {
                 folderBorderColor = BackgroundColor.System,
                 customFolderBorderColor = 0,
                 borderWidth = 0,
+                folderPreviewStyle = FolderPreviewStyle.Grid,
+                folderPreviewColumns = 2,
+                folderPreviewRows = 2,
+                folderPreviewItemCount = 3,
             ),
             searchSettings = SearchSettings(
                 enableAppsAndShortcuts = true,
@@ -383,7 +451,7 @@ class DeleteIconPackUseCaseTest {
 
     private class TestFileManager(
         private val rootDirectory: File,
-        private val failDeleteDirectory: Boolean,
+        private val failDeleteDirectory: Boolean = false,
     ) : FileManager {
         override suspend fun getFilesDirectory(name: String): File = File(rootDirectory, name).apply { if (!exists()) mkdirs() }
 

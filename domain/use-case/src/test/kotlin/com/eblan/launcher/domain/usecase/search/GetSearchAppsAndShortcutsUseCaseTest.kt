@@ -34,19 +34,27 @@ import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutQuery
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
+import com.eblan.launcher.domain.model.userdata.AiIconsSettings
+import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
+import com.eblan.launcher.domain.model.userdata.AiOrganizerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortBy
 import com.eblan.launcher.domain.model.userdata.AppDrawerSortOrder
 import com.eblan.launcher.domain.model.userdata.AppDrawerType
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.ColorSchemeContrastPreset
+import com.eblan.launcher.domain.model.userdata.ColorSchemePaletteStyle
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.ExperimentalSettings
+import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.FolderSettings
 import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.GestureSettings
 import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.IconShape
+import com.eblan.launcher.domain.model.userdata.IconSource
+import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
@@ -80,8 +88,8 @@ class GetSearchAppsAndShortcutsUseCaseTest {
     @Test
     fun `returns empty results when query is blank`() = runTest(dispatcher) {
         val apps = listOf(
-            createApp(componentName = "a", serialNumber = 0L, label = "Alpha"),
-            createApp(componentName = "b", serialNumber = 1L, label = "Beta"),
+            createApp(componentName = "a", serialNumber = 0L, label = "Alpha", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "b", serialNumber = 1L, label = "Beta", customLabel = null, isHidden = false, folderId = null),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -102,13 +110,13 @@ class GetSearchAppsAndShortcutsUseCaseTest {
     @Test
     fun `consolidates matching apps across active profiles including apps in folders while omitting hidden and quiet profiles`() = runTest(dispatcher) {
         val apps = listOf(
-            createApp(componentName = "p1", serialNumber = 0L, label = "Calendar"),
-            createApp(componentName = "p2", serialNumber = 0L, label = "Calculator", folderId = "folder-1"),
-            createApp(componentName = "p3", serialNumber = 0L, label = "Call Hidden", isHidden = true),
-            createApp(componentName = "w1", serialNumber = 1L, label = "Work Calendar"),
-            createApp(componentName = "priv1", serialNumber = 2L, label = "Private Calendar"),
-            createApp(componentName = "wPaused", serialNumber = 3L, label = "Paused Calendar"),
-            createApp(componentName = "privLocked", serialNumber = 4L, label = "Locked Calendar"),
+            createApp(componentName = "p1", serialNumber = 0L, label = "Calendar", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "p2", serialNumber = 0L, label = "Calculator", customLabel = null, isHidden = false, folderId = "folder-1"),
+            createApp(componentName = "p3", serialNumber = 0L, label = "Call Hidden", customLabel = null, isHidden = true, folderId = null),
+            createApp(componentName = "w1", serialNumber = 1L, label = "Work Calendar", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "priv1", serialNumber = 2L, label = "Private Calendar", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "wPaused", serialNumber = 3L, label = "Paused Calendar", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "privLocked", serialNumber = 4L, label = "Locked Calendar", customLabel = null, isHidden = false, folderId = null),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -137,9 +145,9 @@ class GetSearchAppsAndShortcutsUseCaseTest {
     @Test
     fun `keeps exact matches before fuzzy matches`() = runTest(dispatcher) {
         val apps = listOf(
-            createApp(componentName = "a", serialNumber = 0L, label = "Call"),
-            createApp(componentName = "b", serialNumber = 0L, label = "Calculator"),
-            createApp(componentName = "c", serialNumber = 0L, label = "Akl"),
+            createApp(componentName = "a", serialNumber = 0L, label = "Call", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "b", serialNumber = 0L, label = "Calculator", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "c", serialNumber = 0L, label = "Akl", customLabel = null, isHidden = false, folderId = null),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -160,9 +168,9 @@ class GetSearchAppsAndShortcutsUseCaseTest {
     @Test
     fun `plain query matches labels with special characters while special-character query stays apostrophe sensitive`() = runTest(dispatcher) {
         val apps = listOf(
-            createApp(componentName = "a", serialNumber = 0L, label = "c't Magazin"),
-            createApp(componentName = "b", serialNumber = 0L, label = "ct Magazin"),
-            createApp(componentName = "c", serialNumber = 0L, label = "Calculator"),
+            createApp(componentName = "a", serialNumber = 0L, label = "c't Magazin", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "b", serialNumber = 0L, label = "ct Magazin", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "c", serialNumber = 0L, label = "Calculator", customLabel = null, isHidden = false, folderId = null),
         )
         val userDataRepository = FakeUserDataRepository(createUserData(fuzzySearch = false))
         val useCase = createUseCase(
@@ -205,9 +213,9 @@ class GetSearchAppsAndShortcutsUseCaseTest {
     @Test
     fun `non-fuzzy search matches canonically equivalent Unicode forms while preserving accents`() = runTest(dispatcher) {
         val apps = listOf(
-            createApp(componentName = "nfc", serialNumber = 0L, label = "Caf\u00E9"),
-            createApp(componentName = "nfd", serialNumber = 0L, label = "Cafe\u0301"),
-            createApp(componentName = "plain", serialNumber = 0L, label = "Cafe"),
+            createApp(componentName = "nfc", serialNumber = 0L, label = "Caf\u00E9", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "nfd", serialNumber = 0L, label = "Cafe\u0301", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "plain", serialNumber = 0L, label = "Cafe", customLabel = null, isHidden = false, folderId = null),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -237,8 +245,8 @@ class GetSearchAppsAndShortcutsUseCaseTest {
     @Test
     fun `fuzzy search returns no matches for diacritic-only query while preserving accented queries`() = runTest(dispatcher) {
         val apps = listOf(
-            createApp(componentName = "a", serialNumber = 0L, label = "Caf\u00E9"),
-            createApp(componentName = "b", serialNumber = 0L, label = "Calculator"),
+            createApp(componentName = "a", serialNumber = 0L, label = "Caf\u00E9", customLabel = null, isHidden = false, folderId = null),
+            createApp(componentName = "b", serialNumber = 0L, label = "Calculator", customLabel = null, isHidden = false, folderId = null),
         )
         val useCase = createUseCase(
             apps = apps,
@@ -282,9 +290,9 @@ class GetSearchAppsAndShortcutsUseCaseTest {
         componentName: String,
         serialNumber: Long,
         label: String,
-        customLabel: String?,
-        isHidden: Boolean,
-        folderId: String?,
+        customLabel: String? = null,
+        isHidden: Boolean = false,
+        folderId: String? = null,
     ): EblanApplicationInfo = EblanApplicationInfo(
         componentName = componentName,
         serialNumber = serialNumber,
@@ -364,6 +372,11 @@ class GetSearchAppsAndShortcutsUseCaseTest {
                 systemBarsTheme = Theme.System,
                 colorSource = ColorSource.None,
                 customSeedColor = 0,
+                colorSchemeSettings = ColorSchemeSettings(
+                    paletteStyle = ColorSchemePaletteStyle.TonalSpot,
+                    contrastPreset = ColorSchemeContrastPreset.Standard,
+                    amoledBlack = false,
+                ),
             ),
             experimentalSettings = ExperimentalSettings(
                 syncData = false,
@@ -383,6 +396,10 @@ class GetSearchAppsAndShortcutsUseCaseTest {
                 folderBorderColor = BackgroundColor.System,
                 customFolderBorderColor = 0,
                 borderWidth = 0,
+                folderPreviewStyle = FolderPreviewStyle.Grid,
+                folderPreviewColumns = 2,
+                folderPreviewRows = 2,
+                folderPreviewItemCount = 3,
             ),
             searchSettings = SearchSettings(
                 enableAppsAndShortcuts = true,
@@ -405,6 +422,25 @@ class GetSearchAppsAndShortcutsUseCaseTest {
                 enableRecentApps = true,
                 enableSearchHistory = true,
                 maxSearchHistoryItems = 5,
+            ),
+            aiOrganizerSettings = AiOrganizerSettings(
+                baseUrl = "",
+                model = "",
+                apiKey = "",
+                customSystemPrompt = "",
+            ),
+            iconsSettings = IconsSettings(
+                iconSource = IconSource.Default,
+                iconPackPackageName = "",
+                aiIconsName = "",
+                iconTint = false,
+                iconShape = IconShape.None,
+                aiIconsSettings = AiIconsSettings(
+                    baseUrl = "",
+                    model = "",
+                    apiKey = "",
+                    apiFormat = AiImageApiFormat.ChatCompletions,
+                ),
             ),
         )
     }
