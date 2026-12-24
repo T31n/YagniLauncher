@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.eblan.launcher.domain.model.application.AppDrawerGridItem
 import com.eblan.launcher.domain.model.grid.GridItem
+import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.util.getGridItemTextColor
 import kotlin.math.hypot
@@ -137,6 +139,11 @@ internal fun SparkleGridLayout(
         // System Text Colors
         systemTextColor = textColor,
         systemCustomTextColor = gridItemCustomTextColor,
+        // Background Color
+        backgroundColor = BackgroundColor.System,
+        customBackgroundColor = 0,
+        // Default Color
+        defaultColor = Color.Unspecified,
     )
 
     Box(

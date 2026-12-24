@@ -472,6 +472,8 @@ internal suspend fun addNewApplicationToHomeScreen(
                 val folderGridItems = getRecursiveFolderGridItems(
                     folderPopupGridItems = previewFolderGridItems,
                     folderId = currentGridItem.id,
+                    gridItem = null,
+                    visitedFolderIds = mutableSetOf(),
                 )
 
                 folderGridItems.any { folderGridItem ->

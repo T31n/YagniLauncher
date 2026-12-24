@@ -36,7 +36,7 @@ internal suspend fun cacheIconPackFilesForComponents(
     fileManager: FileManager,
     iconPackManager: IconPackManager,
     iconKeyGenerator: IconKeyGenerator,
-    onProgress: (Float) -> Unit = {},
+    onProgress: (Float) -> Unit,
 ) {
     if (iconPackPackageName.isEmpty() || componentNames.isEmpty()) return
 

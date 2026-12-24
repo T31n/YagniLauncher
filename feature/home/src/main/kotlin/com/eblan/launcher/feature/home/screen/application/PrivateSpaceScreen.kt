@@ -219,6 +219,7 @@ internal fun PrivateSpaceEblanApplicationInfoItem(
         // Text Color
         systemTextColor = systemTextColor,
         systemCustomTextColor = systemCustomTextColor,
+        defaultColor = Color.Unspecified,
     )
 
     val appDrawerRowsHeightDp = appDrawerRowsHeight.dp

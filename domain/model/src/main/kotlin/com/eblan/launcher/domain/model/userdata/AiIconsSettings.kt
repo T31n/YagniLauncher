@@ -18,10 +18,10 @@
 package com.eblan.launcher.domain.model.userdata
 
 data class AiIconsSettings(
-    val baseUrl: String = "",
-    val model: String = "",
-    val apiKey: String = "",
-    val apiFormat: AiImageApiFormat = AiImageApiFormat.ChatCompletions,
+    val baseUrl: String,
+    val model: String,
+    val apiKey: String,
+    val apiFormat: AiImageApiFormat,
 )
 
 enum class AiImageApiFormat {

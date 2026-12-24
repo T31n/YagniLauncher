@@ -17,17 +17,32 @@
  */
 package com.eblan.launcher.domain.usecase.aiicons
 
+import com.eblan.launcher.domain.model.aiicons.AiIconsFailedItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewRegenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import javax.inject.Inject
+import kotlin.collections.filterNot
 
 class RegenerateAiIconsPreviewUseCase @Inject constructor(
     private val generateAiIconsUseCase: GenerateAiIconsUseCase,
 ) {
-    suspend operator fun invoke(name: String, stylePrompt: String, componentName: String, baseUrl: String, model: String, apiKey: String, apiFormat: AiImageApiFormat, previewSessionId: String, previewItems: List<AiIconsPreviewItem>, failedItems: List<com.eblan.launcher.domain.model.aiicons.AiIconsFailedItem>, removedComponentNames: Set<String>, isUpdateExisting: Boolean): AiIconsPreviewRegenerationResult = when (
+    suspend operator fun invoke(
+        name: String,
+        stylePrompt: String,
+        componentName: String,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+        previewSessionId: String,
+        previewItems: List<AiIconsPreviewItem>,
+        failedItems: List<AiIconsFailedItem>,
+        removedComponentNames: Set<String>,
+        isUpdateExisting: Boolean,
+    ): AiIconsPreviewRegenerationResult = when (
         val generationResult = generateAiIconsUseCase(
             name = name,
             stylePrompt = stylePrompt,
@@ -41,6 +56,7 @@ class RegenerateAiIconsPreviewUseCase @Inject constructor(
             previewSessionId = previewSessionId,
             excludedComponentNames = emptySet(),
             skipPublishedExisting = isUpdateExisting,
+            priorPreviewItems = previewItems,
             onProgress = {},
         )
     ) {

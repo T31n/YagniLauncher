@@ -19,6 +19,7 @@ package com.eblan.launcher.data.network
 
 import android.content.Context
 import com.eblan.launcher.data.network.aiicons.AiIconsDataSource
+import com.eblan.launcher.data.network.aiicons.AiIconsHttpClient
 import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
 import com.eblan.launcher.data.network.aiicons.isDecodableAndroidIconImage
 import com.eblan.launcher.data.network.aiorganizer.AiOrganizerDataSource
@@ -76,5 +77,8 @@ internal object NetworkModule {
         okHttpClient = okHttpClient,
         ioDispatcher = ioDispatcher,
         imageValidator = ::isDecodableAndroidIconImage,
+        generateCallTimeoutMillis = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
+        downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
+        testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
     )
 }

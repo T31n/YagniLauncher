@@ -273,7 +273,7 @@ private fun PreviewFolderGridItem(
             }
 
             is GridItemData.ShortcutConfig -> {
-                val iconPath = getGridItemIconPath(data)
+                val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
 
                 AsyncImage(
                     model = Builder(context)
@@ -287,7 +287,7 @@ private fun PreviewFolderGridItem(
             is GridItemData.ShortcutInfo -> {
                 AsyncImage(
                     model = Builder(context)
-                        .data(getGridItemIconPath(data))
+                        .data(getGridItemIconPath(data = data, iconPackFilePath = null))
                         .addLastModifiedToFileCacheKey(true).build(),
                     contentDescription = null,
                     modifier = commonModifier,

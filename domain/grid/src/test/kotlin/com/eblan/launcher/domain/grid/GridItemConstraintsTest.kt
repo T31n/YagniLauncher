@@ -39,6 +39,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns true when grid item is within bounds`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -57,6 +59,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns true when grid item exactly reaches right boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 3,
                 startRow = 0,
                 columnSpan = 2,
@@ -75,6 +79,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns true when grid item exactly reaches bottom boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 2,
                 columnSpan = 1,
@@ -93,6 +99,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when start column is negative`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = -1,
                 startRow = 0,
                 columnSpan = 1,
@@ -111,6 +119,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when start row is negative`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = -1,
                 columnSpan = 1,
@@ -129,6 +139,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when column span exceeds right boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 4,
                 startRow = 0,
                 columnSpan = 2,
@@ -147,6 +159,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when row span exceeds bottom boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 3,
                 columnSpan = 1,
@@ -165,6 +179,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when grid item starts at column boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 5,
                 startRow = 0,
                 columnSpan = 1,
@@ -186,6 +202,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns true when rectangles overlap`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -193,6 +211,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 2,
                 startRow = 2,
                 columnSpan = 2,
@@ -210,6 +230,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when rectangles are separated horizontally`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -217,6 +239,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 0,
                 columnSpan = 1,
@@ -234,6 +258,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when rectangles are separated vertically`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -241,6 +267,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 1,
                 columnSpan = 1,
@@ -258,6 +286,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns false when rectangles only touch at a corner`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -265,6 +295,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 1,
@@ -282,6 +314,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns true when moving rectangle is completely inside other rectangle`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 1,
@@ -289,6 +323,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -306,6 +342,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns true when other rectangle is completely inside moving rectangle`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -313,6 +351,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 1,
@@ -330,6 +370,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns same result regardless of rectangle order`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -337,6 +379,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 2,
                 startRow = 2,
                 columnSpan = 2,
@@ -364,6 +408,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns right when x is in first third of grid item`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -384,6 +430,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns center when x is in middle third of grid item`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -404,6 +452,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns left when x is in last third of grid item`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -424,6 +474,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns center when x is exactly at first third boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -444,6 +496,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns left when x is exactly at second third boundary`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 3,
@@ -464,6 +518,8 @@ class GridItemConstraintsTest {
         @Test
         fun `accounts for grid item starting column`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 2,
                 startRow = 0,
                 columnSpan = 2,
@@ -488,6 +544,7 @@ class GridItemConstraintsTest {
         fun `returns grid item when coordinates are inside its span`() {
             val gridItem = getGridItem(
                 id = "target",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -512,6 +569,7 @@ class GridItemConstraintsTest {
         fun `returns null when coordinates are outside grid item span`() {
             val gridItem = getGridItem(
                 id = "target",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -536,6 +594,7 @@ class GridItemConstraintsTest {
         fun `returns null when coordinates are inside item with same id`() {
             val gridItem = getGridItem(
                 id = "target",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -560,6 +619,7 @@ class GridItemConstraintsTest {
         fun `returns item when coordinates are inside second column of its span`() {
             val gridItem = getGridItem(
                 id = "target",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 2,
@@ -584,6 +644,7 @@ class GridItemConstraintsTest {
         fun `returns item when coordinates are inside second row of its span`() {
             val gridItem = getGridItem(
                 id = "target",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 1,
@@ -608,6 +669,7 @@ class GridItemConstraintsTest {
         fun `returns matching item when multiple grid items exist`() {
             val firstItem = getGridItem(
                 id = "first",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -616,6 +678,7 @@ class GridItemConstraintsTest {
 
             val secondItem = getGridItem(
                 id = "second",
+                page = 0,
                 startColumn = 2,
                 startRow = 1,
                 columnSpan = 2,
@@ -642,6 +705,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns right when moving item is left of other`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -649,6 +714,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 0,
                 columnSpan = 1,
@@ -667,6 +734,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns left when moving item is right of other`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 2,
                 startRow = 0,
                 columnSpan = 1,
@@ -674,6 +743,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 0,
                 columnSpan = 1,
@@ -692,6 +763,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns left when moving item is below other`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 1,
                 columnSpan = 1,
@@ -699,6 +772,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -717,6 +792,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns right when moving item is above other`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -724,6 +801,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 1,
                 columnSpan = 1,
@@ -742,6 +821,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns null when items have the same starting position`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 1,
@@ -749,6 +830,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 1,
                 columnSpan = 1,
@@ -766,6 +849,8 @@ class GridItemConstraintsTest {
         @Test
         fun `prioritizes horizontal direction when both column and row differ`() {
             val moving = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 1,
                 columnSpan = 1,
@@ -773,6 +858,8 @@ class GridItemConstraintsTest {
             )
 
             val other = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 1,
                 startRow = 0,
                 columnSpan = 1,
@@ -794,6 +881,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns first available region`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -823,6 +912,8 @@ class GridItemConstraintsTest {
         @Test
         fun `skips occupied region`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -831,6 +922,7 @@ class GridItemConstraintsTest {
 
             val occupiedItem = getGridItem(
                 id = "occupied",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -860,6 +952,8 @@ class GridItemConstraintsTest {
         @Test
         fun `searches columns from left to right before moving to next row`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -869,6 +963,7 @@ class GridItemConstraintsTest {
             val occupiedItems = listOf(
                 getGridItem(
                     id = "occupied-1",
+                    page = 0,
                     startColumn = 0,
                     startRow = 0,
                     columnSpan = 1,
@@ -876,6 +971,7 @@ class GridItemConstraintsTest {
                 ),
                 getGridItem(
                     id = "occupied-2",
+                    page = 0,
                     startColumn = 1,
                     startRow = 0,
                     columnSpan = 1,
@@ -906,6 +1002,8 @@ class GridItemConstraintsTest {
         @Test
         fun `moves to next row when current row has no available region`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -915,6 +1013,7 @@ class GridItemConstraintsTest {
             val occupiedItems = (0 until 5).map { column ->
                 getGridItem(
                     id = "occupied-$column",
+                    page = 0,
                     startColumn = column,
                     startRow = 0,
                     columnSpan = 1,
@@ -945,6 +1044,8 @@ class GridItemConstraintsTest {
         @Test
         fun `moves to next page when current page has no available region`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -991,6 +1092,8 @@ class GridItemConstraintsTest {
         @Test
         fun `returns null when all pages are full`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -1032,6 +1135,8 @@ class GridItemConstraintsTest {
         @Test
         fun `finds region large enough for multi-cell grid item`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 2,
@@ -1040,6 +1145,7 @@ class GridItemConstraintsTest {
 
             val occupiedItem = getGridItem(
                 id = "occupied",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -1069,6 +1175,8 @@ class GridItemConstraintsTest {
         @Test
         fun `ignores grid items on other pages`() {
             val gridItem = getGridItem(
+                id = "Test",
+                page = 0,
                 startColumn = 0,
                 startRow = 0,
                 columnSpan = 1,
@@ -1207,8 +1315,8 @@ class GridItemConstraintsTest {
     }
 
     private fun getGridItem(
-        id: String = "Test",
-        page: Int = 0,
+        id: String,
+        page: Int,
         startColumn: Int,
         startRow: Int,
         columnSpan: Int,

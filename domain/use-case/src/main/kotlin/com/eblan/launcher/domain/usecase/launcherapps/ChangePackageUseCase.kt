@@ -101,7 +101,10 @@ class ChangePackageUseCase @Inject constructor(
                         eblanIconPackInfoRepository.getEblanIconPackByPackageName(packageName) != null
                     )
             ) {
-                updateIconPacksUseCase(iconPackPackageName = packageName)
+                updateIconPacksUseCase(
+                    iconPackPackageName = packageName,
+                    onProgress = {},
+                )
             }
         }
     }

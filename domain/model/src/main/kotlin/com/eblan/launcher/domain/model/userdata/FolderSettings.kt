@@ -28,8 +28,8 @@ data class FolderSettings(
     val folderBorderColor: BackgroundColor,
     val customFolderBorderColor: Int,
     val borderWidth: Int,
-    val folderPreviewStyle: FolderPreviewStyle = FolderPreviewStyle.Grid,
-    val folderPreviewColumns: Int = 2,
-    val folderPreviewRows: Int = 2,
-    val folderPreviewItemCount: Int = 3,
+    val folderPreviewStyle: FolderPreviewStyle,
+    val folderPreviewColumns: Int,
+    val folderPreviewRows: Int,
+    val folderPreviewItemCount: Int,
 )

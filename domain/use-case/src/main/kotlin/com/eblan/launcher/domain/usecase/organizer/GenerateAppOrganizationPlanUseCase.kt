@@ -58,7 +58,7 @@ class GenerateAppOrganizationPlanUseCase @Inject constructor(
         prompt: String,
         onlyUnorganized: Boolean,
         reuseExistingGroups: Boolean,
-        onBatchProgress: (currentBatch: Int, totalBatches: Int) -> Unit = { _, _ -> },
+        onBatchProgress: (currentBatch: Int, totalBatches: Int) -> Unit,
     ): GenerateOrganizationPlanResult = withContext(defaultDispatcher) {
         require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }
         require(baseUrl == baseUrl.trim()) {

@@ -18,8 +18,8 @@
 package com.eblan.launcher.domain.model.userdata
 
 data class AiOrganizerSettings(
-    val baseUrl: String = "",
-    val model: String = "",
-    val apiKey: String = "",
-    val customSystemPrompt: String = "",
+    val baseUrl: String,
+    val model: String,
+    val apiKey: String,
+    val customSystemPrompt: String,
 )

@@ -40,6 +40,6 @@ interface AndroidAppWidgetManagerWrapper {
 
     suspend fun loadPreviewImageByteArray(
         appWidgetProviderInfo: AppWidgetProviderInfo,
-        density: Int = 0,
+        density: Int,
     ): ByteArray?
 }

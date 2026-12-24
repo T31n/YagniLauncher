@@ -18,6 +18,7 @@
 package com.eblan.launcher.feature.home.screen.resize
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import com.eblan.launcher.domain.model.grid.GridItem
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
@@ -86,6 +87,7 @@ internal fun ResizeOverlay(
         // Background Color
         backgroundColor = currentGridItemBackgroundColor,
         customBackgroundColor = currentGridItemCustomBackgroundColor,
+        defaultColor = Color.Unspecified,
     )
 
     when (val data = gridItem.data) {

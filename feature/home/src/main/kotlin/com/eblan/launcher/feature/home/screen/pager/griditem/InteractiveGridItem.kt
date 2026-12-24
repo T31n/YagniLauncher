@@ -151,6 +151,7 @@ internal fun InteractiveGridItem(
         // Background Color
         backgroundColor = currentGridItemSettings.backgroundColor,
         customBackgroundColor = currentGridItemSettings.customBackgroundColor,
+        defaultColor = Color.Unspecified,
     )
 
     val hasInteraction = isSelected && isVisibleOverlay

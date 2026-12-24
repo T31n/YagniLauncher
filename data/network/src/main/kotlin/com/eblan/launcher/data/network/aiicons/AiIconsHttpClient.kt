@@ -46,9 +46,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal class AiIconsHttpClient(
     private val okHttpClient: OkHttpClient,
-    private val generateCallTimeoutMillis: Long = DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
-    val downloadCallTimeoutMillis: Long = DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
-    private val testCallTimeoutMillis: Long = DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+    private val generateCallTimeoutMillis: Long,
+    val downloadCallTimeoutMillis: Long,
+    private val testCallTimeoutMillis: Long,
 ) {
     fun buildBearerPostRequest(
         endpointUrl: String,
@@ -73,7 +73,7 @@ internal class AiIconsHttpClient(
     fun buildBearerGetRequest(
         endpointUrl: String,
         apiKey: String,
-        acceptHeader: String = JSON_MEDIA_TYPE,
+        acceptHeader: String,
     ): Request? = try {
         Request.Builder()
             .url(endpointUrl)
@@ -114,7 +114,7 @@ internal class AiIconsHttpClient(
         endpointUrl: String,
         headerName: String,
         headerValue: String,
-        acceptHeader: String = JSON_MEDIA_TYPE,
+        acceptHeader: String,
     ): Request? = try {
         Request.Builder()
             .url(endpointUrl)
@@ -132,7 +132,7 @@ internal class AiIconsHttpClient(
 
     suspend fun executeGenerateRequest(
         request: Request,
-        restrictRedirectsToSameOrigin: Boolean = false,
+        restrictRedirectsToSameOrigin: Boolean,
     ): HttpExecutionResult = executeRequest(
         request = request,
         connectTimeoutSeconds = GENERATE_CONNECT_TIMEOUT_SECONDS,
@@ -145,7 +145,7 @@ internal class AiIconsHttpClient(
 
     suspend fun executeTestRequest(
         request: Request,
-        restrictRedirectsToSameOrigin: Boolean = false,
+        restrictRedirectsToSameOrigin: Boolean,
     ): HttpExecutionResult = executeRequest(
         request = request,
         connectTimeoutSeconds = TEST_CONNECT_TIMEOUT_SECONDS,
@@ -158,7 +158,7 @@ internal class AiIconsHttpClient(
 
     fun createGenerationDeadlineNanos(): Long = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(generateCallTimeoutMillis)
 
-    fun createDownloadDeadlineNanos(generationDeadlineNanos: Long? = null): Long {
+    fun createDownloadDeadlineNanos(generationDeadlineNanos: Long?): Long {
         val downloadDeadlineNanos =
             System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(downloadCallTimeoutMillis)
         return if (generationDeadlineNanos != null &&
@@ -177,7 +177,7 @@ internal class AiIconsHttpClient(
 
     suspend fun executeDownloadRequest(
         request: Request,
-        callTimeoutMillis: Long = downloadCallTimeoutMillis,
+        callTimeoutMillis: Long,
     ): HttpExecutionResult = executeRequest(
         request = request,
         connectTimeoutSeconds = DOWNLOAD_CONNECT_TIMEOUT_SECONDS,
@@ -185,6 +185,7 @@ internal class AiIconsHttpClient(
         writeTimeoutSeconds = TEST_WRITE_TIMEOUT_SECONDS,
         callTimeoutMillis = minOf(downloadCallTimeoutMillis, callTimeoutMillis).coerceAtLeast(1L),
         maxResponseBytes = ImageSerializer.MAX_IMAGE_BYTES,
+        restrictRedirectsToSameOrigin = false,
     )
 
     private suspend fun executeRequest(
@@ -194,7 +195,7 @@ internal class AiIconsHttpClient(
         writeTimeoutSeconds: Long,
         callTimeoutMillis: Long,
         maxResponseBytes: Int,
-        restrictRedirectsToSameOrigin: Boolean = false,
+        restrictRedirectsToSameOrigin: Boolean,
     ): HttpExecutionResult = withTimeoutOrNull(callTimeoutMillis.milliseconds) {
         suspendCancellableCoroutine { continuation ->
             val client = okHttpClient.newBuilder()

@@ -144,6 +144,7 @@ class AddPackageUseCase @Inject constructor(
                 fileManager = fileManager,
                 iconPackManager = iconPackManager,
                 iconKeyGenerator = iconKeyGenerator,
+                onProgress = {},
             )
         }
     }

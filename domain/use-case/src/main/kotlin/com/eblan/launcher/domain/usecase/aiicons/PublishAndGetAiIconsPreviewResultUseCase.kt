@@ -25,7 +25,14 @@ import javax.inject.Inject
 class PublishAndGetAiIconsPreviewResultUseCase @Inject constructor(
     private val publishAiIconsPreviewUseCase: PublishAiIconsPreviewUseCase,
 ) {
-    suspend operator fun invoke(name: String, stylePrompt: String, previewSessionId: String, previewItems: List<AiIconsPreviewItem>, removedComponentNames: Set<String>, allowExisting: Boolean): AiIconsPreviewPublishResult {
+    suspend operator fun invoke(
+        name: String,
+        stylePrompt: String,
+        previewSessionId: String,
+        previewItems: List<AiIconsPreviewItem>,
+        removedComponentNames: Set<String>,
+        allowExisting: Boolean,
+    ): AiIconsPreviewPublishResult {
         val publishedItems = publishAiIconsPreviewUseCase(
             name = name,
             stylePrompt = stylePrompt,

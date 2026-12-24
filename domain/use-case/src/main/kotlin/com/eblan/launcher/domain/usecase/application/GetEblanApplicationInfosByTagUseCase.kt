@@ -131,6 +131,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
         val eblanApplicationInfosByEblanUser = groupApplicationsByUser(
             eblanApplicationInfos = eblanApplicationInfos,
             folderEblanApplicationInfos = folderEblanApplicationInfos,
+            hideLockedPrivateEntryPoint = false,
         )
 
         val privateEblanUser = eblanApplicationInfosByEblanUser.keys.firstOrNull { currentEblanUser ->
@@ -213,7 +214,7 @@ class GetEblanApplicationInfosByTagUseCase @Inject constructor(
     private suspend fun groupApplicationsByUser(
         eblanApplicationInfos: List<EblanApplicationInfo>,
         folderEblanApplicationInfos: List<FolderEblanApplicationInfo>,
-        hideLockedPrivateEntryPoint: Boolean = false,
+        hideLockedPrivateEntryPoint: Boolean,
     ): Map<EblanUser, List<EblanApplicationInfo>> {
         val eblanUsersBySerialNumber = mutableMapOf<Long, EblanUser>()
         val eblanUserComparator = compareBy<EblanUser> { currentEblanUser ->

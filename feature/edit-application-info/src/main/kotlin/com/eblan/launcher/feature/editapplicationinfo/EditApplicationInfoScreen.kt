@@ -721,6 +721,7 @@ private fun AddTagDialog(
                             EblanApplicationInfoTag(
                                 name = trimmedValue,
                                 index = maxIndex + 1,
+                                id = 0L,
                             ),
                         )
 

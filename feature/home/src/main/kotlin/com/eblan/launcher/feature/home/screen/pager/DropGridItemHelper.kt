@@ -897,6 +897,7 @@ private suspend fun handleNewGridItemSource(
             context = context,
             // Result
             moveGridItemResult = currentMoveGridItemResult,
+            showToast = true,
             // Callbacks
             onResetGridAfterDeleteGridItem = onResetGridAfterDeleteGridItem,
             onUpdateIsDragging = onUpdateIsDragging,
@@ -1007,6 +1008,7 @@ private fun handleNewFolderGridItemSource(
             context = context,
             // Result
             moveGridItemResult = currentMoveGridItemResult,
+            showToast = true,
             // Callbacks
             onResetGridAfterDeleteGridItem = onResetGridAfterDeleteGridItem,
             onUpdateIsDragging = onUpdateIsDragging,
@@ -1078,6 +1080,7 @@ private fun handlePinGridItemSource(
             context = context,
             // Result
             moveGridItemResult = currentMoveGridItemResult,
+            showToast = true,
             // Callbacks
             onResetGridAfterDeleteGridItem = onResetGridAfterDeleteGridItem,
             onUpdateIsDragging = onUpdateIsDragging,
@@ -1146,7 +1149,7 @@ private fun cancelAndDeleteGridItem(
     context: Context,
     // Result
     moveGridItemResult: MoveGridItemResult,
-    showToast: Boolean = true,
+    showToast: Boolean,
     // Callbacks
     onResetGridAfterDeleteGridItem: (GridItem) -> Unit,
     onUpdateIsDragging: (Boolean) -> Unit,

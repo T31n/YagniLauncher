@@ -31,10 +31,10 @@ internal class DefaultAiIconsDataSource(
     private val promptTemplate: String,
     okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher,
-    generateCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
-    downloadCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
-    private val testCallTimeoutMillis: Long = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
-    imageValidator: (ByteArray) -> Boolean = AiIconsImageResolver::hasSupportedRasterImageSignature,
+    generateCallTimeoutMillis: Long,
+    downloadCallTimeoutMillis: Long,
+    private val testCallTimeoutMillis: Long,
+    imageValidator: (ByteArray) -> Boolean,
 ) : AiIconsDataSource {
     private val httpClient = AiIconsHttpClient(
         okHttpClient = okHttpClient,

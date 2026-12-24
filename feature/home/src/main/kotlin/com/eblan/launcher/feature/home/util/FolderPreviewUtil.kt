@@ -24,10 +24,10 @@ internal data class FolderPreviewSlot(
     val y: Float,
     val width: Float,
     val height: Float,
-    val alpha: Float = 1f,
-    val rotationZ: Float = 0f,
-    val zIndex: Float = 0f,
-    val visibleInClosedPreview: Boolean = true,
+    val alpha: Float,
+    val rotationZ: Float,
+    val zIndex: Float,
+    val visibleInClosedPreview: Boolean,
 )
 
 internal fun isVisibleInClosedFolderPreview(
@@ -89,6 +89,8 @@ internal fun calculateFolderPreviewSlot(
                 width = cellSize,
                 height = cellSize,
                 alpha = if (isVisible) 1f else 0f,
+                rotationZ = 0f,
+                zIndex = 0f,
                 visibleInClosedPreview = isVisible,
             )
         }
@@ -103,6 +105,9 @@ internal fun calculateFolderPreviewSlot(
                 y = offsetY + row * cellSize,
                 width = cellSize,
                 height = cellSize,
+                alpha = 1f,
+                rotationZ = 0f,
+                zIndex = 0f,
                 visibleInClosedPreview = true,
             )
         }
@@ -119,6 +124,7 @@ internal fun calculateFolderPreviewSlot(
                 width = size,
                 height = size,
                 alpha = if (isFirst) 1f else 0f,
+                rotationZ = 0f,
                 zIndex = if (isFirst) 1f else 0f,
                 visibleInClosedPreview = isFirst,
             )
@@ -139,6 +145,7 @@ internal fun calculateFolderPreviewSlot(
                     width = minDim,
                     height = minDim,
                     alpha = if (isFirst) 1f else 0f,
+                    rotationZ = 0f,
                     zIndex = if (isFirst) 1f else 0f,
                     visibleInClosedPreview = isFirst,
                 )
@@ -156,6 +163,7 @@ internal fun calculateFolderPreviewSlot(
                         width = itemSize,
                         height = itemSize,
                         alpha = 1f - step * 0.15f,
+                        rotationZ = 0f,
                         zIndex = (visibleCount - index).toFloat(),
                         visibleInClosedPreview = true,
                     )
@@ -166,6 +174,7 @@ internal fun calculateFolderPreviewSlot(
                         width = itemSize,
                         height = itemSize,
                         alpha = 0f,
+                        rotationZ = 0f,
                         zIndex = 0f,
                         visibleInClosedPreview = false,
                     )
@@ -188,6 +197,7 @@ internal fun calculateFolderPreviewSlot(
                     width = minDim,
                     height = minDim,
                     alpha = if (isFirst) 1f else 0f,
+                    rotationZ = 0f,
                     zIndex = if (isFirst) 1f else 0f,
                     visibleInClosedPreview = isFirst,
                 )

@@ -48,8 +48,8 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
         stylePrompt: String,
         previewSessionId: String,
         generatedItems: List<AiIconsGeneratedItem>,
-        removedComponentNames: Set<String> = emptySet(),
-        allowExisting: Boolean = false,
+        removedComponentNames: Set<String>,
+        allowExisting: Boolean,
     ): List<AiIconsGeneratedItem>? {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
         require(stylePrompt.isNotBlank()) { "stylePrompt must not be blank" }

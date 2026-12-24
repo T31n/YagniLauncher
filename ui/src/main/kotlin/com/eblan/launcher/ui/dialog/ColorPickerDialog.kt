@@ -129,10 +129,10 @@ fun ColorPickerDialog(
     val focusManager = LocalFocusManager.current
 
     fun syncHexFromHsv(
-        currentHue: Float = hue,
-        currentSaturation: Float = saturation,
-        currentValue: Float = value,
-        currentAlpha: Float = alpha,
+        currentHue: Float,
+        currentSaturation: Float,
+        currentValue: Float,
+        currentAlpha: Float,
     ) {
         val updatedArgb = Color.hsv(currentHue, currentSaturation, currentValue)
             .copy(alpha = if (showAlphaSlider) currentAlpha else 1f)
@@ -200,19 +200,31 @@ fun ColorPickerDialog(
                     saturation = currentSaturation
                     value = currentValue
                     syncHexFromHsv(
+                        currentHue = hue,
                         currentSaturation = currentSaturation,
                         currentValue = currentValue,
+                        currentAlpha = alpha,
                     )
                 },
                 onHueSelected = { currentHue ->
                     focusManager.clearFocus()
                     hue = currentHue
-                    syncHexFromHsv(currentHue = currentHue)
+                    syncHexFromHsv(
+                        currentHue = currentHue,
+                        currentSaturation = saturation,
+                        currentValue = value,
+                        currentAlpha = alpha,
+                    )
                 },
                 onAlphaSelected = { currentAlpha ->
                     focusManager.clearFocus()
                     alpha = currentAlpha
-                    syncHexFromHsv(currentAlpha = currentAlpha)
+                    syncHexFromHsv(
+                        currentHue = hue,
+                        currentSaturation = saturation,
+                        currentValue = value,
+                        currentAlpha = currentAlpha,
+                    )
                 },
             )
 

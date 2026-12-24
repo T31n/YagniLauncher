@@ -24,7 +24,12 @@ import javax.inject.Inject
 class RemoveAiIconsPreviewUseCase @Inject constructor(
     private val deleteAiIconsPreviewItemUseCase: DeleteAiIconsPreviewItemUseCase,
 ) {
-    suspend operator fun invoke(previewSessionId: String, componentName: String, previewItems: List<AiIconsPreviewItem>, removedComponentNames: Set<String>): AiIconsPreviewRemovalResult {
+    suspend operator fun invoke(
+        previewSessionId: String,
+        componentName: String,
+        previewItems: List<AiIconsPreviewItem>,
+        removedComponentNames: Set<String>,
+    ): AiIconsPreviewRemovalResult {
         val deleted = deleteAiIconsPreviewItemUseCase(
             previewSessionId = previewSessionId,
             componentName = componentName,

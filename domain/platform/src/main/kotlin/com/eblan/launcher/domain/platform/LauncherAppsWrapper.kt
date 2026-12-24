@@ -41,7 +41,7 @@ interface LauncherAppsWrapper {
         customSeedColor: Int,
         iconShape: IconShape,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): List<LauncherAppsActivityInfo>
 
     suspend fun getFastActivityList(): List<FastLauncherAppsActivityInfo>
@@ -54,7 +54,7 @@ interface LauncherAppsWrapper {
         customSeedColor: Int,
         iconShape: IconShape,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): List<LauncherAppsActivityInfo>
 
     suspend fun getFastActivityList(

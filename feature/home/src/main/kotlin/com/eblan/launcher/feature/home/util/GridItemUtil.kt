@@ -21,7 +21,7 @@ import com.eblan.launcher.domain.model.grid.GridItemData
 
 internal fun getGridItemIconPath(
     data: GridItemData,
-    iconPackFilePath: String? = null,
+    iconPackFilePath: String?,
 ): String? = when (data) {
     is GridItemData.ApplicationInfo -> getIconPath(
         iconPackFilePath = iconPackFilePath,

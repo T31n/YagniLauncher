@@ -20,7 +20,7 @@ package com.eblan.launcher.domain.platform
 interface ImageSerializer {
     suspend fun createNormalizedIconByteArray(
         byteArray: ByteArray,
-        sizePx: Int = DEFAULT_ICON_SIZE_PX,
+        sizePx: Int,
     ): ByteArray?
 
     companion object {

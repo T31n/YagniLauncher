@@ -20,6 +20,7 @@ package com.eblan.launcher.feature.home.screen.editpage.griditem
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import coil3.compose.AsyncImage
 import com.eblan.launcher.domain.model.folder.FolderPopup
 import com.eblan.launcher.domain.model.grid.GridItem
@@ -74,6 +75,7 @@ internal fun PageGridItem(
         // Background Color
         backgroundColor = currentGridItemSettings.backgroundColor,
         customBackgroundColor = currentGridItemSettings.customBackgroundColor,
+        defaultColor = Color.Unspecified,
     )
 
     val horizontalAlignment =

@@ -36,6 +36,6 @@ interface IconPackManager {
         customSeedColor: Int,
         iconShape: IconShape,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): String?
 }

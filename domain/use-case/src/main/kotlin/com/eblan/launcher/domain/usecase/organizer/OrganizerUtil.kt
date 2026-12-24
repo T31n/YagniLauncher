@@ -120,6 +120,8 @@ private fun buildTagPlan(
             id = Uuid.random().toHexString(),
             name = eblanApplicationInfoTag?.name ?: groupName,
             existingTagId = eblanApplicationInfoTag?.id,
+            existingFolderId = null,
+            isEnabled = true,
             apps = eblanApplicationInfos,
         )
     }
@@ -173,6 +175,8 @@ private fun buildFolderPlan(
             id = Uuid.random().toHexString(),
             name = folderEblanApplicationInfo?.label ?: groupName,
             existingFolderId = folderEblanApplicationInfo?.id,
+            existingTagId = null,
+            isEnabled = true,
             apps = eblanApplicationInfos,
         )
     }

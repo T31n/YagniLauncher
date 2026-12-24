@@ -107,6 +107,10 @@ class DefaultAiIconsDataSourceTest {
             promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
             okHttpClient = OkHttpClient(),
             ioDispatcher = Dispatchers.IO,
+            generateCallTimeoutMillis = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
+            downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
+            testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+            imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
         )
     }
 
@@ -821,6 +825,7 @@ class DefaultAiIconsDataSourceTest {
                 generateCallTimeoutMillis = 250L,
                 downloadCallTimeoutMillis = 250L,
                 testCallTimeoutMillis = 250L,
+                imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
             )
             val slowBaseUrl = "http://127.0.0.1:${slowServer.address.port}/v1"
 
@@ -907,6 +912,9 @@ class DefaultAiIconsDataSourceTest {
                 okHttpClient = observableClient,
                 ioDispatcher = Dispatchers.IO,
                 generateCallTimeoutMillis = 10_000L,
+                downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
+                testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+                imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
             )
             val stallBaseUrl = "http://127.0.0.1:${stallServer.address.port}/v1"
 
@@ -1379,6 +1387,8 @@ class DefaultAiIconsDataSourceTest {
                 ioDispatcher = Dispatchers.IO,
                 generateCallTimeoutMillis = 5_000L,
                 downloadCallTimeoutMillis = 250L,
+                testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+                imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
             )
 
             val quickFallbackResult = boundedDataSource.generateIcon(
@@ -1419,6 +1429,8 @@ class DefaultAiIconsDataSourceTest {
                 ioDispatcher = Dispatchers.IO,
                 generateCallTimeoutMillis = 250L,
                 downloadCallTimeoutMillis = 5_000L,
+                testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+                imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
             )
             val startNanos = System.nanoTime()
             val generationCappedResult = generationCappedDataSource.generateIcon(
@@ -1551,6 +1563,9 @@ class DefaultAiIconsDataSourceTest {
             promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
             okHttpClient = OkHttpClient(),
             ioDispatcher = Dispatchers.IO,
+            generateCallTimeoutMillis = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
+            downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
+            testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
             imageValidator = { bytes -> !bytes.contentEquals(rejectedPngBytes) },
         )
 
@@ -1655,7 +1670,10 @@ class DefaultAiIconsDataSourceTest {
                 promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
                 okHttpClient = blockingTimeoutClient,
                 ioDispatcher = Dispatchers.IO,
+                generateCallTimeoutMillis = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
+                downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
                 testCallTimeoutMillis = 200L,
+                imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
             )
 
             val timeoutStartNanos = System.nanoTime()
@@ -1676,7 +1694,10 @@ class DefaultAiIconsDataSourceTest {
                 promptTemplate = "Redesign icon for \"%1\$s\" in style: %2\$s.",
                 okHttpClient = blockingCancelClient,
                 ioDispatcher = Dispatchers.IO,
+                generateCallTimeoutMillis = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
+                downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
                 testCallTimeoutMillis = 10_000L,
+                imageValidator = AiIconsImageResolver::hasSupportedRasterImageSignature,
             )
 
             var completedWithResult = false
@@ -1741,7 +1762,12 @@ class DefaultAiIconsDataSourceTest {
     @Test
     fun `resolveFirstValidCandidate honors coroutine cancellation before next candidate and before returning success`() = runTest {
         val encodedPng = Base64.getEncoder().encodeToString(samplePngBytes)
-        val httpClient = AiIconsHttpClient(okHttpClient = OkHttpClient())
+        val httpClient = AiIconsHttpClient(
+            okHttpClient = OkHttpClient(),
+            generateCallTimeoutMillis = AiIconsHttpClient.DEFAULT_GENERATE_CALL_TIMEOUT_MILLIS,
+            downloadCallTimeoutMillis = AiIconsHttpClient.DEFAULT_DOWNLOAD_CALL_TIMEOUT_MILLIS,
+            testCallTimeoutMillis = AiIconsHttpClient.DEFAULT_TEST_CALL_TIMEOUT_MILLIS,
+        )
 
         var failedLoopValidations = 0
         var failedLoopJob: Job? = null
@@ -1757,9 +1783,10 @@ class DefaultAiIconsDataSourceTest {
         failedLoopJob = launch {
             failedLoopResult = cancelOnFailureResolver.resolveFirstValidCandidate(
                 candidates = listOf(
-                    ImageCandidate.RawBase64(encodedPng),
-                    ImageCandidate.RawBase64(encodedPng),
+                    ImageCandidate.RawBase64(base64 = encodedPng, mimeType = null),
+                    ImageCandidate.RawBase64(base64 = encodedPng, mimeType = null),
                 ),
+                downloadDeadlineNanos = httpClient.createDownloadDeadlineNanos(generationDeadlineNanos = null),
             )
         }
         failedLoopJob.join()
@@ -1780,7 +1807,8 @@ class DefaultAiIconsDataSourceTest {
         successLoopJob = launch {
             try {
                 successLoopResult = cancelOnSuccessResolver.resolveFirstValidCandidate(
-                    candidates = listOf(ImageCandidate.RawBase64(encodedPng)),
+                    candidates = listOf(ImageCandidate.RawBase64(base64 = encodedPng, mimeType = null)),
+                    downloadDeadlineNanos = httpClient.createDownloadDeadlineNanos(generationDeadlineNanos = null),
                 )
             } catch (e: CancellationException) {
                 sawCancellation = true

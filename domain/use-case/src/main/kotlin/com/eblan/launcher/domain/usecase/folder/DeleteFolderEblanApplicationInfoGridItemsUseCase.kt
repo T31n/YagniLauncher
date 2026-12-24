@@ -62,6 +62,7 @@ class DeleteFolderEblanApplicationInfoGridItemsUseCase @Inject constructor(
             collectDescendantItems(
                 folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
                 folderId = folderId,
+                visitedFolderIds = mutableSetOf(),
             ).forEach { currentFolderEblanApplicationInfoGridItem ->
                 when (val currentFolderEblanApplicationInfoGridItemData = currentFolderEblanApplicationInfoGridItem.data) {
                     is FolderEblanApplicationInfoGridItemData.ApplicationInfo -> {
@@ -101,7 +102,7 @@ class DeleteFolderEblanApplicationInfoGridItemsUseCase @Inject constructor(
     private fun collectDescendantItems(
         folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
         folderId: String,
-        visitedFolderIds: MutableSet<String> = mutableSetOf(),
+        visitedFolderIds: MutableSet<String>,
     ): List<FolderEblanApplicationInfoGridItem> = buildList {
         if (!visitedFolderIds.add(folderId)) return@buildList
 

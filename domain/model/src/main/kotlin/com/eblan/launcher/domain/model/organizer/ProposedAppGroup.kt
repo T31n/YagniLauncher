@@ -22,8 +22,8 @@ import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 data class ProposedAppGroup(
     val id: String,
     val name: String,
-    val existingTagId: Long? = null,
-    val existingFolderId: String? = null,
+    val existingTagId: Long?,
+    val existingFolderId: String?,
     val apps: List<EblanApplicationInfo>,
-    val isEnabled: Boolean = true,
+    val isEnabled: Boolean,
 )

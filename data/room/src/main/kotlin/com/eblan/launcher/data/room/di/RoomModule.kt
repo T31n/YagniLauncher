@@ -42,7 +42,10 @@ internal object RoomModule {
     @Provides
     fun eblanLauncherDatabase(
         @ApplicationContext context: Context,
-    ): EblanDatabase = EblanDatabase.create(context)
+    ): EblanDatabase = EblanDatabase.create(
+        context = context,
+        name = EblanDatabase.DATABASE_NAME,
+    )
 
     @Singleton
     @Provides

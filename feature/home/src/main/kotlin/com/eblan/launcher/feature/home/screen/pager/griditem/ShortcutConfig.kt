@@ -124,7 +124,7 @@ internal fun InteractiveShortcutConfigGridItem(
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
     val currentOnRecordAppLaunch by rememberUpdatedState(onRecordAppLaunch)
 
-    val iconPath = getGridItemIconPath(data = data)
+    val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
     val iconImageRequest = remember(
         key1 = context,
         key2 = iconPath,

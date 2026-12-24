@@ -41,5 +41,5 @@ data class EblanShortcutInfoEntity(
     val lastChangedTimestamp: Long,
     val activityComponentName: String?,
     @ColumnInfo(defaultValue = "0")
-    val rank: Int = 0,
+    val rank: Int,
 )

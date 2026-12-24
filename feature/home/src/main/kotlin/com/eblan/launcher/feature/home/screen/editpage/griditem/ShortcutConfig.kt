@@ -65,7 +65,7 @@ internal fun ShortcutConfigGridItem(
 ) {
     val context = LocalContext.current
 
-    val iconPath = getGridItemIconPath(data)
+    val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
     val label = getGridItemLabel(data).toString()
 
     val itemModifier = modifier

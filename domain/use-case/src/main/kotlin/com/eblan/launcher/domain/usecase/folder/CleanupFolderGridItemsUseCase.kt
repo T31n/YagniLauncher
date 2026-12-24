@@ -47,6 +47,9 @@ class CleanupFolderGridItemsUseCase @Inject constructor(
                     .groupBy { currentGridItem -> currentGridItem.data.folderIdOrNull() }
                     .mapValues { (_, currentGridItems) -> currentGridItems.toMutableList() }
                     .toMutableMap(),
+                gridItemsToUpsertById = mutableMapOf(),
+                gridItemsToDeleteById = mutableMapOf(),
+                visitedFolderGridItemIds = mutableSetOf(),
             )
 
             gridItems
@@ -152,8 +155,8 @@ class CleanupFolderGridItemsUseCase @Inject constructor(
 
     private data class FolderGridItemCleanupState(
         val gridItemsByFolderId: MutableMap<String?, MutableList<GridItem>>,
-        val gridItemsToUpsertById: MutableMap<String, GridItem> = mutableMapOf(),
-        val gridItemsToDeleteById: MutableMap<String, GridItem> = mutableMapOf(),
-        val visitedFolderGridItemIds: MutableSet<String> = mutableSetOf(),
+        val gridItemsToUpsertById: MutableMap<String, GridItem>,
+        val gridItemsToDeleteById: MutableMap<String, GridItem>,
+        val visitedFolderGridItemIds: MutableSet<String>,
     )
 }

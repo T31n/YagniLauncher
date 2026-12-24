@@ -125,7 +125,7 @@ internal fun InteractiveShortcutInfoGridItem(
     val contentAlpha = if (hasShortcutHostPermission && data.isEnabled) 1f else 0.3f
     val alpha = visibilityAlpha * contentAlpha
 
-    val iconPath = getGridItemIconPath(data = data)
+    val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
     val iconImageRequest = remember(
         key1 = context,
         key2 = iconPath,

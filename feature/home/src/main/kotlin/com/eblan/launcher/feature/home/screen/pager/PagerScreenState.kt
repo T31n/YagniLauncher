@@ -953,7 +953,7 @@ internal class PagerScreenState(
             currentPage: Int,
             initialPage: Int,
             pageCount: Int,
-            center: Int = Int.MAX_VALUE / 2,
+            center: Int,
         ): Int {
             var diff = initialPage - Math.floorMod(currentPage - center, pageCount)
 
@@ -975,6 +975,7 @@ internal class PagerScreenState(
                         currentPage = gridHorizontalPagerState.currentPage,
                         initialPage = initialPage,
                         pageCount = pageCount,
+                        center = Int.MAX_VALUE / 2,
                     )
                 } else {
                     initialPage
@@ -989,6 +990,7 @@ internal class PagerScreenState(
                         currentPage = dockGridHorizontalPagerState.currentPage,
                         initialPage = dockInitialPage,
                         pageCount = dockPageCount,
+                        center = Int.MAX_VALUE / 2,
                     )
                 } else {
                     dockInitialPage
@@ -1073,6 +1075,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1109,6 +1112,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1149,6 +1153,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1189,6 +1194,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1233,6 +1239,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1428,6 +1435,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1464,6 +1472,7 @@ internal class PagerScreenState(
             intOffset = intOffset,
             intSize = intSize,
             newSharedElementKey = newSharedElementKey,
+            onWithoutOverlay = null,
         ) {
             onUpdateGridItemSource(GridItemSource.New)
 
@@ -1712,7 +1721,7 @@ internal class PagerScreenState(
         intOffset: IntOffset,
         intSize: IntSize,
         newSharedElementKey: SharedElementKey,
-        onWithoutOverlay: (() -> Unit)? = null,
+        onWithoutOverlay: (() -> Unit)?,
         onShowOverlay: () -> Unit,
     ): Boolean = when {
         lockMovement -> {

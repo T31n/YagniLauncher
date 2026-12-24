@@ -25,8 +25,8 @@ internal sealed interface AiOrganizerSettingsUiState {
 
     data class Success(
         val aiOrganizerSettings: AiOrganizerSettings,
-        val aiConnectionTestResult: AiConnectionTestResult? = null,
-        val isTestingConnection: Boolean = false,
-        val aiOrganizerUiState: AiOrganizerUiState = AiOrganizerUiState.Idle,
+        val aiConnectionTestResult: AiConnectionTestResult?,
+        val isTestingConnection: Boolean,
+        val aiOrganizerUiState: AiOrganizerUiState,
     ) : AiOrganizerSettingsUiState
 }

@@ -76,6 +76,8 @@ class UpdateGridItemsAfterMoveUseCase @Inject constructor(
                             val folderGridItems = getRecursiveFolderGridItems(
                                 folderPopupGridItems = folderPopupGridItems,
                                 folderId = conflictingGridItem.id,
+                                gridItem = null,
+                                visitedFolderIds = mutableSetOf(),
                             )
 
                             appendItemToFolder(

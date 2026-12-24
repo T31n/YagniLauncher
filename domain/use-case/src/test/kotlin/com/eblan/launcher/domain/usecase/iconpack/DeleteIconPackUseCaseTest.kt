@@ -383,7 +383,7 @@ class DeleteIconPackUseCaseTest {
 
     private class TestFileManager(
         private val rootDirectory: File,
-        private val failDeleteDirectory: Boolean = false,
+        private val failDeleteDirectory: Boolean,
     ) : FileManager {
         override suspend fun getFilesDirectory(name: String): File = File(rootDirectory, name).apply { if (!exists()) mkdirs() }
 

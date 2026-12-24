@@ -429,12 +429,12 @@ class MoveGridItemUseCaseTest {
     }
 
     private fun getApplicationInfoGridItem(
-        id: String = "app",
-        page: Int = 0,
-        startColumn: Int = 0,
-        startRow: Int = 0,
-        associate: Associate = Associate.Grid,
-        folderId: String? = null,
+        id: String,
+        page: Int,
+        startColumn: Int,
+        startRow: Int,
+        associate: Associate,
+        folderId: String?,
     ) = ApplicationInfoGridItem(
         id = id,
         page = page,

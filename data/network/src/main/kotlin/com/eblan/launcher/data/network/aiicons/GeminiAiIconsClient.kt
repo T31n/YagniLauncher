@@ -89,6 +89,7 @@ internal class GeminiAiIconsClient(
             endpointUrl = endpointUrl,
             headerName = GEMINI_API_KEY_HEADER,
             headerValue = apiKey,
+            acceptHeader = JSON_MEDIA_TYPE,
         ) ?: return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
 
         val httpResult = httpClient.executeTestRequest(

@@ -48,6 +48,8 @@ import com.eblan.launcher.domain.model.launcherapps.LauncherAppsShortcutInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutConfigActivityInfo
 import com.eblan.launcher.domain.model.launcherapps.ShortcutQuery
 import com.eblan.launcher.domain.model.launcherapps.ShortcutQueryFlag
+import com.eblan.launcher.domain.model.userdata.ColorSchemeContrastPreset
+import com.eblan.launcher.domain.model.userdata.ColorSchemePaletteStyle
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
 import com.eblan.launcher.domain.model.userdata.IconShape
@@ -407,6 +409,11 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
                     customSeedColor = 0,
                     iconShape = IconShape.None,
                     theme = Theme.System,
+                    colorSchemeSettings = ColorSchemeSettings(
+                        paletteStyle = ColorSchemePaletteStyle.TonalSpot,
+                        contrastPreset = ColorSchemeContrastPreset.Standard,
+                        amoledBlack = false,
+                    ),
                 )
             }
         } else {
@@ -690,7 +697,7 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         customSeedColor: Int,
         iconShape: IconShape,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): LauncherAppsActivityInfo {
         val serialNumber = androidUserManagerWrapper.getSerialNumberForUser(user)
 
@@ -821,7 +828,7 @@ internal class DefaultLauncherAppsWrapper @Inject constructor(
         iconShape: IconShape,
         serialNumber: Long,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): String? {
         if (drawable == null) return null
 

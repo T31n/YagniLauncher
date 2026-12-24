@@ -86,6 +86,7 @@ class ApplyTagOrganizationPlanUseCase @Inject constructor(
                         }
                         ?: eblanApplicationInfoTagRepository.insertEblanApplicationInfoTag(
                             EblanApplicationInfoTag(
+                                id = 0L,
                                 name = currentProposedAppGroup.name.trim(),
                                 index = nextTagIndex++,
                             ),

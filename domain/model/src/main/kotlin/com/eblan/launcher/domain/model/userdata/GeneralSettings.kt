@@ -22,5 +22,5 @@ data class GeneralSettings(
     val systemBarsTheme: Theme,
     val colorSource: ColorSource,
     val customSeedColor: Int,
-    val colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+    val colorSchemeSettings: ColorSchemeSettings,
 )

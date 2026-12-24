@@ -58,7 +58,7 @@ internal class ChatCompletionsAiIconsClient(
         ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
 
         val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
-        return when (val httpResult = httpClient.executeGenerateRequest(request)) {
+        return when (val httpResult = httpClient.executeGenerateRequest(request, restrictRedirectsToSameOrigin = false)) {
             is HttpExecutionResult.Failure -> AiIconNetworkResult.Failure(httpResult.message)
 
             is HttpExecutionResult.Success -> parseChatCompletionsResponse(
@@ -105,7 +105,7 @@ internal class ChatCompletionsAiIconsClient(
             requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
         ) ?: return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
 
-        return when (val httpResult = httpClient.executeTestRequest(request)) {
+        return when (val httpResult = httpClient.executeTestRequest(request, restrictRedirectsToSameOrigin = false)) {
             is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
 
             is HttpExecutionResult.Success -> {

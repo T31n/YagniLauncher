@@ -35,7 +35,7 @@ interface AndroidIconPackManager {
         customSeedColor: Int,
         iconShape: IconShape,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): Drawable?
 
     suspend fun loadIconByteArray(
@@ -46,6 +46,6 @@ interface AndroidIconPackManager {
         customSeedColor: Int,
         iconShape: IconShape,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): ByteArray?
 }

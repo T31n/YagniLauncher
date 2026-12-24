@@ -22,7 +22,7 @@ sealed interface AiIconsScope {
 
     data object AllApps : AiIconsScope
 
-    data class Sample(val count: Int = 3) : AiIconsScope
+    data class Sample(val count: Int) : AiIconsScope
 
     data class Selected(val componentNames: Set<String>) : AiIconsScope
 }

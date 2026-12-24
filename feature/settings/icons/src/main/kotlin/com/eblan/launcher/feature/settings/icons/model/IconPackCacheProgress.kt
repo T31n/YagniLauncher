@@ -18,6 +18,6 @@
 package com.eblan.launcher.feature.settings.icons.model
 
 internal data class IconPackCacheProgress(
-    val isInProgress: Boolean = false,
-    val progress: Float = 0f,
+    val isInProgress: Boolean,
+    val progress: Float,
 )

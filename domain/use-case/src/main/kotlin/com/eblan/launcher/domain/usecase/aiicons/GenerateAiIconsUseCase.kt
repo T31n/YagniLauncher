@@ -25,6 +25,7 @@ import com.eblan.launcher.domain.model.aiicons.AiIconsFailedItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsGeneratedItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationProgress
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
+import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
@@ -34,13 +35,11 @@ import com.eblan.launcher.domain.platform.ImageSerializer
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.ApplicationInfoGridItemRepository
 import com.eblan.launcher.domain.repository.EblanApplicationInfoRepository
-import com.eblan.launcher.domain.repository.UserDataRepository
 import com.eblan.launcher.domain.usecase.util.PERSONAL_USER_SERIAL_NUMBER
 import com.eblan.launcher.domain.usecase.util.isValidPathSegment
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -51,7 +50,6 @@ import javax.inject.Inject
  * 256x256 PNG outputs under [FileManager.AI_ICONS_DIR].
  */
 class GenerateAiIconsUseCase @Inject constructor(
-    private val userDataRepository: UserDataRepository,
     private val eblanApplicationInfoRepository: EblanApplicationInfoRepository,
     private val applicationInfoGridItemRepository: ApplicationInfoGridItemRepository,
     private val aiIconsRepository: AiIconsRepository,
@@ -64,16 +62,17 @@ class GenerateAiIconsUseCase @Inject constructor(
         name: String,
         stylePrompt: String,
         aiIconsScope: AiIconsScope,
-        baseUrl: String = "https://example.com/v1",
-        model: String = "test-model",
-        apiKey: String = "",
-        apiFormat: AiImageApiFormat = AiImageApiFormat.ChatCompletions,
-        overwriteExisting: Boolean = false,
-        saveMetadata: Boolean = true,
-        previewSessionId: String? = null,
-        excludedComponentNames: Set<String> = emptySet(),
-        skipPublishedExisting: Boolean = false,
-        onProgress: (AiIconsGenerationProgress) -> Unit = {},
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+        overwriteExisting: Boolean,
+        saveMetadata: Boolean,
+        previewSessionId: String?,
+        excludedComponentNames: Set<String>,
+        skipPublishedExisting: Boolean,
+        priorPreviewItems: List<AiIconsPreviewItem>,
+        onProgress: (AiIconsGenerationProgress) -> Unit,
     ): AiIconsGenerationResult {
         require(isValidPathSegment(name)) { "name must be a valid path segment" }
         require(stylePrompt.isNotBlank()) { "stylePrompt must not be blank" }
@@ -144,6 +143,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                 return@withContext AiIconsGenerationResult.Completed(
                     name = resolvedName,
                     generatedItems = emptyList(),
+                    previewItems = emptyList(),
                     skippedCount = publishedSkippedCount,
                     failedItems = emptyList(),
                 )
@@ -179,6 +179,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                         total = targetSourceIcons.size,
                         currentAppLabel = currentEblanApplicationInfoSourceIcon.label,
                         generatedItems = aiIconsGeneratedItems.toList(),
+                        aiIconsPreviewItems = toAiIconsPreviewItems(generatedItems = aiIconsGeneratedItems.toList(), priorPreviewItems = priorPreviewItems),
                         failedItems = aiIconsFailedItems.toList(),
                     ),
                 )
@@ -238,6 +239,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                             is AiIconNetworkResult.Success -> {
                                 val normalizedIconByteArray = imageSerializer.createNormalizedIconByteArray(
                                     byteArray = aiIconNetworkResult.imageBytes,
+                                    sizePx = ImageSerializer.DEFAULT_ICON_SIZE_PX,
                                 )
 
                                 if (normalizedIconByteArray == null) {
@@ -278,6 +280,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                         total = targetSourceIcons.size,
                         currentAppLabel = currentEblanApplicationInfoSourceIcon.label,
                         generatedItems = aiIconsGeneratedItems.toList(),
+                        aiIconsPreviewItems = toAiIconsPreviewItems(generatedItems = aiIconsGeneratedItems.toList(), priorPreviewItems = priorPreviewItems),
                         failedItems = aiIconsFailedItems.toList(),
                     ),
                 )
@@ -302,6 +305,10 @@ class GenerateAiIconsUseCase @Inject constructor(
             AiIconsGenerationResult.Completed(
                 name = resolvedName,
                 generatedItems = aiIconsGeneratedItems,
+                previewItems = toAiIconsPreviewItems(
+                    generatedItems = aiIconsGeneratedItems.toList(),
+                    priorPreviewItems = priorPreviewItems,
+                ),
                 skippedCount = skippedCount,
                 failedItems = aiIconsFailedItems,
             )
@@ -423,6 +430,27 @@ class GenerateAiIconsUseCase @Inject constructor(
         val fallbackIconPath = eblanApplicationInfo.icon?.takeIf(String::isNotBlank) ?: return null
         return File(fallbackIconPath).takeIf { currentFile ->
             currentFile.isFile && currentFile.length() > 0L
+        }
+    }
+
+    private fun toAiIconsPreviewItems(generatedItems: List<AiIconsGeneratedItem>, priorPreviewItems: List<AiIconsPreviewItem>): List<AiIconsPreviewItem> {
+        val priorItemsByComponentName = priorPreviewItems.associateBy {
+            it.aiIconsGeneratedItem.componentName
+        }
+        return generatedItems.map { generatedItem ->
+            val priorItem = priorItemsByComponentName[generatedItem.componentName]
+            val revision = when {
+                priorItem == null -> 0
+
+                priorItem.aiIconsGeneratedItem.filePath == generatedItem.filePath ->
+                    priorItem.revision
+
+                else -> priorItem.revision + 1
+            }
+            AiIconsPreviewItem(
+                aiIconsGeneratedItem = generatedItem,
+                revision = revision,
+            )
         }
     }
 

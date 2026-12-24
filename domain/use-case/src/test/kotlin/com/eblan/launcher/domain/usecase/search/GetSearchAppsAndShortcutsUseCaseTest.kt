@@ -282,9 +282,9 @@ class GetSearchAppsAndShortcutsUseCaseTest {
         componentName: String,
         serialNumber: Long,
         label: String,
-        customLabel: String? = null,
-        isHidden: Boolean = false,
-        folderId: String? = null,
+        customLabel: String?,
+        isHidden: Boolean,
+        folderId: String?,
     ): EblanApplicationInfo = EblanApplicationInfo(
         componentName = componentName,
         serialNumber = serialNumber,

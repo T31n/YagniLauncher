@@ -568,7 +568,7 @@ private fun PreviewFolderGridItem(
             }
 
             is GridItemData.ShortcutConfig -> {
-                val iconPath = getGridItemIconPath(data = data)
+                val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
                 val imageRequest = remember(context, iconPath) {
                     Builder(context)
                         .data(iconPath)
@@ -585,7 +585,7 @@ private fun PreviewFolderGridItem(
             }
 
             is GridItemData.ShortcutInfo -> {
-                val iconPath = getGridItemIconPath(data = data)
+                val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
                 val imageRequest = remember(context, iconPath) {
                     Builder(context)
                         .data(iconPath)

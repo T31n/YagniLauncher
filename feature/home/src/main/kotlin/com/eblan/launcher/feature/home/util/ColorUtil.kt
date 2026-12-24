@@ -30,10 +30,10 @@ internal fun getGridItemTextColor(
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     // Background Color
-    backgroundColor: BackgroundColor = BackgroundColor.System,
-    customBackgroundColor: Int = 0,
+    backgroundColor: BackgroundColor,
+    customBackgroundColor: Int,
     // Default Color
-    defaultColor: Color = Color.Unspecified,
+    defaultColor: Color,
 ): Color = when (backgroundColor) {
     BackgroundColor.System -> when (gridItemTextColor) {
         TextColor.System -> getTextColor(
@@ -68,7 +68,7 @@ internal fun getTextColor(
     // Text Colors
     textColor: TextColor,
     customTextColor: Int,
-    defaultColor: Color = Color.Unspecified,
+    defaultColor: Color,
 ): Color = when (textColor) {
     TextColor.System -> defaultColor
     TextColor.Light -> Color.White
@@ -86,7 +86,7 @@ internal fun getTextColorFromBackgroundColor(
     systemCustomTextColor: Int,
     systemTextColor: TextColor,
     // Default Color
-    defaultColor: Color = Color.Unspecified,
+    defaultColor: Color,
 ): Color = when (backgroundColor) {
     BackgroundColor.System -> defaultColor
 
@@ -102,6 +102,7 @@ internal fun getTextColorFromBackgroundColor(
             // Colors
             customBackgroundColor = Color(customBackgroundColor),
             systemTextColor = gridItemTextColor,
+            alphaThreshold = 0.5f,
         )
 
         getTextColor(
@@ -126,7 +127,7 @@ internal fun getGridItemTextColorFromBackgroundColor(
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     // Default Color
-    defaultColor: Color = Color.Unspecified,
+    defaultColor: Color,
 ): Color {
     val containerTextColor = getTextColorFromBackgroundColor(
         // Background Color
@@ -149,6 +150,7 @@ internal fun getGridItemTextColorFromBackgroundColor(
                 // Colors
                 customBackgroundColor = Color(gridItemCustomBackgroundColor),
                 systemTextColor = containerTextColor,
+                alphaThreshold = 0.5f,
             )
 
             getTextColor(
@@ -169,7 +171,7 @@ internal fun getApplicationScreenTextColor(
     systemTextColor: TextColor,
     systemCustomTextColor: Int,
     // Defaults
-    defaultColor: Color = Color.Unspecified,
+    defaultColor: Color,
 ): Color = when (backgroundColor) {
     BackgroundColor.System -> defaultColor
 
@@ -185,6 +187,7 @@ internal fun getApplicationScreenTextColor(
             // Colors
             customBackgroundColor = Color(customBackgroundColor),
             systemTextColor = gridItemTextColor,
+            alphaThreshold = 0.5f,
         )
     }
 }
@@ -208,7 +211,7 @@ internal fun getFolderBorderColor(
 internal fun getBackgroundColor(
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
-    defaultColor: Color = Color.Transparent,
+    defaultColor: Color,
 ): Color = when (backgroundColor) {
     BackgroundColor.System -> defaultColor
     BackgroundColor.Custom -> Color(customBackgroundColor)
@@ -219,7 +222,7 @@ private fun getTextColorByContrast(
     customBackgroundColor: Color,
     systemTextColor: Color,
     // Thresholds
-    alphaThreshold: Float = 0.5f,
+    alphaThreshold: Float,
 ): Color {
     if (customBackgroundColor.alpha < alphaThreshold) return systemTextColor
 

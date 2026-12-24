@@ -20,12 +20,12 @@ package com.eblan.launcher.domain.model.userdata
 import com.eblan.launcher.domain.model.aiicons.ActiveIconSource
 
 data class IconsSettings(
-    val iconSource: IconSource = IconSource.Default,
-    val iconPackPackageName: String = "",
-    val aiIconsName: String = "",
-    val iconTint: Boolean = false,
-    val iconShape: IconShape = IconShape.None,
-    val aiIconsSettings: AiIconsSettings = AiIconsSettings(),
+    val iconSource: IconSource,
+    val iconPackPackageName: String,
+    val aiIconsName: String,
+    val iconTint: Boolean,
+    val iconShape: IconShape,
+    val aiIconsSettings: AiIconsSettings,
 ) {
     val activeIconSource: ActiveIconSource
         get() = when (iconSource) {

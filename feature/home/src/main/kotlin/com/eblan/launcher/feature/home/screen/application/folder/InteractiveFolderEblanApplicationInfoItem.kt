@@ -156,6 +156,7 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
         // Text Color
         systemTextColor = systemTextColor,
         systemCustomTextColor = systemCustomTextColor,
+        defaultColor = Color.Unspecified,
     )
 
     val padding = if (animations) {

@@ -176,7 +176,7 @@ class ToggleProposedAppGroupUseCaseTest {
     private fun eblanApplicationInfo(
         componentName: String,
         label: String,
-        serialNumber: Long = 0L,
+        serialNumber: Long,
     ): EblanApplicationInfo = EblanApplicationInfo(
         componentName = componentName,
         serialNumber = serialNumber,

@@ -67,6 +67,7 @@ class GetRecursiveFolderEblanApplicationInfosUseCase @Inject constructor(
             folderEblanApplicationInfoPopups = folderEblanApplicationInfoPopups,
             parentGridItemId = id,
             folderId = folderId,
+            visitedFolderIds = mutableSetOf(),
         )
     }
 
@@ -77,7 +78,7 @@ class GetRecursiveFolderEblanApplicationInfosUseCase @Inject constructor(
         folderEblanApplicationInfoPopups: Map<String, FolderEblanApplicationInfoPopup>,
         parentGridItemId: String,
         folderId: String,
-        visitedFolderIds: MutableSet<String> = mutableSetOf(),
+        visitedFolderIds: MutableSet<String>,
     ): List<GridItem> = buildList {
         if (!visitedFolderIds.add(folderId)) return@buildList
 

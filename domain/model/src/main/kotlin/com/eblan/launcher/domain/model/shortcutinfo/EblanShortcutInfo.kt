@@ -30,5 +30,5 @@ data class EblanShortcutInfo(
     val isEnabled: Boolean,
     val lastChangedTimestamp: Long,
     val activityComponentName: String?,
-    val rank: Int = 0,
+    val rank: Int,
 )

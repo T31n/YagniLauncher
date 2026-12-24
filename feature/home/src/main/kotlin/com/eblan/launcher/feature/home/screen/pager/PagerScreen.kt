@@ -112,6 +112,7 @@ import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
 import com.eblan.launcher.domain.model.userdata.AppDrawerSettings
+import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.EblanAction
 import com.eblan.launcher.domain.model.userdata.EblanActionType
 import com.eblan.launcher.domain.model.userdata.FolderSettings
@@ -1035,6 +1036,9 @@ internal fun PagerScreen(
                     // System Text Colors
                     systemTextColor = textColor,
                     systemCustomTextColor = homeSettings.gridItemSettings.customTextColor,
+                    backgroundColor = BackgroundColor.System,
+                    customBackgroundColor = 0,
+                    defaultColor = Color.Unspecified,
                 ),
                 pageIndicatorType = homeSettings.pageIndicatorType,
                 // Scroll Behavior
@@ -1070,6 +1074,7 @@ internal fun PagerScreen(
                                 color = getBackgroundColor(
                                     backgroundColor = homeSettings.dockBackgroundColor,
                                     customBackgroundColor = homeSettings.dockCustomBackgroundColor,
+                                    defaultColor = Color.Transparent,
                                 ),
                                 shape = RoundedCornerShape(
                                     topStart = homeSettings.dockTopStartCornerRadius.dp,

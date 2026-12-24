@@ -18,7 +18,7 @@
 package com.eblan.launcher.domain.model.userdata
 
 data class ColorSchemeSettings(
-    val paletteStyle: ColorSchemePaletteStyle = ColorSchemePaletteStyle.TonalSpot,
-    val contrastPreset: ColorSchemeContrastPreset = ColorSchemeContrastPreset.Standard,
-    val amoledBlack: Boolean = false,
+    val paletteStyle: ColorSchemePaletteStyle,
+    val contrastPreset: ColorSchemeContrastPreset,
+    val amoledBlack: Boolean,
 )

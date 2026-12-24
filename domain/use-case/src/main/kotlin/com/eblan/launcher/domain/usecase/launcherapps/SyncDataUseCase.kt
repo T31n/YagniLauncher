@@ -170,6 +170,7 @@ class SyncDataUseCase @Inject constructor(
         } else {
             updateIconPacksUseCase(
                 iconPackPackageName = activeIconPackPackageName,
+                onProgress = {},
             )
         }
     }

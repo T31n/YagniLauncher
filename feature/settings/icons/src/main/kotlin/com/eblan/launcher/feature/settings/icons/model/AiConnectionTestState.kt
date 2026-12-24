@@ -21,7 +21,7 @@ import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 
 internal data class AiConnectionTestState(
-    val settings: AiIconsSettings? = null,
-    val isTesting: Boolean = false,
-    val result: AiConnectionTestResult? = null,
+    val settings: AiIconsSettings?,
+    val isTesting: Boolean,
+    val result: AiConnectionTestResult?,
 )

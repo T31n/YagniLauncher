@@ -59,6 +59,10 @@ class CleanupFolderEblanApplicationInfosUseCase @Inject constructor(
                     .groupBy { currentFolderEblanApplicationInfo -> currentFolderEblanApplicationInfo.folderId }
                     .mapValues { (_, currentFolderEblanApplicationInfos) -> currentFolderEblanApplicationInfos.toMutableList() }
                     .toMutableMap(),
+                eblanApplicationInfosToUpdateByKey = mutableMapOf(),
+                folderEblanApplicationInfosToUpdateById = mutableMapOf(),
+                folderEblanApplicationInfoIdsToDelete = mutableSetOf(),
+                visitedFolderEblanApplicationInfoIds = mutableSetOf(),
             )
 
             folderEblanApplicationInfos.forEach { currentFolderEblanApplicationInfo ->
@@ -175,9 +179,9 @@ class CleanupFolderEblanApplicationInfosUseCase @Inject constructor(
     private data class FolderEblanApplicationInfoCleanupState(
         val eblanApplicationInfosByFolderId: MutableMap<String?, MutableList<EblanApplicationInfo>>,
         val folderEblanApplicationInfosByFolderId: MutableMap<String?, MutableList<FolderEblanApplicationInfo>>,
-        val eblanApplicationInfosToUpdateByKey: MutableMap<EblanApplicationInfoKey, EblanApplicationInfo> = mutableMapOf(),
-        val folderEblanApplicationInfosToUpdateById: MutableMap<String, FolderEblanApplicationInfo> = mutableMapOf(),
-        val folderEblanApplicationInfoIdsToDelete: MutableSet<String> = mutableSetOf(),
-        val visitedFolderEblanApplicationInfoIds: MutableSet<String> = mutableSetOf(),
+        val eblanApplicationInfosToUpdateByKey: MutableMap<EblanApplicationInfoKey, EblanApplicationInfo>,
+        val folderEblanApplicationInfosToUpdateById: MutableMap<String, FolderEblanApplicationInfo>,
+        val folderEblanApplicationInfoIdsToDelete: MutableSet<String>,
+        val visitedFolderEblanApplicationInfoIds: MutableSet<String>,
     )
 }

@@ -168,6 +168,7 @@ internal fun InteractiveFolderGridItem(
         // Text Color
         systemTextColor = systemTextColor,
         systemCustomTextColor = systemCustomTextColor,
+        defaultColor = Color.Unspecified,
     )
 
     val padding = if (animations) {

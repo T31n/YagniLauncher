@@ -55,7 +55,7 @@ class UpdateIconPacksUseCase @Inject constructor(
      */
     suspend operator fun invoke(
         iconPackPackageName: String,
-        onProgress: (Float) -> Unit = {},
+        onProgress: (Float) -> Unit,
     ) {
         withContext(ioDispatcher) {
             val userData = userDataRepository.userDataFlow.first()

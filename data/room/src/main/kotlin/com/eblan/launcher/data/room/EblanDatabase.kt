@@ -164,7 +164,7 @@ internal abstract class EblanDatabase : RoomDatabase() {
     companion object {
         const val DATABASE_VERSION = 27
 
-        private const val DATABASE_NAME = "Eblan.db"
+        const val DATABASE_NAME = "Eblan.db"
 
         private val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             Migration18To19(),
@@ -180,7 +180,7 @@ internal abstract class EblanDatabase : RoomDatabase() {
 
         fun create(
             context: Context,
-            name: String = DATABASE_NAME,
+            name: String,
         ): EblanDatabase = Room.databaseBuilder(
             context,
             EblanDatabase::class.java,

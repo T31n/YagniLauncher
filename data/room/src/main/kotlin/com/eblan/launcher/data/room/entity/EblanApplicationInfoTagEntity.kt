@@ -23,7 +23,7 @@ import androidx.room.PrimaryKey
 @Entity
 data class EblanApplicationInfoTagEntity(
     @PrimaryKey(autoGenerate = true)
-    val id: Long = 0L,
+    val id: Long,
     val name: String,
     val index: Int,
 )

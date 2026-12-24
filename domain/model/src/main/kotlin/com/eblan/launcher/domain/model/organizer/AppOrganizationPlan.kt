@@ -28,14 +28,14 @@ sealed interface AppOrganizationPlan {
     data class Tags(
         override val groups: List<ProposedAppGroup>,
         override val uncategorizedApps: List<EblanApplicationInfo>,
-        override val enabledGroupsCount: Int = groups.size,
-        override val enabledAppsCount: Int = 0,
+        override val enabledGroupsCount: Int,
+        override val enabledAppsCount: Int,
     ) : AppOrganizationPlan
 
     data class Folders(
         override val groups: List<ProposedAppGroup>,
         override val uncategorizedApps: List<EblanApplicationInfo>,
-        override val enabledGroupsCount: Int = groups.size,
-        override val enabledAppsCount: Int = 0,
+        override val enabledGroupsCount: Int,
+        override val enabledAppsCount: Int,
     ) : AppOrganizationPlan
 }

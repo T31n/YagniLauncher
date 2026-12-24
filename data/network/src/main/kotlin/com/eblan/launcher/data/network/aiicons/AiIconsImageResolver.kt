@@ -33,7 +33,7 @@ import java.util.Locale
 
 internal class AiIconsImageResolver(
     private val httpClient: AiIconsHttpClient,
-    private val imageValidator: (ByteArray) -> Boolean = ::hasSupportedRasterImageSignature,
+    private val imageValidator: (ByteArray) -> Boolean,
 ) {
     fun extractDirectImageResult(
         httpResult: HttpExecutionResult.Success,
@@ -125,12 +125,12 @@ internal class AiIconsImageResolver(
 
         val b64Json = element["b64_json"].stringOrNull()
         if (!b64Json.isNullOrBlank()) {
-            candidates += ImageCandidate.RawBase64(b64Json)
+            candidates += ImageCandidate.RawBase64(base64 = b64Json, mimeType = null)
         }
 
         val dataField = element["data"].stringOrNull()
         if (!dataField.isNullOrBlank()) {
-            candidates += ImageCandidate.RawBase64(dataField)
+            candidates += ImageCandidate.RawBase64(base64 = dataField, mimeType = null)
         }
 
         return candidates
@@ -160,7 +160,7 @@ internal class AiIconsImageResolver(
 
     suspend fun resolveFirstValidCandidate(
         candidates: List<ImageCandidate>,
-        downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
+        downloadDeadlineNanos: Long,
     ): AiIconNetworkResult? {
         var firstFailure: AiIconNetworkResult.Failure? = null
 
@@ -223,7 +223,7 @@ internal class AiIconsImageResolver(
 
     private suspend fun resolveImageCandidate(
         candidate: ImageCandidate,
-        downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
+        downloadDeadlineNanos: Long,
     ): AiIconNetworkResult = when (candidate) {
         is ImageCandidate.Reference -> resolveImageReference(
             reference = candidate.value,
@@ -241,7 +241,7 @@ internal class AiIconsImageResolver(
 
     private suspend fun resolveImageReference(
         reference: String,
-        downloadDeadlineNanos: Long = httpClient.createDownloadDeadlineNanos(),
+        downloadDeadlineNanos: Long,
     ): AiIconNetworkResult {
         val trimmed = reference.trim()
 
@@ -539,6 +539,6 @@ internal sealed interface ImageCandidate {
 
     data class RawBase64(
         val base64: String,
-        val mimeType: String? = null,
+        val mimeType: String?,
     ) : ImageCandidate
 }

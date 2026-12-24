@@ -18,25 +18,32 @@
 package com.eblan.launcher.domain.model.aiicons
 
 sealed interface AiIconsGenerationResult {
-    data class Completed(val name: String, val generatedItems: List<AiIconsGeneratedItem>, val skippedCount: Int, val failedItems: List<AiIconsFailedItem>) : AiIconsGenerationResult
+    data class Completed(
+        val name: String,
+        val generatedItems: List<AiIconsGeneratedItem>,
+        val previewItems: List<AiIconsPreviewItem>,
+        val skippedCount: Int,
+        val failedItems: List<AiIconsFailedItem>,
+    ) : AiIconsGenerationResult
 
     data class Error(val message: String) : AiIconsGenerationResult
 }
 
-sealed interface AiIconsPreviewGenerationResult {
-    data class Completed(val name: String, val previewItems: List<AiIconsPreviewItem>, val skippedCount: Int, val failedItems: List<AiIconsFailedItem>) : AiIconsPreviewGenerationResult
-
-    data class Error(val message: String) : AiIconsPreviewGenerationResult
-}
-
 sealed interface AiIconsPreviewRegenerationResult {
-    data class Completed(val previewItems: List<AiIconsPreviewItem>, val failedItems: List<AiIconsFailedItem>, val removedComponentNames: Set<String>) : AiIconsPreviewRegenerationResult
+    data class Completed(
+        val previewItems: List<AiIconsPreviewItem>,
+        val failedItems: List<AiIconsFailedItem>,
+        val removedComponentNames: Set<String>,
+    ) : AiIconsPreviewRegenerationResult
 
     data class Error(val message: String) : AiIconsPreviewRegenerationResult
 }
 
 sealed interface AiIconsPreviewRemovalResult {
-    data class Deleted(val previewItems: List<AiIconsPreviewItem>, val removedComponentNames: Set<String>) : AiIconsPreviewRemovalResult
+    data class Deleted(
+        val previewItems: List<AiIconsPreviewItem>,
+        val removedComponentNames: Set<String>,
+    ) : AiIconsPreviewRemovalResult
 
     data object NotDeleted : AiIconsPreviewRemovalResult
 }

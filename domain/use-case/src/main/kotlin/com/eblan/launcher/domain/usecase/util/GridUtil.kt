@@ -119,6 +119,8 @@ internal suspend fun deleteGridItemData(
         is GridItemData.Folder -> getRecursiveFolderGridItems(
             folderPopupGridItems = folderPopupGridItems,
             folderId = gridItem.id,
+            gridItem = null,
+            visitedFolderIds = mutableSetOf(),
         ).forEach { currentGridItem ->
             delete(
                 data = currentGridItem.data,
@@ -138,10 +140,10 @@ internal suspend fun deleteGridItemData(
  * @return A list of grid items contained within the specified folder and its nested folders.
  */
 internal fun getRecursiveFolderGridItems(
-    gridItem: GridItem? = null,
+    gridItem: GridItem?,
     folderPopupGridItems: Map<String, FolderPopup>,
     folderId: String,
-    visitedFolderIds: MutableSet<String> = mutableSetOf(),
+    visitedFolderIds: MutableSet<String>,
 ): List<GridItem> = buildList {
     if (!visitedFolderIds.add(folderId)) return@buildList
 

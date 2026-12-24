@@ -47,6 +47,6 @@ interface AndroidImageSerializer : ImageSerializer {
         customSeedColor: Int,
         theme: Theme,
         iconShape: IconShape,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): Drawable?
 }

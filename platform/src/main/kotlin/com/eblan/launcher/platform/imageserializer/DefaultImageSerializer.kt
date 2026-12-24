@@ -61,7 +61,7 @@ internal class DefaultImageSerializer @Inject constructor(
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidImageSerializer {
     override suspend fun createByteArray(drawable: Drawable): ByteArray? = withContext(defaultDispatcher) {
-        val bitmap = drawable.toBitmap() ?: return@withContext null
+        val bitmap = drawable.toBitmap(unmaskAdaptiveIcon = false) ?: return@withContext null
 
         ByteArrayOutputStream().use { stream ->
             bitmap.compress(
@@ -89,7 +89,7 @@ internal class DefaultImageSerializer @Inject constructor(
         file: File,
     ) {
         withContext(ioDispatcher) {
-            drawable.toBitmap()?.let { bitmap ->
+            drawable.toBitmap(unmaskAdaptiveIcon = false)?.let { bitmap ->
                 val createNew = if (file.exists()) {
                     val oldBitmap = BitmapFactory.decodeFile(file.path)
 
@@ -677,7 +677,7 @@ internal class DefaultImageSerializer @Inject constructor(
         close()
     }
 
-    private fun Drawable.toBitmap(unmaskAdaptiveIcon: Boolean = false): Bitmap? = if (this is BitmapDrawable) {
+    private fun Drawable.toBitmap(unmaskAdaptiveIcon: Boolean): Bitmap? = if (this is BitmapDrawable) {
         bitmap
     } else {
         val width = if (bounds.isEmpty) intrinsicWidth else bounds.width()

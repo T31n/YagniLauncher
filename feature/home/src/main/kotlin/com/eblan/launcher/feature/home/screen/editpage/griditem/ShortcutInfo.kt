@@ -67,7 +67,7 @@ internal fun ShortcutInfoGridItem(
 
     val alpha = if (hasShortcutHostPermission && data.isEnabled) 1f else 0.3f
 
-    val iconPath = getGridItemIconPath(data)
+    val iconPath = getGridItemIconPath(data = data, iconPackFilePath = null)
     val label = getGridItemLabel(data).toString()
 
     val itemModifier = modifier

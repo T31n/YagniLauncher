@@ -31,7 +31,7 @@ interface MaterialColorSchemeResolver {
     fun getCustomColorScheme(
         seedColor: Int,
         isDarkTheme: Boolean,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): ColorScheme
 
     @ColorInt
@@ -39,7 +39,7 @@ interface MaterialColorSchemeResolver {
         colorSource: ColorSource,
         customSeedColor: Int,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): Int
 
     @ColorInt
@@ -47,6 +47,6 @@ interface MaterialColorSchemeResolver {
         colorSource: ColorSource,
         customSeedColor: Int,
         theme: Theme,
-        colorSchemeSettings: ColorSchemeSettings = ColorSchemeSettings(),
+        colorSchemeSettings: ColorSchemeSettings,
     ): Int
 }

@@ -1232,8 +1232,8 @@ class AiIconsUseCasesTest {
     }
 
     private fun fakeUserDataRepository(
-        iconsSettings: IconsSettings = IconsSettings(),
-        aiOrganizerSettings: AiOrganizerSettings = AiOrganizerSettings(),
+        iconsSettings: IconsSettings,
+        aiOrganizerSettings: AiOrganizerSettings,
     ): FakeUserDataRepository {
         val gridItemSettings = getGridItemSettings()
         return FakeUserDataRepository(
@@ -1347,7 +1347,7 @@ class AiIconsUseCasesTest {
     private fun createSourceIcon(
         iconsDir: File,
         fileName: String,
-        bytes: ByteArray = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47),
+        bytes: ByteArray,
     ) {
         File(iconsDir, fileName.replace('/', '_')).writeBytes(bytes)
     }
@@ -1355,7 +1355,7 @@ class AiIconsUseCasesTest {
     private fun eblanApplicationInfo(
         componentName: String,
         label: String,
-        serialNumber: Long = 0L,
+        serialNumber: Long,
     ): EblanApplicationInfo = EblanApplicationInfo(
         componentName = componentName,
         serialNumber = serialNumber,
@@ -1375,7 +1375,7 @@ class AiIconsUseCasesTest {
     private fun applicationInfoGridItem(
         componentName: String,
         label: String,
-        serialNumber: Long = 0L,
+        serialNumber: Long,
     ): ApplicationInfoGridItem = ApplicationInfoGridItem(
         id = "$serialNumber:$componentName",
         page = 0,
@@ -1402,7 +1402,7 @@ class AiIconsUseCasesTest {
 
     private class TempFileManager(
         private val rootDir: File,
-        private val failDeleteDirectory: Boolean = false,
+        private val failDeleteDirectory: Boolean,
     ) : FileManager {
         override suspend fun getFilesDirectory(name: String): File = File(rootDir, name).apply { if (!exists()) mkdirs() }
 
@@ -1439,7 +1439,7 @@ class AiIconsUseCasesTest {
     }
 
     private class FakeImageSerializer(
-        private val transform: (ByteArray) -> ByteArray? = { it },
+        private val transform: (ByteArray) -> ByteArray?,
     ) : ImageSerializer {
         override suspend fun createNormalizedIconByteArray(
             byteArray: ByteArray,
@@ -1448,9 +1448,7 @@ class AiIconsUseCasesTest {
     }
 
     private class FakeAiIconsRepository(
-        private val networkHandler: (appLabel: String) -> AiIconNetworkResult = {
-            AiIconNetworkResult.Success(byteArrayOf(10, 20, 30))
-        },
+        private val networkHandler: (appLabel: String) -> AiIconNetworkResult,
     ) : AiIconsRepository {
         private val items = LinkedHashMap<String, AiIcons>()
         private val flow = MutableStateFlow<List<AiIcons>>(emptyList())
