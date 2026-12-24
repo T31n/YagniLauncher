@@ -788,7 +788,6 @@ private fun AiOrganizerPreviewDialog(
             text = stringResource(
                 R.string.ai_organizer_preview_summary,
                 appOrganizationPlan.enabledGroupsCount,
-                appOrganizationPlan.groups.size,
                 appOrganizationPlan.enabledAppsCount,
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

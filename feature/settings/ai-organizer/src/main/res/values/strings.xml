@@ -52,7 +52,7 @@
     <string name="ai_organizer_generating_batch">Organizing apps (batch %1$d of %2$d)…</string>
     <string name="ai_organizer_proposed_tags">Proposed Tags</string>
     <string name="ai_organizer_proposed_folders">Proposed Folders</string>
-    <string name="ai_organizer_preview_summary">%1$d of %2$d groups selected · %3$d apps</string>
+    <string name="ai_organizer_preview_summary">%1$d groups · %2$d apps</string>
     <string name="ai_organizer_folders_personal_profile_note">Folders apply to Personal profile apps only.</string>
     <string name="ai_organizer_new_badge">New</string>
     <string name="ai_organizer_uncategorized_count">%1$d apps left uncategorized</string>
