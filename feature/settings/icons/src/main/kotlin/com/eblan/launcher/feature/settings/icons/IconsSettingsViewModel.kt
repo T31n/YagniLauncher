@@ -20,22 +20,22 @@ package com.eblan.launcher.feature.settings.icons
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eblan.launcher.domain.model.aiicons.AiIcons
-import com.eblan.launcher.domain.model.aiicons.AiIconsApplyResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsGeneratedItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
+import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.domain.repository.AiIconsRepository
 import com.eblan.launcher.domain.repository.EblanIconPackInfoRepository
 import com.eblan.launcher.domain.repository.UserDataRepository
-import com.eblan.launcher.domain.usecase.aiicons.ApplyAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsPreviewItemUseCase
 import com.eblan.launcher.domain.usecase.aiicons.DeleteAiIconsUseCase
 import com.eblan.launcher.domain.usecase.aiicons.DiscardAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.aiicons.GenerateAiIconsUseCase
+import com.eblan.launcher.domain.usecase.aiicons.PublishAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.iconpack.DeleteIconPackUseCase
 import com.eblan.launcher.domain.usecase.iconpack.UpdateIconPacksUseCase
 import com.eblan.launcher.feature.settings.icons.model.AiConnectionTestState
@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,7 +65,7 @@ internal class IconsSettingsViewModel @Inject constructor(
     private val updateIconPacksUseCase: UpdateIconPacksUseCase,
     private val deleteIconPackUseCase: DeleteIconPackUseCase,
     private val generateAiIconsUseCase: GenerateAiIconsUseCase,
-    private val applyAiIconsPreviewUseCase: ApplyAiIconsPreviewUseCase,
+    private val publishAiIconsPreviewUseCase: PublishAiIconsPreviewUseCase,
     private val deleteAiIconsPreviewItemUseCase: DeleteAiIconsPreviewItemUseCase,
     private val discardAiIconsPreviewUseCase: DiscardAiIconsPreviewUseCase,
     private val deleteAiIconsUseCase: DeleteAiIconsUseCase,
@@ -228,14 +229,13 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun generateHomeScreenFromPreview(
+        currentPreview: AiIconsGenerationUiState.Preview,
         baseUrl: String,
         model: String,
         apiKey: String,
         apiFormat: AiImageApiFormat,
     ) {
         if (previewActionJob?.isActive == true) return
-        val currentPreview = _aiIconsGenerationUiState.value
-        if (currentPreview !is AiIconsGenerationUiState.Preview) return
 
         startAiIconsGeneration(
             name = currentPreview.name,
@@ -282,7 +282,7 @@ internal class IconsSettingsViewModel @Inject constructor(
         isUpdateExisting: Boolean,
         priorPreview: AiIconsGenerationUiState.Preview?,
     ) {
-        if (_aiIconsGenerationUiState.value is AiIconsGenerationUiState.Applying) return
+        if (generateAiIconsJob?.isActive == true) return
 
         val previewSessionId = priorPreview?.previewSessionId ?: UUID.randomUUID().toString()
         val isSample = aiIconsScope is AiIconsScope.Sample
@@ -323,8 +323,16 @@ internal class IconsSettingsViewModel @Inject constructor(
                 excludedComponentNames = carriedRemovedComponentNames,
                 skipPublishedExisting = isUpdateExisting,
                 onProgress = { currentProgress ->
-                    updateGenerating(previewSessionId) { currentGenerating ->
-                        currentGenerating.copy(aiIconsGenerationProgress = currentProgress)
+                    _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+                        if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Generating &&
+                            currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+                        ) {
+                            currentAiIconsGenerationUiState.copy(
+                                aiIconsGenerationProgress = currentProgress,
+                            )
+                        } else {
+                            currentAiIconsGenerationUiState
+                        }
                     }
                 },
             )
@@ -390,10 +398,7 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun cancelGenerateAiIcons() {
-        val currentGenerating = _aiIconsGenerationUiState.value
-        if (currentGenerating !is AiIconsGenerationUiState.Generating) return
-
+    fun cancelGenerateAiIcons(currentGenerating: AiIconsGenerationUiState.Generating) {
         val activeGenerateAiIconsJob = generateAiIconsJob
         generateAiIconsJob = null
         activeGenerateAiIconsJob?.cancel()
@@ -435,6 +440,7 @@ internal class IconsSettingsViewModel @Inject constructor(
     }
 
     fun regenerateSingleAiIcon(
+        currentPreview: AiIconsGenerationUiState.Preview,
         componentName: String,
         baseUrl: String,
         model: String,
@@ -442,21 +448,31 @@ internal class IconsSettingsViewModel @Inject constructor(
         apiFormat: AiImageApiFormat,
     ) {
         if (previewActionJob?.isActive == true) return
-        val currentPreview = _aiIconsGenerationUiState.value
-        if (currentPreview !is AiIconsGenerationUiState.Preview) return
 
         val previewSessionId = currentPreview.previewSessionId
         val exceptionHandler = CoroutineExceptionHandler { _, _ ->
-            updatePreview(previewSessionId) { preview ->
-                preview.copy(regeneratingComponentName = null)
+            _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+                if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Preview &&
+                    currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+                ) {
+                    currentAiIconsGenerationUiState.copy(regeneratingComponentName = null)
+                } else {
+                    currentAiIconsGenerationUiState
+                }
             }
         }
 
-        updatePreview(previewSessionId) { preview ->
-            preview.copy(
-                regeneratingComponentName = componentName,
-                applyErrorMessage = null,
-            )
+        _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+            if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Preview &&
+                currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+            ) {
+                currentAiIconsGenerationUiState.copy(
+                    regeneratingComponentName = componentName,
+                    applyErrorMessage = null,
+                )
+            } else {
+                currentAiIconsGenerationUiState
+            }
         }
 
         previewActionJob = viewModelScope.launch(exceptionHandler) {
@@ -474,42 +490,57 @@ internal class IconsSettingsViewModel @Inject constructor(
                 skipPublishedExisting = currentPreview.isUpdateExisting,
             )
 
-            updatePreview(previewSessionId) { preview ->
-                when (aiIconsGenerationResult) {
-                    is AiIconsGenerationResult.Completed -> {
-                        val regeneratedItem = aiIconsGenerationResult.generatedItems.firstOrNull()
-                        val updatedPreviewItems = if (regeneratedItem != null) {
-                            preview.aiIconsPreviewItems.withRegeneratedItem(
-                                componentName = componentName,
-                                regeneratedItem = regeneratedItem,
+            _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+                if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Preview &&
+                    currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+                ) {
+                    when (aiIconsGenerationResult) {
+                        is AiIconsGenerationResult.Completed -> {
+                            val regeneratedItem =
+                                aiIconsGenerationResult.generatedItems.firstOrNull()
+                            val updatedPreviewItems = if (regeneratedItem != null) {
+                                currentAiIconsGenerationUiState.aiIconsPreviewItems
+                                    .withRegeneratedItem(
+                                        componentName = componentName,
+                                        regeneratedItem = regeneratedItem,
+                                    )
+                            } else {
+                                currentAiIconsGenerationUiState.aiIconsPreviewItems
+                            }
+                            val remainingFailedItems =
+                                currentAiIconsGenerationUiState.aiIconsFailedItems
+                                    .filterNot { failedItem ->
+                                        failedItem.componentName == componentName
+                                    } + aiIconsGenerationResult.failedItems
+
+                            currentAiIconsGenerationUiState.copy(
+                                aiIconsPreviewItems = updatedPreviewItems,
+                                aiIconsFailedItems = remainingFailedItems,
+                                removedComponentNames =
+                                currentAiIconsGenerationUiState.removedComponentNames -
+                                    componentName,
+                                regeneratingComponentName = null,
                             )
-                        } else {
-                            preview.aiIconsPreviewItems
                         }
-                        val remainingFailedItems = preview.aiIconsFailedItems
-                            .filterNot { failedItem -> failedItem.componentName == componentName } +
-                            aiIconsGenerationResult.failedItems
 
-                        preview.copy(
-                            aiIconsPreviewItems = updatedPreviewItems,
-                            aiIconsFailedItems = remainingFailedItems,
-                            removedComponentNames = preview.removedComponentNames - componentName,
-                            regeneratingComponentName = null,
-                        )
+                        is AiIconsGenerationResult.Error -> {
+                            currentAiIconsGenerationUiState.copy(
+                                regeneratingComponentName = null,
+                            )
+                        }
                     }
-
-                    is AiIconsGenerationResult.Error -> {
-                        preview.copy(regeneratingComponentName = null)
-                    }
+                } else {
+                    currentAiIconsGenerationUiState
                 }
             }
         }
     }
 
-    fun removePreviewAiIcon(aiIconsPreviewItem: AiIconsPreviewItem) {
+    fun removePreviewAiIcon(
+        currentPreview: AiIconsGenerationUiState.Preview,
+        aiIconsPreviewItem: AiIconsPreviewItem,
+    ) {
         if (previewActionJob?.isActive == true) return
-        val currentPreview = _aiIconsGenerationUiState.value
-        if (currentPreview !is AiIconsGenerationUiState.Preview) return
 
         val previewSessionId = currentPreview.previewSessionId
         val removedComponentName = aiIconsPreviewItem.aiIconsGeneratedItem.componentName
@@ -517,19 +548,31 @@ internal class IconsSettingsViewModel @Inject constructor(
             "Failed to remove \"${aiIconsPreviewItem.aiIconsGeneratedItem.label}\". Please try again."
 
         val exceptionHandler = CoroutineExceptionHandler { _, _ ->
-            updatePreview(previewSessionId) { preview ->
-                preview.copy(
-                    removingComponentName = null,
-                    applyErrorMessage = removeFailureMessage,
-                )
+            _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+                if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Preview &&
+                    currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+                ) {
+                    currentAiIconsGenerationUiState.copy(
+                        removingComponentName = null,
+                        applyErrorMessage = removeFailureMessage,
+                    )
+                } else {
+                    currentAiIconsGenerationUiState
+                }
             }
         }
 
-        updatePreview(previewSessionId) { preview ->
-            preview.copy(
-                removingComponentName = removedComponentName,
-                applyErrorMessage = null,
-            )
+        _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+            if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Preview &&
+                currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+            ) {
+                currentAiIconsGenerationUiState.copy(
+                    removingComponentName = removedComponentName,
+                    applyErrorMessage = null,
+                )
+            } else {
+                currentAiIconsGenerationUiState
+            }
         }
 
         previewActionJob = viewModelScope.launch(exceptionHandler) {
@@ -538,30 +581,36 @@ internal class IconsSettingsViewModel @Inject constructor(
                 componentName = removedComponentName,
             )
 
-            updatePreview(previewSessionId) { preview ->
-                if (deleted) {
-                    preview.copy(
-                        aiIconsPreviewItems = preview.aiIconsPreviewItems.filterNot { item ->
-                            item.aiIconsGeneratedItem.componentName == removedComponentName
-                        },
-                        removedComponentNames = preview.removedComponentNames + removedComponentName,
-                        removingComponentName = null,
-                        applyErrorMessage = null,
-                    )
+            _aiIconsGenerationUiState.update { currentAiIconsGenerationUiState ->
+                if (currentAiIconsGenerationUiState is AiIconsGenerationUiState.Preview &&
+                    currentAiIconsGenerationUiState.previewSessionId == previewSessionId
+                ) {
+                    if (deleted) {
+                        currentAiIconsGenerationUiState.copy(
+                            aiIconsPreviewItems =
+                            currentAiIconsGenerationUiState.aiIconsPreviewItems.filterNot { item ->
+                                item.aiIconsGeneratedItem.componentName == removedComponentName
+                            },
+                            removedComponentNames =
+                            currentAiIconsGenerationUiState.removedComponentNames +
+                                removedComponentName,
+                            removingComponentName = null,
+                            applyErrorMessage = null,
+                        )
+                    } else {
+                        currentAiIconsGenerationUiState.copy(
+                            removingComponentName = null,
+                            applyErrorMessage = removeFailureMessage,
+                        )
+                    }
                 } else {
-                    preview.copy(
-                        removingComponentName = null,
-                        applyErrorMessage = removeFailureMessage,
-                    )
+                    currentAiIconsGenerationUiState
                 }
             }
         }
     }
 
-    fun discardAiIconsPreview() {
-        val currentPreview = _aiIconsGenerationUiState.value
-        if (currentPreview !is AiIconsGenerationUiState.Preview) return
-
+    fun discardAiIconsPreview(currentPreview: AiIconsGenerationUiState.Preview) {
         val activeGenerateJob = generateAiIconsJob
         val activePreviewActionJob = previewActionJob
         generateAiIconsJob = null
@@ -578,86 +627,85 @@ internal class IconsSettingsViewModel @Inject constructor(
         }
     }
 
-    fun applyAiIconsPreview() {
+    fun applyAiIconsPreview(currentPreview: AiIconsGenerationUiState.Preview) {
         if (previewActionJob?.isActive == true) return
-        val currentPreview = _aiIconsGenerationUiState.value
-        if (currentPreview !is AiIconsGenerationUiState.Preview) return
+
+        var publishedItems: List<AiIconsGeneratedItem>? =
+            if (currentPreview.isPublished) {
+                currentPreview.aiIconsPreviewItems.map(AiIconsPreviewItem::aiIconsGeneratedItem)
+            } else {
+                null
+            }
+
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            val errorMessage = throwable.message
+                ?.takeIf(String::isNotBlank)
+                ?: "Failed to save \"${currentPreview.name}\". Please try again."
+
+            _aiIconsGenerationUiState.update {
+                currentPreview.copy(
+                    aiIconsPreviewItems = currentPreview.aiIconsPreviewItems.withPublishedPaths(
+                        publishedItems.orEmpty(),
+                    ),
+                    applyErrorMessage = errorMessage,
+                    isPublished = publishedItems != null,
+                )
+            }
+        }
 
         _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Applying }
 
-        previewActionJob = viewModelScope.launch {
-            val applyResult = applyAiIconsPreviewUseCase(
-                name = currentPreview.name,
-                stylePrompt = currentPreview.stylePrompt,
-                previewSessionId = currentPreview.previewSessionId,
-                generatedItems = currentPreview.aiIconsPreviewItems
-                    .map(AiIconsPreviewItem::aiIconsGeneratedItem),
-                removedComponentNames = currentPreview.removedComponentNames,
-                allowExisting = currentPreview.isUpdateExisting,
-                alreadyPublished = currentPreview.isPublished,
-            )
+        previewActionJob = viewModelScope.launch(exceptionHandler) {
+            if (!currentPreview.isPublished) {
+                publishedItems = publishAiIconsPreviewUseCase(
+                    name = currentPreview.name,
+                    stylePrompt = currentPreview.stylePrompt,
+                    previewSessionId = currentPreview.previewSessionId,
+                    generatedItems = currentPreview.aiIconsPreviewItems
+                        .map(AiIconsPreviewItem::aiIconsGeneratedItem),
+                    removedComponentNames = currentPreview.removedComponentNames,
+                    allowExisting = currentPreview.isUpdateExisting,
+                )
 
-            _aiIconsGenerationUiState.update {
-                when (applyResult) {
-                    AiIconsApplyResult.Applied -> AiIconsGenerationUiState.Idle
+                if (publishedItems == null) {
+                    _aiIconsGenerationUiState.update {
+                        currentPreview.copy(
+                            applyErrorMessage =
+                            "Failed to publish \"${currentPreview.name}\". Please try again.",
+                        )
+                    }
+                    return@launch
+                }
 
-                    is AiIconsApplyResult.Failed -> currentPreview.copy(
+                _aiIconsGenerationUiState.update {
+                    currentPreview.copy(
                         aiIconsPreviewItems = currentPreview.aiIconsPreviewItems.withPublishedPaths(
-                            applyResult.publishedItems.orEmpty(),
+                            publishedItems.orEmpty(),
                         ),
-                        applyErrorMessage = applyResult.message,
-                        isPublished = applyResult.isPublished,
+                        isPublished = true,
                     )
                 }
             }
+
+            val currentIconsSettings = userDataRepository.userDataFlow.first().iconsSettings
+            userDataRepository.updateIconsSettings(
+                currentIconsSettings.copy(
+                    iconSource = IconSource.AiIcons,
+                    aiIconsName = currentPreview.name,
+                ),
+            )
+
+            _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
         }
     }
 
     fun dismissAiIconsMessage() {
-        _aiIconsGenerationUiState.update { currentState ->
-            if (currentState is AiIconsGenerationUiState.Error ||
-                currentState is AiIconsGenerationUiState.UpToDate
-            ) {
-                AiIconsGenerationUiState.Idle
-            } else {
-                currentState
-            }
-        }
+        _aiIconsGenerationUiState.update { AiIconsGenerationUiState.Idle }
     }
 
     fun deleteAiIcons(aiIcons: AiIcons) {
         viewModelScope.launch {
             deleteAiIconsUseCase(aiIcons.name)
-        }
-    }
-
-    private fun updateGenerating(
-        previewSessionId: String,
-        transform: (AiIconsGenerationUiState.Generating) -> AiIconsGenerationUiState.Generating,
-    ) {
-        _aiIconsGenerationUiState.update { currentState ->
-            if (currentState is AiIconsGenerationUiState.Generating &&
-                currentState.previewSessionId == previewSessionId
-            ) {
-                transform(currentState)
-            } else {
-                currentState
-            }
-        }
-    }
-
-    private fun updatePreview(
-        previewSessionId: String,
-        transform: (AiIconsGenerationUiState.Preview) -> AiIconsGenerationUiState.Preview,
-    ) {
-        _aiIconsGenerationUiState.update { currentState ->
-            if (currentState is AiIconsGenerationUiState.Preview &&
-                currentState.previewSessionId == previewSessionId
-            ) {
-                transform(currentState)
-            } else {
-                currentState
-            }
         }
     }
 

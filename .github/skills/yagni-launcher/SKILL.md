@@ -86,6 +86,10 @@ Keep established names and capitalization for Eblan domain concepts. Use `EblanA
 ## Compose and Presentation
 
 - Separate route/composable entry points from state-only screens.
+- Prefer actions that receive the composable's current UI state when the action operates on that state. Do not re-read private ViewModel state or cast private state values for the same action; this keeps the composable and ViewModel on one source of truth.
+- Do not pass UI state as a callback parameter only because it is the rendered state; pass it only when the ViewModel action uses it to execute or update the operation.
+- Avoid generic transform callbacks for updating state; use explicit session-ID guards and `copy(...)` updates at the operation call site.
+- Pass stable UI-state models or their identifying values to ViewModel action callbacks so stale callbacks remain unambiguous. Use session, item, or entity IDs when the ViewModel must perform asynchronous updates safely.
 - Collect flows with `collectAsStateWithLifecycle()`.
 - Represent loading, success, and other states with a feature `UiState`.
 - Use `MutableSharedFlow(replay = 1)` or the repository flow pattern already used by the neighboring feature.

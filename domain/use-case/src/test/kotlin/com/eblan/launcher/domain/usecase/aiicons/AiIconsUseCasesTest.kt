@@ -20,7 +20,6 @@ package com.eblan.launcher.domain.usecase.aiicons
 import com.eblan.launcher.domain.model.aiicons.ActiveIconSource
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.aiicons.AiIcons
-import com.eblan.launcher.domain.model.aiicons.AiIconsApplyResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationProgress
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
@@ -1233,95 +1232,6 @@ class AiIconsUseCasesTest {
         assertTrue(alphaFile.isFile)
         assertFalse(betaFile.exists())
         assertTrue(undeletableEntry.exists())
-    }
-
-    @Test
-    fun `applyPreview returns published paths on settings write failure and succeeds on retry`() = runTest {
-        val fileManager = TempFileManager(tempDir)
-        val iconKeyGenerator = SimpleIconKeyGenerator()
-        val iconsDir = fileManager.getFilesDirectory(FileManager.ICONS_DIR)
-        createSourceIcon(iconsDir, "0_com.app.a/.Main")
-
-        val baseUserDataRepository = fakeUserDataRepository(
-            iconsSettings = IconsSettings(
-                aiIconsSettings = AiIconsSettings(
-                    baseUrl = "https://example.com/v1",
-                    model = "image-model",
-                ),
-            ),
-        )
-        var failUpdateIconsSettings = true
-        val flakyUserDataRepository = object : UserDataRepository by baseUserDataRepository {
-            override suspend fun updateIconsSettings(iconsSettings: IconsSettings) {
-                if (failUpdateIconsSettings) {
-                    throw IllegalStateException("Disk full")
-                }
-                baseUserDataRepository.updateIconsSettings(iconsSettings)
-            }
-        }
-        val appInfoRepository = FakeEblanApplicationInfoRepository(
-            listOf(eblanApplicationInfo(componentName = "com.app.a/.Main", label = "Alpha")),
-        )
-        val aiIconsRepository = FakeAiIconsRepository()
-
-        val generateAiIconsUseCase = GenerateAiIconsUseCase(
-            userDataRepository = baseUserDataRepository,
-            eblanApplicationInfoRepository = appInfoRepository,
-            applicationInfoGridItemRepository = FakeApplicationInfoGridItemRepository(emptyList()),
-            aiIconsRepository = aiIconsRepository,
-            fileManager = fileManager,
-            imageSerializer = FakeImageSerializer(),
-            iconKeyGenerator = iconKeyGenerator,
-            ioDispatcher = Dispatchers.Unconfined,
-        )
-        val previewResult = generateAiIconsUseCase(
-            name = "Retro",
-            stylePrompt = "retro",
-            aiIconsScope = AiIconsScope.AllApps,
-            overwriteExisting = false,
-            saveMetadata = false,
-            previewSessionId = "session-apply",
-        ) as AiIconsGenerationResult.Completed
-
-        val publishAiIconsPreviewUseCase = PublishAiIconsPreviewUseCase(
-            aiIconsRepository = aiIconsRepository,
-            fileManager = fileManager,
-            iconKeyGenerator = iconKeyGenerator,
-            ioDispatcher = Dispatchers.Unconfined,
-        )
-        val applyAiIconsPreviewUseCase = ApplyAiIconsPreviewUseCase(
-            publishAiIconsPreviewUseCase = publishAiIconsPreviewUseCase,
-            userDataRepository = flakyUserDataRepository,
-        )
-
-        val firstAttempt = applyAiIconsPreviewUseCase(
-            name = "Retro",
-            stylePrompt = "retro",
-            previewSessionId = "session-apply",
-            generatedItems = previewResult.generatedItems,
-        ) as AiIconsApplyResult.Failed
-
-        assertTrue(firstAttempt.isPublished)
-        assertEquals("Disk full", firstAttempt.message)
-        val publishedAlphaFile = File(
-            File(fileManager.getFilesDirectory(FileManager.AI_ICONS_DIR), "Retro"),
-            iconKeyGenerator.getHashedName("com.app.a/.Main"),
-        )
-        assertEquals(publishedAlphaFile.absolutePath, firstAttempt.publishedItems?.single()?.filePath)
-        assertTrue(publishedAlphaFile.isFile)
-
-        failUpdateIconsSettings = false
-        val retryAttempt = applyAiIconsPreviewUseCase(
-            name = "Retro",
-            stylePrompt = "retro",
-            previewSessionId = "session-apply",
-            generatedItems = firstAttempt.publishedItems.orEmpty(),
-            alreadyPublished = firstAttempt.isPublished,
-        )
-
-        assertEquals(AiIconsApplyResult.Applied, retryAttempt)
-        assertEquals(IconSource.AiIcons, baseUserDataRepository.userDataFlow.first().iconsSettings.iconSource)
-        assertEquals("Retro", baseUserDataRepository.userDataFlow.first().iconsSettings.aiIconsName)
     }
 
     private fun fakeUserDataRepository(
