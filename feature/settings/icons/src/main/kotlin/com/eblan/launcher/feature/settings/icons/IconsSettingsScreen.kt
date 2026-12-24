@@ -90,7 +90,6 @@ import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.feature.settings.icons.model.AiConnectionTestState
 import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
-import com.eblan.launcher.feature.settings.icons.model.AiIconsPreviewItem
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
 import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
 import com.eblan.launcher.feature.settings.icons.util.isValidHeaderValue
@@ -1355,7 +1354,7 @@ private fun AiIconsGenerationDialog(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
-                if (aiIconsGenerationProgress.generatedItems.isNotEmpty()) {
+                if (aiIconsGenerationProgress.aiIconsPreviewItems.isNotEmpty()) {
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 72.dp),
                         modifier = Modifier
@@ -1365,17 +1364,18 @@ private fun AiIconsGenerationDialog(
                         verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
                     ) {
                         items(
-                            items = aiIconsGenerationProgress.generatedItems,
-                            key = { currentAiIconsGeneratedItem ->
-                                currentAiIconsGeneratedItem.componentName
+                            items = aiIconsGenerationProgress.aiIconsPreviewItems,
+                            key = { currentAiIconsPreviewItem ->
+                                currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
                             },
-                        ) { currentAiIconsGeneratedItem ->
+                        ) { currentAiIconsPreviewItem ->
+                            val generatedItem = currentAiIconsPreviewItem.aiIconsGeneratedItem
                             val iconImageRequest = remember(
                                 context,
-                                currentAiIconsGeneratedItem.filePath,
+                                generatedItem.filePath,
                             ) {
                                 ImageRequest.Builder(context)
-                                    .data(currentAiIconsGeneratedItem.filePath)
+                                    .data(generatedItem.filePath)
                                     .addLastModifiedToFileCacheKey(true)
                                     .build()
                             }
@@ -1386,12 +1386,12 @@ private fun AiIconsGenerationDialog(
                             ) {
                                 AsyncImage(
                                     model = iconImageRequest,
-                                    contentDescription = currentAiIconsGeneratedItem.label,
+                                    contentDescription = generatedItem.label,
                                     modifier = Modifier.size(48.dp),
                                 )
 
                                 Text(
-                                    text = currentAiIconsGeneratedItem.label,
+                                    text = generatedItem.label,
                                     style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,

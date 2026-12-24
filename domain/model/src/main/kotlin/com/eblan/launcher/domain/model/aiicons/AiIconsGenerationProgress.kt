@@ -17,25 +17,13 @@
  */
 package com.eblan.launcher.domain.model.aiicons
 
-data class AiIconsGeneratedItem(
-    val componentName: String,
-    val label: String,
-    val filePath: String,
-)
+data class AiIconsGeneratedItem(val componentName: String, val label: String, val filePath: String)
 
-data class AiIconsFailedItem(
-    val componentName: String,
-    val label: String,
-    val message: String,
-)
+data class AiIconsPreviewItem(val aiIconsGeneratedItem: AiIconsGeneratedItem, val revision: Int)
 
-data class AiIconsGenerationProgress(
-    val completed: Int = 0,
-    val total: Int = 0,
-    val currentAppLabel: String = "",
-    val generatedItems: List<AiIconsGeneratedItem> = emptyList(),
-    val failedItems: List<AiIconsFailedItem> = emptyList(),
-) {
+data class AiIconsFailedItem(val componentName: String, val label: String, val message: String)
+
+data class AiIconsGenerationProgress(val completed: Int, val total: Int, val currentAppLabel: String, val generatedItems: List<AiIconsGeneratedItem>, val aiIconsPreviewItems: List<AiIconsPreviewItem>, val failedItems: List<AiIconsFailedItem>) {
     val progress: Float
         get() = if (total > 0) completed.toFloat() / total else 0f
 }
