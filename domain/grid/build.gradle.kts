@@ -17,7 +17,7 @@
  */
 
 plugins {
-    alias(libs.plugins.com.eblan.launcher.jvmBenchmarkLibrary)
+    alias(libs.plugins.com.eblan.launcher.jvmLibrary)
 }
 
 dependencies {
@@ -29,5 +29,4 @@ dependencies {
 
     // Tests
     testImplementation(testFixtures(projects.domain.model))
-    benchmarkImplementation(testFixtures(projects.domain.model))
 }
