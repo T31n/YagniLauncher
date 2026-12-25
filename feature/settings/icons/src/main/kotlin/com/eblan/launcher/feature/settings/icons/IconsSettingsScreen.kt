@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.feature.settings.icons
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +50,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,8 +64,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -93,6 +100,7 @@ import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
 import com.eblan.launcher.feature.settings.icons.util.isValidHeaderValue
 import com.eblan.launcher.feature.settings.icons.util.isValidHttpUrl
 import com.eblan.launcher.feature.settings.icons.util.isValidPathSegment
+import com.eblan.launcher.ui.local.LocalImageSerializer
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsItemCard
@@ -294,6 +302,7 @@ private fun Success(
     var showSelectIconPackDialog by remember { mutableStateOf(false) }
     var showGenerateAiIconsDialog by remember { mutableStateOf(false) }
     var showSelectAiIconsDialog by remember { mutableStateOf(false) }
+    var showSelectIconShapeDialog by remember { mutableStateOf(false) }
     var aiIconsToGenerateMissing by remember { mutableStateOf<AiIcons?>(null) }
     var showBaseUrlDialog by remember { mutableStateOf(false) }
     var showModelDialog by remember { mutableStateOf(false) }
@@ -384,16 +393,12 @@ private fun Success(
                 },
             )
 
-            SettingsDropdownItem(
+            SettingsColumnItem(
                 title = stringResource(R.string.icon_shape),
-                options = IconShape.entries,
-                selected = iconsSettings.iconShape,
-                label = { currentIconShape ->
-                    currentIconShape.getTitle()
-                },
+                subtitle = iconsSettings.iconShape.getTitle(),
                 shape = EblanShapes.last,
-                onSelectedChange = { currentIconShape ->
-                    onUpdateIconsSettings(iconsSettings.copy(iconShape = currentIconShape))
+                onClick = {
+                    showSelectIconShapeDialog = true
                 },
             )
         } else {
@@ -597,6 +602,16 @@ private fun Success(
         )
     }
 
+    if (showSelectIconShapeDialog) {
+        SelectIconShapeDialog(
+            selectedIconShape = iconsSettings.iconShape,
+            onUpdateIconShape = { currentIconShape ->
+                onUpdateIconsSettings(iconsSettings.copy(iconShape = currentIconShape))
+            },
+            onDismissRequest = { showSelectIconShapeDialog = false },
+        )
+    }
+
     if (showBaseUrlDialog) {
         IconsTextFieldDialog(
             title = stringResource(R.string.base_url),
@@ -660,6 +675,103 @@ private fun Success(
         )
     }
 }
+
+@Composable
+private fun SelectIconShapeDialog(
+    selectedIconShape: IconShape,
+    modifier: Modifier = Modifier,
+    onUpdateIconShape: (IconShape) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val imageSerializer = LocalImageSerializer.current
+    val previewColor = MaterialTheme.colorScheme.onSurface
+    var pendingIconShape by remember { mutableStateOf(selectedIconShape) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.icon_shape),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .selectableGroup()
+                .weight(weight = 1f, fill = false),
+        ) {
+            items(IconShape.entries) { currentIconShape ->
+                val previewPath = remember(currentIconShape) {
+                    imageSerializer.getIconShapePath(
+                        iconShape = currentIconShape,
+                        width = ICON_SHAPE_PREVIEW_SIZE_PX,
+                        height = ICON_SHAPE_PREVIEW_SIZE_PX,
+                    )?.asComposePath()
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = currentIconShape == pendingIconShape,
+                            onClick = { pendingIconShape = currentIconShape },
+                            role = Role.RadioButton,
+                        )
+                        .padding(
+                            horizontal = EblanSpacing.large,
+                            vertical = EblanSpacing.small,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = currentIconShape == pendingIconShape,
+                        onClick = null,
+                    )
+
+                    Text(
+                        text = currentIconShape.getTitle(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = EblanSpacing.large),
+                    )
+
+                    Canvas(
+                        modifier = Modifier
+                            .padding(start = EblanSpacing.small)
+                            .size(40.dp),
+                    ) {
+                        scale(scale = size.width / ICON_SHAPE_PREVIEW_SIZE_PX) {
+                            previewPath?.let { drawPath(it, color = previewColor) }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateIconShape(pendingIconShape)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+private const val ICON_SHAPE_PREVIEW_SIZE_PX = 100f
 
 @Composable
 private fun IconShape.getTitle() = when (this) {

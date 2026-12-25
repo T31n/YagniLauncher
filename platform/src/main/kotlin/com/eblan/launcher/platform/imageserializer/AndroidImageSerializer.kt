@@ -18,6 +18,7 @@
 package com.eblan.launcher.platform.imageserializer
 
 import android.graphics.Bitmap
+import android.graphics.Path
 import android.graphics.drawable.Drawable
 import com.eblan.launcher.domain.model.userdata.ColorSchemeSettings
 import com.eblan.launcher.domain.model.userdata.ColorSource
@@ -40,6 +41,12 @@ interface AndroidImageSerializer : ImageSerializer {
         drawable: Drawable,
         iconShape: IconShape,
     ): Drawable?
+
+    fun getIconShapePath(
+        iconShape: IconShape,
+        width: Float,
+        height: Float,
+    ): Path?
 
     fun getTintedAndShapedDrawable(
         drawable: Drawable,
