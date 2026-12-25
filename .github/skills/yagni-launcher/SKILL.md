@@ -79,6 +79,7 @@ Keep established names and capitalization for Eblan domain concepts. Use `EblanA
 - Use `@HiltViewModel` for ViewModels and `@Inject constructor(...)`.
 - Keep public and internal visibility explicit where it matches nearby code.
 - Use named arguments for calls with several parameters or domain objects.
+- Name every parameter of a callback function type that takes more than one parameter, for example `onGenerate: (name: String, stylePrompt: String, aiIconsScope: AiIconsScope) -> Unit`. Never write unnamed types such as `(String, String, AiIconsScope) -> Unit`. Match the names to the ViewModel function it invokes, and put each parameter on its own line when the type is long.
 - Split calls and model constructors into readable block formatting.
 - Preserve trailing commas.
 - Add KDoc only when an exported or non-obvious class/function needs semantics that are not clear from its name.

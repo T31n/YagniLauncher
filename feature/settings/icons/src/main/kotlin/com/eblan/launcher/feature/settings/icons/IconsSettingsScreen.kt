@@ -17,7 +17,6 @@
  */
 package com.eblan.launcher.feature.settings.icons
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +82,6 @@ import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
-import com.eblan.launcher.domain.model.userdata.AiIconsSettings
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
 import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.IconSource
@@ -150,11 +148,37 @@ internal fun IconsSettingsScreen(
     onUpdateIconPackInfo: (String) -> Unit,
     onCancelUpdateIconPackInfo: () -> Unit,
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
-    onTestAiIconsConnection: (String, String, AiImageApiFormat, String) -> Unit,
+    onTestAiIconsConnection: (
+        baseUrl: String,
+        model: String,
+        apiFormat: AiImageApiFormat,
+        apiKey: String,
+    ) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
-    onGenerateAiIcons: (String, String, AiIconsScope, String, String, String, AiImageApiFormat) -> Unit,
-    onGenerateHomeScreenFromPreview: (AiIconsGenerationUiState.Preview, String, String, String, AiImageApiFormat) -> Unit,
-    onGenerateMissingAiIcons: (AiIcons, AiIconsScope, String, String, String, AiImageApiFormat) -> Unit,
+    onGenerateAiIcons: (
+        name: String,
+        stylePrompt: String,
+        aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
+    onGenerateHomeScreenFromPreview: (
+        currentPreview: AiIconsGenerationUiState.Preview,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
+    onGenerateMissingAiIcons: (
+        aiIcons: AiIcons,
+        aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
@@ -227,11 +251,37 @@ private fun Success(
     onUpdateIconPackInfo: (String) -> Unit,
     onCancelUpdateIconPackInfo: () -> Unit,
     onDeleteEblanIconPackInfo: (EblanIconPackInfo) -> Unit,
-    onTestAiIconsConnection: (String, String, AiImageApiFormat, String) -> Unit,
+    onTestAiIconsConnection: (
+        baseUrl: String,
+        model: String,
+        apiFormat: AiImageApiFormat,
+        apiKey: String,
+    ) -> Unit,
     onResetAiConnectionTestResult: () -> Unit,
-    onGenerateAiIcons: (String, String, AiIconsScope, String, String, String, AiImageApiFormat) -> Unit,
-    onGenerateHomeScreenFromPreview: (AiIconsGenerationUiState.Preview, String, String, String, AiImageApiFormat) -> Unit,
-    onGenerateMissingAiIcons: (AiIcons, AiIconsScope, String, String, String, AiImageApiFormat) -> Unit,
+    onGenerateAiIcons: (
+        name: String,
+        stylePrompt: String,
+        aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
+    onGenerateHomeScreenFromPreview: (
+        currentPreview: AiIconsGenerationUiState.Preview,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
+    onGenerateMissingAiIcons: (
+        aiIcons: AiIcons,
+        aiIconsScope: AiIconsScope,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
     onCancelGenerateAiIcons: (AiIconsGenerationUiState.Generating) -> Unit,
     onDiscardAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyAiIconsPreview: (AiIconsGenerationUiState.Preview) -> Unit,
@@ -1157,7 +1207,11 @@ private fun GenerateAiIconsDialog(
     isProviderConfigured: Boolean,
     modifier: Modifier = Modifier,
     onDismissRequest: () -> Unit,
-    onGenerate: (String, String, AiIconsScope) -> Unit,
+    onGenerate: (
+        name: String,
+        stylePrompt: String,
+        aiIconsScope: AiIconsScope,
+    ) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var stylePrompt by remember { mutableStateOf("") }
@@ -1280,7 +1334,13 @@ private fun AiIconsGenerationDialog(
     aiIconsGenerationUiState: AiIconsGenerationUiState,
     modifier: Modifier = Modifier,
     onCancelGenerate: (AiIconsGenerationUiState.Generating) -> Unit,
-    onGenerateHomeScreen: (AiIconsGenerationUiState.Preview, String, String, String, AiImageApiFormat) -> Unit,
+    onGenerateHomeScreen: (
+        currentPreview: AiIconsGenerationUiState.Preview,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
     onDiscardPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onApplyPreview: (AiIconsGenerationUiState.Preview) -> Unit,
     onDismissMessage: () -> Unit,
@@ -1289,239 +1349,29 @@ private fun AiIconsGenerationDialog(
     apiKey: String,
     apiFormat: AiImageApiFormat,
 ) {
-    val context = LocalContext.current
-
     when (aiIconsGenerationUiState) {
         AiIconsGenerationUiState.Idle -> Unit
 
         is AiIconsGenerationUiState.Generating -> {
-            val aiIconsGenerationProgress = aiIconsGenerationUiState.aiIconsGenerationProgress
-
-            EblanDialog(
+            AiIconsGeneratingDialog(
+                aiIconsGenerationUiState = aiIconsGenerationUiState,
                 modifier = modifier,
-                properties = DialogProperties(
-                    dismissOnBackPress = false,
-                    dismissOnClickOutside = false,
-                ),
-                onDismissRequest = {},
-            ) {
-                Text(
-                    text = if (aiIconsGenerationUiState.isSample) {
-                        stringResource(R.string.generating_sample_ai_icons)
-                    } else {
-                        stringResource(R.string.generating_ai_icons)
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                )
-
-                if (aiIconsGenerationProgress.currentAppLabel.isNotEmpty()) {
-                    Text(
-                        text = aiIconsGenerationProgress.currentAppLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (aiIconsGenerationProgress.total > 0) {
-                    LinearProgressIndicator(
-                        progress = { aiIconsGenerationProgress.progress },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Text(
-                        text = stringResource(
-                            R.string.generating_progress_count,
-                            aiIconsGenerationProgress.completed,
-                            aiIconsGenerationProgress.total,
-                        ),
-                        modifier = Modifier.align(Alignment.End),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-
-                if (aiIconsGenerationProgress.aiIconsPreviewItems.isNotEmpty()) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 72.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 220.dp),
-                        horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                        verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                    ) {
-                        items(
-                            items = aiIconsGenerationProgress.aiIconsPreviewItems,
-                            key = { currentAiIconsPreviewItem ->
-                                currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
-                            },
-                        ) { currentAiIconsPreviewItem ->
-                            val generatedItem = currentAiIconsPreviewItem.aiIconsGeneratedItem
-                            val iconImageRequest = remember(
-                                context,
-                                generatedItem.filePath,
-                            ) {
-                                ImageRequest.Builder(context)
-                                    .data(generatedItem.filePath)
-                                    .addLastModifiedToFileCacheKey(true)
-                                    .build()
-                            }
-
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(4.dp),
-                            ) {
-                                AsyncImage(
-                                    model = iconImageRequest,
-                                    contentDescription = generatedItem.label,
-                                    modifier = Modifier.size(48.dp),
-                                )
-
-                                Text(
-                                    text = generatedItem.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        onClick = {
-                            onCancelGenerate(aiIconsGenerationUiState)
-                        },
-                    ) {
-                        Text(text = stringResource(commonR.string.cancel))
-                    }
-                }
-            }
+                onCancelGenerate = onCancelGenerate,
+            )
         }
 
         is AiIconsGenerationUiState.Preview -> {
-            val summaryText = if (aiIconsGenerationUiState.aiIconsFailedItems.isEmpty()) {
-                stringResource(
-                    R.string.preview_summary,
-                    aiIconsGenerationUiState.aiIconsPreviewItems.size,
-                )
-            } else {
-                stringResource(
-                    R.string.preview_summary_with_failures,
-                    aiIconsGenerationUiState.aiIconsPreviewItems.size,
-                    aiIconsGenerationUiState.aiIconsFailedItems.size,
-                )
-            }
-
-            EblanDialog(
+            AiIconsPreviewDialog(
+                aiIconsGenerationUiState = aiIconsGenerationUiState,
                 modifier = modifier,
-                properties = DialogProperties(
-                    dismissOnBackPress = false,
-                    dismissOnClickOutside = false,
-                ),
-                onDismissRequest = {},
-            ) {
-                Text(
-                    text = stringResource(R.string.preview_ai_icons),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-
-                Text(
-                    text = summaryText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                if (aiIconsGenerationUiState.aiIconsPreviewItems.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.no_icons_remaining),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 72.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 260.dp),
-                        horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                        verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                    ) {
-                        items(
-                            items = aiIconsGenerationUiState.aiIconsPreviewItems,
-                            key = { currentAiIconsPreviewItem ->
-                                currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
-                            },
-                        ) { currentAiIconsPreviewItem ->
-                            AiIconsPreviewTile(aiIconsPreviewItem = currentAiIconsPreviewItem)
-                        }
-                    }
-                }
-
-                val firstAiIconsFailedItem = aiIconsGenerationUiState.aiIconsFailedItems.firstOrNull()
-                if (firstAiIconsFailedItem != null) {
-                    Text(
-                        text = "${firstAiIconsFailedItem.label}: ${firstAiIconsFailedItem.message}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                val applyErrorMessage = aiIconsGenerationUiState.applyErrorMessage
-                if (applyErrorMessage != null) {
-                    Text(
-                        text = applyErrorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(
-                        onClick = {
-                            onDiscardPreview(aiIconsGenerationUiState)
-                        },
-                    ) {
-                        Text(text = stringResource(R.string.discard))
-                    }
-
-                    if (aiIconsGenerationUiState.isSample) {
-                        TextButton(
-                            enabled = !aiIconsGenerationUiState.isPublished,
-                            onClick = {
-                                onGenerateHomeScreen(
-                                    aiIconsGenerationUiState,
-                                    baseUrl,
-                                    model,
-                                    apiKey,
-                                    apiFormat,
-                                )
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.generate_home_screen))
-                        }
-                    }
-
-                    TextButton(
-                        enabled = aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
-                        onClick = {
-                            onApplyPreview(aiIconsGenerationUiState)
-                        },
-                    ) {
-                        Text(text = stringResource(R.string.save_and_apply))
-                    }
-                }
-            }
+                onGenerateHomeScreen = onGenerateHomeScreen,
+                onDiscardPreview = onDiscardPreview,
+                onApplyPreview = onApplyPreview,
+                baseUrl = baseUrl,
+                model = model,
+                apiKey = apiKey,
+                apiFormat = apiFormat,
+            )
         }
 
         AiIconsGenerationUiState.Applying -> {
@@ -1604,6 +1454,259 @@ private fun AiIconsGenerationDialog(
 }
 
 @Composable
+private fun AiIconsGeneratingDialog(
+    aiIconsGenerationUiState: AiIconsGenerationUiState.Generating,
+    modifier: Modifier = Modifier,
+    onCancelGenerate: (AiIconsGenerationUiState.Generating) -> Unit,
+) {
+    val context = LocalContext.current
+    val aiIconsGenerationProgress = aiIconsGenerationUiState.aiIconsGenerationProgress
+
+    EblanDialog(
+        modifier = modifier,
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+        ),
+        onDismissRequest = {},
+    ) {
+        Text(
+            text = if (aiIconsGenerationUiState.isSample) {
+                stringResource(R.string.generating_sample_ai_icons)
+            } else {
+                stringResource(R.string.generating_ai_icons)
+            },
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        if (aiIconsGenerationProgress.currentAppLabel.isNotEmpty()) {
+            Text(
+                text = aiIconsGenerationProgress.currentAppLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (aiIconsGenerationProgress.total > 0) {
+            LinearProgressIndicator(
+                progress = { aiIconsGenerationProgress.progress },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text(
+                text = stringResource(
+                    R.string.generating_progress_count,
+                    aiIconsGenerationProgress.completed,
+                    aiIconsGenerationProgress.total,
+                ),
+                modifier = Modifier.align(Alignment.End),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+
+        if (aiIconsGenerationProgress.aiIconsPreviewItems.isNotEmpty()) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 72.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 220.dp),
+                horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+            ) {
+                items(
+                    items = aiIconsGenerationProgress.aiIconsPreviewItems,
+                    key = { currentAiIconsPreviewItem ->
+                        currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
+                    },
+                ) { currentAiIconsPreviewItem ->
+                    val generatedItem = currentAiIconsPreviewItem.aiIconsGeneratedItem
+                    val iconImageRequest = remember(
+                        context,
+                        generatedItem.filePath,
+                    ) {
+                        ImageRequest.Builder(context)
+                            .data(generatedItem.filePath)
+                            .addLastModifiedToFileCacheKey(true)
+                            .build()
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(4.dp),
+                    ) {
+                        AsyncImage(
+                            model = iconImageRequest,
+                            contentDescription = generatedItem.label,
+                            modifier = Modifier.size(48.dp),
+                        )
+
+                        Text(
+                            text = generatedItem.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = {
+                    onCancelGenerate(aiIconsGenerationUiState)
+                },
+            ) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiIconsPreviewDialog(
+    aiIconsGenerationUiState: AiIconsGenerationUiState.Preview,
+    modifier: Modifier = Modifier,
+    onGenerateHomeScreen: (
+        currentPreview: AiIconsGenerationUiState.Preview,
+        baseUrl: String,
+        model: String,
+        apiKey: String,
+        apiFormat: AiImageApiFormat,
+    ) -> Unit,
+    onDiscardPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    onApplyPreview: (AiIconsGenerationUiState.Preview) -> Unit,
+    baseUrl: String,
+    model: String,
+    apiKey: String,
+    apiFormat: AiImageApiFormat,
+) {
+    val summaryText = if (aiIconsGenerationUiState.aiIconsFailedItems.isEmpty()) {
+        stringResource(
+            R.string.preview_summary,
+            aiIconsGenerationUiState.aiIconsPreviewItems.size,
+        )
+    } else {
+        stringResource(
+            R.string.preview_summary_with_failures,
+            aiIconsGenerationUiState.aiIconsPreviewItems.size,
+            aiIconsGenerationUiState.aiIconsFailedItems.size,
+        )
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+        ),
+        onDismissRequest = {},
+    ) {
+        Text(
+            text = stringResource(R.string.preview_ai_icons),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Text(
+            text = summaryText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        if (aiIconsGenerationUiState.aiIconsPreviewItems.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_icons_remaining),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 72.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp),
+                horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+                verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+            ) {
+                items(
+                    items = aiIconsGenerationUiState.aiIconsPreviewItems,
+                    key = { currentAiIconsPreviewItem ->
+                        currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
+                    },
+                ) { currentAiIconsPreviewItem ->
+                    AiIconsPreviewTile(aiIconsPreviewItem = currentAiIconsPreviewItem)
+                }
+            }
+        }
+
+        val firstAiIconsFailedItem = aiIconsGenerationUiState.aiIconsFailedItems.firstOrNull()
+        if (firstAiIconsFailedItem != null) {
+            Text(
+                text = "${firstAiIconsFailedItem.label}: ${firstAiIconsFailedItem.message}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        val applyErrorMessage = aiIconsGenerationUiState.applyErrorMessage
+        if (applyErrorMessage != null) {
+            Text(
+                text = applyErrorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = {
+                    onDiscardPreview(aiIconsGenerationUiState)
+                },
+            ) {
+                Text(text = stringResource(R.string.discard))
+            }
+
+            if (aiIconsGenerationUiState.isSample) {
+                TextButton(
+                    enabled = !aiIconsGenerationUiState.isPublished,
+                    onClick = {
+                        onGenerateHomeScreen(
+                            aiIconsGenerationUiState,
+                            baseUrl,
+                            model,
+                            apiKey,
+                            apiFormat,
+                        )
+                    },
+                ) {
+                    Text(text = stringResource(R.string.generate_home_screen))
+                }
+            }
+
+            TextButton(
+                enabled = aiIconsGenerationUiState.aiIconsPreviewItems.isNotEmpty(),
+                onClick = {
+                    onApplyPreview(aiIconsGenerationUiState)
+                },
+            ) {
+                Text(text = stringResource(R.string.save_and_apply))
+            }
+        }
+    }
+}
+
+@Composable
 private fun AiIconsPreviewTile(
     aiIconsPreviewItem: AiIconsPreviewItem,
     modifier: Modifier = Modifier,
@@ -1670,39 +1773,6 @@ private fun IconsTextFieldDialog(
 
     val isError = !isValueValid(trimmedValue)
 
-    val visualTransformation = if (isSecret && !isSecretVisible) {
-        PasswordVisualTransformation()
-    } else {
-        VisualTransformation.None
-    }
-
-    val trailingIcon: (@Composable () -> Unit)? = if (isSecret) {
-        {
-            IconButton(
-                onClick = { isSecretVisible = !isSecretVisible },
-            ) {
-                Icon(
-                    imageVector = if (isSecretVisible) {
-                        EblanLauncherIcons.VisibilityOff
-                    } else {
-                        EblanLauncherIcons.Visibility
-                    },
-                    contentDescription = stringResource(R.string.toggle_api_key_visibility),
-                )
-            }
-        }
-    } else {
-        null
-    }
-
-    val supportingText: (@Composable () -> Unit)? = if (isError && errorText != null) {
-        {
-            Text(text = errorText)
-        }
-    } else {
-        null
-    }
-
     EblanDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
@@ -1724,12 +1794,39 @@ private fun IconsTextFieldDialog(
                 Text(text = placeholder)
             },
             isError = isError,
-            supportingText = supportingText,
+            supportingText = if (isError && errorText != null) {
+                {
+                    Text(text = errorText)
+                }
+            } else {
+                null
+            },
             singleLine = singleLine,
             minLines = if (singleLine) 1 else 3,
             maxLines = if (singleLine) 1 else 6,
-            visualTransformation = visualTransformation,
-            trailingIcon = trailingIcon,
+            visualTransformation = if (isSecret && !isSecretVisible) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            trailingIcon = if (isSecret) {
+                {
+                    IconButton(
+                        onClick = { isSecretVisible = !isSecretVisible },
+                    ) {
+                        Icon(
+                            imageVector = if (isSecretVisible) {
+                                EblanLauncherIcons.VisibilityOff
+                            } else {
+                                EblanLauncherIcons.Visibility
+                            },
+                            contentDescription = stringResource(R.string.toggle_api_key_visibility),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             modifier = Modifier.fillMaxWidth(),
         )
 
