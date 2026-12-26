@@ -696,20 +696,31 @@ private fun SelectIconShapeDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
+        val pendingPreviewPath = remember(pendingIconShape) {
+            imageSerializer.getIconShapePath(
+                iconShape = pendingIconShape,
+                width = ICON_SHAPE_PREVIEW_SIZE_PX,
+                height = ICON_SHAPE_PREVIEW_SIZE_PX,
+            )?.asComposePath()
+        }
+
+        Canvas(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = EblanSpacing.small)
+                .size(96.dp),
+        ) {
+            scale(scale = size.width / ICON_SHAPE_PREVIEW_SIZE_PX) {
+                pendingPreviewPath?.let { drawPath(it, color = previewColor) }
+            }
+        }
+
         LazyColumn(
             modifier = Modifier
                 .selectableGroup()
                 .weight(weight = 1f, fill = false),
         ) {
             items(IconShape.entries) { currentIconShape ->
-                val previewPath = remember(currentIconShape) {
-                    imageSerializer.getIconShapePath(
-                        iconShape = currentIconShape,
-                        width = ICON_SHAPE_PREVIEW_SIZE_PX,
-                        height = ICON_SHAPE_PREVIEW_SIZE_PX,
-                    )?.asComposePath()
-                }
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -737,16 +748,6 @@ private fun SelectIconShapeDialog(
                             .weight(1f)
                             .padding(start = EblanSpacing.large),
                     )
-
-                    Canvas(
-                        modifier = Modifier
-                            .padding(start = EblanSpacing.small)
-                            .size(40.dp),
-                    ) {
-                        scale(scale = size.width / ICON_SHAPE_PREVIEW_SIZE_PX) {
-                            previewPath?.let { drawPath(it, color = previewColor) }
-                        }
-                    }
                 }
             }
         }

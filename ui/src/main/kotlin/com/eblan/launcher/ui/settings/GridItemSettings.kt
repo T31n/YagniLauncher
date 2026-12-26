@@ -397,6 +397,13 @@ private fun SelectLayoutTypeDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
+        LayoutTypePreview(
+            layoutType = pendingLayoutType,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = EblanSpacing.small),
+        )
+
         LazyColumn(
             modifier = Modifier
                 .selectableGroup()
@@ -429,11 +436,6 @@ private fun SelectLayoutTypeDialog(
                         modifier = Modifier
                             .weight(1f)
                             .padding(start = EblanSpacing.large),
-                    )
-
-                    LayoutTypePreview(
-                        layoutType = currentLayoutType,
-                        modifier = Modifier.padding(start = EblanSpacing.small),
                     )
                 }
             }
@@ -469,10 +471,10 @@ private fun LayoutTypePreview(
     val iconContent: @Composable () -> Unit = {
         Box(
             modifier = Modifier
-                .size(20.dp)
+                .size(40.dp)
                 .background(
                     color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ),
         )
     }
@@ -481,16 +483,16 @@ private fun LayoutTypePreview(
         Text(
             text = sampleLabel,
             color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 
     Box(
         modifier = modifier
-            .size(width = 72.dp, height = 56.dp)
+            .size(width = 160.dp, height = 120.dp)
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(16.dp),
             ),
         contentAlignment = Alignment.Center,
     ) {

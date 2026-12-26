@@ -17,19 +17,27 @@
  */
 package com.eblan.launcher.feature.settings.folder
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,8 +48,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,6 +142,8 @@ private fun Success(
 
     var showFolderMaxGridDialog by remember { mutableStateOf(false) }
 
+    var showFolderPreviewStyleDialog by remember { mutableStateOf(false) }
+
     var showFolderPreviewGridDialog by remember { mutableStateOf(false) }
 
     var showFolderBackgroundColorPickerDialog by remember { mutableStateOf(false) }
@@ -165,21 +181,15 @@ private fun Success(
             },
         )
 
-        SettingsDropdownItem(
+        SettingsColumnItem(
             // Content
             title = stringResource(R.string.folder_preview_style),
-            options = FolderPreviewStyle.entries,
-            selected = folderSettings.folderPreviewStyle,
-            label = { currentFolderPreviewStyle ->
-                currentFolderPreviewStyle.getTitle()
-            },
+            subtitle = folderSettings.folderPreviewStyle.getTitle(),
             // Layout
             shape = EblanShapes.middle,
             // Actions
-            onSelectedChange = { currentFolderPreviewStyle ->
-                onUpdateFolderSettings(
-                    folderSettings.copy(folderPreviewStyle = currentFolderPreviewStyle),
-                )
+            onClick = {
+                showFolderPreviewStyleDialog = true
             },
         )
 
@@ -367,6 +377,20 @@ private fun Success(
         )
     }
 
+    if (showFolderPreviewStyleDialog) {
+        SelectFolderPreviewStyleDialog(
+            selectedFolderPreviewStyle = folderSettings.folderPreviewStyle,
+            onDismissRequest = {
+                showFolderPreviewStyleDialog = false
+            },
+            onUpdateFolderPreviewStyle = { currentFolderPreviewStyle ->
+                onUpdateFolderSettings(
+                    folderSettings.copy(folderPreviewStyle = currentFolderPreviewStyle),
+                )
+            },
+        )
+    }
+
     if (showFolderPreviewGridDialog) {
         EditFolderPreviewGridDialog(
             // Grid Dimensions
@@ -417,6 +441,186 @@ private fun FolderPreviewStyle.getTitle(): String = when (this) {
     FolderPreviewStyle.SingleIcon -> stringResource(R.string.folder_preview_style_single_icon)
     FolderPreviewStyle.Stack -> stringResource(R.string.folder_preview_style_stack)
     FolderPreviewStyle.Fan -> stringResource(R.string.folder_preview_style_fan)
+}
+
+@Composable
+private fun SelectFolderPreviewStyleDialog(
+    selectedFolderPreviewStyle: FolderPreviewStyle,
+    modifier: Modifier = Modifier,
+    onDismissRequest: () -> Unit,
+    onUpdateFolderPreviewStyle: (FolderPreviewStyle) -> Unit,
+) {
+    var pendingFolderPreviewStyle by remember { mutableStateOf(selectedFolderPreviewStyle) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.folder_preview_style),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        FolderPreviewStylePreview(
+            folderPreviewStyle = pendingFolderPreviewStyle,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(vertical = EblanSpacing.small),
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .selectableGroup()
+                .weight(weight = 1f, fill = false),
+        ) {
+            items(FolderPreviewStyle.entries) { currentFolderPreviewStyle ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = currentFolderPreviewStyle == pendingFolderPreviewStyle,
+                            onClick = { pendingFolderPreviewStyle = currentFolderPreviewStyle },
+                            role = Role.RadioButton,
+                        )
+                        .padding(
+                            horizontal = EblanSpacing.large,
+                            vertical = EblanSpacing.small,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = currentFolderPreviewStyle == pendingFolderPreviewStyle,
+                        onClick = null,
+                    )
+
+                    Text(
+                        text = currentFolderPreviewStyle.getTitle(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = EblanSpacing.large),
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateFolderPreviewStyle(pendingFolderPreviewStyle)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderPreviewStylePreview(
+    folderPreviewStyle: FolderPreviewStyle,
+    modifier: Modifier = Modifier,
+) {
+    val folderBackgroundColor = MaterialTheme.colorScheme.surfaceVariant
+    val previewItemColor = MaterialTheme.colorScheme.primary
+
+    Canvas(
+        modifier = modifier.size(120.dp),
+    ) {
+        drawRoundRect(
+            color = folderBackgroundColor,
+            cornerRadius = CornerRadius(size.minDimension * 0.12f),
+        )
+
+        val previewInnerSide = size.minDimension * 0.76f
+        val previewInnerOrigin = (size.minDimension - previewInnerSide) / 2f
+
+        fun drawPreviewItem(
+            centerX: Float,
+            centerY: Float,
+            side: Float,
+            rotationDegrees: Float = 0f,
+        ) {
+            rotate(degrees = rotationDegrees, pivot = Offset(centerX, centerY)) {
+                drawRoundRect(
+                    color = previewItemColor,
+                    topLeft = Offset(centerX - side / 2f, centerY - side / 2f),
+                    size = Size(side, side),
+                    cornerRadius = CornerRadius(side * 0.2f),
+                )
+            }
+        }
+
+        fun positionInInner(fraction: Float): Float = previewInnerOrigin + previewInnerSide * fraction
+
+        when (folderPreviewStyle) {
+            FolderPreviewStyle.Grid -> {
+                val gridSide = previewInnerSide * 0.4f
+                for (row in 0..1) {
+                    for (column in 0..1) {
+                        drawPreviewItem(
+                            centerX = positionInInner(0.25f + column * 0.5f),
+                            centerY = positionInInner(0.25f + row * 0.5f),
+                            side = gridSide,
+                        )
+                    }
+                }
+            }
+
+            FolderPreviewStyle.FullGrid -> {
+                val fullGridSide = previewInnerSide / 3.2f
+                for (row in 0..2) {
+                    for (column in 0..2) {
+                        drawPreviewItem(
+                            centerX = positionInInner((column + 0.5f) / 3f),
+                            centerY = positionInInner((row + 0.5f) / 3f),
+                            side = fullGridSide,
+                        )
+                    }
+                }
+            }
+
+            FolderPreviewStyle.SingleIcon -> {
+                drawPreviewItem(
+                    centerX = positionInInner(0.5f),
+                    centerY = positionInInner(0.5f),
+                    side = previewInnerSide * 0.6f,
+                )
+            }
+
+            FolderPreviewStyle.Stack -> {
+                val stackSide = previewInnerSide * 0.5f
+                listOf(0.3f, 0.45f, 0.6f).forEach { fraction ->
+                    drawPreviewItem(
+                        centerX = positionInInner(fraction),
+                        centerY = positionInInner(fraction),
+                        side = stackSide,
+                    )
+                }
+            }
+
+            FolderPreviewStyle.Fan -> {
+                val fanSide = previewInnerSide * 0.5f
+                listOf(-20f, 0f, 20f).forEach { rotationDegrees ->
+                    drawPreviewItem(
+                        centerX = positionInInner(0.5f),
+                        centerY = positionInInner(0.55f),
+                        side = fanSide,
+                        rotationDegrees = rotationDegrees,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
