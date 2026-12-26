@@ -18,12 +18,15 @@
 package com.eblan.launcher.feature.settings.folder
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -463,9 +467,7 @@ private fun SelectFolderPreviewStyleDialog(
 
         FolderPreviewStylePreview(
             folderPreviewStyle = pendingFolderPreviewStyle,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = EblanSpacing.small),
+            modifier = Modifier.align(Alignment.CenterHorizontally),
         )
 
         LazyColumn(
@@ -532,6 +534,7 @@ private fun FolderPreviewStylePreview(
 ) {
     val folderBackgroundColor = MaterialTheme.colorScheme.surfaceVariant
     val previewItemColor = MaterialTheme.colorScheme.primary
+    val previewItemBorderColor = MaterialTheme.colorScheme.outline
 
     Canvas(
         modifier = modifier.size(120.dp),
@@ -549,6 +552,7 @@ private fun FolderPreviewStylePreview(
             centerY: Float,
             side: Float,
             rotationDegrees: Float = 0f,
+            alpha: Float = 1f,
         ) {
             rotate(degrees = rotationDegrees, pivot = Offset(centerX, centerY)) {
                 drawRoundRect(
@@ -556,6 +560,15 @@ private fun FolderPreviewStylePreview(
                     topLeft = Offset(centerX - side / 2f, centerY - side / 2f),
                     size = Size(side, side),
                     cornerRadius = CornerRadius(side * 0.2f),
+                    alpha = alpha,
+                )
+                drawRoundRect(
+                    color = previewItemBorderColor,
+                    topLeft = Offset(centerX - side / 2f, centerY - side / 2f),
+                    size = Size(side, side),
+                    cornerRadius = CornerRadius(side * 0.2f),
+                    style = Stroke(width = 1.dp.toPx()),
+                    alpha = alpha,
                 )
             }
         }
@@ -598,24 +611,33 @@ private fun FolderPreviewStylePreview(
             }
 
             FolderPreviewStyle.Stack -> {
-                val stackSide = previewInnerSide * 0.5f
-                listOf(0.3f, 0.45f, 0.6f).forEach { fraction ->
+                val stackVisibleCount = 3
+                val stackItemSide = size.minDimension * 0.67f
+                val stackMaxShift = size.minDimension - stackItemSide
+                for (index in stackVisibleCount - 1 downTo 0) {
+                    val step = index.toFloat() / (stackVisibleCount - 1)
                     drawPreviewItem(
-                        centerX = positionInInner(fraction),
-                        centerY = positionInInner(fraction),
-                        side = stackSide,
+                        centerX = stackMaxShift * step + stackItemSide / 2f,
+                        centerY = stackMaxShift * step + stackItemSide / 2f,
+                        side = stackItemSide,
+                        alpha = 1f - step * 0.15f,
                     )
                 }
             }
 
             FolderPreviewStyle.Fan -> {
-                val fanSide = previewInnerSide * 0.5f
-                listOf(-20f, 0f, 20f).forEach { rotationDegrees ->
+                val fanVisibleCount = 3
+                val fanItemSide = size.minDimension * 0.64f
+                val fanItemOrigin = (size.minDimension - fanItemSide) / 2f
+                val fanHorizontalSpread = (size.minDimension - fanItemSide) * 0.45f
+                val fanVerticalArc = (size.minDimension - fanItemSide) * 0.25f
+                for (index in 0 until fanVisibleCount) {
+                    val t = (index.toFloat() / (fanVisibleCount - 1)) * 2f - 1f
                     drawPreviewItem(
-                        centerX = positionInInner(0.5f),
-                        centerY = positionInInner(0.55f),
-                        side = fanSide,
-                        rotationDegrees = rotationDegrees,
+                        centerX = fanItemOrigin + t * fanHorizontalSpread + fanItemSide / 2f,
+                        centerY = fanItemOrigin + t * t * fanVerticalArc + fanItemSide / 2f,
+                        side = fanItemSide,
+                        rotationDegrees = t * 14f,
                     )
                 }
             }

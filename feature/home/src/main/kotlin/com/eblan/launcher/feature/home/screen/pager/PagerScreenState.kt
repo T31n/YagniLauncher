@@ -65,7 +65,6 @@ import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.PageDirection
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
-import com.eblan.launcher.feature.home.util.calculatePage
 import com.eblan.launcher.feature.home.util.handleEblanAction
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
 import com.eblan.launcher.platform.launcherapps.PinItemRequestWrapper
@@ -73,6 +72,7 @@ import com.eblan.launcher.platform.statusbarmanager.AndroidStatusBarManagerWrapp
 import com.eblan.launcher.platform.usermanager.AndroidUserManagerWrapper
 import com.eblan.launcher.platform.wallpapermanager.AndroidWallpaperManagerWrapper
 import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetManagerWrapper
+import com.eblan.launcher.ui.indicator.calculatePage
 import com.eblan.launcher.ui.local.LocalAppWidgetManager
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalPinItemRequest

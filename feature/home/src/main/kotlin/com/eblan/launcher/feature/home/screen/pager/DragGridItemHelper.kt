@@ -35,7 +35,7 @@ import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.GridItemSource
 import com.eblan.launcher.feature.home.model.PageDirection
 import com.eblan.launcher.feature.home.model.SharedElementKey
-import com.eblan.launcher.feature.home.util.calculatePage
+import com.eblan.launcher.ui.indicator.calculatePage
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
