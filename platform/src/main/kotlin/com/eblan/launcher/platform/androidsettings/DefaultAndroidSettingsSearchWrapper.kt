@@ -39,6 +39,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidSettingsSearchWrapper {
+    private val packageManager = context.packageManager
     private val cacheMutex = Mutex()
 
     @Volatile
@@ -56,7 +57,6 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
     }
 
     private fun buildSearchAndroidSettingItems(): List<SearchAndroidSettingItem> = try {
-        val packageManager = context.packageManager
         val itemsByAction = LinkedHashMap<String, SearchAndroidSettingItem>()
         val seenTitles = HashSet<String>()
 
@@ -72,7 +72,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
             if (action.isEmpty() || action in itemsByAction) continue
 
             val intent = Intent(action)
-            if (!isResolvableExportedActivity(packageManager = packageManager, intent = intent)) {
+            if (!isResolvableExportedActivity(intent = intent)) {
                 continue
             }
 
@@ -103,10 +103,7 @@ internal class DefaultAndroidSettingsSearchWrapper @Inject constructor(
         emptyList()
     }
 
-    private fun isResolvableExportedActivity(
-        packageManager: PackageManager,
-        intent: Intent,
-    ): Boolean {
+    private fun isResolvableExportedActivity(intent: Intent): Boolean {
         val resolveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             packageManager.resolveActivity(
                 intent,
