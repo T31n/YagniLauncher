@@ -84,6 +84,7 @@ import com.eblan.launcher.domain.model.shortcutconfig.EblanShortcutConfig
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfo
 import com.eblan.launcher.domain.model.shortcutinfo.EblanShortcutInfoByGroup
 import com.eblan.launcher.domain.model.userdata.HomeData
+import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.domain.model.widget.EblanAppWidgetProviderInfo
@@ -94,6 +95,7 @@ import com.eblan.launcher.feature.home.screen.editpage.EditDockGridPageScreen
 import com.eblan.launcher.feature.home.screen.editpage.EditGridPageScreen
 import com.eblan.launcher.feature.home.screen.loading.LoadingScreen
 import com.eblan.launcher.feature.home.screen.pager.PagerScreen
+import com.eblan.launcher.feature.home.screen.setup.SetupScreen
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.ui.local.LocalWallpaperManager
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -186,6 +188,8 @@ internal fun HomeRoute(
             // Grid and Application Management Callbacks
             onEditApplicationInfo = onEditApplicationInfo,
             onResetGrid = viewModel::resetGrid,
+            onUpdateHomeSettings = viewModel::updateHomeSettings,
+            onCompleteSetup = viewModel::completeSetup,
             onDeleteGridItem = viewModel::deleteGridItem,
             onResetGridAfterDeleteGridItem = viewModel::resetGridAfterDeleteGridItem,
             onEditGridItem = onEditGridItem,
@@ -235,6 +239,9 @@ internal fun HomeScreen(
     isVisibleOverlay: Boolean,
     configureResultCode: Int?,
     modifier: Modifier = Modifier,
+    // Setup Actions
+    onUpdateHomeSettings: (HomeSettings) -> Unit,
+    onCompleteSetup: () -> Unit,
     // Pages and Grid Data
     pageItems: List<PageItem>?,
     gridItemSource: GridItemSource?,
@@ -403,7 +410,17 @@ internal fun HomeScreen(
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
-        if (homeUiState is HomeUiState.Success && screenIntSize != IntSize.Zero) {
+        if (homeUiState is HomeUiState.Success && screenIntSize != IntSize.Zero && homeUiState.homeData.userData.experimentalSettings.setup) {
+            SetupScreen(
+                // State
+                homeSettings = homeUiState.homeData.userData.homeSettings,
+                // Actions
+                onUpdateHomeSettings = onUpdateHomeSettings,
+                onCompleteSetup = onCompleteSetup,
+            )
+        }
+
+        if (homeUiState is HomeUiState.Success && screenIntSize != IntSize.Zero && !homeUiState.homeData.userData.experimentalSettings.setup) {
             Success(
                 // State
                 homeData = homeUiState.homeData,

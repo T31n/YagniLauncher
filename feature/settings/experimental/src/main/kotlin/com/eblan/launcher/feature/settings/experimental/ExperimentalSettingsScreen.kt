@@ -204,6 +204,31 @@ private fun Success(
 
         SettingsSwitchItem(
             // Content
+            title = stringResource(R.string.show_setup),
+            subtitle = stringResource(R.string.show_setup_description),
+            // State
+            checked = experimentalSettings.setup,
+            // Appearance
+            shape = EblanShapes.middle,
+            // Callbacks
+            onClick = {
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        setup = !experimentalSettings.setup,
+                    ),
+                )
+            },
+            onCheckedChange = { currentSetup ->
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        setup = currentSetup,
+                    ),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
             title = stringResource(R.string.animations),
             subtitle = stringResource(R.string.enable_or_disable_animations),
             // State

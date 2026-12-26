@@ -26,6 +26,8 @@
     <string name="lock_movement">Lock Movement</string>
     <string name="prevent_other_grid_items_from_moving">Disable dragging, resizing, and adding items</string>
     <string name="animations">Animations</string>
+    <string name="show_setup">Show setup</string>
+    <string name="show_setup_description">Show the setup screen on the home screen</string>
     <string name="enable_or_disable_animations">Enable or disable animations</string>
     <string name="clean_up_unused_icons_and_previews">Clean up unused icons and previews</string>
     <string name="cache_description">App icons (original and themed), custom icons, icon packs, widget previews, and shortcut icons are cached locally for faster loading. Clean up checks these files against your launcher data and removes only unused ones, such as icons from uninstalled apps, removed custom icons, deleted icon packs, or unused icon variants. Files currently in use are kept.</string>

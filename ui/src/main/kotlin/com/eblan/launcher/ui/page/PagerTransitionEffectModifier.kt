@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.ui.modifier
+package com.eblan.launcher.ui.page
 
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.ui.Modifier
@@ -188,10 +188,6 @@ fun Modifier.pagerTransitionEffect(
     }
 }
 
-private val randomPagerTransitionEffects = PagerTransitionEffect.entries.filter {
-    it != PagerTransitionEffect.None && it != PagerTransitionEffect.Random
-}
-
 fun randomPagerTransitionEffectAt(index: Int): PagerTransitionEffect {
     val size = randomPagerTransitionEffects.size
     return randomPagerTransitionEffects[((index % size) + size) % size]
@@ -203,3 +199,7 @@ private fun seamTransformOrigin(pageOffset: Float): TransformOrigin = TransformO
     pivotFractionX = if (pageOffset > 0f) 1f else 0f,
     pivotFractionY = 0.5f,
 )
+
+private val randomPagerTransitionEffects = PagerTransitionEffect.entries.filter {
+    it != PagerTransitionEffect.None && it != PagerTransitionEffect.Random
+}

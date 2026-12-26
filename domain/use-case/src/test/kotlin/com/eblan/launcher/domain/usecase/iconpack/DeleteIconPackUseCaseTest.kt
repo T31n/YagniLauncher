@@ -378,6 +378,7 @@ class DeleteIconPackUseCaseTest {
                 lockMovement = false,
                 animations = false,
                 cleanCache = false,
+                setup = false,
             ),
             folderSettings = FolderSettings(
                 folderCellWidth = 64,

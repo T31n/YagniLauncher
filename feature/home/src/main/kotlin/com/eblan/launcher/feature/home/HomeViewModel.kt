@@ -37,6 +37,7 @@ import com.eblan.launcher.domain.model.search.SearchFileItem
 import com.eblan.launcher.domain.model.search.SearchWebSuggestionItem
 import com.eblan.launcher.domain.model.search.SearchZeroState
 import com.eblan.launcher.domain.model.search.UniversalSearchResult
+import com.eblan.launcher.domain.model.userdata.HomeSettings
 import com.eblan.launcher.domain.platform.FileManager
 import com.eblan.launcher.domain.platform.IconKeyGenerator
 import com.eblan.launcher.domain.platform.LauncherAppsWrapper
@@ -499,6 +500,22 @@ internal class HomeViewModel @Inject constructor(
             if (moveGridItemResult.conflictingGridItem == null) {
                 resetGridState()
             }
+        }
+    }
+
+    fun updateHomeSettings(homeSettings: HomeSettings) {
+        viewModelScope.launch {
+            userDataRepository.updateHomeSettings(homeSettings)
+        }
+    }
+
+    fun completeSetup() {
+        viewModelScope.launch {
+            val currentExperimentalSettings = userDataRepository.userDataFlow.first().experimentalSettings
+
+            userDataRepository.updateExperimentalSettings(
+                currentExperimentalSettings.copy(setup = false),
+            )
         }
     }
 

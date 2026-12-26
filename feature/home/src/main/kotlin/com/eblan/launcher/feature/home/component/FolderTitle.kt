@@ -36,7 +36,7 @@ import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.PageIndicatorType
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.util.getTextColorFromBackgroundColor
-import com.eblan.launcher.ui.indicator.PageIndicator
+import com.eblan.launcher.ui.page.PageIndicator
 
 @Composable
 internal fun FolderTitle(

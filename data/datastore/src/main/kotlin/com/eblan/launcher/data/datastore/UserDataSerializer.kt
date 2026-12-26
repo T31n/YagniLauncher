@@ -163,6 +163,7 @@ internal class UserDataSerializer @Inject constructor() : Serializer<UserDataPro
         lockMovement = false
         animations = true
         cleanCache = false
+        setup = true
     }.build()
 
     private val defaultFolderSettingsProto = FolderSettingsProto.newBuilder().apply {

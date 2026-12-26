@@ -16,7 +16,7 @@ Use this skill for changes in Yagni Launcher. Preserve existing architecture and
 1. Read `docs/ARCHITECTURE.md` before changing module boundaries or cross-module APIs.
 2. Trace the nearest existing implementation and tests across Domain, Data, Platform, and Presentation as relevant.
 3. Identify the smallest module set that owns the change.
-4. Preserve behavior and add focused tests for behavior that is introduced or fixed.
+4. Preserve behavior. Do not write tests unless the user explicitly asks for them.
 5. Run the smallest relevant Gradle task, then run broader checks when the change warrants it.
 
 ## Architecture
@@ -153,7 +153,8 @@ Do not move UI error presentation or text sanitization into domain use cases. Do
 
 ## Tests
 
-- Use JUnit 5 and `runTest(StandardTestDispatcher)` for JVM coroutine tests.
+- Do not write or modify tests by default. Only write tests when the user explicitly asks for them.
+- When tests are requested, use JUnit 5 and `runTest(StandardTestDispatcher)` for JVM coroutine tests.
 - Test behavior, conflict handling, persistence results, and edge cases.
 - Keep tests in the same package structure as the implementation.
 - Put reusable fake repositories in `domain:repository/src/testFixtures`.
@@ -197,5 +198,5 @@ Run Spotless for any source or Gradle file change. Do not report success until t
 - ViewModels use the established flow and coroutine patterns.
 - Compose state/actions follow existing feature conventions.
 - Exhaustive names match the surrounding code style.
-- Tests cover the changed behavior.
-- Spotless and the smallest relevant test/build tasks pass.
+- Tests are added only if the user explicitly requested them.
+- Spotless and the smallest relevant build task pass.

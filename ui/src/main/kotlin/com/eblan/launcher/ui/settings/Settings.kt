@@ -69,6 +69,8 @@ import com.eblan.launcher.designsystem.component.VerticalSlideReveal
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.userdata.BackgroundColor
+import com.eblan.launcher.domain.model.userdata.PageIndicatorType
+import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.platform.model.PackageManagerIconPack
 import com.eblan.launcher.ui.R
 import com.eblan.launcher.ui.local.LocalAccessibilityManager
@@ -621,6 +623,40 @@ fun CustomIcon(
 fun BackgroundColor.getTitle() = when (this) {
     BackgroundColor.System -> stringResource(commonR.string.system)
     BackgroundColor.Custom -> stringResource(commonR.string.custom)
+}
+
+@Composable
+fun PagerTransitionEffect.getTitle(): String = when (this) {
+    PagerTransitionEffect.None -> stringResource(R.string.transition_effect_none)
+    PagerTransitionEffect.Fade -> stringResource(R.string.transition_effect_fade)
+    PagerTransitionEffect.ZoomOut -> stringResource(R.string.transition_effect_zoom_out)
+    PagerTransitionEffect.Depth -> stringResource(R.string.transition_effect_depth)
+    PagerTransitionEffect.Cube -> stringResource(R.string.transition_effect_cube)
+    PagerTransitionEffect.Flip -> stringResource(R.string.transition_effect_flip)
+    PagerTransitionEffect.Parallax -> stringResource(R.string.transition_effect_parallax)
+    PagerTransitionEffect.Stack -> stringResource(R.string.transition_effect_stack)
+    PagerTransitionEffect.CubeInside -> stringResource(R.string.transition_effect_cube_inside)
+    PagerTransitionEffect.Accordion -> stringResource(R.string.transition_effect_accordion)
+    PagerTransitionEffect.Windmill -> stringResource(R.string.transition_effect_windmill)
+    PagerTransitionEffect.Jelly -> stringResource(R.string.transition_effect_jelly)
+    PagerTransitionEffect.Hinge -> stringResource(R.string.transition_effect_hinge)
+    PagerTransitionEffect.Pinwheel -> stringResource(R.string.transition_effect_pinwheel)
+    PagerTransitionEffect.CardToss -> stringResource(R.string.transition_effect_card_toss)
+    PagerTransitionEffect.Crt -> stringResource(R.string.transition_effect_crt)
+    PagerTransitionEffect.Random -> stringResource(R.string.transition_effect_random)
+}
+
+@Composable
+fun PageIndicatorType.getTitle(): String = when (this) {
+    PageIndicatorType.Dots -> stringResource(R.string.page_indicator_dots)
+    PageIndicatorType.Line -> stringResource(R.string.page_indicator_line)
+    PageIndicatorType.Worm -> stringResource(R.string.page_indicator_worm)
+    PageIndicatorType.JumpingDot -> stringResource(R.string.page_indicator_jumping_dot)
+    PageIndicatorType.Equalizer -> stringResource(R.string.page_indicator_equalizer)
+    PageIndicatorType.Diamonds -> stringResource(R.string.page_indicator_diamonds)
+    PageIndicatorType.Numbers -> stringResource(R.string.page_indicator_numbers)
+    PageIndicatorType.PacMan -> stringResource(R.string.page_indicator_pac_man)
+    PageIndicatorType.None -> stringResource(commonR.string.none)
 }
 
 @Composable

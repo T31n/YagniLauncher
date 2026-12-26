@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.ui.indicator
+package com.eblan.launcher.ui.page
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

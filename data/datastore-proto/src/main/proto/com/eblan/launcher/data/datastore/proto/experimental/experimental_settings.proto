@@ -9,4 +9,5 @@ message ExperimentalSettingsProto {
   optional bool lockMovement = 3;
   optional bool animations = 4;
   optional bool cleanCache = 5;
+  optional bool setup = 6;
 }

@@ -23,4 +23,5 @@ data class ExperimentalSettings(
     val lockMovement: Boolean,
     val animations: Boolean,
     val cleanCache: Boolean,
+    val setup: Boolean,
 )
