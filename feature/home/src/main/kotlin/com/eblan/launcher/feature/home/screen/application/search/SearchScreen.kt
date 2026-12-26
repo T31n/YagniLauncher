@@ -61,7 +61,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -137,7 +136,6 @@ import com.eblan.launcher.feature.home.screen.application.PrivateSpaceEblanAppli
 import com.eblan.launcher.feature.home.screen.application.getSearchBarColors
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getApplicationScreenTextColor
-import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import kotlinx.coroutines.FlowPreview
@@ -148,7 +146,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration.Companion.seconds
 import com.eblan.launcher.common.R as commonR
 
-@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@OptIn(FlowPreview::class)
 @Composable
 internal fun SearchScreen(
     // Layout and Transition
@@ -232,12 +230,6 @@ internal fun SearchScreen(
 
     val transition = animatedVisibilityScope.transition
     val isInProgress = transition.isRunning || transition.currentState != EnterExitState.Visible
-
-    val screenBackgroundColor = getBackgroundColor(
-        backgroundColor = appDrawerSettings.backgroundColor,
-        customBackgroundColor = appDrawerSettings.customBackgroundColor,
-        defaultColor = MaterialTheme.colorScheme.surface,
-    )
 
     val sectionHeaderColor = getApplicationScreenTextColor(
         backgroundColor = appDrawerSettings.backgroundColor,
@@ -331,10 +323,7 @@ internal fun SearchScreen(
         Modifier
     }
 
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = screenBackgroundColor,
-    ) {
+    Surface(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
