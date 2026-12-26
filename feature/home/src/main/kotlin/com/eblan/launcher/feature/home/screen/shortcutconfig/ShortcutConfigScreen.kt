@@ -401,7 +401,7 @@ private fun EblanApplicationInfoItem(
             },
     ) {
         ListItem(
-            headlineContent = { Text(text = label.toString()) },
+            content = { Text(text = label.toString()) },
             leadingContent = {
                 AsyncImage(
                     model = icon,

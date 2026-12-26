@@ -995,7 +995,7 @@ private fun ImportIconPackInfoDialog(
                     items(currentPackageManagerIconPacks) { currentPackageManagerIconPack ->
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            headlineContent = {
+                            content = {
                                 Text(text = currentPackageManagerIconPack.label)
                             },
                             leadingContent = {
@@ -1062,7 +1062,7 @@ private fun SelectIconPackInfoDialog(
                     items(eblanIconPackInfos) { currentEblanIconPackInfo ->
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            headlineContent = {
+                            content = {
                                 Text(text = currentEblanIconPackInfo.label.toString())
                             },
                             leadingContent = {
@@ -1164,7 +1164,7 @@ private fun SelectAiIconsDialog(
 
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        headlineContent = {
+                        content = {
                             Text(
                                 text = currentAiIcons.name,
                                 maxLines = 1,

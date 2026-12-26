@@ -17,26 +17,38 @@
  */
 package com.eblan.launcher.designsystem.theme
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 
 object EblanShapes {
-    val single: Shape = RoundedCornerShape(28.dp)
+    val single: Shape
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.shapes.extraLarge
 
-    val first: Shape = RoundedCornerShape(
-        topStart = 28.dp,
-        topEnd = 28.dp,
-        bottomStart = 4.dp,
-        bottomEnd = 4.dp,
-    )
+    val first: Shape
+        @Composable
+        @ReadOnlyComposable
+        get() = groupedShape(top = MaterialTheme.shapes.extraLarge, bottom = MaterialTheme.shapes.extraSmall)
 
-    val middle: Shape = RoundedCornerShape(4.dp)
+    val middle: Shape
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.shapes.extraSmall
 
-    val last: Shape = RoundedCornerShape(
-        topStart = 4.dp,
-        topEnd = 4.dp,
-        bottomStart = 28.dp,
-        bottomEnd = 28.dp,
-    )
+    val last: Shape
+        @Composable
+        @ReadOnlyComposable
+        get() = groupedShape(top = MaterialTheme.shapes.extraSmall, bottom = MaterialTheme.shapes.extraLarge)
 }
+
+private fun groupedShape(
+    top: CornerBasedShape,
+    bottom: CornerBasedShape,
+): CornerBasedShape = top.copy(
+    bottomStart = bottom.bottomStart,
+    bottomEnd = bottom.bottomEnd,
+)

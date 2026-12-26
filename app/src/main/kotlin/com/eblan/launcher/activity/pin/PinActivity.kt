@@ -25,7 +25,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -146,7 +146,7 @@ class PinActivity : ComponentActivity() {
                     )
                 }
 
-                MaterialTheme(colorScheme = colorScheme) {
+                MaterialExpressiveTheme(colorScheme = colorScheme) {
                     PinScreen(
                         // Data and State
                         pinItemRequest = pinItemRequest,

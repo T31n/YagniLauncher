@@ -23,10 +23,6 @@ import android.content.Intent.createChooser
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -53,6 +49,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import com.eblan.launcher.designsystem.component.popupEnterTransition
+import com.eblan.launcher.designsystem.component.popupExitTransition
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.domain.model.grid.Associate
@@ -120,8 +118,8 @@ internal fun SettingsPopup(
     ) {
         AnimatedVisibility(
             visibleState = transitionState,
-            enter = fadeIn() + scaleIn(initialScale = 0.8f),
-            exit = fadeOut() + scaleOut(targetScale = 0.8f),
+            enter = popupEnterTransition(),
+            exit = popupExitTransition(),
         ) {
             Column(
                 modifier = Modifier.width(IntrinsicSize.Max),

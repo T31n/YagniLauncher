@@ -738,7 +738,7 @@ private fun HiddenEblanApplicationInfosDialog(
                     items(eblanApplicationInfos) { eblanApplicationInfo ->
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            headlineContent = {
+                            content = {
                                 Text(text = eblanApplicationInfo.label)
                             },
                             leadingContent = {

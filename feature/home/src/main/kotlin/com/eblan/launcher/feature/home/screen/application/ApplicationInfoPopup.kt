@@ -21,10 +21,6 @@ import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +47,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.eblan.launcher.designsystem.component.popupEnterTransition
+import com.eblan.launcher.designsystem.component.popupExitTransition
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.domain.model.application.EblanApplicationInfo
 import com.eblan.launcher.domain.model.application.EblanApplicationInfoGroup
@@ -186,8 +184,8 @@ internal fun ApplicationInfoPopup(
                 y = y,
             ),
             visibleState = transitionState,
-            enter = fadeIn() + scaleIn(initialScale = 0.8f),
-            exit = fadeOut() + scaleOut(targetScale = 0.8f),
+            enter = popupEnterTransition(),
+            exit = popupExitTransition(),
         ) {
             ApplicationInfoMenu(
                 // Item Data
@@ -376,8 +374,8 @@ internal fun PrivateApplicationInfoPopup(
                 y = y,
             ),
             visibleState = transitionState,
-            enter = fadeIn() + scaleIn(initialScale = 0.8f),
-            exit = fadeOut() + scaleOut(targetScale = 0.8f),
+            enter = popupEnterTransition(),
+            exit = popupExitTransition(),
         ) {
             PrivateApplicationInfoMenu(
                 // Application State

@@ -157,7 +157,7 @@ private fun Success(
                             }
                         }
                     },
-                headlineContent = {
+                content = {
                     Text(
                         text = eblanActionType.getEblanActionTypeSubtitle(
                             context = context,

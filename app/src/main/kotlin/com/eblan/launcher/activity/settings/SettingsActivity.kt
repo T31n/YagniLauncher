@@ -27,7 +27,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -140,7 +140,7 @@ class SettingsActivity : AppCompatActivity() {
                     enableEdgeToEdge()
                 }
 
-                MaterialTheme(colorScheme = getDefaultColorScheme(isSystemInDarkTheme())) {
+                MaterialExpressiveTheme(colorScheme = getDefaultColorScheme(isSystemInDarkTheme())) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Box(modifier = Modifier.fillMaxSize())
                     }
@@ -159,7 +159,7 @@ class SettingsActivity : AppCompatActivity() {
                     )
                 }
 
-                MaterialTheme(colorScheme = colorScheme) {
+                MaterialExpressiveTheme(colorScheme = colorScheme) {
                     Surface {
                         SettingsNavHost(
                             navController = navController,

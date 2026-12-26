@@ -167,7 +167,7 @@ private fun ShortcutInfoMenuItem(
                     eblanShortcutInfo.shortcutId,
                 )
             },
-        headlineContent = {
+        content = {
             Text(text = eblanShortcutInfo.shortLabel)
         },
         leadingContent = {
@@ -236,7 +236,7 @@ private fun PrivateShortcutInfoMenuItem(
                     eblanShortcutInfo.shortcutId,
                 )
             },
-        headlineContent = {
+        content = {
             Text(text = eblanShortcutInfo.shortLabel)
         },
         leadingContent = {

@@ -1664,6 +1664,7 @@ private fun LazyGridScope.searchWebSuggestionItems(
     }
 }
 
+@Composable
 private fun getSearchSectionItemShape(
     index: Int,
     itemCount: Int,

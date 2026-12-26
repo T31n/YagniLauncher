@@ -128,7 +128,7 @@ private fun EblanApplicationInfosPage(
 
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text(text = eblanApplicationInfo.label) },
+                content = { Text(text = eblanApplicationInfo.label) },
                 leadingContent = {
                     AsyncImage(
                         model = eblanApplicationInfo.icon,
