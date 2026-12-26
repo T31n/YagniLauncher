@@ -17,17 +17,37 @@
  */
 package com.eblan.launcher.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.eblan.launcher.designsystem.component.EblanDialog
 import com.eblan.launcher.designsystem.theme.EblanShapes
+import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.domain.model.grid.HorizontalAlignment
 import com.eblan.launcher.domain.model.grid.HorizontalArrangement
@@ -51,6 +71,7 @@ fun GridItemSettings(
     // Actions
     onUpdateGridItemSettings: (GridItemSettings) -> Unit,
 ) {
+    var showLayoutTypeDialog by remember { mutableStateOf(false) }
     var showTextColorPickerDialog by remember { mutableStateOf(false) }
     var showBackgroundColorDialog by remember { mutableStateOf(false) }
 
@@ -60,20 +81,14 @@ fun GridItemSettings(
     ) {
         SettingsCategoryText(text = title)
 
-        SettingsDropdownItem(
+        SettingsColumnItem(
             // Content
             title = stringResource(R.string.layout_type),
-            options = LayoutType.entries,
-            selected = gridItemSettings.layoutType,
-            label = { currentLayoutType ->
-                currentLayoutType.getSubtitle()
-            },
+            subtitle = gridItemSettings.layoutType.getSubtitle(),
             // Layout
             shape = EblanShapes.first,
             // Actions
-            onSelectedChange = { currentLayoutType ->
-                onUpdateGridItemSettings(gridItemSettings.copy(layoutType = currentLayoutType))
-            },
+            onClick = { showLayoutTypeDialog = true },
         )
 
         SettingsSliderItem(
@@ -303,6 +318,16 @@ fun GridItemSettings(
         )
     }
 
+    if (showLayoutTypeDialog) {
+        SelectLayoutTypeDialog(
+            selectedLayoutType = gridItemSettings.layoutType,
+            onUpdateLayoutType = { currentLayoutType ->
+                onUpdateGridItemSettings(gridItemSettings.copy(layoutType = currentLayoutType))
+            },
+            onDismissRequest = { showLayoutTypeDialog = false },
+        )
+    }
+
     if (showTextColorPickerDialog) {
         ColorPickerDialog(
             // Content
@@ -352,6 +377,149 @@ fun TextColor.getSubtitle(): String = when (this) {
     TextColor.Light -> stringResource(commonR.string.light)
     TextColor.Dark -> stringResource(commonR.string.dark)
     TextColor.Custom -> stringResource(commonR.string.custom)
+}
+
+@Composable
+private fun SelectLayoutTypeDialog(
+    selectedLayoutType: LayoutType,
+    modifier: Modifier = Modifier,
+    onUpdateLayoutType: (LayoutType) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var pendingLayoutType by remember { mutableStateOf(selectedLayoutType) }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.layout_type),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .selectableGroup()
+                .weight(weight = 1f, fill = false),
+        ) {
+            items(LayoutType.entries) { currentLayoutType ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(
+                            selected = currentLayoutType == pendingLayoutType,
+                            onClick = { pendingLayoutType = currentLayoutType },
+                            role = Role.RadioButton,
+                        )
+                        .padding(
+                            horizontal = EblanSpacing.large,
+                            vertical = EblanSpacing.small,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = currentLayoutType == pendingLayoutType,
+                        onClick = null,
+                    )
+
+                    Text(
+                        text = currentLayoutType.getSubtitle(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = EblanSpacing.large),
+                    )
+
+                    LayoutTypePreview(
+                        layoutType = currentLayoutType,
+                        modifier = Modifier.padding(start = EblanSpacing.small),
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdateLayoutType(pendingLayoutType)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutTypePreview(
+    layoutType: LayoutType,
+    modifier: Modifier = Modifier,
+) {
+    val sampleLabel = stringResource(commonR.string.label)
+
+    val iconContent: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(6.dp),
+                ),
+        )
+    }
+
+    val labelContent: @Composable () -> Unit = {
+        Text(
+            text = sampleLabel,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .size(width = 72.dp, height = 56.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(8.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (layoutType) {
+            LayoutType.TopIconBottomLabel -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                iconContent()
+                labelContent()
+            }
+
+            LayoutType.TopLabelBottomIcon -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                labelContent()
+                iconContent()
+            }
+
+            LayoutType.StartIconEndLabel -> Row(verticalAlignment = Alignment.CenterVertically) {
+                iconContent()
+                labelContent()
+            }
+
+            LayoutType.StartLabelEndIcon -> Row(verticalAlignment = Alignment.CenterVertically) {
+                labelContent()
+                iconContent()
+            }
+
+            LayoutType.IconOnly -> iconContent()
+
+            LayoutType.LabelOnly -> labelContent()
+        }
+    }
 }
 
 @Composable
