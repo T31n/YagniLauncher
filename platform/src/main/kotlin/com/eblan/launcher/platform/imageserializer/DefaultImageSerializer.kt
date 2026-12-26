@@ -120,8 +120,27 @@ internal class DefaultImageSerializer @Inject constructor(
         val bitmap = drawable.toBitmap(unmaskAdaptiveIcon = true) ?: return null
         val shapedBitmap = createBitmap(bitmap.width, bitmap.height)
         val canvas = Canvas(shapedBitmap)
-        val bounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
-        val path = when (iconShape) {
+        val path = getIconShapePath(
+            iconShape = iconShape,
+            width = bitmap.width.toFloat(),
+            height = bitmap.height.toFloat(),
+        ) ?: return drawable
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
+        canvas.drawPath(path, paint)
+        return shapedBitmap.toDrawable(Resources.getSystem())
+    }
+
+    override fun getIconShapePath(
+        iconShape: IconShape,
+        width: Float,
+        height: Float,
+    ): Path? {
+        val bounds = RectF(0f, 0f, width, height)
+
+        return when (iconShape) {
             IconShape.Circle -> circlePath(bounds)
             IconShape.Squircle -> squirclePath(bounds)
             IconShape.RoundedSquare -> roundedSquarePath(bounds)
@@ -144,14 +163,8 @@ internal class DefaultImageSerializer @Inject constructor(
             IconShape.Cat -> catPath(bounds)
             IconShape.Ghost -> ghostPath(bounds)
             IconShape.PacMan -> pacManPath(bounds)
-            IconShape.None -> return drawable
+            IconShape.None -> null
         }
-
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        }
-        canvas.drawPath(path, paint)
-        return shapedBitmap.toDrawable(Resources.getSystem())
     }
 
     override fun getTintedAndShapedDrawable(
