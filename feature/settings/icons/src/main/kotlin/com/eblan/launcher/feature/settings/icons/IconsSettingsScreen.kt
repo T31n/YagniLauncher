@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.scale
@@ -710,7 +711,7 @@ private fun SelectIconShapeDialog(
                 .padding(vertical = EblanSpacing.small)
                 .size(96.dp),
         ) {
-            scale(scale = size.width / ICON_SHAPE_PREVIEW_SIZE_PX) {
+            scale(scale = size.width / ICON_SHAPE_PREVIEW_SIZE_PX, pivot = Offset.Zero) {
                 pendingPreviewPath?.let { drawPath(it, color = previewColor) }
             }
         }

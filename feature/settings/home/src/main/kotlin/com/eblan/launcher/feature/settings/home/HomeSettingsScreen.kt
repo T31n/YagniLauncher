@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -73,7 +74,6 @@ import com.eblan.launcher.feature.settings.home.model.HomeSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
 import com.eblan.launcher.ui.indicator.PageIndicator
 import com.eblan.launcher.ui.modifier.pagerTransitionEffect
-import com.eblan.launcher.ui.modifier.randomPagerTransitionEffectAt
 import com.eblan.launcher.ui.settings.GridItemSettings
 import com.eblan.launcher.ui.settings.LabeledSlider
 import com.eblan.launcher.ui.settings.SettingsCategoryText
@@ -594,7 +594,6 @@ private fun SelectPagerTransitionEffectDialog(
     onDismissRequest: () -> Unit,
 ) {
     var pendingPagerTransitionEffect by remember { mutableStateOf(selectedPagerTransitionEffect) }
-    var previewCycleIndex by remember { mutableIntStateOf(0) }
     var isPreviewAutoPlaying by remember { mutableStateOf(true) }
 
     val previewPagerState = rememberPagerState(pageCount = { PREVIEW_PAGE_COUNT })
@@ -602,16 +601,14 @@ private fun SelectPagerTransitionEffectDialog(
     LaunchedEffect(isPreviewAutoPlaying) {
         while (isPreviewAutoPlaying) {
             delay(PREVIEW_AUTO_PLAY_INTERVAL_MILLIS.milliseconds)
-            previewCycleIndex++
             previewPagerState.animateScrollToPage((previewPagerState.currentPage + 1) % PREVIEW_PAGE_COUNT)
         }
     }
 
-    val previewEffect = if (pendingPagerTransitionEffect == PagerTransitionEffect.Random) {
-        randomPagerTransitionEffectAt(previewCycleIndex)
-    } else {
-        pendingPagerTransitionEffect
-    }
+    val previewHeight = minOf(
+        PREVIEW_HEIGHT,
+        LocalConfiguration.current.screenHeightDp.dp * PREVIEW_MAX_SCREEN_HEIGHT_FRACTION,
+    )
 
     EblanDialog(
         modifier = modifier,
@@ -627,7 +624,7 @@ private fun SelectPagerTransitionEffectDialog(
             pageSpacing = PREVIEW_PAGE_SPACING,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(PREVIEW_HEIGHT)
+                .height(previewHeight)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -642,7 +639,7 @@ private fun SelectPagerTransitionEffectDialog(
                     .pagerTransitionEffect(
                         pagerState = previewPagerState,
                         page = page,
-                        effect = previewEffect,
+                        effect = pendingPagerTransitionEffect,
                     )
                     .background(
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -695,6 +692,7 @@ private fun SelectPagerTransitionEffectDialog(
 private const val PREVIEW_PAGE_COUNT = 2
 private const val PREVIEW_AUTO_PLAY_INTERVAL_MILLIS = 1500L
 private val PREVIEW_HEIGHT = 160.dp
+private const val PREVIEW_MAX_SCREEN_HEIGHT_FRACTION = 0.2f
 private val PREVIEW_PAGE_SPACING = 16.dp
 
 @Composable
@@ -718,6 +716,11 @@ private fun SelectPageIndicatorDialog(
         }
     }
 
+    val previewHeight = minOf(
+        INDICATOR_PREVIEW_PAGE_HEIGHT,
+        LocalConfiguration.current.screenHeightDp.dp * PREVIEW_MAX_SCREEN_HEIGHT_FRACTION,
+    )
+
     EblanDialog(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
@@ -732,7 +735,7 @@ private fun SelectPageIndicatorDialog(
             pageSpacing = INDICATOR_PREVIEW_PAGE_SPACING,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(INDICATOR_PREVIEW_PAGE_HEIGHT)
+                .height(previewHeight)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     awaitEachGesture {
