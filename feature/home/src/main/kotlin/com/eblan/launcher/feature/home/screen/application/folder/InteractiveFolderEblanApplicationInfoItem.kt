@@ -159,11 +159,13 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
         defaultColor = Color.Unspecified,
     )
 
+    val animationProgress = progress.coerceIn(0f, 1f)
+
     val padding = if (animations) {
         lerp(
             1.dp,
             gridItemSettings.padding.dp,
-            progress,
+            animationProgress,
         )
     } else {
         gridItemSettings.padding.dp
@@ -173,7 +175,7 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
         lerp(
             0.dp,
             gridItemSettings.iconPadding.dp,
-            progress,
+            animationProgress,
         )
     } else {
         gridItemSettings.iconPadding.dp
@@ -183,20 +185,20 @@ internal fun InteractiveFolderEblanApplicationInfoItem(
         lerp(
             0.dp,
             gridItemSettings.textPadding.dp,
-            progress,
+            animationProgress,
         )
     } else {
         gridItemSettings.textPadding.dp
     }
 
     val density = LocalDensity.current
-    val startIconSize = (with(density) { startSlotSizePx.toDp() } - 2.dp).coerceAtLeast(0.dp)
+    val startIconSize = with(density) { startSlotSizePx.toDp() }
 
     val iconSize = if (animations) {
         lerp(
             startIconSize,
             gridItemSettings.iconSize.dp,
-            progress,
+            animationProgress,
         )
     } else {
         gridItemSettings.iconSize.dp

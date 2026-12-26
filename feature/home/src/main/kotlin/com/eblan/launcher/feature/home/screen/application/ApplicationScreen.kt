@@ -100,6 +100,7 @@ import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.R
 import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
+import com.eblan.launcher.feature.home.component.panelOvershootCover
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.screen.application.horizontal.HorizontalApplicationScreen
@@ -270,7 +271,20 @@ internal fun ApplicationScreen(
         onTapSearchBar = onTapSearchBar,
     )
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val applicationScreenBackgroundColor = getBackgroundColor(
+        backgroundColor = appDrawerSettings.backgroundColor,
+        customBackgroundColor = appDrawerSettings.customBackgroundColor,
+        defaultColor = MaterialTheme.colorScheme.surface,
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .panelOvershootCover(
+                swipeYProvider = swipeYProvider,
+                color = applicationScreenBackgroundColor,
+            ),
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -300,11 +314,7 @@ internal fun ApplicationScreen(
                         this
                     }
                 },
-            color = getBackgroundColor(
-                backgroundColor = appDrawerSettings.backgroundColor,
-                customBackgroundColor = appDrawerSettings.customBackgroundColor,
-                defaultColor = MaterialTheme.colorScheme.surface,
-            ),
+            color = applicationScreenBackgroundColor,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 when (appDrawerSettings.appDrawerType) {

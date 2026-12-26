@@ -39,6 +39,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
@@ -341,4 +343,19 @@ internal fun Modifier.whiteBox(
     }
 } else {
     this
+}
+
+internal fun Modifier.panelOvershootCover(
+    swipeYProvider: () -> Float,
+    color: Color,
+): Modifier = drawBehind {
+    val overshootHeight = -swipeYProvider()
+
+    if (overshootHeight > 0f) {
+        drawRect(
+            color = color,
+            topLeft = Offset(x = 0f, y = size.height - overshootHeight),
+            size = Size(width = size.width, height = overshootHeight),
+        )
+    }
 }

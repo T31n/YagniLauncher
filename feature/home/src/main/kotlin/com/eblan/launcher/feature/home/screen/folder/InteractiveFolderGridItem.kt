@@ -171,32 +171,34 @@ internal fun InteractiveFolderGridItem(
         defaultColor = Color.Unspecified,
     )
 
+    val animationProgress = progress.coerceIn(0f, 1f)
+
     val padding = if (animations) {
-        lerp(1.dp, currentGridItemSettings.padding.dp, progress)
+        lerp(1.dp, currentGridItemSettings.padding.dp, animationProgress)
     } else {
         currentGridItemSettings.padding.dp
     }
 
     val iconPadding = if (animations) {
-        lerp(0.dp, currentGridItemSettings.iconPadding.dp, progress)
+        lerp(0.dp, currentGridItemSettings.iconPadding.dp, animationProgress)
     } else {
         currentGridItemSettings.iconPadding.dp
     }
 
     val textPadding = if (animations) {
-        lerp(0.dp, currentGridItemSettings.textPadding.dp, progress)
+        lerp(0.dp, currentGridItemSettings.textPadding.dp, animationProgress)
     } else {
         currentGridItemSettings.textPadding.dp
     }
 
     val density = LocalDensity.current
-    val startIconSize = (with(density) { startSlotSizePx.toDp() } - 2.dp).coerceAtLeast(0.dp)
+    val startIconSize = with(density) { startSlotSizePx.toDp() }
 
     val iconSize = if (animations) {
         lerp(
             startIconSize,
             currentGridItemSettings.iconSize.dp,
-            progress,
+            animationProgress,
         )
     } else {
         currentGridItemSettings.iconSize.dp

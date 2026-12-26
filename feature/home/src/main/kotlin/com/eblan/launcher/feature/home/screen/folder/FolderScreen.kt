@@ -20,6 +20,7 @@ package com.eblan.launcher.feature.home.screen.folder
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -203,6 +204,8 @@ internal fun FolderScreen(
 
     val progress = remember { Animatable(0f) }
 
+    val folderProgressAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
     val animatedFolderRect = getAnimatedRect(
         // Animation Progress
         progress = progress.value,
@@ -241,7 +244,11 @@ internal fun FolderScreen(
 
     LaunchedEffect(animations) {
         if (animations) {
-            progress.animateTo(targetValue = 1f)
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = folderProgressAnimationSpec,
+            )
+            progress.snapTo(1f)
         } else {
             progress.snapTo(1f)
         }
@@ -261,6 +268,7 @@ internal fun FolderScreen(
             // Item and Animation Properties
             folderEntry = folderEntry,
             progress = progress,
+            progressAnimationSpec = folderProgressAnimationSpec,
             animations = animations,
             isLastFolderGridItem = isLastFolderGridItem,
             folderGridItemPage = folderPopup.folderGridItem.page,
@@ -576,6 +584,7 @@ private suspend fun handleIsCloseFolder(
     // Item and Animation Properties
     folderEntry: FolderEntry,
     progress: Animatable<Float, AnimationVector1D>,
+    progressAnimationSpec: AnimationSpec<Float>,
     animations: Boolean,
     isLastFolderGridItem: Boolean,
     folderGridItemPage: Int,
@@ -593,7 +602,11 @@ private suspend fun handleIsCloseFolder(
     onAnimateToScrollToPage(0)
 
     if (animations) {
-        progress.animateTo(targetValue = 0f)
+        progress.animateTo(
+            targetValue = 0f,
+            animationSpec = progressAnimationSpec,
+        )
+        progress.snapTo(0f)
     } else {
         progress.snapTo(0f)
     }

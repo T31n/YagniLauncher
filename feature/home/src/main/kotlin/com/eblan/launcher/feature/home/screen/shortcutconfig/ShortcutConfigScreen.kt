@@ -91,6 +91,7 @@ import com.eblan.launcher.feature.home.component.ScreenEffect
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.getEblanUserTypeTitle
+import com.eblan.launcher.feature.home.component.panelOvershootCover
 import com.eblan.launcher.feature.home.component.rememberNestedScrollConnectionEffect
 import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.Drag
@@ -153,6 +154,15 @@ internal fun ShortcutConfigScreen(
         onDismiss = onDismiss,
         onGetLabel = onGetEblanShortcutConfigsByLabel,
         onUpdateIsVisibleOverlay = onUpdateIsVisibleOverlay,
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .panelOvershootCover(
+                swipeYProvider = swipeYProvider,
+                color = MaterialTheme.colorScheme.surface,
+            ),
     )
 
     Surface(

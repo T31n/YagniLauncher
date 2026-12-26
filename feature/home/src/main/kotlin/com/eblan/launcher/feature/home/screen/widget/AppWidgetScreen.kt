@@ -74,6 +74,7 @@ import com.eblan.launcher.feature.home.component.HomeHandler
 import com.eblan.launcher.feature.home.component.LayoutCoordinatesHolder
 import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
+import com.eblan.launcher.feature.home.component.panelOvershootCover
 import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import kotlinx.coroutines.launch
@@ -167,6 +168,15 @@ internal fun AppWidgetScreen(
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .panelOvershootCover(
+                    swipeYProvider = swipeYProvider,
+                    color = MaterialTheme.colorScheme.surface,
+                ),
+        )
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()

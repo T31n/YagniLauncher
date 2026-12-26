@@ -24,8 +24,9 @@ import android.content.pm.LauncherApps.PinItemRequest
 import android.os.Build
 import android.os.IBinder
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -125,6 +126,8 @@ internal fun rememberPagerScreenState(
 
     val onRecordAppLaunch = LocalRecordAppLaunch.current
 
+    val panelAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
     return remember(
         screenHeight,
         gestureSettings,
@@ -160,6 +163,7 @@ internal fun rememberPagerScreenState(
             onGetPinGridItem = onGetPinGridItem,
             onResetPinGridItem = onResetPinGridItem,
             onRecordAppLaunch = onRecordAppLaunch,
+            panelAnimationSpec = panelAnimationSpec,
         )
     }
 }
@@ -191,6 +195,7 @@ internal class PagerScreenState(
     private val onGetPinGridItem: (PinItemRequestType) -> Unit,
     private val onResetPinGridItem: () -> Unit,
     private val onRecordAppLaunch: (serialNumber: Long, componentName: String) -> Unit,
+    private val panelAnimationSpec: AnimationSpec<Float>,
 ) {
     var eblanApplicationInfoGroup by mutableStateOf<EblanApplicationInfoGroup?>(null)
         private set
@@ -292,7 +297,9 @@ internal class PagerScreenState(
         override fun onDrop(event: DragAndDropEvent): Boolean = !lockMovement
     }
 
-    val applicationScreenSwipeY = Animatable(screenHeight.toFloat())
+    val applicationScreenSwipeY = Animatable(screenHeight.toFloat()).apply {
+        updateBounds(lowerBound = null, upperBound = screenHeight.toFloat())
+    }
 
     val isApplicationScreenVisible by derivedStateOf {
         applicationScreenSwipeY.value < screenHeight.toFloat()
@@ -313,7 +320,9 @@ internal class PagerScreenState(
         ((applicationScreenSwipeY.value - threshold) / threshold).coerceIn(0f, 1f)
     }
 
-    val widgetScreenSwipeY = Animatable(screenHeight.toFloat())
+    val widgetScreenSwipeY = Animatable(screenHeight.toFloat()).apply {
+        updateBounds(lowerBound = null, upperBound = screenHeight.toFloat())
+    }
 
     val showWidgetScreen by derivedStateOf {
         widgetScreenSwipeY.value < screenHeight.toFloat() ||
@@ -324,7 +333,9 @@ internal class PagerScreenState(
         ((screenHeight - widgetScreenSwipeY.value) / (screenHeight / 2)).coerceIn(0f, 1f)
     }
 
-    val shortcutConfigScreenSwipeY = Animatable(screenHeight.toFloat())
+    val shortcutConfigScreenSwipeY = Animatable(screenHeight.toFloat()).apply {
+        updateBounds(lowerBound = null, upperBound = screenHeight.toFloat())
+    }
 
     val showShortcutConfigScreen by derivedStateOf {
         shortcutConfigScreenSwipeY.value < screenHeight.toFloat() ||
@@ -335,7 +346,9 @@ internal class PagerScreenState(
         ((screenHeight - shortcutConfigScreenSwipeY.value) / (screenHeight / 2)).coerceIn(0f, 1f)
     }
 
-    val appWidgetScreenSwipeY = Animatable(screenHeight.toFloat())
+    val appWidgetScreenSwipeY = Animatable(screenHeight.toFloat()).apply {
+        updateBounds(lowerBound = null, upperBound = screenHeight.toFloat())
+    }
 
     var isCloseGridItemMenu by mutableStateOf(false)
         private set
@@ -422,6 +435,7 @@ internal class PagerScreenState(
         if (isApplicationScreenVisible) {
             applicationScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
+                animationSpec = panelAnimationSpec,
             )
         }
 
@@ -668,7 +682,7 @@ internal class PagerScreenState(
             scope.launch {
                 applicationScreenSwipeY.animateTo(
                     targetValue = if (shouldOpenAppDrawer) 0f else screenHeight.toFloat(),
-                    animationSpec = spring(),
+                    animationSpec = panelAnimationSpec,
                 )
             }
         }
@@ -679,7 +693,7 @@ internal class PagerScreenState(
 
         if (showApplicationScreen) {
             scope.launch {
-                applicationScreenSwipeY.animateTo(screenHeight.toFloat())
+                applicationScreenSwipeY.animateTo(screenHeight.toFloat(), panelAnimationSpec)
             }
         }
     }
@@ -702,6 +716,7 @@ internal class PagerScreenState(
         scope.launch {
             applicationScreenSwipeY.animateTo(
                 targetValue = 0f,
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -720,6 +735,7 @@ internal class PagerScreenState(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             applicationScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -739,6 +755,7 @@ internal class PagerScreenState(
         scope.launch {
             widgetScreenSwipeY.animateTo(
                 targetValue = 0f,
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -747,6 +764,7 @@ internal class PagerScreenState(
         scope.launch {
             widgetScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -777,6 +795,7 @@ internal class PagerScreenState(
         scope.launch {
             shortcutConfigScreenSwipeY.animateTo(
                 targetValue = 0f,
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -785,6 +804,7 @@ internal class PagerScreenState(
         scope.launch {
             shortcutConfigScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -793,6 +813,7 @@ internal class PagerScreenState(
         scope.launch {
             appWidgetScreenSwipeY.animateTo(
                 targetValue = screenHeight.toFloat(),
+                animationSpec = panelAnimationSpec,
             )
 
             eblanApplicationInfoGroup = null
@@ -805,6 +826,7 @@ internal class PagerScreenState(
 
             appWidgetScreenSwipeY.animateTo(
                 targetValue = 0f,
+                animationSpec = panelAnimationSpec,
             )
         }
     }
@@ -841,10 +863,12 @@ internal class PagerScreenState(
             if (applicationScreenSwipeY.value > 200f) {
                 applicationScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
+                    animationSpec = panelAnimationSpec,
                 )
             } else {
                 applicationScreenSwipeY.animateTo(
                     targetValue = 0f,
+                    animationSpec = panelAnimationSpec,
                 )
             }
         }
@@ -855,10 +879,12 @@ internal class PagerScreenState(
             if (widgetScreenSwipeY.value > 200f) {
                 widgetScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
+                    animationSpec = panelAnimationSpec,
                 )
             } else {
                 widgetScreenSwipeY.animateTo(
                     targetValue = 0f,
+                    animationSpec = panelAnimationSpec,
                 )
             }
         }
@@ -869,10 +895,12 @@ internal class PagerScreenState(
             if (shortcutConfigScreenSwipeY.value > 200f) {
                 shortcutConfigScreenSwipeY.animateTo(
                     targetValue = screenHeight.toFloat(),
+                    animationSpec = panelAnimationSpec,
                 )
             } else {
                 shortcutConfigScreenSwipeY.animateTo(
                     targetValue = 0f,
+                    animationSpec = panelAnimationSpec,
                 )
             }
         }
@@ -885,6 +913,7 @@ internal class PagerScreenState(
             } else {
                 appWidgetScreenSwipeY.animateTo(
                     targetValue = 0f,
+                    animationSpec = panelAnimationSpec,
                 )
             }
         }

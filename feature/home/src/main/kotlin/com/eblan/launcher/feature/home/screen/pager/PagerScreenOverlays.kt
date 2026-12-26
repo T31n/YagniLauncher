@@ -18,13 +18,16 @@
 package com.eblan.launcher.feature.home.screen.pager
 
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -64,6 +67,7 @@ import com.eblan.launcher.feature.home.screen.shortcutconfig.ShortcutConfigScree
 import com.eblan.launcher.feature.home.screen.widget.AppWidgetScreen
 import com.eblan.launcher.feature.home.screen.widget.WidgetScreen
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.roundToInt
 
 @Composable
 internal fun SharedTransitionScope.PagerScreenOverlays(
@@ -426,6 +430,8 @@ internal fun SharedTransitionScope.PagerScreenOverlays(
     }
 }
 
+private const val OVERLAY_PICKUP_SCALE = 1.2f
+
 @Composable
 internal fun SharedTransitionScope.OverlayImage(
     // Overlay Image
@@ -445,6 +451,16 @@ internal fun SharedTransitionScope.OverlayImage(
     // Callbacks
     onResetOverlay: () -> Unit,
 ) {
+    val overlayScale = remember { Animatable(1f) }
+    val overlayScaleAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
+    LaunchedEffect(isVisibleOverlay) {
+        overlayScale.animateTo(
+            targetValue = if (isVisibleOverlay) OVERLAY_PICKUP_SCALE else 1f,
+            animationSpec = overlayScaleAnimationSpec,
+        )
+    }
+
     if (lockMovement ||
         overlayImageBitmap == null ||
         sharedElementKey == null ||
@@ -457,8 +473,17 @@ internal fun SharedTransitionScope.OverlayImage(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
 
+    // Scale the layout size around the center so the shared element carries the enlarged bounds.
+    val scaledWidthPx = overlayIntSize.width * overlayScale.value
+    val scaledHeightPx = overlayIntSize.height * overlayScale.value
+    val scaledIntSize = IntSize(scaledWidthPx.roundToInt(), scaledHeightPx.roundToInt())
+    val scaledIntOffset = IntOffset(
+        x = (overlayIntOffset.x - (scaledWidthPx - overlayIntSize.width) / 2f).roundToInt(),
+        y = (overlayIntOffset.y - (scaledHeightPx - overlayIntSize.height) / 2f).roundToInt(),
+    )
+
     val size = with(density) {
-        DpSize(width = overlayIntSize.width.toDp(), height = overlayIntSize.height.toDp())
+        DpSize(width = scaledIntSize.width.toDp(), height = scaledIntSize.height.toDp())
     }
 
     LaunchedEffect(isVisibleOverlay) {
@@ -471,11 +496,11 @@ internal fun SharedTransitionScope.OverlayImage(
         modifier = modifier
             .offset {
                 when (layoutDirection) {
-                    LayoutDirection.Ltr -> overlayIntOffset
+                    LayoutDirection.Ltr -> scaledIntOffset
 
                     LayoutDirection.Rtl -> IntOffset(
-                        x = screenWidth - overlayIntSize.width - overlayIntOffset.x,
-                        y = overlayIntOffset.y,
+                        x = screenWidth - scaledIntSize.width - scaledIntOffset.x,
+                        y = scaledIntOffset.y,
                     )
                 }
             }
