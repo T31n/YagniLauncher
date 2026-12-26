@@ -684,7 +684,7 @@ private fun SelectIconShapeDialog(
     onDismissRequest: () -> Unit,
 ) {
     val imageSerializer = LocalImageSerializer.current
-    val previewColor = MaterialTheme.colorScheme.onSurface
+    val previewColor = MaterialTheme.colorScheme.primary
     var pendingIconShape by remember { mutableStateOf(selectedIconShape) }
 
     EblanDialog(

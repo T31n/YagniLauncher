@@ -30,4 +30,5 @@ dependencies {
     implementation(projects.common)
     implementation(projects.domain.repository)
     implementation(projects.domain.useCase)
+    implementation(projects.ui)
 }

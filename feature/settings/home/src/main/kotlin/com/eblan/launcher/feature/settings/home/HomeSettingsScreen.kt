@@ -17,14 +17,23 @@
  */
 package com.eblan.launcher.feature.settings.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,17 +44,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.designsystem.component.EblanDialog
+import com.eblan.launcher.designsystem.component.EblanRadioButton
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -56,6 +69,8 @@ import com.eblan.launcher.domain.model.userdata.PagerTransitionEffect
 import com.eblan.launcher.domain.model.userdata.ScreenOrientation
 import com.eblan.launcher.feature.settings.home.model.HomeSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
+import com.eblan.launcher.ui.modifier.pagerTransitionEffect
+import com.eblan.launcher.ui.modifier.randomPagerTransitionEffectAt
 import com.eblan.launcher.ui.settings.GridItemSettings
 import com.eblan.launcher.ui.settings.LabeledSlider
 import com.eblan.launcher.ui.settings.SettingsCategoryText
@@ -64,6 +79,8 @@ import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsSliderItem
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
 import com.eblan.launcher.ui.settings.getTitle
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import com.eblan.launcher.common.R as commonR
 
 @Composable
@@ -133,6 +150,7 @@ private fun Success(
     var showDockGridDialog by remember { mutableStateOf(false) }
     var showDockCustomBackgroundColorDialog by remember { mutableStateOf(false) }
     var showDockCornerRadiusDialog by remember { mutableStateOf(false) }
+    var showPagerTransitionEffectDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -153,21 +171,12 @@ private fun Success(
             },
         )
 
-        SettingsDropdownItem(
-            // Content
+        SettingsColumnItem(
             title = stringResource(R.string.pager_transition_effect),
-            options = PagerTransitionEffect.entries,
-            selected = homeSettings.pagerTransitionEffect,
-            label = { currentPagerTransitionEffect ->
-                currentPagerTransitionEffect.getTitle()
-            },
-            // Layout
+            subtitle = homeSettings.pagerTransitionEffect.getTitle(),
             shape = EblanShapes.middle,
-            // Actions
-            onSelectedChange = { currentPagerTransitionEffect ->
-                onUpdateHomeSettings(
-                    homeSettings.copy(pagerTransitionEffect = currentPagerTransitionEffect),
-                )
+            onClick = {
+                showPagerTransitionEffectDialog = true
             },
         )
 
@@ -549,7 +558,129 @@ private fun Success(
             },
         )
     }
+
+    if (showPagerTransitionEffectDialog) {
+        SelectPagerTransitionEffectDialog(
+            selectedPagerTransitionEffect = homeSettings.pagerTransitionEffect,
+            onUpdatePagerTransitionEffect = { currentPagerTransitionEffect ->
+                onUpdateHomeSettings(
+                    homeSettings.copy(pagerTransitionEffect = currentPagerTransitionEffect),
+                )
+            },
+            onDismissRequest = {
+                showPagerTransitionEffectDialog = false
+            },
+        )
+    }
 }
+
+@Composable
+private fun SelectPagerTransitionEffectDialog(
+    selectedPagerTransitionEffect: PagerTransitionEffect,
+    modifier: Modifier = Modifier,
+    onUpdatePagerTransitionEffect: (PagerTransitionEffect) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var pendingPagerTransitionEffect by remember { mutableStateOf(selectedPagerTransitionEffect) }
+    var previewCycleIndex by remember { mutableIntStateOf(0) }
+    var isPreviewAutoPlaying by remember { mutableStateOf(true) }
+
+    val previewPagerState = rememberPagerState(pageCount = { PREVIEW_PAGE_COUNT })
+
+    LaunchedEffect(isPreviewAutoPlaying) {
+        while (isPreviewAutoPlaying) {
+            delay(PREVIEW_AUTO_PLAY_INTERVAL_MILLIS.milliseconds)
+            previewCycleIndex++
+            previewPagerState.animateScrollToPage((previewPagerState.currentPage + 1) % PREVIEW_PAGE_COUNT)
+        }
+    }
+
+    val previewEffect = if (pendingPagerTransitionEffect == PagerTransitionEffect.Random) {
+        randomPagerTransitionEffectAt(previewCycleIndex)
+    } else {
+        pendingPagerTransitionEffect
+    }
+
+    EblanDialog(
+        modifier = modifier,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Text(
+            text = stringResource(R.string.pager_transition_effect),
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        HorizontalPager(
+            state = previewPagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(PREVIEW_HEIGHT)
+                .clipToBounds()
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        isPreviewAutoPlaying = false
+                    }
+                },
+        ) { page ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pagerTransitionEffect(
+                        pagerState = previewPagerState,
+                        page = page,
+                        effect = previewEffect,
+                    )
+                    .background(
+                        color = if (page == 0) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        },
+                        shape = EblanShapes.middle,
+                    ),
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .selectableGroup()
+                .weight(weight = 1f, fill = false),
+        ) {
+            items(PagerTransitionEffect.entries) { currentPagerTransitionEffect ->
+                EblanRadioButton(
+                    selected = currentPagerTransitionEffect == pendingPagerTransitionEffect,
+                    text = currentPagerTransitionEffect.getTitle(),
+                    onClick = {
+                        pendingPagerTransitionEffect = currentPagerTransitionEffect
+                    },
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(commonR.string.cancel))
+            }
+
+            TextButton(
+                onClick = {
+                    onUpdatePagerTransitionEffect(pendingPagerTransitionEffect)
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+private const val PREVIEW_PAGE_COUNT = 2
+private const val PREVIEW_AUTO_PLAY_INTERVAL_MILLIS = 1500L
+private val PREVIEW_HEIGHT = 160.dp
 
 @Composable
 private fun PagerTransitionEffect.getTitle(): String = when (this) {
