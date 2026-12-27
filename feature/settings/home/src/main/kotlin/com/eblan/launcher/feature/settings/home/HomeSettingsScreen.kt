@@ -55,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -596,19 +595,17 @@ private fun SelectPagerTransitionEffectDialog(
     var pendingPagerTransitionEffect by remember { mutableStateOf(selectedPagerTransitionEffect) }
     var isPreviewAutoPlaying by remember { mutableStateOf(true) }
 
-    val previewPagerState = rememberPagerState(pageCount = { PREVIEW_PAGE_COUNT })
+    val previewPagerState = rememberPagerState(
+        initialPage = Int.MAX_VALUE / 2,
+        pageCount = { Int.MAX_VALUE },
+    )
 
     LaunchedEffect(isPreviewAutoPlaying) {
         while (isPreviewAutoPlaying) {
             delay(PREVIEW_AUTO_PLAY_INTERVAL_MILLIS.milliseconds)
-            previewPagerState.animateScrollToPage((previewPagerState.currentPage + 1) % PREVIEW_PAGE_COUNT)
+            previewPagerState.animateScrollToPage(previewPagerState.currentPage + 1)
         }
     }
-
-    val previewHeight = minOf(
-        PREVIEW_HEIGHT,
-        LocalConfiguration.current.screenHeightDp.dp * PREVIEW_MAX_SCREEN_HEIGHT_FRACTION,
-    )
 
     EblanDialog(
         modifier = modifier,
@@ -624,7 +621,7 @@ private fun SelectPagerTransitionEffectDialog(
             pageSpacing = PREVIEW_PAGE_SPACING,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(previewHeight)
+                .height(PREVIEW_HEIGHT)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -689,10 +686,8 @@ private fun SelectPagerTransitionEffectDialog(
     }
 }
 
-private const val PREVIEW_PAGE_COUNT = 2
 private const val PREVIEW_AUTO_PLAY_INTERVAL_MILLIS = 1500L
 private val PREVIEW_HEIGHT = 160.dp
-private const val PREVIEW_MAX_SCREEN_HEIGHT_FRACTION = 0.2f
 private val PREVIEW_PAGE_SPACING = 16.dp
 
 @Composable
@@ -705,21 +700,17 @@ private fun SelectPageIndicatorDialog(
     var pendingPageIndicatorType by remember { mutableStateOf(selectedPageIndicatorType) }
     var isPreviewAutoPlaying by remember { mutableStateOf(true) }
 
-    val previewPagerState = rememberPagerState(pageCount = { INDICATOR_PREVIEW_PAGE_COUNT })
+    val previewPagerState = rememberPagerState(
+        initialPage = Int.MAX_VALUE / 2,
+        pageCount = { Int.MAX_VALUE },
+    )
 
     LaunchedEffect(isPreviewAutoPlaying) {
         while (isPreviewAutoPlaying) {
             delay(INDICATOR_PREVIEW_INTERVAL_MILLIS.milliseconds)
-            previewPagerState.animateScrollToPage(
-                (previewPagerState.currentPage + 1) % INDICATOR_PREVIEW_PAGE_COUNT,
-            )
+            previewPagerState.animateScrollToPage(previewPagerState.currentPage + 1)
         }
     }
-
-    val previewHeight = minOf(
-        INDICATOR_PREVIEW_PAGE_HEIGHT,
-        LocalConfiguration.current.screenHeightDp.dp * PREVIEW_MAX_SCREEN_HEIGHT_FRACTION,
-    )
 
     EblanDialog(
         modifier = modifier,
@@ -735,7 +726,7 @@ private fun SelectPageIndicatorDialog(
             pageSpacing = INDICATOR_PREVIEW_PAGE_SPACING,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(previewHeight)
+                .height(INDICATOR_PREVIEW_PAGE_HEIGHT)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -743,7 +734,7 @@ private fun SelectPageIndicatorDialog(
                         isPreviewAutoPlaying = false
                     }
                 },
-        ) { page ->
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -762,7 +753,7 @@ private fun SelectPageIndicatorDialog(
         PageIndicator(
             gridHorizontalPagerState = previewPagerState,
             pageCount = INDICATOR_PREVIEW_PAGE_COUNT,
-            infiniteScroll = false,
+            infiniteScroll = true,
             color = MaterialTheme.colorScheme.primary,
             pageIndicatorType = pendingPageIndicatorType,
             modifier = Modifier.align(Alignment.CenterHorizontally),
