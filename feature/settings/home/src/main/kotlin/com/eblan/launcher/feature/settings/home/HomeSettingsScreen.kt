@@ -986,24 +986,32 @@ private fun EditDockGridDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
-        GridPreview(
-            columns = currentDockColumns,
-            rows = currentDockRows,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
+        ) {
+            GridPreview(
+                columns = currentDockColumns,
+                rows = currentDockRows,
+            )
 
-        LabeledSlider(
-            label = stringResource(commonR.string.columns),
-            value = currentDockColumns,
-            valueRange = DOCK_COLUMNS_RANGE,
-            onValueChange = { currentDockColumns = it },
-        )
+            LabeledSlider(
+                label = stringResource(commonR.string.columns),
+                value = currentDockColumns,
+                valueRange = DOCK_COLUMNS_RANGE,
+                onValueChange = { currentDockColumns = it },
+            )
 
-        LabeledSlider(
-            label = stringResource(commonR.string.rows),
-            value = currentDockRows,
-            valueRange = DOCK_ROWS_RANGE,
-            onValueChange = { currentDockRows = it },
-        )
+            LabeledSlider(
+                label = stringResource(commonR.string.rows),
+                value = currentDockRows,
+                valueRange = DOCK_ROWS_RANGE,
+                onValueChange = { currentDockRows = it },
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1058,24 +1066,32 @@ private fun EditGridDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
-        GridPreview(
-            columns = currentColumns,
-            rows = currentRows,
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
+        ) {
+            GridPreview(
+                columns = currentColumns,
+                rows = currentRows,
+            )
 
-        LabeledSlider(
-            label = stringResource(commonR.string.columns),
-            value = currentColumns,
-            valueRange = GRID_RANGE,
-            onValueChange = { currentColumns = it },
-        )
+            LabeledSlider(
+                label = stringResource(commonR.string.columns),
+                value = currentColumns,
+                valueRange = GRID_RANGE,
+                onValueChange = { currentColumns = it },
+            )
 
-        LabeledSlider(
-            label = stringResource(commonR.string.rows),
-            value = currentRows,
-            valueRange = GRID_RANGE,
-            onValueChange = { currentRows = it },
-        )
+            LabeledSlider(
+                label = stringResource(commonR.string.rows),
+                value = currentRows,
+                valueRange = GRID_RANGE,
+                onValueChange = { currentRows = it },
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),

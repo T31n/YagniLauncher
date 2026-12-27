@@ -1593,77 +1593,85 @@ private fun AiIconsGeneratingDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
-        if (aiIconsGenerationProgress.currentAppLabel.isNotEmpty()) {
-            Text(
-                text = aiIconsGenerationProgress.currentAppLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
+        ) {
+            if (aiIconsGenerationProgress.currentAppLabel.isNotEmpty()) {
+                Text(
+                    text = aiIconsGenerationProgress.currentAppLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
-        if (aiIconsGenerationProgress.total > 0) {
-            LinearProgressIndicator(
-                progress = { aiIconsGenerationProgress.progress },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (aiIconsGenerationProgress.total > 0) {
+                LinearProgressIndicator(
+                    progress = { aiIconsGenerationProgress.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-            Text(
-                text = stringResource(
-                    R.string.generating_progress_count,
-                    aiIconsGenerationProgress.completed,
-                    aiIconsGenerationProgress.total,
-                ),
-                modifier = Modifier.align(Alignment.End),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
+                Text(
+                    text = stringResource(
+                        R.string.generating_progress_count,
+                        aiIconsGenerationProgress.completed,
+                        aiIconsGenerationProgress.total,
+                    ),
+                    modifier = Modifier.align(Alignment.End),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
 
-        if (aiIconsGenerationProgress.aiIconsPreviewItems.isNotEmpty()) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 72.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 220.dp),
-                horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-            ) {
-                items(
-                    items = aiIconsGenerationProgress.aiIconsPreviewItems,
-                    key = { currentAiIconsPreviewItem ->
-                        currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
-                    },
-                ) { currentAiIconsPreviewItem ->
-                    val generatedItem = currentAiIconsPreviewItem.aiIconsGeneratedItem
-                    val iconImageRequest = remember(
-                        context,
-                        generatedItem.filePath,
-                    ) {
-                        ImageRequest.Builder(context)
-                            .data(generatedItem.filePath)
-                            .addLastModifiedToFileCacheKey(true)
-                            .build()
-                    }
+            if (aiIconsGenerationProgress.aiIconsPreviewItems.isNotEmpty()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 72.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp),
+                    horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+                    verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+                ) {
+                    items(
+                        items = aiIconsGenerationProgress.aiIconsPreviewItems,
+                        key = { currentAiIconsPreviewItem ->
+                            currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
+                        },
+                    ) { currentAiIconsPreviewItem ->
+                        val generatedItem = currentAiIconsPreviewItem.aiIconsGeneratedItem
+                        val iconImageRequest = remember(
+                            context,
+                            generatedItem.filePath,
+                        ) {
+                            ImageRequest.Builder(context)
+                                .data(generatedItem.filePath)
+                                .addLastModifiedToFileCacheKey(true)
+                                .build()
+                        }
 
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(4.dp),
-                    ) {
-                        AsyncImage(
-                            model = iconImageRequest,
-                            contentDescription = generatedItem.label,
-                            modifier = Modifier.size(48.dp),
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(4.dp),
+                        ) {
+                            AsyncImage(
+                                model = iconImageRequest,
+                                contentDescription = generatedItem.label,
+                                modifier = Modifier.size(48.dp),
+                            )
 
-                        Text(
-                            text = generatedItem.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
+                            Text(
+                                text = generatedItem.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
@@ -1728,33 +1736,41 @@ private fun AiIconsPreviewDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
-        Text(
-            text = summaryText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (aiIconsGenerationUiState.aiIconsPreviewItems.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(weight = 1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(EblanSpacing.medium),
+        ) {
             Text(
-                text = stringResource(R.string.no_icons_remaining),
+                text = summaryText,
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 72.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 260.dp),
-                horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
-            ) {
-                items(
-                    items = aiIconsGenerationUiState.aiIconsPreviewItems,
-                    key = { currentAiIconsPreviewItem ->
-                        currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
-                    },
-                ) { currentAiIconsPreviewItem ->
-                    AiIconsPreviewTile(aiIconsPreviewItem = currentAiIconsPreviewItem)
+
+            if (aiIconsGenerationUiState.aiIconsPreviewItems.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.no_icons_remaining),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 72.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 260.dp),
+                    horizontalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+                    verticalArrangement = Arrangement.spacedBy(EblanSpacing.small),
+                ) {
+                    items(
+                        items = aiIconsGenerationUiState.aiIconsPreviewItems,
+                        key = { currentAiIconsPreviewItem ->
+                            currentAiIconsPreviewItem.aiIconsGeneratedItem.componentName
+                        },
+                    ) { currentAiIconsPreviewItem ->
+                        AiIconsPreviewTile(aiIconsPreviewItem = currentAiIconsPreviewItem)
+                    }
                 }
             }
         }
