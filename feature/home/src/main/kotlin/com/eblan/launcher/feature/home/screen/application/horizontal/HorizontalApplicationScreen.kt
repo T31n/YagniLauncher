@@ -107,8 +107,8 @@ internal fun HorizontalApplicationScreen(
     // Settings and Interaction
     animations: Boolean,
     isSearchSharedBoundsEnabled: Boolean,
-    horizontalAppDrawerRows: Int,
     horizontalAppDrawerColumns: Int,
+    horizontalAppDrawerRows: Int,
     appDrawerRowsHeight: Int,
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
@@ -257,8 +257,8 @@ internal fun HorizontalApplicationScreen(
                 leftPadding = leftPadding,
                 topPadding = topPadding,
                 // Application Info and Drawer
-                horizontalAppDrawerRows = horizontalAppDrawerRows,
                 horizontalAppDrawerColumns = horizontalAppDrawerColumns,
+                horizontalAppDrawerRows = horizontalAppDrawerRows,
                 appDrawerRowsHeight = appDrawerRowsHeight,
                 backgroundColor = backgroundColor,
                 customBackgroundColor = customBackgroundColor,
@@ -330,8 +330,8 @@ private fun EblanApplicationInfosPage(
     topPadding: Int,
     modifier: Modifier = Modifier,
     // Application Info and Drawer
-    horizontalAppDrawerRows: Int,
     horizontalAppDrawerColumns: Int,
+    horizontalAppDrawerRows: Int,
     appDrawerRowsHeight: Int,
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
@@ -441,8 +441,8 @@ private fun EblanApplicationInfosPage(
                             // Navigation and Layout
                             eblanUserType = eblanUserPageKey.eblanUser.eblanUserType,
                             sharedTransitionScope = sharedTransitionScope,
-                            horizontalAppDrawerRows = horizontalAppDrawerRows,
                             horizontalAppDrawerColumns = horizontalAppDrawerColumns,
+                            horizontalAppDrawerRows = horizontalAppDrawerRows,
                             appDrawerRowsHeight = appDrawerRowsHeight,
                             backgroundColor = backgroundColor,
                             customBackgroundColor = customBackgroundColor,
@@ -505,8 +505,8 @@ private fun EblanApplicationInfosPage(
                         // Navigation and Layout
                         eblanUserType = eblanUserPageKey.eblanUser.eblanUserType,
                         sharedTransitionScope = sharedTransitionScope,
-                        horizontalAppDrawerRows = horizontalAppDrawerRows,
                         horizontalAppDrawerColumns = horizontalAppDrawerColumns,
+                        horizontalAppDrawerRows = horizontalAppDrawerRows,
                         appDrawerRowsHeight = appDrawerRowsHeight,
                         backgroundColor = backgroundColor,
                         customBackgroundColor = customBackgroundColor,
@@ -559,8 +559,8 @@ private fun EblanApplicationInfosGrid(
     // Navigation and Layout
     eblanUserType: EblanUserType,
     sharedTransitionScope: SharedTransitionScope,
-    horizontalAppDrawerRows: Int,
     horizontalAppDrawerColumns: Int,
+    horizontalAppDrawerRows: Int,
     appDrawerRowsHeight: Int,
     backgroundColor: BackgroundColor,
     customBackgroundColor: Int,
@@ -626,8 +626,8 @@ private fun EblanApplicationInfosGrid(
         // Data
         appDrawerGridItems = appDrawerGridItems,
         // Layout
-        rows = horizontalAppDrawerRows,
         columns = horizontalAppDrawerColumns,
+        rows = horizontalAppDrawerRows,
         // Modifier
         modifier = modifier.fillMaxSize(),
         // Content

@@ -244,8 +244,8 @@ internal fun WidgetScreen(
                         // Layout
                         paddingValues = paddingValues,
                         swipeYProvider = swipeYProvider,
-                        rows = rows,
                         columns = columns,
+                        rows = rows,
                         screenWidth = screenWidth,
                         screenHeight = screenHeight,
                         // Grid and Visibility
@@ -267,8 +267,8 @@ internal fun WidgetScreen(
                     // Layout
                     paddingValues = paddingValues,
                     swipeYProvider = swipeYProvider,
-                    rows = rows,
                     columns = columns,
+                    rows = rows,
                     screenWidth = screenWidth,
                     screenHeight = screenHeight,
                     // Grid and Visibility
@@ -320,8 +320,8 @@ private fun EblanAppWidgetProvidersPage(
     // Layout
     paddingValues: PaddingValues,
     swipeYProvider: () -> Float,
-    rows: Int,
     columns: Int,
+    rows: Int,
     screenWidth: Int,
     screenHeight: Int,
     // Grid and Visibility
@@ -372,8 +372,8 @@ private fun EblanAppWidgetProvidersPage(
                         // Layout Dimensions
                         screenWidth = screenWidth,
                         screenHeight = screenHeight,
-                        rows = rows,
                         columns = columns,
+                        rows = rows,
                         // Display Settings
                         isVisibleOverlay = isVisibleOverlay,
                         gridItemSettings = gridItemSettings,
@@ -395,8 +395,8 @@ private fun EblanApplicationInfoItem(
     // Layout Dimensions
     screenWidth: Int,
     screenHeight: Int,
-    rows: Int,
     columns: Int,
+    rows: Int,
     // Display Settings
     isVisibleOverlay: Boolean,
     gridItemSettings: GridItemSettings,

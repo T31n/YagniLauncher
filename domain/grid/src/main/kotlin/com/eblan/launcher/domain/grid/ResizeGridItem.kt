@@ -30,8 +30,8 @@ import com.eblan.launcher.domain.model.grid.SideAnchor
  * @param gridItem The item to resize.
  * @param width The requested width in pixels.
  * @param height The requested height in pixels.
- * @param rows The number of rows in the grid.
  * @param columns The number of columns in the grid.
+ * @param rows The number of rows in the grid.
  * @param gridWidth The grid width in pixels.
  * @param gridHeight The grid height in pixels.
  * @param anchor The corner to keep fixed during resizing.
@@ -41,8 +41,8 @@ fun resizeGridItemWithPixels(
     gridItem: GridItem,
     width: Int,
     height: Int,
-    rows: Int,
     columns: Int,
+    rows: Int,
     gridWidth: Int,
     gridHeight: Int,
     anchor: Anchor,
@@ -82,8 +82,8 @@ fun resizeGridItemWithPixels(
  * @param gridItem The widget item to resize.
  * @param width The requested width in pixels.
  * @param height The requested height in pixels.
- * @param rows The number of rows in the grid.
  * @param columns The number of columns in the grid.
+ * @param rows The number of rows in the grid.
  * @param gridWidth The grid width in pixels.
  * @param gridHeight The grid height in pixels.
  * @param anchor The side to keep fixed during resizing.
@@ -93,8 +93,8 @@ fun resizeWidgetGridItemWithPixels(
     gridItem: GridItem,
     width: Int,
     height: Int,
-    rows: Int,
     columns: Int,
+    rows: Int,
     gridWidth: Int,
     gridHeight: Int,
     anchor: SideAnchor,

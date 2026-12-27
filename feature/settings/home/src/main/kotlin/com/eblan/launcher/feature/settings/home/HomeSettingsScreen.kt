@@ -986,6 +986,11 @@ private fun EditDockGridDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
+        GridPreview(
+            columns = currentDockColumns,
+            rows = currentDockRows,
+        )
+
         LabeledSlider(
             label = stringResource(commonR.string.columns),
             value = currentDockColumns,
@@ -1053,6 +1058,11 @@ private fun EditGridDialog(
             style = MaterialTheme.typography.titleLarge,
         )
 
+        GridPreview(
+            columns = currentColumns,
+            rows = currentRows,
+        )
+
         LabeledSlider(
             label = stringResource(commonR.string.columns),
             value = currentColumns,
@@ -1085,6 +1095,47 @@ private fun EditGridDialog(
                 },
             ) {
                 Text(text = stringResource(commonR.string.update))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridPreview(
+    columns: Int,
+    rows: Int,
+    // Modifier
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PREVIEW_HEIGHT)
+            .padding(all = 4.dp),
+    ) {
+        repeat(rows) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(weight = 1f),
+            ) {
+                repeat(columns) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(weight = 1f)
+                            .padding(all = 2.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = EblanShapes.middle,
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outline,
+                                shape = EblanShapes.middle,
+                            ),
+                    )
+                }
             }
         }
     }

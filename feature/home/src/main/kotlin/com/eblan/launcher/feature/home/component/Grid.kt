@@ -204,9 +204,8 @@ internal fun HorizontalAppDrawerGridLayout(
     // Data
     appDrawerGridItems: List<AppDrawerGridItem>?,
     // Layout
-    rows: Int,
     columns: Int,
-    // Modifier
+    rows: Int,
     modifier: Modifier = Modifier,
     // Content
     content: @Composable BoxScope.(AppDrawerGridItem) -> Unit,

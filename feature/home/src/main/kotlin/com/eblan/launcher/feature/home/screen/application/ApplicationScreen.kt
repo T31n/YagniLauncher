@@ -411,8 +411,8 @@ internal fun ApplicationScreen(
                             // Settings and Interaction
                             animations = animations,
                             isSearchSharedBoundsEnabled = isSearchSharedBoundsEnabled,
-                            horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
                             horizontalAppDrawerColumns = appDrawerSettings.horizontalAppDrawerColumns,
+                            horizontalAppDrawerRows = appDrawerSettings.horizontalAppDrawerRows,
                             appDrawerRowsHeight = appDrawerSettings.appDrawerRowsHeight,
                             backgroundColor = appDrawerSettings.backgroundColor,
                             customBackgroundColor = appDrawerSettings.customBackgroundColor,
