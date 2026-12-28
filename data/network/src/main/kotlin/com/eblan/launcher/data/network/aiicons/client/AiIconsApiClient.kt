@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network.aiicons
+package com.eblan.launcher.data.network.aiicons.client
 
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult

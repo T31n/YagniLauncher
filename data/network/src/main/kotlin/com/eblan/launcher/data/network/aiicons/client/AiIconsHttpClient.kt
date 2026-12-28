@@ -15,8 +15,9 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network.aiicons
+package com.eblan.launcher.data.network.aiicons.client
 
+import com.eblan.launcher.data.network.aiicons.AiIconsNetworkMessages
 import com.eblan.launcher.domain.platform.ImageSerializer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull

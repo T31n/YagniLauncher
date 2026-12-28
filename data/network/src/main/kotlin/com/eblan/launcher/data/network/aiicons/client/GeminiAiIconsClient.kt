@@ -15,8 +15,11 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.data.network.aiicons
+package com.eblan.launcher.data.network.aiicons.client
 
+import com.eblan.launcher.data.network.aiicons.AiIconsImageResolver
+import com.eblan.launcher.data.network.aiicons.AiIconsNetworkMessages
+import com.eblan.launcher.data.network.aiicons.ImageCandidate
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import kotlinx.serialization.json.JsonArray

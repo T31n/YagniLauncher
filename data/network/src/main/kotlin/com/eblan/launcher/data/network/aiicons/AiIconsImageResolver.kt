@@ -17,6 +17,10 @@
  */
 package com.eblan.launcher.data.network.aiicons
 
+import com.eblan.launcher.data.network.aiicons.client.AiIconsHttpClient
+import com.eblan.launcher.data.network.aiicons.client.HttpExecutionResult
+import com.eblan.launcher.data.network.aiicons.client.MAX_TEXT_SNIPPET_LENGTH
+import com.eblan.launcher.data.network.aiicons.client.stringOrNull
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.platform.ImageSerializer
 import kotlinx.coroutines.currentCoroutineContext

@@ -17,6 +17,11 @@
  */
 package com.eblan.launcher.data.network.aiicons
 
+import com.eblan.launcher.data.network.aiicons.client.AiIconsApiClient
+import com.eblan.launcher.data.network.aiicons.client.AiIconsHttpClient
+import com.eblan.launcher.data.network.aiicons.client.ChatCompletionsAiIconsClient
+import com.eblan.launcher.data.network.aiicons.client.GeminiAiIconsClient
+import com.eblan.launcher.data.network.aiicons.client.OpenAiImageEditsAiIconsClient
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.organizer.AiConnectionTestResult
 import com.eblan.launcher.domain.model.userdata.AiImageApiFormat
