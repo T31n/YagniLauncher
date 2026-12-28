@@ -53,8 +53,7 @@ The name comes from **YAGNI, "You Aren't Gonna Need It,"** a principle from extr
 
 ## Documentation
 
-- [Build your own launcher (tutorial)](docs/HOW_TO_MAKE_YOUR_LAUNCHER.md)
-- [Architecture](docs/ARCHITECTURE.md): module structure and conventions
+See [Yagni Launcher Architecture](docs/ARCHITECTURE.md) for module structure and architectural conventions.
 
 <details>
 <summary><b>For developers: Benchmarks & Baseline Profile</b></summary>
