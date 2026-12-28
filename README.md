@@ -67,17 +67,17 @@ Cold startup (10 iterations, Android API 37):
 
 | Mode | Min | Median | Max |
 | :--- | :---: | :---: | :---: |
-| No Baseline Profile (`CompilationMode.None()`) | 475.7 ms | **516.4 ms** | 600.9 ms |
-| With Baseline Profile (`CompilationMode.Partial(Require)`) | 432.4 ms | **455.3 ms** | 504.6 ms |
-| **Improvement** | **−43.3 ms (−9.1%)** | **−61.1 ms (−11.8%)** | **−96.3 ms (−16.0%)** |
+| No Baseline Profile (`CompilationMode.None()`) | 494.3 ms | **541.1 ms** | 584.2 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 424.2 ms | **462.9 ms** | 636.2 ms |
+| **Improvement** | **−70.1 ms (−14.2%)** | **−78.3 ms (−14.5%)** | **+51.9 ms (+8.9%)** |
 
 **Time to Full Display (`timeToFullDisplayMs`)**
 
 | Mode | Min | Median | Max |
 | :--- | :---: | :---: | :---: |
-| No Baseline Profile (`CompilationMode.None()`) | 839.2 ms | **900.4 ms** | 986.8 ms |
-| With Baseline Profile (`CompilationMode.Partial(Require)`) | 603.2 ms | **659.2 ms** | 782.7 ms |
-| **Improvement** | **−236.0 ms (−28.1%)** | **−241.2 ms (−26.8%)** | **−204.2 ms (−20.7%)** |
+| No Baseline Profile (`CompilationMode.None()`) | 866.7 ms | **920.5 ms** | 947.7 ms |
+| With Baseline Profile (`CompilationMode.Partial(Require)`) | 610.2 ms | **646.5 ms** | 1038.8 ms |
+| **Improvement** | **−256.5 ms (−29.6%)** | **−274.0 ms (−29.8%)** | **+91.1 ms (+9.6%)** |
 <!-- BENCHMARK:END -->
 
 ### 1. Updating the Baseline Profile
