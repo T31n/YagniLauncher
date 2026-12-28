@@ -19,10 +19,10 @@ package com.eblan.launcher.data.network
 
 import android.content.Context
 import com.eblan.launcher.data.network.aiicons.AiIconsDataSource
-import com.eblan.launcher.data.network.aiicons.client.AiIconsHttpClient
 import com.eblan.launcher.data.network.aiicons.AiIconsNetworkMessages
 import com.eblan.launcher.data.network.aiicons.AndroidAiIconsNetworkMessages
 import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
+import com.eblan.launcher.data.network.aiicons.client.AiIconsHttpClient
 import com.eblan.launcher.data.network.aiicons.isDecodableAndroidIconImage
 import com.eblan.launcher.data.network.aiorganizer.AiOrganizerDataSource
 import com.eblan.launcher.data.network.aiorganizer.AiOrganizerNetworkMessages
