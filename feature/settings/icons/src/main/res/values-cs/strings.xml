@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="icon_source">Zdroj ikon</string>
+    <string name="icon_source_default">Výchozí</string>
+    <string name="icon_source_icon_pack">Balíček ikon</string>
+    <string name="icon_source_ai_icons">AI ikony (experimentální)</string>
+    <string name="import_icon_pack">Importovat balíček ikon</string>
+    <string name="apply_icons_from_supported_icon_packs">Použít ikony z podporovaných balíčků ikon</string>
+    <string name="caching_icon_pack">Ukládání balíčku ikon do mezipaměti</string>
+    <string name="caching_icon_pack_description">Ukládání ikon pro vaše aplikace do mezipaměti. Může to chvíli trvat.</string>
+    <string name="no_icon_packs">Žádné balíčky ikon</string>
+    <string name="select_icon_pack">Vybrat balíček ikon</string>
+    <string name="please_import_an_icon_pack_first">Nejprve prosím importujte balíček ikon</string>
+    <string name="reset">Resetovat</string>
+    <string name="icon_tint">Odstín ikon</string>
+    <string name="tint_icons_using_the_selected_color_source">Obarvit ikony zvoleným zdrojem barev</string>
+    <string name="icon_shape">Tvar ikony</string>
+    <string name="circle">Kruh</string>
+    <string name="square">Čtverec</string>
+    <string name="rounded_square">Zaoblený čtverec</string>
+    <string name="tear_drop">Slza</string>
+    <string name="hexagon">Šestiúhelník</string>
+    <string name="octagon">Osmiúhelník</string>
+    <string name="diamond">Kosočtverec</string>
+    <string name="pentagon">Pětiúhelník</string>
+    <string name="clover">Jetel</string>
+    <string name="cookie">Sušenka</string>
+    <string name="flower">Květina</string>
+    <string name="shield">Štít</string>
+    <string name="squircle">Squircle</string>
+    <string name="leaf">List</string>
+    <string name="arch">Oblouk</string>
+    <string name="scallop">Vlnka</string>
+    <string name="heart">Srdce</string>
+    <string name="star">Hvězda</string>
+    <string name="cloud">Mrak</string>
+    <string name="cat">Kočka</string>
+    <string name="ghost">Duch</string>
+    <string name="pac_man">Pac-Man</string>
+
+    <string name="generate_ai_icons">Generovat AI ikony</string>
+    <string name="generate_ai_icons_subtitle">Vytvořte novou sadu AI ikon z ikon vašich aplikací</string>
+    <string name="select_ai_icons">Vybrat AI ikony</string>
+    <string name="no_ai_icons">Zatím nejsou vygenerovány žádné AI ikony</string>
+    <string name="base_url">Základní URL</string>
+    <string name="base_url_placeholder">https://vas-endpoint/v1</string>
+    <string name="base_url_error">Zadejte platnou URL začínající na https:// (http:// je povoleno pouze pro localhost)</string>
+    <string name="image_model">Model obrázků</string>
+    <string name="image_model_placeholder">Identifikátor modelu obrázků</string>
+    <string name="api_key">Klíč API</string>
+    <string name="api_key_placeholder">Volitelné pro lokální endpointy</string>
+    <string name="api_key_error">Klíč API obsahuje nepodporované znaky</string>
+    <string name="api_key_configured">Nastaveno</string>
+    <string name="not_set">Nenastaveno</string>
+    <string name="api_format">Formát API</string>
+    <string name="api_format_chat_completions">Chat Completions</string>
+    <string name="api_format_openai_image_edits">Úpravy obrázků OpenAI</string>
+    <string name="test_connection">Otestovat připojení</string>
+    <string name="test_connection_idle">Ověřte endpoint, model a klíč API</string>
+    <string name="test_connection_testing">Testování připojení…</string>
+    <string name="test_connection_success">Připojení úspěšné</string>
+    <string name="test_connection_endpoint_only">Endpoint je dostupný (model nebyl ověřen)</string>
+    <string name="test_connection_missing_fields">Nejprve nastavte základní URL a model obrázků</string>
+    <string name="toggle_api_key_visibility">Přepnout viditelnost klíče API</string>
+    <string name="ai_icons_privacy_notice">Použijte vlastní endpoint pro generování obrázků. Při generování se váš stylový prompt, názvy aplikací a uložené zdrojové ikony aplikací odesílají na nakonfigurovaný endpoint. Barva odstínu a tvar ikon spouštěče se na AI ikony neaplikují.</string>
+
+    <string name="ai_icons_not_configured">Pro generování ikon nejprve nastavte základní URL a model obrázků.</string>
+    <string name="ai_icons_name">Název</string>
+    <string name="ai_icons_name_placeholder">např. Minimální pastel</string>
+    <string name="ai_icons_name_error">Zadejte platný název bez / nebo \\</string>
+    <string name="ai_icons_name_exists_error">Sada s tímto názvem již existuje</string>
+    <string name="style_prompt">Stylový prompt</string>
+    <string name="style_prompt_placeholder">Popište styl ikon, barvy a dokončení</string>
+    <string name="scope">Rozsah</string>
+    <string name="scope_home_screen">Domovská obrazovka</string>
+    <string name="scope_all_apps">Všechny aplikace</string>
+    <string name="preview_sample">Náhled (3)</string>
+    <string name="generate">Generovat</string>
+    <string name="generate_missing_ai_icons">Generovat chybějící ikony</string>
+    <string name="generate_missing_ai_icons_description">Vygenerovat ikony pro aplikace, které ještě žádnou nemají, v sadě \"%1$s\". Stávající ikony zůstanou zachovány.</string>
+    <string name="generating_ai_icons">Generování AI ikon</string>
+    <string name="generating_sample_ai_icons">Generování vzorku</string>
+    <string name="generating_progress_count">%1$d / %2$d</string>
+    <string name="preview_ai_icons">Náhled AI ikon</string>
+    <string name="preview_summary">Vygenerováno: %1$d</string>
+    <string name="preview_summary_with_failures">Vygenerováno: %1$d, selhalo: %2$d</string>
+    <string name="regenerate">Znovu generovat</string>
+    <string name="remove">Odebrat</string>
+    <string name="discard">Zahodit</string>
+    <string name="generate_home_screen">Domovská obrazovka</string>
+    <string name="save_and_apply">Uložit &amp; použít</string>
+    <string name="ai_icons_up_to_date_title">Již aktuální</string>
+    <string name="ai_icons_up_to_date_message">Všechny aplikace v tomto rozsahu již mají ikony v sadě \"%1$s\".</string>
+    <string name="applying_ai_icons">Použití AI ikon…</string>
+    <string name="ai_icons_error">Chyba AI ikon</string>
+    <string name="no_icons_remaining">Nezbývají žádné ikony</string>
+</resources>

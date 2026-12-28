@@ -25,4 +25,13 @@
     <string name="enable_or_disable_animations">تفعيل أو إلغاء تفعيل الرسوم المتحركة</string>
     <string name="warning">تنبيه</string>
     <string name="disable_background_sync_description">يؤدي تعطيل المزامنة في الخلفية إلى توفير قدر بسيط من الذاكرة وتقليل استهلاك الموارد، لكنه يمنع مشغّل Yagni من تحديث التطبيقات أو الأدوات المصغّرة أو الاختصارات تلقائيً.\n\nقد يعرض درج التطبيقات أيقونات قديمة أو أدوات مصغّرة مفقودة أو اختصارات لم تعد تعمل</string>
+    <string name="clean_up_unused_icons_and_previews">تنظيف الأيقونات والمعاينات غير المستخدمة</string>
+    <string name="cache_description">يتم تخزين أيقونات التطبيقات (الأصلية والمتأثرة بالسمة)، والأيقونات المخصصة، وحزم الأيقونات، ومعاينات الأدوات المصغّرة، وأيقونات الاختصارات مؤقتًا محليًا لتسريع التحميل. يقارن التنظيف هذه الملفات ببيانات المشغل، ولا يحذف إلا غير المستخدم منها، مثل أيقونات التطبيقات المحذوفة، والأيقونات المخصصة التي تمت إزالتها، وحزم الأيقونات المحذوفة، أو متغيرات الأيقونات غير المستخدمة. الملفات قيد الاستخدام سيتم الاحتفاظ بها.</string>
+    <string name="total_cache">إجمالي الذاكرة المؤقتة</string>
+    <string name="can_be_freed">يمكن تحريرها</string>
+    <string name="clean_up">تنظيف</string>
+    <string name="cleaning_up">جارٍ التنظيف…</string>
+    <string name="nothing_to_clean_up">لا يوجد ما يمكن تنظيفه</string>
+    <string name="clean_cache">تنظيف الذاكرة المؤقتة</string>
+    <string name="clean_cache_on_launch">تنظيف الذاكرة المؤقتة عند التشغيل</string>
 </resources>

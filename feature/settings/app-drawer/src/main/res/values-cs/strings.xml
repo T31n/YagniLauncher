@@ -36,4 +36,13 @@
     <string name="sort_update_and_delete_folders">Seřadit, použít a odstranit složky</string>
     <string name="vertical">Svislá</string>
     <string name="horizontal">Vodorovná</string>
+    <string name="sort_by">Řadit podle</string>
+    <string name="sort_by_name">Názvu</string>
+    <string name="sort_by_installed">Instalace</string>
+    <string name="sort_by_update">Aktualizace</string>
+    <string name="sort_order">Pořadí řazení</string>
+    <string name="ascending">Vzestupně</string>
+    <string name="descending">Sestupně</string>
+    <string name="folder_first">Nejdříve složky</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">Zobrazit složky před aplikacemi v nabídce aplikací</string>
 </resources>

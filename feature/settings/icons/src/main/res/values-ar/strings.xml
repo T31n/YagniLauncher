@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="icon_source">مصدر الأيقونة</string>
+    <string name="icon_source_default">الافتراضي</string>
+    <string name="icon_source_icon_pack">حزمة الأيقونات</string>
+    <string name="icon_source_ai_icons">أيقونات الذكاء الاصطناعي (تجريبي)</string>
+    <string name="import_icon_pack">استيراد حزمة الأيقونات</string>
+    <string name="apply_icons_from_supported_icon_packs">تطبيق الأيقونات من حزم الأيقونات المدعومة</string>
+    <string name="caching_icon_pack">جارٍ تخزين حزمة الأيقونات مؤقتًا</string>
+    <string name="caching_icon_pack_description">جارٍ تخزين أيقونات تطبيقاتك مؤقتًا. قد يستغرق هذا بعض الوقت.</string>
+    <string name="no_icon_packs">لا توجد حزم أيقونات</string>
+    <string name="select_icon_pack">اختر حزمة الأيقونات</string>
+    <string name="please_import_an_icon_pack_first">الرجاء استيراد حزمة أيقونات أولًا</string>
+    <string name="reset">إعادة الضبط</string>
+    <string name="icon_tint">تظليل الأيقونة</string>
+    <string name="tint_icons_using_the_selected_color_source">تظليل الأيقونات باستخدام مصدر اللون المحدد</string>
+    <string name="icon_shape">شكل الأيقونة</string>
+    <string name="circle">دائرة</string>
+    <string name="square">مربع</string>
+    <string name="rounded_square">مربع مستدير</string>
+    <string name="tear_drop">قطرة ماء</string>
+    <string name="hexagon">سداسي</string>
+    <string name="octagon">ثماني</string>
+    <string name="diamond">معين</string>
+    <string name="pentagon">خماسي</string>
+    <string name="clover">ورقة شجر</string>
+    <string name="cookie">شكل البسكويت</string>
+    <string name="flower">وردة</string>
+    <string name="shield">درع</string>
+    <string name="squircle">مربع دائري</string>
+    <string name="leaf">ورقة</string>
+    <string name="arch">قوس</string>
+    <string name="scallop">صدفة مموجة</string>
+    <string name="heart">قلب</string>
+    <string name="star">نجمة</string>
+    <string name="cloud">سحابة</string>
+    <string name="cat">قطة</string>
+    <string name="ghost">شبح</string>
+    <string name="pac_man">باك مان</string>
+
+    <string name="generate_ai_icons">إنشاء أيقونات الذكاء الاصطناعي</string>
+    <string name="generate_ai_icons_subtitle">إنشاء مجموعة جديدة من أيقونات الذكاء الاصطناعي من أيقونات تطبيقاتك</string>
+    <string name="select_ai_icons">اختر أيقونات الذكاء الاصطناعي</string>
+    <string name="no_ai_icons">لم يتم إنشاء أيقونات ذكاء اصطناعي بعد</string>
+    <string name="base_url">الرابط الأساسي</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">أدخل رابطًا صالحًا يبدأ بـ https:// (يُسمح بـ http:// للعنوان localhost فقط)</string>
+    <string name="image_model">نموذج الصور</string>
+    <string name="image_model_placeholder">معرّف نموذج الصور</string>
+    <string name="api_key">مفتاح API</string>
+    <string name="api_key_placeholder">اختياري للنقاط الطرفية المحلية</string>
+    <string name="api_key_error">يحتوي مفتاح API على أحرف غير مدعومة</string>
+    <string name="api_key_configured">تم الضبط</string>
+    <string name="not_set">غير مضبوط</string>
+    <string name="api_format">تنسيق API</string>
+    <string name="api_format_chat_completions">Chat Completions</string>
+    <string name="api_format_openai_image_edits">OpenAI Image Edits</string>
+    <string name="test_connection">اختبار الاتصال</string>
+    <string name="test_connection_idle">تحقق من نقطة الطرف والنموذج ومفتاح API</string>
+    <string name="test_connection_testing">جارٍ اختبار الاتصال…</string>
+    <string name="test_connection_success">تم الاتصال بنجاح</string>
+    <string name="test_connection_endpoint_only">نقطة الطرف متاحة (لم يتم التحقق من النموذج)</string>
+    <string name="test_connection_missing_fields">حدّد الرابط الأساسي ونموذج الصور أولًا</string>
+    <string name="toggle_api_key_visibility">إظهار أو إخفاء مفتاح API</string>
+    <string name="ai_icons_privacy_notice">استخدم نقطة طرف الصور بالذكاء الاصطناعي الخاصة بك. عند الإنشاء، يتم إرسال توجيه النمط وأسماء التطبيقات وأيقونات التطبيقات المصدر المخزنة مؤقتًا إلى نقطة الطرف المضبوطة لديك. لا يتم تطبيق تظليل المشغل وشكله على أيقونات الذكاء الاصطناعي.</string>
+
+    <string name="ai_icons_not_configured">حدّد الرابط الأساسي ونموذج الصور أولًا لإنشاء الأيقونات.</string>
+    <string name="ai_icons_name">الاسم</string>
+    <string name="ai_icons_name_placeholder">مثال: باستيل بسيط</string>
+    <string name="ai_icons_name_error">أدخل اسمًا صالحًا بدون / أو \\</string>
+    <string name="ai_icons_name_exists_error">توجد مجموعة بهذا الاسم بالفعل</string>
+    <string name="style_prompt">توجيه النمط</string>
+    <string name="style_prompt_placeholder">صف نمط الأيقونات والألوان والتشطيب</string>
+    <string name="scope">النطاق</string>
+    <string name="scope_home_screen">الشاشة الرئيسية</string>
+    <string name="scope_all_apps">جميع التطبيقات</string>
+    <string name="preview_sample">معاينة (3)</string>
+    <string name="generate">إنشاء</string>
+    <string name="generate_missing_ai_icons">إنشاء الأيقونات الناقصة</string>
+    <string name="generate_missing_ai_icons_description">إنشاء أيقونات للتطبيقات التي لا تملك أيقونة بعد في “%1$s”. سيتم الاحتفاظ بالأيقونات الموجودة.</string>
+    <string name="generating_ai_icons">جارٍ إنشاء أيقونات الذكاء الاصطناعي</string>
+    <string name="generating_sample_ai_icons">جارٍ إنشاء عينة</string>
+    <string name="generating_progress_count">%1$d / %2$d</string>
+    <string name="preview_ai_icons">معاينة أيقونات الذكاء الاصطناعي</string>
+    <string name="preview_summary">تم إنشاء %1$d</string>
+    <string name="preview_summary_with_failures">تم إنشاء %1$d، وفشل %2$d</string>
+    <string name="regenerate">إعادة الإنشاء</string>
+    <string name="remove">إزالة</string>
+    <string name="discard">تجاهل</string>
+    <string name="generate_home_screen">الشاشة الرئيسية</string>
+    <string name="save_and_apply">حفظ &amp; تطبيق</string>
+    <string name="ai_icons_up_to_date_title">محدّثة بالفعل</string>
+    <string name="ai_icons_up_to_date_message">جميع التطبيقات في هذا النطاق لديها أيقونات في “%1$s” بالفعل.</string>
+    <string name="applying_ai_icons">جارٍ تطبيق أيقونات الذكاء الاصطناعي…</string>
+    <string name="ai_icons_error">خطأ في أيقونات الذكاء الاصطناعي</string>
+    <string name="no_icons_remaining">لا توجد أيقونات متبقية</string>
+</resources>

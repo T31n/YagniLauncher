@@ -50,4 +50,7 @@
     <string name="add_applications">Přidat aplikace</string>
     <string name="add_applications_to_folder">Přidat aplikace do této složky</string>
     <string name="cache">Mezipaměť</string>
+    <string name="search">Hledat</string>
+    <string name="ai_organizer">AI organizátor</string>
+    <string name="icons">Ikony</string>
 </resources>

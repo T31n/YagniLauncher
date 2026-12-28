@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="organize_apps">Organizar aplicativos</string>
+    <string name="organize_apps_subtitle">Organize os aplicativos da gaveta em etiquetas ou pastas com IA</string>
+    <string name="reset_organization">Redefinir organização</string>
+    <string name="reset_organization_subtitle">Limpar etiquetas ou pastas da gaveta de aplicativos</string>
+    <string name="base_url">URL base</string>
+    <string name="base_url_placeholder">https://seu-endpoint/v1</string>
+    <string name="base_url_error">Insira uma URL http:// ou https:// válida</string>
+    <string name="model">Modelo</string>
+    <string name="model_placeholder">Identificador do modelo</string>
+    <string name="api_key">Chave de API</string>
+    <string name="api_key_placeholder">Opcional para endpoints locais</string>
+    <string name="api_key_configured">Configurada</string>
+    <string name="not_set">Não definida</string>
+    <string name="test_connection">Testar conexão</string>
+    <string name="test_connection_idle">Verifique seu endpoint, modelo e chave de API</string>
+    <string name="test_connection_testing">Testando conexão…</string>
+    <string name="test_connection_success">Conexão bem-sucedida</string>
+    <string name="test_connection_missing_fields">Defina primeiro a URL base e o modelo</string>
+    <string name="custom_instructions">Instruções personalizadas</string>
+    <string name="custom_instructions_placeholder">Instruções extras opcionais adicionadas ao prompt do organizador</string>
+    <string name="ai_organizer_privacy_notice">Use seu próprio endpoint de API compatível com OpenAI. Ao organizar, seu prompt, instruções personalizadas, nomes dos aplicativos instalados, nomes de pacotes, indicadores de perfil pessoal e nomes dos grupos existentes são enviados ao endpoint configurado.</string>
+    <string name="toggle_api_key_visibility">Alternar visibilidade da chave de API</string>
+
+    <string name="ai_organizer_not_configured">Defina primeiro a URL base e o modelo para organizar aplicativos.</string>
+    <string name="ai_organizer_prompt_label">Como seus aplicativos devem ser organizados?</string>
+    <string name="ai_organizer_prompt_placeholder">ex.: Organize meus aplicativos por categoria, ou crie pastas…</string>
+    <string name="ai_organizer_starter_by_category">Organizar por categoria</string>
+    <string name="ai_organizer_starter_folders_by_category">Criar pastas por categoria</string>
+    <string name="ai_organizer_starter_games_and_social">Agrupar jogos e aplicativos sociais</string>
+    <string name="ai_organizer_only_unorganized">Somente não organizados</string>
+    <string name="ai_organizer_reuse_existing">Reutilizar existentes</string>
+    <string name="ai_organizer_organize">Organizar</string>
+    <string name="ai_organizer_generating">Organizando seus aplicativos…</string>
+    <string name="ai_organizer_generating_batch">Organizando aplicativos (lote %1$d de %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">Etiquetas propostas</string>
+    <string name="ai_organizer_proposed_folders">Pastas propostas</string>
+    <string name="ai_organizer_preview_summary">%1$d grupos · %2$d aplicativos</string>
+    <string name="ai_organizer_folders_personal_profile_note">As pastas se aplicam somente a aplicativos do perfil pessoal.</string>
+    <string name="ai_organizer_new_badge">Novo</string>
+    <string name="ai_organizer_uncategorized_count">%1$d aplicativos sem categoria</string>
+    <string name="ai_organizer_apply">Aplicar</string>
+    <string name="ai_organizer_applying">Aplicando alterações…</string>
+    <string name="ai_organizer_no_eligible_apps">Nenhum aplicativo elegível foi encontrado para organizar. Tente desativar "Somente não organizados" ou ajustar seu prompt.</string>
+    <string name="ai_organizer_error">Erro do Organizador de IA</string>
+    <string name="ai_organizer_unknown_error">Algo deu errado ao organizar seus aplicativos.</string>
+    <string name="ai_organizer_retry">Tentar novamente</string>
+    <string name="ai_organizer_reset">Redefinir</string>
+    <string name="ai_organizer_reset_title">Redefinir organização</string>
+    <string name="ai_organizer_reset_message">Escolha o que limpar da gaveta de aplicativos. Seus aplicativos não serão desinstalados.</string>
+    <string name="ai_organizer_reset_tags">Etiquetas</string>
+    <string name="ai_organizer_reset_tags_subtitle">Remover todas as etiquetas e atribuições de etiquetas</string>
+    <string name="ai_organizer_reset_folders">Pastas</string>
+    <string name="ai_organizer_reset_folders_subtitle">Remover todas as pastas da gaveta de aplicativos e devolver os aplicativos à gaveta</string>
+</resources>

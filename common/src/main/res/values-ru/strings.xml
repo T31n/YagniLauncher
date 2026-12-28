@@ -50,4 +50,7 @@
     <string name="add_applications">Добавить приложения</string>
     <string name="add_applications_to_folder">Добавить приложения в эту папку</string>
     <string name="cache">Кэш</string>
+    <string name="search">Поиск</string>
+    <string name="ai_organizer">ИИ-организатор</string>
+    <string name="icons">Иконки</string>
 </resources>

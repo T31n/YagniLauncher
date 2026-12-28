@@ -4,7 +4,7 @@
 
 # Yagni Launcher
 
-Stock Android Launcher From Scratch
+A privacy-first, lightweight Android launcher. Kotlin and Jetpack Compose first
 
 ![GitHub Release](https://img.shields.io/github/v/release/JackEblan/YagniLauncher?style=for-the-badge&color=mediumseagreen)
 ![IzzyOnDroid Version](https://img.shields.io/f-droid/v/com.eblan.launcher?baseUrl=https%3A%2F%2Fapt.izzysoft.de%2Ffdroid&style=for-the-badge&label=IzzyOnDroid&color=mediumseagreen)
@@ -13,33 +13,29 @@ Stock Android Launcher From Scratch
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/JackEblan/YagniLauncher/total?style=for-the-badge&color=mediumseagreen)
 ![Lines Of Code](https://img.shields.io/endpoint?url=https%3A%2F%2Fghloc.dev%2Fapi%2FJackEblan%2FYagniLauncher%2Fbadge%3Fformat%3Dhuman%26filter%3Dsrc%2Fmain%2Fkotlin&style=for-the-badge&color=mediumseagreen)
 
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height="80">](https://apt.izzysoft.de/packages/com.eblan.launcher)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/en/packages/com.eblan.launcher/)
 
 </div>
 
 > [!WARNING]
 > This is an Alpha Stage Build. Expect bugs, instability, and incomplete features. Development on new features is a bit slower right now because I'm focusing on solidifying the core architecture and code quality.
 
-## About The Project
+## Why Yagni?
 
-Closed-source launchers are locking features behind paywalls and adding trackers. My goal is to offer powerful features with no compromises on privacy.
+Many launchers lock good features behind paywalls or include trackers. Yagni gives you a fast, clean home screen with powerful features and no compromises on privacy.
 
-**YAGNI ("You Aren't Gonna Need It")** is a principle which arose from extreme programming (XP) that states a programmer should not add functionality until deemed necessary.
+The name comes from **YAGNI, "You Aren't Gonna Need It,"** a principle from extreme programming: don't add features until they're actually needed.
 
-## Built From Scratch
+## Features
 
-Yagni matches and extends stock functionality without the bloat.
-
-**Stack**
-- Kotlin and Jetpack Compose for the UI
-- Hilt for dependency injection
-- Room and Proto DataStore for storage
-- Kotlin Coroutines and Serialization
-
-**Small and efficient**
 - 🪶 Small APK size
-- 🔋 Efficient — minimal resource and battery use
+- 🔋 Efficient, with minimal resource and battery use
+- 🔒 Privacy first, with no trackers
+- 🧩 Matches stock launcher functionality without the bloat
+
+## Install
+
+[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height="80">](https://apt.izzysoft.de/packages/com.eblan.launcher)
+[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/en/packages/com.eblan.launcher/)
 
 ## Screenshots
 
@@ -57,7 +53,11 @@ Yagni matches and extends stock functionality without the bloat.
 
 ## Documentation
 
-See [Yagni Launcher Architecture](docs/ARCHITECTURE.md) for module structure and architectural conventions.
+- [Build your own launcher (tutorial)](docs/HOW_TO_MAKE_YOUR_LAUNCHER.md)
+- [Architecture](docs/ARCHITECTURE.md): module structure and conventions
+
+<details>
+<summary><b>For developers: Benchmarks & Baseline Profile</b></summary>
 
 ## Benchmarks
 
@@ -131,6 +131,11 @@ After running `StartupBenchmarks` (either via Gradle or after `adb pull` into `b
 python3 release/scripts/update_benchmark_readme.py
 ```
 
+</details>
+
+<details>
+<summary><b>For developers: Release process</b></summary>
+
 ## Release
 
 ### Pre-release (local device)
@@ -147,6 +152,10 @@ Releases are handled by [`.github/workflows/Release.yml`](.github/workflows/Rele
 
 The workflow validates inputs, bumps versions and Fastlane changelogs, runs `./gradlew :app:assembleRelease` (automatically bundling the committed Baseline Profile), signs the APK, uploads `mapping.txt`, creates the tag, and publishes the GitHub Release.
 
+</details>
+
 ## License
+
+
 
 **Yagni Launcher** is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for more information.

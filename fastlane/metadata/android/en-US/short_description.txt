@@ -1,1 +1,1 @@
-Stock Android Launcher From Scratch
+Privacy-first, lightweight Android launcher in Kotlin and Jetpack Compose

@@ -36,4 +36,13 @@
     <string name="exclude_tagged_apps">استبعاد المجلدات المصنفة</string>
     <string name="sort_update_and_delete_tags">ترتيب التصنيفات وتحديثها وحذفها</string>
     <string name="no_folders">لا يوجد ملفات</string>
+    <string name="sort_by">الترتيب حسب</string>
+    <string name="sort_by_name">الاسم</string>
+    <string name="sort_by_installed">تاريخ التثبيت</string>
+    <string name="sort_by_update">تاريخ التحديث</string>
+    <string name="sort_order">ترتيب الفرز</string>
+    <string name="ascending">تصاعدي</string>
+    <string name="descending">تنازلي</string>
+    <string name="folder_first">الملفات أولا</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">إظهار الملفات قبل التطبيقات في درج التطبيقات</string>
 </resources>

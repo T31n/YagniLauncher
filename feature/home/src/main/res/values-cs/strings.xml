@@ -33,4 +33,12 @@
     <string name="request_permissions">Žádost o oprávnění</string>
     <string name="allow_permissions_so_we_can_inform_you_about_important_crash_reports_and_make_phone_shortcuts">Povolit oprávnění, abychom vás mohli informovat o důležitých hlášeních o selháních a vytvářet zkratky telefonu</string>
     <string name="later">Později</string>
+    <string name="people">Lidé</string>
+    <string name="files">Soubory</string>
+    <string name="android_settings">Nastavení Androidu</string>
+    <string name="web_suggestions">Webové návrhy</string>
+    <string name="recent_apps">Nedávné aplikace</string>
+    <string name="recent_searches">Nedávná hledání</string>
+    <string name="no_browser_found">Nenalezena žádná aplikace pro otevření odkazu</string>
+    <string name="no_app_found">Nenalezena žádná aplikace pro provedení této akce</string>
 </resources>

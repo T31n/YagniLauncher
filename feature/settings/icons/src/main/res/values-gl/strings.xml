@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="icon_source">Orixe da icona</string>
+    <string name="icon_source_default">Predeterminada</string>
+    <string name="icon_source_icon_pack">Paquete de iconas</string>
+    <string name="icon_source_ai_icons">Iconas con IA (experimental)</string>
+    <string name="import_icon_pack">Importar paquete de iconas</string>
+    <string name="apply_icons_from_supported_icon_packs">Aplicar iconas dos paquetes de iconas compatibles</string>
+    <string name="caching_icon_pack">Almacenando paquete de iconas na caché</string>
+    <string name="caching_icon_pack_description">Almacenando as iconas das túas aplicacións na caché. Isto pode levar un momento.</string>
+    <string name="no_icon_packs">Non hai paquetes de iconas</string>
+    <string name="select_icon_pack">Seleccionar paquete de iconas</string>
+    <string name="please_import_an_icon_pack_first">Importa primeiro un paquete de iconas</string>
+    <string name="reset">Restablecer</string>
+    <string name="icon_tint">Tinte da icona</string>
+    <string name="tint_icons_using_the_selected_color_source">Tintar as iconas coa orixe da cor seleccionada</string>
+    <string name="icon_shape">Forma da icona</string>
+    <string name="circle">Círculo</string>
+    <string name="square">Cadrado</string>
+    <string name="rounded_square">Cadrado redondeado</string>
+    <string name="tear_drop">Gota</string>
+    <string name="hexagon">Hexágono</string>
+    <string name="octagon">Octógono</string>
+    <string name="diamond">Diamante</string>
+    <string name="pentagon">Pentágono</string>
+    <string name="clover">Trevo</string>
+    <string name="cookie">Galleta</string>
+    <string name="flower">Flor</string>
+    <string name="shield">Escudo</string>
+    <string name="squircle">Cadrado curvo</string>
+    <string name="leaf">Folla</string>
+    <string name="arch">Arco</string>
+    <string name="scallop">Onda</string>
+    <string name="heart">Corazón</string>
+    <string name="star">Estrela</string>
+    <string name="cloud">Nube</string>
+    <string name="cat">Gato</string>
+    <string name="ghost">Fantasma</string>
+    <string name="pac_man">Pac-Man</string>
+
+    <string name="generate_ai_icons">Xerar iconas con IA</string>
+    <string name="generate_ai_icons_subtitle">Crear un novo conxunto de iconas con IA a partir das iconas das túas aplicacións</string>
+    <string name="select_ai_icons">Seleccionar iconas con IA</string>
+    <string name="no_ai_icons">Aínda non se xeraron iconas con IA</string>
+    <string name="base_url">URL base</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Introduce unha URL https:// válida (http:// só se permite para localhost)</string>
+    <string name="image_model">Modelo de imaxe</string>
+    <string name="image_model_placeholder">Identificador do modelo de imaxe</string>
+    <string name="api_key">Clave da API</string>
+    <string name="api_key_placeholder">Opcional para endpoints locais</string>
+    <string name="api_key_error">A clave da API contén caracteres non admitidos</string>
+    <string name="api_key_configured">Configurada</string>
+    <string name="not_set">Sen definir</string>
+    <string name="api_format">Formato da API</string>
+    <string name="api_format_chat_completions">Chat Completions</string>
+    <string name="api_format_openai_image_edits">Edición de imaxes de OpenAI</string>
+    <string name="test_connection">Probar conexión</string>
+    <string name="test_connection_idle">Verifica o endpoint, o modelo e a clave da API</string>
+    <string name="test_connection_testing">Probando a conexión…</string>
+    <string name="test_connection_success">Conexión correcta</string>
+    <string name="test_connection_endpoint_only">Punto de acceso accesible (modelo non verificado)</string>
+    <string name="test_connection_missing_fields">Define primeiro a URL base e o modelo de imaxe</string>
+    <string name="toggle_api_key_visibility">Mostrar ou ocultar a clave da API</string>
+    <string name="ai_icons_privacy_notice">Usa o teu propio endpoint de imaxes con IA. Ao xerar, o teu prompt de estilo, os nomes das aplicacións e as iconas en caché das aplicacións de orixe envíanse ao endpoint configurado. O tinte e a forma da icona do launcher non se aplican ás iconas con IA.</string>
+
+    <string name="ai_icons_not_configured">Define primeiro a URL base e o modelo de imaxe para xerar iconas.</string>
+    <string name="ai_icons_name">Nome</string>
+    <string name="ai_icons_name_placeholder">p. ex. Pastel minimalista</string>
+    <string name="ai_icons_name_error">Introduce un nome válido sen / nin \\</string>
+    <string name="ai_icons_name_exists_error">Xa existe un conxunto con este nome</string>
+    <string name="style_prompt">Prompt de estilo</string>
+    <string name="style_prompt_placeholder">Describe o estilo, as cores e o acabado das iconas</string>
+    <string name="scope">Ámbito</string>
+    <string name="scope_home_screen">Pantalla de inicio</string>
+    <string name="scope_all_apps">Todas as aplicacións</string>
+    <string name="preview_sample">Vista previa (3)</string>
+    <string name="generate">Xerar</string>
+    <string name="generate_missing_ai_icons">Xerar iconas que faltan</string>
+    <string name="generate_missing_ai_icons_description">Xerar iconas para as aplicacións que aínda non teñen unha en \"%1$s\". As iconas existentes conservaranse.</string>
+    <string name="generating_ai_icons">Xerando iconas con IA</string>
+    <string name="generating_sample_ai_icons">Xerando mostra</string>
+    <string name="generating_progress_count">%1$d / %2$d</string>
+    <string name="preview_ai_icons">Vista previa das iconas con IA</string>
+    <string name="preview_summary">%1$d xeradas</string>
+    <string name="preview_summary_with_failures">%1$d xeradas, %2$d con erro</string>
+    <string name="regenerate">Volver xerar</string>
+    <string name="remove">Eliminar</string>
+    <string name="discard">Descartar</string>
+    <string name="generate_home_screen">Pantalla de inicio</string>
+    <string name="save_and_apply">Gardar e aplicar</string>
+    <string name="ai_icons_up_to_date_title">Xa está actualizado</string>
+    <string name="ai_icons_up_to_date_message">Todas as aplicacións deste ámbito xa teñen iconas en \"%1$s\".</string>
+    <string name="applying_ai_icons">Aplicando iconas con IA…</string>
+    <string name="ai_icons_error">Erro das iconas con IA</string>
+    <string name="no_icons_remaining">Non quedan iconas</string>
+</resources>

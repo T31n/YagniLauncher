@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="organize_apps">Упорядочить приложения</string>
+    <string name="organize_apps_subtitle">Упорядочить приложения меню по меткам или папкам с помощью ИИ</string>
+    <string name="reset_organization">Сбросить упорядочивание</string>
+    <string name="reset_organization_subtitle">Очистить метки или папки меню приложений</string>
+    <string name="base_url">Базовый URL</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Введите корректный URL с http:// или https://</string>
+    <string name="model">Модель</string>
+    <string name="model_placeholder">Идентификатор модели</string>
+    <string name="api_key">Ключ API</string>
+    <string name="api_key_placeholder">Необязательно для локальных серверов</string>
+    <string name="api_key_configured">Настроено</string>
+    <string name="not_set">Не задано</string>
+    <string name="test_connection">Проверить соединение</string>
+    <string name="test_connection_idle">Проверьте адрес, модель и ключ API</string>
+    <string name="test_connection_testing">Проверка соединения…</string>
+    <string name="test_connection_success">Соединение установлено</string>
+    <string name="test_connection_missing_fields">Сначала укажите базовый URL и модель</string>
+    <string name="custom_instructions">Дополнительные инструкции</string>
+    <string name="custom_instructions_placeholder">Необязательные инструкции, которые добавятся к промпту организатора</string>
+    <string name="ai_organizer_privacy_notice">Используйте собственный API-адрес, совместимый с OpenAI. При упорядочивании ваш промпт, дополнительные инструкции, названия и имена пакетов установленных приложений, флаги личного профиля и названия существующих групп отправляются на настроенный адрес.</string>
+    <string name="toggle_api_key_visibility">Показать или скрыть ключ API</string>
+
+    <string name="ai_organizer_not_configured">Сначала укажите базовый URL и модель, чтобы упорядочивать приложения.</string>
+    <string name="ai_organizer_prompt_label">Как упорядочить ваши приложения?</string>
+    <string name="ai_organizer_prompt_placeholder">например, упорядочи мои приложения по категориям или создай папки…</string>
+    <string name="ai_organizer_starter_by_category">Упорядочить по категориям</string>
+    <string name="ai_organizer_starter_folders_by_category">Создать папки по категориям</string>
+    <string name="ai_organizer_starter_games_and_social">Сгруппировать игры и соцсети</string>
+    <string name="ai_organizer_only_unorganized">Только неупорядоченные</string>
+    <string name="ai_organizer_reuse_existing">Использовать существующие</string>
+    <string name="ai_organizer_organize">Упорядочить</string>
+    <string name="ai_organizer_generating">Упорядочиваем ваши приложения…</string>
+    <string name="ai_organizer_generating_batch">Упорядочивание приложений (пакет %1$d из %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">Предложенные метки</string>
+    <string name="ai_organizer_proposed_folders">Предложенные папки</string>
+    <string name="ai_organizer_preview_summary">%1$d групп · %2$d приложений</string>
+    <string name="ai_organizer_folders_personal_profile_note">Папки применяются только к приложениям личного профиля.</string>
+    <string name="ai_organizer_new_badge">Новое</string>
+    <string name="ai_organizer_uncategorized_count">Без категории осталось приложений: %1$d</string>
+    <string name="ai_organizer_apply">Применить</string>
+    <string name="ai_organizer_applying">Применяем изменения…</string>
+    <string name="ai_organizer_no_eligible_apps">Не найдено подходящих приложений для упорядочивания. Попробуйте отключить «Только неупорядоченные» или изменить промпт.</string>
+    <string name="ai_organizer_error">Ошибка ИИ-организатора</string>
+    <string name="ai_organizer_unknown_error">Что-то пошло не так при упорядочивании приложений.</string>
+    <string name="ai_organizer_retry">Повторить</string>
+    <string name="ai_organizer_reset">Сбросить</string>
+    <string name="ai_organizer_reset_title">Сбросить упорядочивание</string>
+    <string name="ai_organizer_reset_message">Выберите, что очистить в меню приложений. Ваши приложения не будут удалены.</string>
+    <string name="ai_organizer_reset_tags">Метки</string>
+    <string name="ai_organizer_reset_tags_subtitle">Удалить все метки и их назначения</string>
+    <string name="ai_organizer_reset_folders">Папки</string>
+    <string name="ai_organizer_reset_folders_subtitle">Удалить все папки меню приложений и вернуть приложения в меню</string>
+</resources>

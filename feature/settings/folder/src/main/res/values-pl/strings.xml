@@ -30,4 +30,14 @@
     <string name="folder_background_color">Kolor tła folderu</string>
     <string name="folder_border_color">Kolor obramowania folderu</string>
     <string name="folder_border_width">Szerokość obramowania folderu</string>
+    <string name="folder_preview_style">Styl podglądu folderu</string>
+    <string name="folder_preview_style_grid">Siatka</string>
+    <string name="folder_preview_style_full_grid">Pełna siatka</string>
+    <string name="folder_preview_style_single_icon">Pojedyncza ikona</string>
+    <string name="folder_preview_style_stack">Stos</string>
+    <string name="folder_preview_style_fan">Wachlarz</string>
+    <string name="folder_preview_grid">Siatka podglądu folderu</string>
+    <string name="preview_columns">Kolumny podglądu</string>
+    <string name="preview_rows">Wiersze podglądu</string>
+    <string name="folder_preview_item_count">Liczba elementów podglądu</string>
 </resources>

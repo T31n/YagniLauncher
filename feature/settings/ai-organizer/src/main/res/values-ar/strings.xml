@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="organize_apps">تنظيم التطبيقات</string>
+    <string name="organize_apps_subtitle">تنظيم تطبيقات درج التطبيقات في تصنيفات أو ملفات بالذكاء الاصطناعي</string>
+    <string name="reset_organization">إعادة ضبط التنظيم</string>
+    <string name="reset_organization_subtitle">مسح تصنيفات أو ملفات درج التطبيقات</string>
+    <string name="base_url">الرابط الأساسي</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">أدخل رابطًا صالحًا يبدأ بـ http:// أو https://</string>
+    <string name="model">النموذج</string>
+    <string name="model_placeholder">معرّف النموذج</string>
+    <string name="api_key">مفتاح API</string>
+    <string name="api_key_placeholder">اختياري للنقاط الطرفية المحلية</string>
+    <string name="api_key_configured">تم الضبط</string>
+    <string name="not_set">غير مضبوط</string>
+    <string name="test_connection">اختبار الاتصال</string>
+    <string name="test_connection_idle">تحقق من نقطة الطرف والنموذج ومفتاح API</string>
+    <string name="test_connection_testing">جارٍ اختبار الاتصال…</string>
+    <string name="test_connection_success">تم الاتصال بنجاح</string>
+    <string name="test_connection_missing_fields">حدّد الرابط الأساسي والنموذج أولًا</string>
+    <string name="custom_instructions">تعليمات مخصصة</string>
+    <string name="custom_instructions_placeholder">تعليمات إضافية اختيارية تُضاف إلى توجيه المنظم</string>
+    <string name="ai_organizer_privacy_notice">استخدم نقطة طرف API خاصة بك متوافقة مع OpenAI. عند التنظيم، يتم إرسال توجيهك والتعليمات المخصصة وأسماء التطبيقات المثبتة وأسماء الحزم وأعلام الملف الشخصي وأسماء المجموعات الحالية إلى نقطة الطرف المضبوطة لديك.</string>
+    <string name="toggle_api_key_visibility">إظهار أو إخفاء مفتاح API</string>
+
+    <string name="ai_organizer_not_configured">حدّد الرابط الأساسي والنموذج أولًا لتنظيم التطبيقات.</string>
+    <string name="ai_organizer_prompt_label">كيف تريد تنظيم تطبيقاتك؟</string>
+    <string name="ai_organizer_prompt_placeholder">مثال: نظّم تطبيقاتي حسب الفئة، أو أنشئ ملفات…</string>
+    <string name="ai_organizer_starter_by_category">تنظيم حسب الفئة</string>
+    <string name="ai_organizer_starter_folders_by_category">إنشاء ملفات حسب الفئة</string>
+    <string name="ai_organizer_starter_games_and_social">تجميع الألعاب والتطبيقات الاجتماعية</string>
+    <string name="ai_organizer_only_unorganized">غير المنظمة فقط</string>
+    <string name="ai_organizer_reuse_existing">إعادة استخدام الموجود</string>
+    <string name="ai_organizer_organize">تنظيم</string>
+    <string name="ai_organizer_generating">جارٍ تنظيم تطبيقاتك…</string>
+    <string name="ai_organizer_generating_batch">جارٍ تنظيم التطبيقات (الدفعة %1$d من %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">التصنيفات المقترحة</string>
+    <string name="ai_organizer_proposed_folders">الملفات المقترحة</string>
+    <string name="ai_organizer_preview_summary">%1$d مجموعة · %2$d تطبيق</string>
+    <string name="ai_organizer_folders_personal_profile_note">الملفات تُطبّق على تطبيقات الملف الشخصي فقط.</string>
+    <string name="ai_organizer_new_badge">جديد</string>
+    <string name="ai_organizer_uncategorized_count">تبقى %1$d تطبيق بدون تصنيف</string>
+    <string name="ai_organizer_apply">تطبيق</string>
+    <string name="ai_organizer_applying">جارٍ تطبيق التغييرات…</string>
+    <string name="ai_organizer_no_eligible_apps">لم يتم العثور على تطبيقات مؤهلة للتنظيم. جرّب إلغاء تحديد “غير المنظمة فقط” أو تعديل توجيهك.</string>
+    <string name="ai_organizer_error">خطأ في منظم الذكاء الاصطناعي</string>
+    <string name="ai_organizer_unknown_error">حدث خطأ أثناء تنظيم تطبيقاتك.</string>
+    <string name="ai_organizer_retry">إعادة المحاولة</string>
+    <string name="ai_organizer_reset">إعادة ضبط</string>
+    <string name="ai_organizer_reset_title">إعادة ضبط التنظيم</string>
+    <string name="ai_organizer_reset_message">اختر ما تريد مسحه من درج التطبيقات. لن يتم إلغاء تثبيت تطبيقاتك.</string>
+    <string name="ai_organizer_reset_tags">التصنيفات</string>
+    <string name="ai_organizer_reset_tags_subtitle">إزالة جميع التصنيفات وإسنادات التصنيف</string>
+    <string name="ai_organizer_reset_folders">الملفات</string>
+    <string name="ai_organizer_reset_folders_subtitle">إزالة جميع ملفات درج التطبيقات وإعادة التطبيقات إلى الدرج</string>
+</resources>

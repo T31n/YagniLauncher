@@ -36,4 +36,13 @@
     <string name="sort_update_and_delete_folders">Ordenar, actualizar e eliminar cartafoles</string>
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_by_name">Nome</string>
+    <string name="sort_by_installed">Instalación</string>
+    <string name="sort_by_update">Actualización</string>
+    <string name="sort_order">Orde de clasificación</string>
+    <string name="ascending">Ascendente</string>
+    <string name="descending">Descendente</string>
+    <string name="folder_first">Cartafoles primeiro</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">Mostrar os cartafoles antes das aplicacións no caixón de aplicacións</string>
 </resources>

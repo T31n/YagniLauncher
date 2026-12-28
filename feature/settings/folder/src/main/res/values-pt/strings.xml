@@ -30,4 +30,14 @@
     <string name="folder_background_color">Cor de fundo da pasta</string>
     <string name="folder_border_color">Cor da borda da pasta</string>
     <string name="folder_border_width">Largura da borda da pasta</string>
+    <string name="folder_preview_style">Estilo de prévia da pasta</string>
+    <string name="folder_preview_style_grid">Grade</string>
+    <string name="folder_preview_style_full_grid">Grade completa</string>
+    <string name="folder_preview_style_single_icon">Ícone único</string>
+    <string name="folder_preview_style_stack">Pilha</string>
+    <string name="folder_preview_style_fan">Leque</string>
+    <string name="folder_preview_grid">Grade de prévia da pasta</string>
+    <string name="preview_columns">Colunas da prévia</string>
+    <string name="preview_rows">Linhas da prévia</string>
+    <string name="folder_preview_item_count">Quantidade de itens na prévia</string>
 </resources>

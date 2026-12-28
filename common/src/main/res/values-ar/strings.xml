@@ -50,4 +50,7 @@
     <string name="add_applications">إضافة التطبيقات</string>
     <string name="add_applications_to_folder">إضافة تطبيقات إلى هذا الملف</string>
     <string name="cache">ذاكرة التخزين المؤقت</string>
+    <string name="search">البحث</string>
+    <string name="ai_organizer">منظم الذكاء الاصطناعي</string>
+    <string name="icons">الأيقونات</string>
 </resources>

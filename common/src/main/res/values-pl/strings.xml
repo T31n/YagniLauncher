@@ -50,4 +50,7 @@
     <string name="add_applications">Dodaj aplikacje</string>
     <string name="add_applications_to_folder">Dodaj aplikacje do tego folderu</string>
     <string name="cache">Pamięć podręczna</string>
+    <string name="search">Szukaj</string>
+    <string name="ai_organizer">Organizator AI</string>
+    <string name="icons">Ikony</string>
 </resources>

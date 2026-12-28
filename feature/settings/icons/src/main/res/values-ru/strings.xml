@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="icon_source">Источник иконок</string>
+    <string name="icon_source_default">По умолчанию</string>
+    <string name="icon_source_icon_pack">Пакет иконок</string>
+    <string name="icon_source_ai_icons">ИИ-иконки (экспериментальные)</string>
+    <string name="import_icon_pack">Импорт пакета иконок</string>
+    <string name="apply_icons_from_supported_icon_packs">Применить иконки с поддерживаемых пакетов иконок</string>
+    <string name="caching_icon_pack">Кэширование пакета иконок</string>
+    <string name="caching_icon_pack_description">Кэширование иконок для ваших приложений. Это может занять некоторое время.</string>
+    <string name="no_icon_packs">Нет пакетов иконок</string>
+    <string name="select_icon_pack">Выбрать пакет иконок</string>
+    <string name="please_import_an_icon_pack_first">Пожалуйста, сначала импортируйте пакет иконок</string>
+    <string name="reset">Сбросить</string>
+    <string name="icon_tint">Оттенок иконки</string>
+    <string name="tint_icons_using_the_selected_color_source">Окрашивать иконки цветом из выбранного источника</string>
+    <string name="icon_shape">Форма иконки</string>
+    <string name="circle">Круг</string>
+    <string name="square">Квадрат</string>
+    <string name="rounded_square">Закруг. квадрат</string>
+    <string name="tear_drop">Слезная капля</string>
+    <string name="hexagon">Шестиугольник</string>
+    <string name="octagon">Восьмиугольник</string>
+    <string name="diamond">Алмаз</string>
+    <string name="pentagon">Пятиугольник</string>
+    <string name="clover">Клевер</string>
+    <string name="cookie">Печенье</string>
+    <string name="flower">Цветок</string>
+    <string name="shield">Щит</string>
+    <string name="squircle">Сквиркл</string>
+    <string name="leaf">Лист</string>
+    <string name="arch">Арка</string>
+    <string name="scallop">Волна</string>
+    <string name="heart">Сердце</string>
+    <string name="star">Звезда</string>
+    <string name="cloud">Облако</string>
+    <string name="cat">Кот</string>
+    <string name="ghost">Призрак</string>
+    <string name="pac_man">Пакман</string>
+
+    <string name="generate_ai_icons">Создать ИИ-иконки</string>
+    <string name="generate_ai_icons_subtitle">Создать новый набор ИИ-иконок из иконок ваших приложений</string>
+    <string name="select_ai_icons">Выбрать ИИ-иконки</string>
+    <string name="no_ai_icons">ИИ-иконки ещё не созданы</string>
+    <string name="base_url">Базовый URL</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Введите корректный URL с https:// (http:// разрешён только для localhost)</string>
+    <string name="image_model">Модель изображений</string>
+    <string name="image_model_placeholder">Идентификатор модели изображений</string>
+    <string name="api_key">Ключ API</string>
+    <string name="api_key_placeholder">Необязательно для локальных серверов</string>
+    <string name="api_key_error">Ключ API содержит неподдерживаемые символы</string>
+    <string name="api_key_configured">Настроено</string>
+    <string name="not_set">Не задано</string>
+    <string name="api_format">Формат API</string>
+    <string name="api_format_chat_completions">Chat Completions</string>
+    <string name="api_format_openai_image_edits">OpenAI Image Edits</string>
+    <string name="test_connection">Проверить соединение</string>
+    <string name="test_connection_idle">Проверьте адрес, модель и ключ API</string>
+    <string name="test_connection_testing">Проверка соединения…</string>
+    <string name="test_connection_success">Соединение установлено</string>
+    <string name="test_connection_endpoint_only">Адрес доступен (модель не проверена)</string>
+    <string name="test_connection_missing_fields">Сначала укажите базовый URL и модель изображений</string>
+    <string name="toggle_api_key_visibility">Показать или скрыть ключ API</string>
+    <string name="ai_icons_privacy_notice">Используйте собственный адрес для генерации ИИ-изображений. При генерации ваш промпт со стилем, названия приложений и кэшированные иконки приложений отправляются на настроенный адрес. Оттенок и форма иконок лаунчера к ИИ-иконкам не применяются.</string>
+
+    <string name="ai_icons_not_configured">Сначала укажите базовый URL и модель изображений, чтобы создавать иконки.</string>
+    <string name="ai_icons_name">Название</string>
+    <string name="ai_icons_name_placeholder">например, Минимализм, пастель</string>
+    <string name="ai_icons_name_error">Введите корректное название без / или \\</string>
+    <string name="ai_icons_name_exists_error">Набор с таким названием уже существует</string>
+    <string name="style_prompt">Промпт стиля</string>
+    <string name="style_prompt_placeholder">Опишите стиль иконок, цвета и отделку</string>
+    <string name="scope">Область</string>
+    <string name="scope_home_screen">Главный экран</string>
+    <string name="scope_all_apps">Все приложения</string>
+    <string name="preview_sample">Предпросмотр (3)</string>
+    <string name="generate">Создать</string>
+    <string name="generate_missing_ai_icons">Создать недостающие иконки</string>
+    <string name="generate_missing_ai_icons_description">Создать иконки для приложений, у которых их ещё нет, в наборе «%1$s». Существующие иконки будут сохранены.</string>
+    <string name="generating_ai_icons">Создание ИИ-иконок</string>
+    <string name="generating_sample_ai_icons">Создание примера</string>
+    <string name="generating_progress_count">%1$d / %2$d</string>
+    <string name="preview_ai_icons">Предпросмотр ИИ-иконок</string>
+    <string name="preview_summary">Создано: %1$d</string>
+    <string name="preview_summary_with_failures">Создано: %1$d, ошибок: %2$d</string>
+    <string name="regenerate">Создать заново</string>
+    <string name="remove">Удалить</string>
+    <string name="discard">Отменить</string>
+    <string name="generate_home_screen">Главный экран</string>
+    <string name="save_and_apply">Сохранить и применить</string>
+    <string name="ai_icons_up_to_date_title">Уже актуально</string>
+    <string name="ai_icons_up_to_date_message">Все приложения в этой области уже имеют иконки в наборе «%1$s».</string>
+    <string name="applying_ai_icons">Применение ИИ-иконок…</string>
+    <string name="ai_icons_error">Ошибка ИИ-иконок</string>
+    <string name="no_icons_remaining">Не осталось иконок</string>
+</resources>

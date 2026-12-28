@@ -33,4 +33,12 @@
     <string name="please_wait_for_the_white_box_indicator">الرجاء الانتظار حتى يظهر الصندوق الابيض</string>
     <string name="edit_dock_pages">تعديل صفحات شريط التطبيقات السفلي</string>
     <string name="private_space">مساحة خاصة</string>
+    <string name="people">الأشخاص</string>
+    <string name="files">الملفات</string>
+    <string name="android_settings">إعدادات Android</string>
+    <string name="web_suggestions">اقتراحات الويب</string>
+    <string name="recent_apps">التطبيقات الأخيرة</string>
+    <string name="recent_searches">عمليات البحث الأخيرة</string>
+    <string name="no_browser_found">لم يتم العثور على تطبيق لفتح الرابط</string>
+    <string name="no_app_found">لم يتم العثور على تطبيق لتنفيذ هذا الإجراء</string>
 </resources>

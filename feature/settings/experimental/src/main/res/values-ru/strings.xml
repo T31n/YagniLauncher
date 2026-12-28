@@ -25,4 +25,13 @@
     <string name="prevent_other_grid_items_from_moving">Не давать другим элементами сетки двигаться</string>
     <string name="animations">Анимации</string>
     <string name="enable_or_disable_animations">Включить или отключить анимации</string>
+    <string name="clean_up_unused_icons_and_previews">Очистить неиспользуемые иконки и превью</string>
+    <string name="cache_description">Иконки приложений (исходные и с темой), свои иконки, пакеты иконок, превью виджетов и иконки ярлыков кэшируются локально для ускорения загрузки. Очистка сверяет эти файлы с данными лаунчера и удаляет только неиспользуемые: иконки удалённых приложений, удалённые свои иконки, удалённые пакеты иконок или неиспользуемые варианты иконок. Файлы, которые сейчас используются, сохраняются.</string>
+    <string name="total_cache">Общий размер кэша</string>
+    <string name="can_be_freed">Можно освободить</string>
+    <string name="clean_up">Очистить</string>
+    <string name="cleaning_up">Очистка…</string>
+    <string name="nothing_to_clean_up">Нечего очищать</string>
+    <string name="clean_cache">Очистить кэш</string>
+    <string name="clean_cache_on_launch">Очищать кэш при запуске</string>
 </resources>

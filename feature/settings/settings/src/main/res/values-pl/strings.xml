@@ -34,4 +34,7 @@
     <string name="star_on_github">Dodaj gwiazdkę na GitHubie</string>
     <string name="note_this_informational_card_will_be_removed_in_future_stable_releases">Uwaga: Ta karta informacyjna zostanie usunięta w przyszłych wersjach stabilnych</string>
     <string name="corner_radius_background_color_and_more">Promień zaokrąglenia narożników, kolor tła</string>
+    <string name="apps_shortcuts_and_more">Aplikacje, skróty i więcej</string>
+    <string name="ai_organizer_subtitle">Porządkuj szufladę aplikacji za pomocą AI</string>
+    <string name="icons_subtitle">Paczki ikon, kształt, odcień i ikony AI</string>
 </resources>

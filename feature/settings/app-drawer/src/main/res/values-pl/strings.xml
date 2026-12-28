@@ -36,4 +36,13 @@
     <string name="sort_update_and_delete_folders">Sortuj, aktualizuj i usuwaj foldery</string>
     <string name="vertical">Pionowo</string>
     <string name="horizontal">Poziomo</string>
+    <string name="sort_by">Sortuj według</string>
+    <string name="sort_by_name">Nazwa</string>
+    <string name="sort_by_installed">Data instalacji</string>
+    <string name="sort_by_update">Data aktualizacji</string>
+    <string name="sort_order">Kolejność sortowania</string>
+    <string name="ascending">Rosnąco</string>
+    <string name="descending">Malejąco</string>
+    <string name="folder_first">Foldery najpierw</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">Pokazuj foldery przed aplikacjami w szufladzie aplikacji</string>
 </resources>

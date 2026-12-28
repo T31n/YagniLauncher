@@ -27,4 +27,13 @@
     <string name="prevent_other_grid_items_from_moving">Zablokuj możliwość przesuwania innych elementów siatki</string>
     <string name="animations">Animacje</string>
     <string name="enable_or_disable_animations">Włącz lub wyłącz animacje</string>
+    <string name="clean_up_unused_icons_and_previews">Wyczyść nieużywane ikony i podglądy</string>
+    <string name="cache_description">Ikony aplikacji (oryginalne i motywowane), własne ikony, paczki ikon, podglądy widżetów oraz ikony skrótów są zapisywane lokalnie, aby przyspieszyć ładowanie. Czyszczenie sprawdza te pliki względem danych launchera i usuwa tylko nieużywane, np. ikony odinstalowanych aplikacji, usunięte własne ikony, usunięte paczki ikon lub nieużywane warianty ikon. Pliki aktualnie używane są zachowywane.</string>
+    <string name="total_cache">Łączna pamięć podręczna</string>
+    <string name="can_be_freed">Można zwolnić</string>
+    <string name="clean_up">Wyczyść</string>
+    <string name="cleaning_up">Czyszczenie…</string>
+    <string name="nothing_to_clean_up">Nic do wyczyszczenia</string>
+    <string name="clean_cache">Wyczyść pamięć podręczną</string>
+    <string name="clean_cache_on_launch">Czyść pamięć podręczną przy uruchomieniu</string>
 </resources>

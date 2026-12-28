@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="organize_apps">Uspořádat aplikace</string>
+    <string name="organize_apps_subtitle">Uspořádejte aplikace v nabídce do štítků nebo složek pomocí AI</string>
+    <string name="reset_organization">Resetovat uspořádání</string>
+    <string name="reset_organization_subtitle">Vymazat štítky nebo složky nabídky aplikací</string>
+    <string name="base_url">Základní URL</string>
+    <string name="base_url_placeholder">https://vas-endpoint/v1</string>
+    <string name="base_url_error">Zadejte platnou URL začínající na http:// nebo https://</string>
+    <string name="model">Model</string>
+    <string name="model_placeholder">Identifikátor modelu</string>
+    <string name="api_key">Klíč API</string>
+    <string name="api_key_placeholder">Volitelné pro lokální endpointy</string>
+    <string name="api_key_configured">Nastaveno</string>
+    <string name="not_set">Nenastaveno</string>
+    <string name="test_connection">Otestovat připojení</string>
+    <string name="test_connection_idle">Ověřte endpoint, model a klíč API</string>
+    <string name="test_connection_testing">Testování připojení…</string>
+    <string name="test_connection_success">Připojení úspěšné</string>
+    <string name="test_connection_missing_fields">Nejprve nastavte základní URL a model</string>
+    <string name="custom_instructions">Vlastní pokyny</string>
+    <string name="custom_instructions_placeholder">Volitelné doplňující pokyny připojené k promptu organizéru</string>
+    <string name="ai_organizer_privacy_notice">Použijte vlastní endpoint kompatibilní s OpenAI API. Při uspořádání se váš prompt, vlastní pokyny, názvy nainstalovaných aplikací, názvy balíčků, příznaky osobního profilu a názvy stávajících skupin odesílají na nakonfigurovaný endpoint.</string>
+    <string name="toggle_api_key_visibility">Přepnout viditelnost klíče API</string>
+
+    <string name="ai_organizer_not_configured">Pro uspořádání aplikací nejprve nastavte základní URL a model.</string>
+    <string name="ai_organizer_prompt_label">Jak mají být vaše aplikace uspořádány?</string>
+    <string name="ai_organizer_prompt_placeholder">např. Uspořádej mé aplikace podle kategorie nebo vytvoř složky…</string>
+    <string name="ai_organizer_starter_by_category">Uspořádat podle kategorie</string>
+    <string name="ai_organizer_starter_folders_by_category">Vytvořit složky podle kategorie</string>
+    <string name="ai_organizer_starter_games_and_social">Seskupit hry a sociální aplikace</string>
+    <string name="ai_organizer_only_unorganized">Pouze neuspořádané</string>
+    <string name="ai_organizer_reuse_existing">Znovu použít stávající</string>
+    <string name="ai_organizer_organize">Uspořádat</string>
+    <string name="ai_organizer_generating">Organizování aplikací…</string>
+    <string name="ai_organizer_generating_batch">Organizování aplikací (dávka %1$d z %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">Navržené štítky</string>
+    <string name="ai_organizer_proposed_folders">Navržené složky</string>
+    <string name="ai_organizer_preview_summary">%1$d skupin · %2$d aplikací</string>
+    <string name="ai_organizer_folders_personal_profile_note">Složky se použijí pouze pro aplikace osobního profilu.</string>
+    <string name="ai_organizer_new_badge">Nové</string>
+    <string name="ai_organizer_uncategorized_count">%1$d aplikací zůstalo bez kategorie</string>
+    <string name="ai_organizer_apply">Použít</string>
+    <string name="ai_organizer_applying">Používání změn…</string>
+    <string name="ai_organizer_no_eligible_apps">Nebyly nalezeny žádné aplikace vhodné k uspořádání. Zkuste vypnout „Pouze neuspořádané“ nebo upravit prompt.</string>
+    <string name="ai_organizer_error">Chyba AI organizéru</string>
+    <string name="ai_organizer_unknown_error">Při organizování aplikací došlo k chybě.</string>
+    <string name="ai_organizer_retry">Zkusit znovu</string>
+    <string name="ai_organizer_reset">Resetovat</string>
+    <string name="ai_organizer_reset_title">Resetovat uspořádání</string>
+    <string name="ai_organizer_reset_message">Vyberte, co vymazat z nabídky aplikací. Vaše aplikace nebudou odinstalovány.</string>
+    <string name="ai_organizer_reset_tags">Štítky</string>
+    <string name="ai_organizer_reset_tags_subtitle">Odstranit všechny štítky a přiřazení štítků</string>
+    <string name="ai_organizer_reset_folders">Složky</string>
+    <string name="ai_organizer_reset_folders_subtitle">Odstranit všechny složky nabídky aplikací a vrátit aplikace do nabídky</string>
+</resources>

@@ -36,4 +36,13 @@
     <string name="sort_update_and_delete_folders">Сортировка, обновление и удаление папок</string>
     <string name="vertical">Вертикально</string>
     <string name="horizontal">Горизонтально</string>
+    <string name="sort_by">Сортировка по</string>
+    <string name="sort_by_name">Названию</string>
+    <string name="sort_by_installed">Дате установки</string>
+    <string name="sort_by_update">Дате обновления</string>
+    <string name="sort_order">Порядок сортировки</string>
+    <string name="ascending">По возрастанию</string>
+    <string name="descending">По убыванию</string>
+    <string name="folder_first">Сначала папки</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">Показывать папки перед приложениями в меню приложений</string>
 </resources>

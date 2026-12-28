@@ -34,4 +34,7 @@
     <string name="star_on_github">Dar unha estrela en GitHub</string>
     <string name="note_this_informational_card_will_be_removed_in_future_stable_releases">Nota: esta tarxeta informativa eliminarase en futuras versións estables</string>
     <string name="corner_radius_background_color_and_more">Raio das esquinas, cor de fondo e máis</string>
+    <string name="apps_shortcuts_and_more">Aplicacións, atallos e máis</string>
+    <string name="ai_organizer_subtitle">Organizar o caixón de aplicacións con IA</string>
+    <string name="icons_subtitle">Paquetes de iconas, forma, tinte e iconas con IA</string>
 </resources>

@@ -20,4 +20,53 @@
     <string name="show_keyboard_when_app_drawer_opens">Mostrar o teclado ao abrir a gaveta de aplicativos</string>
     <string name="fuzzy_search">Pesquisa aproximada</string>
     <string name="find_apps_even_with_typos_or_accented_characters">Encontre aplicativos mesmo com erros de digitação ou caracteres acentuados</string>
+    <string name="android_settings_summary">Máximo de %1$d resultados</string>
+    <string name="apps_and_shortcuts">Aplicativos e atalhos</string>
+    <string name="apps_and_shortcuts_summary_on">Máximo de %1$d aplicativos · Atalhos ativados</string>
+    <string name="apps_and_shortcuts_summary_off">Máximo de %1$d aplicativos · Atalhos desativados</string>
+    <string name="app_shortcuts">Atalhos de aplicativos</string>
+    <string name="include_matching_app_shortcuts_in_search_results">Incluir atalhos de aplicativos correspondentes nos resultados da pesquisa</string>
+    <string name="max_app_results">Máximo de resultados de aplicativos</string>
+    <string name="web_suggestions">Sugestões da web</string>
+    <string name="web_suggestions_summary">%1$s · Máximo de %2$d resultados</string>
+    <string name="web_search_provider">Provedor de pesquisa</string>
+    <string name="web_search_provider_google" translatable="false">Google</string>
+    <string name="web_search_provider_duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="web_search_provider_startpage" translatable="false">Startpage</string>
+    <string name="web_search_provider_startpage_eu" translatable="false">Startpage EU</string>
+    <string name="web_search_provider_kagi" translatable="false">Kagi</string>
+    <string name="web_search_provider_custom">Personalizado</string>
+    <string name="custom_web_search_name">Nome do provedor</string>
+    <string name="custom_web_search_url">URL de pesquisa</string>
+    <string name="custom_web_search_url_placeholder" formatted="false" translatable="false">https://example.com/search?q=%s</string>
+    <string name="custom_web_suggestions_url">URL de sugestões</string>
+    <string name="custom_web_suggestions_url_placeholder" formatted="false" translatable="false">https://example.com/suggest?q=%s</string>
+    <string name="custom_web_url_https_error">A URL deve começar com https://</string>
+    <string name="max_web_suggestion_results">Máximo de sugestões da web</string>
+    <string name="web_suggestion_timeout">Tempo limite da solicitação</string>
+    <string name="people">Pessoas</string>
+    <string name="people_summary">Máximo de %1$d contatos</string>
+    <string name="contacts_permission_required">Permissão de contatos necessária</string>
+    <string name="contacts_permission_granted">Permissão de contatos concedida</string>
+    <string name="contacts_permission_description">Permita o acesso aos contatos para pesquisar pessoas na gaveta de aplicativos</string>
+    <string name="grant_permission">Conceder permissão</string>
+    <string name="max_people_results">Máximo de resultados de pessoas</string>
+    <string name="files">Arquivos</string>
+    <string name="files_summary">Máximo de %1$d arquivos</string>
+    <string name="files_permission_required">Acesso a todos os arquivos necessário</string>
+    <string name="files_permission_granted">Acesso a todos os arquivos concedido</string>
+    <string name="files_permission_description">Permita o acesso a todos os arquivos para pesquisar arquivos no seu dispositivo pela gaveta de aplicativos</string>
+    <string name="max_file_results">Máximo de resultados de arquivos</string>
+    <string name="android_settings">Configurações do Android</string>
+    <string name="max_android_settings_results">Máximo de resultados de configurações</string>
+    <string name="recent_apps">Aplicativos recentes</string>
+    <string name="show_recently_launched_apps_when_search_is_empty">Mostrar aplicativos abertos recentemente quando a pesquisa estiver vazia</string>
+    <string name="search_history">Histórico de pesquisa</string>
+    <string name="search_history_summary">Máximo de %1$d itens</string>
+    <string name="max_search_history_items">Máximo de itens do histórico</string>
+    <string name="clear_search_history">Limpar histórico de pesquisa</string>
+    <string name="search_bar_position">Posição da barra de pesquisa</string>
+    <string name="quick_launch_on_enter">Abertura rápida com Enter</string>
+    <string name="launch_top_result_when_pressing_enter">Abrir o primeiro resultado correspondente ao pressionar Enter</string>
+    <string name="search_sources">Fontes de pesquisa</string>
 </resources>

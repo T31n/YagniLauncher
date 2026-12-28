@@ -33,4 +33,12 @@
     <string name="request_permissions">Solicitar permisos</string>
     <string name="allow_permissions_so_we_can_inform_you_about_important_crash_reports_and_make_phone_shortcuts">Permite os permisos para que poidamos informarte sobre informes de erros importantes e crear atallos do teléfono</string>
     <string name="later">Máis tarde</string>
+    <string name="people">Persoas</string>
+    <string name="files">Ficheiros</string>
+    <string name="android_settings">Configuración de Android</string>
+    <string name="web_suggestions">Suxestións web</string>
+    <string name="recent_apps">Aplicacións recentes</string>
+    <string name="recent_searches">Buscas recentes</string>
+    <string name="no_browser_found">Non se atopou ningunha aplicación para abrir a ligazón</string>
+    <string name="no_app_found">Non se atopou ningunha aplicación para realizar esta acción</string>
 </resources>

@@ -30,4 +30,14 @@
     <string name="folder_background_color">Cor de fondo do cartafol</string>
     <string name="folder_border_color">Cor do bordo do cartafol</string>
     <string name="folder_border_width">Largura do bordo do cartafol</string>
+    <string name="folder_preview_style">Estilo da vista previa do cartafol</string>
+    <string name="folder_preview_style_grid">Cuadrícula</string>
+    <string name="folder_preview_style_full_grid">Cuadrícula completa</string>
+    <string name="folder_preview_style_single_icon">Icona única</string>
+    <string name="folder_preview_style_stack">Pila</string>
+    <string name="folder_preview_style_fan">Abano</string>
+    <string name="folder_preview_grid">Cuadrícula da vista previa do cartafol</string>
+    <string name="preview_columns">Columnas da vista previa</string>
+    <string name="preview_rows">Filas da vista previa</string>
+    <string name="folder_preview_item_count">Número de elementos da vista previa</string>
 </resources>

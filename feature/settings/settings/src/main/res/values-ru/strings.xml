@@ -30,4 +30,7 @@
     <string name="star_on_github">Звезда на GitHub</string>
     <string name="note_this_informational_card_will_be_removed_in_future_stable_releases">Примечание: эта информационная карточка будет удалена в будущих стабильных выпусках</string>
     <string name="corner_radius_background_color_and_more">Радиус скругления, цвет фона</string>
+    <string name="apps_shortcuts_and_more">Приложения, ярлыки и др.</string>
+    <string name="ai_organizer_subtitle">Упорядочить меню приложений с помощью ИИ</string>
+    <string name="icons_subtitle">Пакеты иконок, форма, оттенок и ИИ-иконки</string>
 </resources>

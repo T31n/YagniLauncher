@@ -30,4 +30,14 @@
     <string name="folder_corner_radius">استدارة زوايا المجلدات</string>
     <string name="max_columns_is_not_valid">الحد الاقصى للاعمده غير صالح</string>
     <string name="cell_height_is_not_valid">ارتفاع الايقونة غير صالح</string>
+    <string name="folder_preview_style">نمط معاينة الملف</string>
+    <string name="folder_preview_style_grid">شبكة</string>
+    <string name="folder_preview_style_full_grid">شبكة كاملة</string>
+    <string name="folder_preview_style_single_icon">أيقونة واحدة</string>
+    <string name="folder_preview_style_stack">مكدس</string>
+    <string name="folder_preview_style_fan">مروحة</string>
+    <string name="folder_preview_grid">شبكة معاينة الملف</string>
+    <string name="preview_columns">أعمدة المعاينة</string>
+    <string name="preview_rows">صفوف المعاينة</string>
+    <string name="folder_preview_item_count">عدد عناصر المعاينة</string>
 </resources>

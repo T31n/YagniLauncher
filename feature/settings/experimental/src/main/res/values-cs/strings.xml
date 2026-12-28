@@ -27,4 +27,13 @@
     <string name="prevent_other_grid_items_from_moving">Zabránit přesouvání ostatních položek mřížky</string>
     <string name="animations">Animace</string>
     <string name="enable_or_disable_animations">Povolit nebo zakázat animace</string>
+    <string name="clean_up_unused_icons_and_previews">Vyčistit nepoužité ikony a náhledy</string>
+    <string name="cache_description">Ikony aplikací (původní i motivové), vlastní ikony, balíčky ikon, náhledy widgetů a ikony zkratek se ukládají lokálně pro rychlejší načítání. Vyčištění kontroluje tyto soubory proti datům spouštěče a odstraní pouze nepoužívané, například ikony odinstalovaných aplikací, odstraněné vlastní ikony, smazané balíčky ikon nebo nepoužívané varianty ikon. Soubory, které se právě používají, zůstanou zachovány.</string>
+    <string name="total_cache">Celková mezipaměť</string>
+    <string name="can_be_freed">Lze uvolnit</string>
+    <string name="clean_up">Vyčistit</string>
+    <string name="cleaning_up">Čištění…</string>
+    <string name="nothing_to_clean_up">Není co čistit</string>
+    <string name="clean_cache">Vyčistit mezipaměť</string>
+    <string name="clean_cache_on_launch">Vyčistit mezipaměť při spuštění</string>
 </resources>

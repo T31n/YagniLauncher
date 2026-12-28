@@ -30,4 +30,14 @@
     <string name="folder_background_color">Barva pozadí složky</string>
     <string name="folder_border_color">Barva okraje složky</string>
     <string name="folder_border_width">Šířka okraje složky</string>
+    <string name="folder_preview_style">Styl náhledu složky</string>
+    <string name="folder_preview_style_grid">Mřížka</string>
+    <string name="folder_preview_style_full_grid">Úplná mřížka</string>
+    <string name="folder_preview_style_single_icon">Jedna ikona</string>
+    <string name="folder_preview_style_stack">Zásobník</string>
+    <string name="folder_preview_style_fan">Vějíř</string>
+    <string name="folder_preview_grid">Mřížka náhledu složky</string>
+    <string name="preview_columns">Sloupce náhledu</string>
+    <string name="preview_rows">Řádky náhledu</string>
+    <string name="folder_preview_item_count">Počet položek náhledu</string>
 </resources>

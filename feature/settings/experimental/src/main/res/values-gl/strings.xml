@@ -27,4 +27,13 @@
     <string name="prevent_other_grid_items_from_moving">Impedir que se movan outros elementos da cuadrícula</string>
     <string name="animations">Animacións</string>
     <string name="enable_or_disable_animations">Activar ou desactivar as animacións</string>
+    <string name="clean_up_unused_icons_and_previews">Limpar iconas e vistas previas non usadas</string>
+    <string name="cache_description">As iconas das aplicacións (orixinais e temáticas), as iconas personalizadas, os paquetes de iconas, as vistas previas dos widgets e as iconas dos atallos gárdanse na caché local para cargar máis rápido. Limpar comproba estes ficheiros cos datos do launcher e elimina só os que non se usan, como iconas de aplicacións desinstaladas, iconas personalizadas eliminadas, paquetes de iconas borrados ou variantes de iconas non usadas. Os ficheiros que se están usando consérvanse.</string>
+    <string name="total_cache">Caché total</string>
+    <string name="can_be_freed">Pódese liberar</string>
+    <string name="clean_up">Limpar</string>
+    <string name="cleaning_up">Limpando…</string>
+    <string name="nothing_to_clean_up">Non hai nada que limpar</string>
+    <string name="clean_cache">Limpar caché</string>
+    <string name="clean_cache_on_launch">Limpar a caché ao iniciar</string>
 </resources>

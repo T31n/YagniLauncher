@@ -33,4 +33,12 @@
     <string name="request_permissions">Запрос на разрешения</string>
     <string name="allow_permissions_so_we_can_inform_you_about_important_crash_reports_and_make_phone_shortcuts">Предоставьте разрешения, чтобы мы могли сообщать вам о важных отчетах о сбоях и создавать ярлыки на телефоне</string>
     <string name="later">Позже</string>
+    <string name="people">Люди</string>
+    <string name="files">Файлы</string>
+    <string name="android_settings">Настройки Android</string>
+    <string name="web_suggestions">Подсказки из интернета</string>
+    <string name="recent_apps">Недавние приложения</string>
+    <string name="recent_searches">Недавние запросы</string>
+    <string name="no_browser_found">Не найдено приложение для открытия ссылки</string>
+    <string name="no_app_found">Не найдено приложение для выполнения этого действия</string>
 </resources>

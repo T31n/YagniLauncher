@@ -6,7 +6,7 @@
 <p><b>YAGNI ("You Aren't Gonna Need It")</b> is a principle which arose from extreme programming (XP) that states a programmer should not add functionality until deemed necessary.</p>
 
 <p><b>Why Choose Yagni Launcher?</b></p>
-<p>Yagni matches and extends stock functionality without the bloat, built from scratch to stay fast, lightweight, and battery-efficient.</p>
+<p>Yagni is a privacy-first, lightweight Android launcher built with Kotlin and Jetpack Compose. It matches and extends stock functionality without the bloat, staying fast and battery-efficient.</p>
 
 <ul>
 <li>⚡ Modern — Kotlin and Jetpack Compose, with no legacy overhead</li>

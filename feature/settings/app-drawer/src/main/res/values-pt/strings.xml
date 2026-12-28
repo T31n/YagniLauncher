@@ -36,4 +36,13 @@
     <string name="sort_update_and_delete_folders">Ordenar, atualizar e excluir pastas</string>
     <string name="vertical">Vertical</string>
     <string name="horizontal">Horizontal</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_by_name">Nome</string>
+    <string name="sort_by_installed">Instalação</string>
+    <string name="sort_by_update">Atualização</string>
+    <string name="sort_order">Ordem de classificação</string>
+    <string name="ascending">Crescente</string>
+    <string name="descending">Decrescente</string>
+    <string name="folder_first">Pastas primeiro</string>
+    <string name="show_folders_before_applications_in_the_app_drawer">Mostrar pastas antes dos aplicativos na gaveta de aplicativos</string>
 </resources>

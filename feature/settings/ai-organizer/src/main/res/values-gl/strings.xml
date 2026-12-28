@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="organize_apps">Organizar aplicacións</string>
+    <string name="organize_apps_subtitle">Organizar as aplicacións do caixón en etiquetas ou cartafoles con IA</string>
+    <string name="reset_organization">Restablecer organización</string>
+    <string name="reset_organization_subtitle">Borrar as etiquetas ou cartafoles do caixón de aplicacións</string>
+    <string name="base_url">URL base</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Introduce unha URL http:// ou https:// válida</string>
+    <string name="model">Modelo</string>
+    <string name="model_placeholder">Identificador do modelo</string>
+    <string name="api_key">Clave da API</string>
+    <string name="api_key_placeholder">Opcional para endpoints locais</string>
+    <string name="api_key_configured">Configurada</string>
+    <string name="not_set">Sen definir</string>
+    <string name="test_connection">Probar conexión</string>
+    <string name="test_connection_idle">Verifica o endpoint, o modelo e a clave da API</string>
+    <string name="test_connection_testing">Probando a conexión…</string>
+    <string name="test_connection_success">Conexión correcta</string>
+    <string name="test_connection_missing_fields">Define primeiro a URL base e o modelo</string>
+    <string name="custom_instructions">Instrucións personalizadas</string>
+    <string name="custom_instructions_placeholder">Instrucións adicionais opcionais que se engaden ao prompt do organizador</string>
+    <string name="ai_organizer_privacy_notice">Usa o teu propio endpoint de API compatible con OpenAI. Ao organizar, o teu prompt, as instrucións personalizadas, os nomes e paquetes das aplicacións instaladas, as marcas de perfil persoal e os nomes dos grupos existentes envíanse ao endpoint configurado.</string>
+    <string name="toggle_api_key_visibility">Mostrar ou ocultar a clave da API</string>
+
+    <string name="ai_organizer_not_configured">Define primeiro a URL base e o modelo para organizar as aplicacións.</string>
+    <string name="ai_organizer_prompt_label">Como queres organizar as aplicacións?</string>
+    <string name="ai_organizer_prompt_placeholder">p. ex. Organiza as aplicacións por categoría, ou crea cartafoles…</string>
+    <string name="ai_organizer_starter_by_category">Organizar por categoría</string>
+    <string name="ai_organizer_starter_folders_by_category">Crear cartafoles por categoría</string>
+    <string name="ai_organizer_starter_games_and_social">Agrupar xogos e aplicacións sociais</string>
+    <string name="ai_organizer_only_unorganized">Só sen organizar</string>
+    <string name="ai_organizer_reuse_existing">Reutilizar as existentes</string>
+    <string name="ai_organizer_organize">Organizar</string>
+    <string name="ai_organizer_generating">Organizando as túas aplicacións…</string>
+    <string name="ai_organizer_generating_batch">Organizando aplicacións (lote %1$d de %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">Etiquetas propostas</string>
+    <string name="ai_organizer_proposed_folders">Cartafoles propostos</string>
+    <string name="ai_organizer_preview_summary">%1$d grupos · %2$d aplicacións</string>
+    <string name="ai_organizer_folders_personal_profile_note">Os cartafoles aplícanse só ás aplicacións do perfil persoal.</string>
+    <string name="ai_organizer_new_badge">Novo</string>
+    <string name="ai_organizer_uncategorized_count">%1$d aplicacións sen categoría</string>
+    <string name="ai_organizer_apply">Aplicar</string>
+    <string name="ai_organizer_applying">Aplicando os cambios…</string>
+    <string name="ai_organizer_no_eligible_apps">Non se atoparon aplicacións elixibles para organizar. Proba a desactivar "Só sen organizar" ou a axustar o prompt.</string>
+    <string name="ai_organizer_error">Erro do organizador con IA</string>
+    <string name="ai_organizer_unknown_error">Algo saíu mal ao organizar as aplicacións.</string>
+    <string name="ai_organizer_retry">Repetir</string>
+    <string name="ai_organizer_reset">Restablecer</string>
+    <string name="ai_organizer_reset_title">Restablecer organización</string>
+    <string name="ai_organizer_reset_message">Escolle o que queres borrar do caixón de aplicacións. As aplicacións non se desinstalarán.</string>
+    <string name="ai_organizer_reset_tags">Etiquetas</string>
+    <string name="ai_organizer_reset_tags_subtitle">Eliminar todas as etiquetas e as súas asignacións</string>
+    <string name="ai_organizer_reset_folders">Cartafoles</string>
+    <string name="ai_organizer_reset_folders_subtitle">Eliminar todos os cartafoles do caixón e devolver as aplicacións ao caixón</string>
+</resources>

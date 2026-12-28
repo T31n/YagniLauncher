@@ -27,4 +27,13 @@
     <string name="prevent_other_grid_items_from_moving">Impedir que outros itens da grade se movam</string>
     <string name="animations">Animações</string>
     <string name="enable_or_disable_animations">Ativar ou desativar as animações</string>
+    <string name="clean_up_unused_icons_and_previews">Limpar ícones e prévias não utilizados</string>
+    <string name="cache_description">Ícones de aplicativos (originais e temáticos), ícones personalizados, pacotes de ícones, prévias de widgets e ícones de atalhos são armazenados em cache localmente para carregamento mais rápido. A limpeza verifica esses arquivos em relação aos dados do launcher e remove apenas os não utilizados, como ícones de aplicativos desinstalados, ícones personalizados removidos, pacotes de ícones excluídos ou variantes de ícones não usadas. Os arquivos em uso são mantidos.</string>
+    <string name="total_cache">Cache total</string>
+    <string name="can_be_freed">Pode ser liberado</string>
+    <string name="clean_up">Limpar</string>
+    <string name="cleaning_up">Limpando…</string>
+    <string name="nothing_to_clean_up">Nada para limpar</string>
+    <string name="clean_cache">Limpar cache</string>
+    <string name="clean_cache_on_launch">Limpar cache ao iniciar</string>
 </resources>

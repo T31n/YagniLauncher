@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="organize_apps">Organizuj aplikacje</string>
+    <string name="organize_apps_subtitle">Porządkuj aplikacje w szufladzie w tagi lub foldery za pomocą AI</string>
+    <string name="reset_organization">Zresetuj organizację</string>
+    <string name="reset_organization_subtitle">Wyczyść tagi lub foldery szuflady aplikacji</string>
+    <string name="base_url">Podstawowy adres URL</string>
+    <string name="base_url_placeholder">https://your-endpoint/v1</string>
+    <string name="base_url_error">Wpisz poprawny adres URL http:// lub https://</string>
+    <string name="model">Model</string>
+    <string name="model_placeholder">Identyfikator modelu</string>
+    <string name="api_key">Klucz API</string>
+    <string name="api_key_placeholder">Opcjonalnie dla lokalnych punktów końcowych</string>
+    <string name="api_key_configured">Skonfigurowano</string>
+    <string name="not_set">Nie ustawiono</string>
+    <string name="test_connection">Testuj połączenie</string>
+    <string name="test_connection_idle">Sprawdź punkt końcowy, model i klucz API</string>
+    <string name="test_connection_testing">Testowanie połączenia…</string>
+    <string name="test_connection_success">Połączenie udane</string>
+    <string name="test_connection_missing_fields">Najpierw ustaw podstawowy adres URL i model</string>
+    <string name="custom_instructions">Własne instrukcje</string>
+    <string name="custom_instructions_placeholder">Opcjonalne dodatkowe instrukcje dołączane do polecenia organizatora</string>
+    <string name="ai_organizer_privacy_notice">Użyj własnego punktu końcowego API zgodnego z OpenAI. Podczas organizowania Twoje polecenie, własne instrukcje, nazwy zainstalowanych aplikacji, nazwy pakietów, flagi profilu osobistego oraz nazwy istniejących grup są wysyłane do skonfigurowanego punktu końcowego.</string>
+    <string name="toggle_api_key_visibility">Przełącz widoczność klucza API</string>
+
+    <string name="ai_organizer_not_configured">Najpierw ustaw podstawowy adres URL i model, aby zorganizować aplikacje.</string>
+    <string name="ai_organizer_prompt_label">Jak mają być zorganizowane Twoje aplikacje?</string>
+    <string name="ai_organizer_prompt_placeholder">np. Uporządkuj aplikacje według kategorii lub utwórz foldery…</string>
+    <string name="ai_organizer_starter_by_category">Organizuj według kategorii</string>
+    <string name="ai_organizer_starter_folders_by_category">Twórz foldery według kategorii</string>
+    <string name="ai_organizer_starter_games_and_social">Grupuj gry i aplikacje społecznościowe</string>
+    <string name="ai_organizer_only_unorganized">Tylko nieuporządkowane</string>
+    <string name="ai_organizer_reuse_existing">Użyj istniejących</string>
+    <string name="ai_organizer_organize">Organizuj</string>
+    <string name="ai_organizer_generating">Organizowanie aplikacji…</string>
+    <string name="ai_organizer_generating_batch">Organizowanie aplikacji (partia %1$d z %2$d)…</string>
+    <string name="ai_organizer_proposed_tags">Proponowane tagi</string>
+    <string name="ai_organizer_proposed_folders">Proponowane foldery</string>
+    <string name="ai_organizer_preview_summary">%1$d grup · %2$d aplikacji</string>
+    <string name="ai_organizer_folders_personal_profile_note">Foldery dotyczą tylko aplikacji z profilu osobistego.</string>
+    <string name="ai_organizer_new_badge">Nowe</string>
+    <string name="ai_organizer_uncategorized_count">%1$d aplikacji pozostało bez kategorii</string>
+    <string name="ai_organizer_apply">Zastosuj</string>
+    <string name="ai_organizer_applying">Stosowanie zmian…</string>
+    <string name="ai_organizer_no_eligible_apps">Nie znaleziono aplikacji do zorganizowania. Spróbuj wyłączyć „Tylko nieuporządkowane” lub zmienić polecenie.</string>
+    <string name="ai_organizer_error">Błąd organizatora AI</string>
+    <string name="ai_organizer_unknown_error">Podczas organizowania aplikacji wystąpił błąd.</string>
+    <string name="ai_organizer_retry">Spróbuj ponownie</string>
+    <string name="ai_organizer_reset">Resetuj</string>
+    <string name="ai_organizer_reset_title">Zresetuj organizację</string>
+    <string name="ai_organizer_reset_message">Wybierz, co wyczyścić w szufladzie aplikacji. Twoje aplikacje nie zostaną odinstalowane.</string>
+    <string name="ai_organizer_reset_tags">Tagi</string>
+    <string name="ai_organizer_reset_tags_subtitle">Usuń wszystkie tagi i przypisania tagów</string>
+    <string name="ai_organizer_reset_folders">Foldery</string>
+    <string name="ai_organizer_reset_folders_subtitle">Usuń wszystkie foldery szuflady aplikacji i przywróć aplikacje do szuflady</string>
+</resources>

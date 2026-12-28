@@ -49,5 +49,8 @@
     <string name="custom">Personalizado</string>
     <string name="add_applications">Engadir aplicacións</string>
     <string name="add_applications_to_folder">Engadir aplicacións a este cartafol</string>
+    <string name="search">Buscar</string>
+    <string name="ai_organizer">Organizador con IA</string>
+    <string name="icons">Iconas</string>
     <string name="cache">Caché</string>
 </resources>

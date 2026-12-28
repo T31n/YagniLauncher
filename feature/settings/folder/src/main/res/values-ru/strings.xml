@@ -30,4 +30,14 @@
     <string name="folder_background_color">Цвет фона папки</string>
     <string name="folder_border_color">Цвет границы папки</string>
     <string name="folder_border_width">Ширина границы папки</string>
+    <string name="folder_preview_style">Стиль превью папки</string>
+    <string name="folder_preview_style_grid">Сетка</string>
+    <string name="folder_preview_style_full_grid">Полная сетка</string>
+    <string name="folder_preview_style_single_icon">Одна иконка</string>
+    <string name="folder_preview_style_stack">Стопка</string>
+    <string name="folder_preview_style_fan">Веер</string>
+    <string name="folder_preview_grid">Сетка превью папки</string>
+    <string name="preview_columns">Колонки превью</string>
+    <string name="preview_rows">Строки превью</string>
+    <string name="folder_preview_item_count">Количество элементов в превью</string>
 </resources>
