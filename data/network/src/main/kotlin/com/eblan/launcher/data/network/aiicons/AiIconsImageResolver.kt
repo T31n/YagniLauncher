@@ -32,6 +32,7 @@ import java.util.Base64
 import java.util.Locale
 
 internal class AiIconsImageResolver(
+    private val messages: AiIconsNetworkMessages,
     private val httpClient: AiIconsHttpClient,
     private val imageValidator: (ByteArray) -> Boolean,
 ) {
@@ -42,7 +43,7 @@ internal class AiIconsImageResolver(
         if (!contentType.startsWith("image/")) return null
 
         if (contentType.contains("svg")) {
-            return AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
+            return AiIconNetworkResult.Failure(messages.svgUnsupported())
         }
 
         return validateImageBytes(httpResult.bytes)
@@ -232,7 +233,7 @@ internal class AiIconsImageResolver(
 
         is ImageCandidate.RawBase64 -> {
             if (candidate.mimeType?.contains("svg", ignoreCase = true) == true) {
-                AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
+                AiIconNetworkResult.Failure(messages.svgUnsupported())
             } else {
                 decodeBase64Image(candidate.base64)
             }
@@ -248,16 +249,16 @@ internal class AiIconsImageResolver(
         if (trimmed.startsWith("data:", ignoreCase = true)) {
             val commaIndex = trimmed.indexOf(',')
             if (commaIndex <= 0) {
-                return AiIconNetworkResult.Failure("AI returned a malformed image data URI.")
+                return AiIconNetworkResult.Failure(messages.malformedImageDataUri())
             }
 
             val metadata = trimmed.substring(5, commaIndex).lowercase(Locale.US)
             if (!metadata.startsWith("image/") || !metadata.contains(";base64")) {
-                return AiIconNetworkResult.Failure("AI returned an unsupported data URI format.")
+                return AiIconNetworkResult.Failure(messages.unsupportedImageDataUriFormat())
             }
 
             if (metadata.contains("svg")) {
-                return AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
+                return AiIconNetworkResult.Failure(messages.svgUnsupported())
             }
 
             val base64Payload = trimmed.substring(commaIndex + 1)
@@ -282,31 +283,31 @@ internal class AiIconsImageResolver(
     private fun decodeBase64Image(rawBase64: String): AiIconNetworkResult {
         val cleaned = rawBase64.filterNot(Char::isWhitespace)
         if (cleaned.isEmpty()) {
-            return AiIconNetworkResult.Failure("AI returned empty image data.")
+            return AiIconNetworkResult.Failure(messages.emptyImageData())
         }
 
         if (cleaned.length > MAX_BASE64_CHARS) {
-            return AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
+            return AiIconNetworkResult.Failure(messages.imageSizeLimitExceeded())
         }
 
         val decoded = try {
             Base64.getDecoder().decode(cleaned)
         } catch (_: IllegalArgumentException) {
-            return AiIconNetworkResult.Failure("AI returned invalid Base64 image data.")
+            return AiIconNetworkResult.Failure(messages.invalidBase64ImageData())
         }
 
         return validateImageBytes(decoded)
     }
 
     private fun validateImageBytes(bytes: ByteArray): AiIconNetworkResult = when {
-        bytes.isEmpty() -> AiIconNetworkResult.Failure("AI returned an empty image.")
+        bytes.isEmpty() -> AiIconNetworkResult.Failure(messages.emptyImage())
 
-        bytes.size > ImageSerializer.MAX_IMAGE_BYTES -> AiIconNetworkResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
+        bytes.size > ImageSerializer.MAX_IMAGE_BYTES -> AiIconNetworkResult.Failure(messages.imageSizeLimitExceeded())
 
-        isSvgPayload(bytes) -> AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
+        isSvgPayload(bytes) -> AiIconNetworkResult.Failure(messages.svgUnsupported())
 
         !hasSupportedRasterImageSignature(bytes) || !imageValidator(bytes) -> {
-            AiIconNetworkResult.Failure(INVALID_IMAGE_MESSAGE)
+            AiIconNetworkResult.Failure(messages.invalidImage())
         }
 
         else -> AiIconNetworkResult.Success(bytes)
@@ -383,7 +384,7 @@ internal class AiIconsImageResolver(
     ): AiIconNetworkResult {
         val remainingMillis = httpClient.remainingMillis(downloadDeadlineNanos)
         if (remainingMillis <= 0L) {
-            return AiIconNetworkResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
+            return AiIconNetworkResult.Failure(messages.requestTimedOut())
         }
 
         val request = try {
@@ -393,7 +394,7 @@ internal class AiIconsImageResolver(
                 .get()
                 .build()
         } catch (_: IllegalArgumentException) {
-            return AiIconNetworkResult.Failure("AI returned an invalid image URL.")
+            return AiIconNetworkResult.Failure(messages.invalidImageUrl())
         }
 
         val cappedTimeoutMillis = minOf(httpClient.downloadCallTimeoutMillis, remainingMillis)
@@ -409,17 +410,17 @@ internal class AiIconsImageResolver(
                 val contentType = httpResult.contentType?.lowercase(Locale.US)
                 when {
                     contentType != null && contentType.contains("svg") -> {
-                        AiIconNetworkResult.Failure(SVG_UNSUPPORTED_MESSAGE)
+                        AiIconNetworkResult.Failure(messages.svgUnsupported())
                     }
 
                     contentType != null &&
                         !contentType.startsWith("image/") &&
                         !contentType.startsWith("application/octet-stream") -> {
-                        AiIconNetworkResult.Failure("Downloaded URL did not return an image.")
+                        AiIconNetworkResult.Failure(messages.downloadedUrlNotImage())
                     }
 
                     httpResult.bytes.isEmpty() -> {
-                        AiIconNetworkResult.Failure("Downloaded image was empty.")
+                        AiIconNetworkResult.Failure(messages.downloadedImageEmpty())
                     }
 
                     else -> validateImageBytes(httpResult.bytes)
@@ -431,7 +432,6 @@ internal class AiIconsImageResolver(
     companion object {
         private const val MAX_BASE64_CHARS = 20 * 1024 * 1024
         private const val SVG_SNIFF_PREFIX_BYTES = 512
-        private const val INVALID_IMAGE_MESSAGE = "AI returned an invalid or unsupported image."
 
         private val PNG_SIGNATURE = byteArrayOf(
             0x89.toByte(),

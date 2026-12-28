@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="ai_icons_network_invalid_base_url">Недопустимый базовый URL</string>
+    <string name="ai_icons_network_invalid_base_url_or_model">Недопустимый базовый URL или модель</string>
+    <string name="ai_icons_network_invalid_api_key">Недопустимый ключ API. Удалите неподдерживаемые символы или переносы строк.</string>
+    <string name="ai_icons_network_request_timed_out">Время ожидания запроса истекло.</string>
+    <string name="ai_icons_network_connection_error">Ошибка сети. Проверьте подключение и базовый URL.</string>
+    <string name="ai_icons_network_response_read_error">Ошибка сети при чтении ответа ИИ.</string>
+    <string name="ai_icons_network_image_size_limit">Ответ с изображением превысил лимит размера 15 МБ.</string>
+    <string name="ai_icons_network_svg_unsupported">ИИ вернул изображение SVG, которое не поддерживается.</string>
+    <string name="ai_icons_network_invalid_image">ИИ вернул недопустимое или неподдерживаемое изображение.</string>
+    <string name="ai_icons_network_cross_origin_redirect">Перенаправления между разными источниками не разрешены для запросов Gemini.</string>
+    <string name="ai_icons_network_invalid_redirect_url">Недопустимый URL перенаправления.</string>
+    <string name="ai_icons_network_request_failed_http">Ошибка запроса (HTTP %1$d).</string>
+    <string name="ai_icons_network_response_not_json_or_image">Ответ ИИ не содержит корректных данных JSON или изображения.</string>
+    <string name="ai_icons_network_response_missing_message">Ответ ИИ не содержит сообщения.</string>
+    <string name="ai_icons_network_response_missing_image_data">Ответ ИИ не содержит данных изображения.</string>
+    <string name="ai_icons_network_response_missing_b64_or_url">Ответ ИИ не содержит данных изображения b64_json или url.</string>
+    <string name="ai_icons_network_response_missing_image_support">Ответ ИИ не содержит изображения. Проверьте, поддерживает ли ваша модель генерацию изображений.</string>
+    <string name="ai_icons_network_text_instead_of_image">ИИ вернул текст вместо изображения: %1$s</string>
+    <string name="ai_icons_network_gemini_blocked">Gemini заблокировал запрос: %1$s</string>
+    <string name="ai_icons_network_gemini_no_image">Gemini не вернул изображение (finishReason: %1$s).</string>
+    <string name="ai_icons_network_empty_image">ИИ вернул пустое изображение.</string>
+    <string name="ai_icons_network_empty_image_data">ИИ вернул пустые данные изображения.</string>
+    <string name="ai_icons_network_invalid_base64">ИИ вернул недопустимые данные изображения в Base64.</string>
+    <string name="ai_icons_network_malformed_data_uri">ИИ вернул некорректный data URI изображения.</string>
+    <string name="ai_icons_network_unsupported_data_uri">ИИ вернул неподдерживаемый формат data URI.</string>
+    <string name="ai_icons_network_invalid_image_url">ИИ вернул недопустимый URL изображения.</string>
+    <string name="ai_icons_network_downloaded_not_image">По загруженному URL не найдено изображение.</string>
+    <string name="ai_icons_network_downloaded_empty">Загруженное изображение пустое.</string>
+    <string name="ai_icons_network_too_many_redirects">Слишком много перенаправлений.</string>
+    <string name="ai_icons_network_authentication_failed">Ошибка аутентификации (HTTP %1$d). Проверьте ключ API.</string>
+    <string name="ai_icons_network_endpoint_not_found">Конечная точка или модель не найдена (HTTP 404). Проверьте базовый URL и модель.</string>
+    <string name="ai_icons_network_rate_limit_exceeded">Превышен лимит запросов (HTTP %1$d). Повторите попытку позже.</string>
+    <string name="ai_icons_network_provider_error">HTTP %1$d: %2$s</string>
+    <string name="ai_icons_network_invalid_chat_completion_response">Конечная точка не вернула корректный ответ chat completion. Проверьте базовый URL и модель.</string>
+    <string name="ai_icons_network_invalid_gemini_model_response">Конечная точка не вернула корректный ответ с моделью Gemini. Проверьте базовый URL и модель.</string>
+    <string name="ai_icons_network_invalid_models_response">Конечная точка не вернула корректный список моделей. Проверьте базовый URL.</string>
+    <string name="ai_organizer_network_invalid_base_url">Недействительный базовый URL</string>
+    <string name="ai_organizer_network_invalid_api_key">Недействительный ключ API. Удалите неподдерживаемые символы или переносы строк.</string>
+    <string name="ai_organizer_network_endpoint_invalid_chat_response">Конечная точка не вернула корректный ответ чата. Проверьте базовый URL и модель.</string>
+    <string name="ai_organizer_network_network_error_fallback">Ошибка сети. Проверьте подключение и базовый URL.</string>
+    <string name="ai_organizer_network_response_read_error_fallback">Ошибка сети при чтении ответа ИИ.</string>
+    <string name="ai_organizer_network_provider_http_error">HTTP %1$d: %2$s</string>
+    <string name="ai_organizer_network_authentication_failed">Ошибка аутентификации (HTTP %1$d). Проверьте ключ API.</string>
+    <string name="ai_organizer_network_endpoint_or_model_not_found">Конечная точка или модель не найдена (HTTP 404). Проверьте базовый URL и модель.</string>
+    <string name="ai_organizer_network_rate_limit_exceeded">Превышен лимит запросов (HTTP 429). Повторите попытку позже.</string>
+    <string name="ai_organizer_network_request_failed_http">Ошибка запроса (HTTP %1$d).</string>
+    <string name="ai_organizer_network_response_empty">Ответ ИИ был пустым.</string>
+    <string name="ai_organizer_network_response_not_json">Ответ ИИ не содержит корректный JSON.</string>
+    <string name="ai_organizer_network_response_missing_groups">В ответе ИИ отсутствует поле groups.</string>
+    <string name="ai_organizer_network_parse_failed">Не удалось разобрать JSON-ответ ИИ.</string>
+</resources>

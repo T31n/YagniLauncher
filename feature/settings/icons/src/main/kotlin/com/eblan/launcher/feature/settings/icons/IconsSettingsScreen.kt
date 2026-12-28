@@ -86,6 +86,8 @@ import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
 import com.eblan.launcher.domain.model.aiicons.AiIcons
+import com.eblan.launcher.domain.model.aiicons.AiIconsFailureMessage
+import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationErrorMessage
 import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewItem
 import com.eblan.launcher.domain.model.aiicons.AiIconsScope
 import com.eblan.launcher.domain.model.iconpackinfo.EblanIconPackInfo
@@ -95,6 +97,8 @@ import com.eblan.launcher.domain.model.userdata.IconShape
 import com.eblan.launcher.domain.model.userdata.IconSource
 import com.eblan.launcher.domain.model.userdata.IconsSettings
 import com.eblan.launcher.feature.settings.icons.model.AiConnectionTestState
+import com.eblan.launcher.feature.settings.icons.model.AiIconsApplyErrorMessage
+import com.eblan.launcher.feature.settings.icons.model.AiIconsErrorMessage
 import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
 import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
@@ -774,6 +778,31 @@ private fun SelectIconShapeDialog(
 }
 
 private const val ICON_SHAPE_PREVIEW_SIZE_PX = 100f
+
+@Composable
+private fun AiIconsErrorMessage.toDisplayText(): String = when (this) {
+    is AiIconsErrorMessage.Raw -> text
+    is AiIconsErrorMessage.Generation -> message.toDisplayText()
+}
+
+@Composable
+private fun AiIconsApplyErrorMessage.Generation.toDisplayText(): String = message.toDisplayText()
+
+@Composable
+private fun AiIconsGenerationErrorMessage.toDisplayText(): String = when (this) {
+    is AiIconsGenerationErrorMessage.AiIconsSetNotFound -> stringResource(R.string.ai_icons_set_not_found, name)
+    is AiIconsGenerationErrorMessage.AiIconsSetAlreadyExists -> stringResource(R.string.ai_icons_set_already_exists, name)
+    AiIconsGenerationErrorMessage.NoEligibleAppsWithCachedIcons -> stringResource(R.string.ai_icons_no_eligible_apps)
+    AiIconsGenerationErrorMessage.OutputDirectoryPreparationFailed -> stringResource(R.string.ai_icons_output_directory_preparation_failed)
+}
+
+@Composable
+private fun AiIconsFailureMessage.toDisplayText(): String = when (this) {
+    is AiIconsFailureMessage.Raw -> text
+    AiIconsFailureMessage.ReadCachedSourceIconFailed -> stringResource(R.string.ai_icons_read_cached_source_icon_failed)
+    AiIconsFailureMessage.InvalidGeneratedImage -> stringResource(R.string.ai_icons_invalid_generated_image)
+    AiIconsFailureMessage.SaveGeneratedIconFailed -> stringResource(R.string.ai_icons_save_generated_icon_failed)
+}
 
 @Composable
 private fun IconShape.getTitle() = when (this) {
@@ -1549,7 +1578,7 @@ private fun AiIconsGenerationDialog(
                 )
 
                 Text(
-                    text = aiIconsGenerationUiState.message,
+                    text = aiIconsGenerationUiState.message.toDisplayText(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -1778,7 +1807,7 @@ private fun AiIconsPreviewDialog(
         val firstAiIconsFailedItem = aiIconsGenerationUiState.aiIconsFailedItems.firstOrNull()
         if (firstAiIconsFailedItem != null) {
             Text(
-                text = "${firstAiIconsFailedItem.label}: ${firstAiIconsFailedItem.message}",
+                text = "${firstAiIconsFailedItem.label}: ${firstAiIconsFailedItem.message.toDisplayText()}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 maxLines = 2,
@@ -1789,7 +1818,25 @@ private fun AiIconsPreviewDialog(
         val applyErrorMessage = aiIconsGenerationUiState.applyErrorMessage
         if (applyErrorMessage != null) {
             Text(
-                text = applyErrorMessage,
+                text = when (applyErrorMessage) {
+                    is AiIconsApplyErrorMessage.Raw -> applyErrorMessage.text
+
+                    is AiIconsApplyErrorMessage.Generation -> applyErrorMessage.toDisplayText()
+
+                    AiIconsApplyErrorMessage.NoIconsGenerated -> stringResource(R.string.ai_icons_no_icons_generated)
+
+                    is AiIconsApplyErrorMessage.FailedToSave -> stringResource(
+                        R.string.ai_icons_failed_to_save,
+                        applyErrorMessage.name,
+                    )
+
+                    is AiIconsApplyErrorMessage.FailedItem -> "${applyErrorMessage.label}: ${applyErrorMessage.message.toDisplayText()}"
+
+                    is AiIconsApplyErrorMessage.FailedToPublish -> stringResource(
+                        R.string.ai_icons_failed_to_publish,
+                        applyErrorMessage.name,
+                    )
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )

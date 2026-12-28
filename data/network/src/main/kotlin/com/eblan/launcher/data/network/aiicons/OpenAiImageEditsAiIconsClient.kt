@@ -26,6 +26,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 internal class OpenAiImageEditsAiIconsClient(
+    private val messages: AiIconsNetworkMessages,
     private val httpClient: AiIconsHttpClient,
     private val imageResolver: AiIconsImageResolver,
 ) : AiIconsApiClient {
@@ -37,7 +38,7 @@ internal class OpenAiImageEditsAiIconsClient(
         sourceIconBytes: ByteArray,
     ): AiIconNetworkResult {
         val endpointUrl = buildImageEditsUrl(baseUrl)
-            ?: return AiIconNetworkResult.Failure("Invalid base URL")
+            ?: return AiIconNetworkResult.Failure(messages.invalidBaseUrl())
 
         val multipartBody = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
@@ -56,7 +57,7 @@ internal class OpenAiImageEditsAiIconsClient(
             apiKey = apiKey,
             acceptHeader = "$JSON_MEDIA_TYPE, image/*",
             requestBody = multipartBody,
-        ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
+        ) ?: return AiIconNetworkResult.Failure(messages.invalidApiKey())
 
         val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
         return when (val httpResult = httpClient.executeGenerateRequest(request, restrictRedirectsToSameOrigin = false)) {
@@ -75,13 +76,13 @@ internal class OpenAiImageEditsAiIconsClient(
         apiKey: String,
     ): AiConnectionTestResult {
         val endpointUrl = buildModelsUrl(baseUrl)
-            ?: return AiConnectionTestResult.Failure("Invalid base URL")
+            ?: return AiConnectionTestResult.Failure(messages.invalidBaseUrl())
 
         val request = httpClient.buildBearerGetRequest(
             endpointUrl = endpointUrl,
             apiKey = apiKey,
             acceptHeader = JSON_MEDIA_TYPE,
-        ) ?: return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
+        ) ?: return AiConnectionTestResult.Failure(messages.invalidApiKey())
 
         return when (val httpResult = httpClient.executeTestRequest(request, restrictRedirectsToSameOrigin = false)) {
             is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
@@ -95,7 +96,7 @@ internal class OpenAiImageEditsAiIconsClient(
                     !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
 
                     listedModels == null -> AiConnectionTestResult.Failure(
-                        "Endpoint did not return a valid models response. Check your base URL.",
+                        messages.invalidModelsResponse(),
                     )
 
                     containsModel(listedModels = listedModels, targetModel = model) -> {
@@ -150,14 +151,14 @@ internal class OpenAiImageEditsAiIconsClient(
 
         val responseText = httpResult.bytes.toString(Charsets.UTF_8)
         val root = parseJsonObjectOrNull(responseText)
-            ?: return AiIconNetworkResult.Failure("AI response was not valid JSON or image data.")
+            ?: return AiIconNetworkResult.Failure(messages.responseNotJsonOrImageData())
 
         extractProviderErrorMessage(root)?.let { errorMessage ->
             return AiIconNetworkResult.Failure(errorMessage)
         }
 
         val firstItem = (root["data"] as? JsonArray)?.firstOrNull() as? JsonObject
-            ?: return AiIconNetworkResult.Failure("AI response did not contain image data.")
+            ?: return AiIconNetworkResult.Failure(messages.responseMissingImageData())
 
         val candidates = buildList {
             val b64Json = firstItem["b64_json"].stringOrNull()
@@ -173,7 +174,7 @@ internal class OpenAiImageEditsAiIconsClient(
 
         if (candidates.isEmpty()) {
             return AiIconNetworkResult.Failure(
-                "AI response did not contain b64_json or url image data.",
+                messages.responseMissingBase64OrUrlImageData(),
             )
         }
 
@@ -183,7 +184,7 @@ internal class OpenAiImageEditsAiIconsClient(
             candidates = candidates,
             downloadDeadlineNanos = downloadDeadlineNanos,
         ) ?: AiIconNetworkResult.Failure(
-            "AI response did not contain b64_json or url image data.",
+            messages.responseMissingBase64OrUrlImageData(),
         )
     }
 

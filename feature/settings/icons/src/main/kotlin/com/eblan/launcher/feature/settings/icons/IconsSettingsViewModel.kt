@@ -39,6 +39,8 @@ import com.eblan.launcher.domain.usecase.aiicons.PublishAiIconsPreviewUseCase
 import com.eblan.launcher.domain.usecase.iconpack.DeleteIconPackUseCase
 import com.eblan.launcher.domain.usecase.iconpack.UpdateIconPacksUseCase
 import com.eblan.launcher.feature.settings.icons.model.AiConnectionTestState
+import com.eblan.launcher.feature.settings.icons.model.AiIconsApplyErrorMessage
+import com.eblan.launcher.feature.settings.icons.model.AiIconsErrorMessage
 import com.eblan.launcher.feature.settings.icons.model.AiIconsGenerationUiState
 import com.eblan.launcher.feature.settings.icons.model.IconPackCacheProgress
 import com.eblan.launcher.feature.settings.icons.model.IconsSettingsUiState
@@ -326,8 +328,11 @@ internal class IconsSettingsViewModel @Inject constructor(
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             val errorMessage = throwable.message.orEmpty()
             _aiIconsGenerationUiState.update {
-                priorPreview?.copy(applyErrorMessage = errorMessage.ifBlank { null })
-                    ?: AiIconsGenerationUiState.Error(errorMessage)
+                priorPreview?.copy(
+                    applyErrorMessage = errorMessage.takeIf(String::isNotBlank)
+                        ?.let(AiIconsApplyErrorMessage::Raw),
+                )
+                    ?: AiIconsGenerationUiState.Error(AiIconsErrorMessage.Raw(errorMessage))
             }
         }
 
@@ -395,8 +400,13 @@ internal class IconsSettingsViewModel @Inject constructor(
                         priorPreview != null && aiIconsPreviewItems.isEmpty() -> {
                             val failureMessage = aiIconsPreviewGenerationResult.failedItems
                                 .firstOrNull()
-                                ?.let { failedItem -> "${failedItem.label}: ${failedItem.message}" }
-                                ?: "No icons could be generated for the selected scope."
+                                ?.let { failedItem ->
+                                    AiIconsApplyErrorMessage.FailedItem(
+                                        label = failedItem.label,
+                                        message = failedItem.message,
+                                    )
+                                }
+                                ?: AiIconsApplyErrorMessage.NoIconsGenerated
                             _aiIconsGenerationUiState.update {
                                 priorPreview.copy(applyErrorMessage = failureMessage)
                             }
@@ -424,12 +434,16 @@ internal class IconsSettingsViewModel @Inject constructor(
                 is AiIconsGenerationResult.Error -> {
                     if (priorPreview != null) {
                         _aiIconsGenerationUiState.update {
-                            priorPreview.copy(applyErrorMessage = aiIconsPreviewGenerationResult.message)
+                            priorPreview.copy(
+                                applyErrorMessage = AiIconsApplyErrorMessage.Generation(aiIconsPreviewGenerationResult.message),
+                            )
                         }
                     } else {
                         discardAiIconsPreviewSession(previewSessionId)
                         _aiIconsGenerationUiState.update {
-                            AiIconsGenerationUiState.Error(aiIconsPreviewGenerationResult.message)
+                            AiIconsGenerationUiState.Error(
+                                AiIconsErrorMessage.Generation(aiIconsPreviewGenerationResult.message),
+                            )
                         }
                     }
                 }
@@ -501,7 +515,8 @@ internal class IconsSettingsViewModel @Inject constructor(
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             val errorMessage = throwable.message
                 ?.takeIf(String::isNotBlank)
-                ?: "Failed to save \"${currentPreview.name}\". Please try again."
+                ?.let(AiIconsApplyErrorMessage::Raw)
+                ?: AiIconsApplyErrorMessage.FailedToSave(currentPreview.name)
 
             _aiIconsGenerationUiState.update {
                 currentPreview.copy(
@@ -527,7 +542,7 @@ internal class IconsSettingsViewModel @Inject constructor(
                     _aiIconsGenerationUiState.update {
                         currentPreview.copy(
                             applyErrorMessage =
-                            "Failed to publish \"${currentPreview.name}\". Please try again.",
+                            AiIconsApplyErrorMessage.FailedToPublish(currentPreview.name),
                         )
                     }
                     return@launch

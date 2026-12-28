@@ -107,7 +107,17 @@
     <string name="save_and_apply">Zapisz i zastosuj</string>
     <string name="ai_icons_up_to_date_title">Wszystko jest aktualne</string>
     <string name="ai_icons_up_to_date_message">Wszystkie aplikacje w tym zakresie mają już ikony w \"%1$s\".</string>
+    <string name="ai_icons_no_icons_generated">Nie udało się wygenerować ikon dla wybranego zakresu.</string>
+    <string name="ai_icons_failed_to_save">Nie udało się zapisać \"%1$s\". Spróbuj ponownie.</string>
+    <string name="ai_icons_failed_to_publish">Nie udało się opublikować \"%1$s\". Spróbuj ponownie.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">Nie udało się odczytać zapisanej w pamięci podręcznej ikony źródłowej.</string>
+    <string name="ai_icons_invalid_generated_image">AI zwróciło nieprawidłowy lub pusty obraz.</string>
+    <string name="ai_icons_save_generated_icon_failed">Nie udało się zapisać wygenerowanej ikony.</string>
     <string name="applying_ai_icons">Stosowanie ikon AI…</string>
     <string name="ai_icons_error">Błąd ikon AI</string>
     <string name="no_icons_remaining">Brak pozostałych ikon</string>
+    <string name="ai_icons_set_not_found">Nie znaleziono zestawu ikon AI \"%1$s\".</string>
+    <string name="ai_icons_set_already_exists">Zestaw ikon AI o nazwie \"%1$s\" już istnieje.</string>
+    <string name="ai_icons_no_eligible_apps">Nie znaleziono kwalifikujących się aplikacji z ikonami w pamięci podręcznej dla wybranego zakresu.</string>
+    <string name="ai_icons_output_directory_preparation_failed">Nie udało się przygotować katalogu wyjściowego ikon AI.</string>
 </resources>

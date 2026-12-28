@@ -108,7 +108,17 @@
     <string name="save_and_apply">Salvar e aplicar</string>
     <string name="ai_icons_up_to_date_title">Já está atualizado</string>
     <string name="ai_icons_up_to_date_message">Todos os aplicativos deste escopo já têm ícones em \"%1$s\".</string>
+    <string name="ai_icons_no_icons_generated">Não foi possível gerar ícones para o escopo selecionado.</string>
+    <string name="ai_icons_failed_to_save">Falha ao salvar \"%1$s\". Tente novamente.</string>
+    <string name="ai_icons_failed_to_publish">Falha ao publicar \"%1$s\". Tente novamente.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">Falha ao ler o ícone de origem em cache.</string>
+    <string name="ai_icons_invalid_generated_image">A IA devolveu uma imagem inválida ou vazia.</string>
+    <string name="ai_icons_save_generated_icon_failed">Falha ao guardar o ícone gerado.</string>
     <string name="applying_ai_icons">Aplicando ícones de IA…</string>
     <string name="ai_icons_error">Erro nos ícones de IA</string>
     <string name="no_icons_remaining">Nenhum ícone restante</string>
+    <string name="ai_icons_set_not_found">Conjunto de ícones de IA \"%1$s\" não encontrado.</string>
+    <string name="ai_icons_set_already_exists">Já existe um conjunto de ícones de IA chamado \"%1$s\".</string>
+    <string name="ai_icons_no_eligible_apps">Nenhum app elegível com ícones em cache foi encontrado para o escopo selecionado.</string>
+    <string name="ai_icons_output_directory_preparation_failed">Falha ao preparar o diretório de saída dos ícones de IA.</string>
 </resources>

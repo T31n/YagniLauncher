@@ -107,7 +107,17 @@
     <string name="save_and_apply">Сохранить и применить</string>
     <string name="ai_icons_up_to_date_title">Уже актуально</string>
     <string name="ai_icons_up_to_date_message">Все приложения в этой области уже имеют иконки в наборе «%1$s».</string>
+    <string name="ai_icons_no_icons_generated">Не удалось создать иконки для выбранной области.</string>
+    <string name="ai_icons_failed_to_save">Не удалось сохранить «%1$s». Попробуйте еще раз.</string>
+    <string name="ai_icons_failed_to_publish">Не удалось опубликовать «%1$s». Попробуйте еще раз.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">Не удалось прочитать кэшированную исходную иконку.</string>
+    <string name="ai_icons_invalid_generated_image">ИИ вернул недопустимое или пустое изображение.</string>
+    <string name="ai_icons_save_generated_icon_failed">Не удалось сохранить созданную иконку.</string>
     <string name="applying_ai_icons">Применение ИИ-иконок…</string>
     <string name="ai_icons_error">Ошибка ИИ-иконок</string>
     <string name="no_icons_remaining">Не осталось иконок</string>
+    <string name="ai_icons_set_not_found">Набор AI-иконок «%1$s» не найден.</string>
+    <string name="ai_icons_set_already_exists">Набор AI-иконок с именем «%1$s» уже существует.</string>
+    <string name="ai_icons_no_eligible_apps">Для выбранной области не найдено подходящих приложений с кэшированными иконками.</string>
+    <string name="ai_icons_output_directory_preparation_failed">Не удалось подготовить выходную папку для AI-иконок.</string>
 </resources>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="ai_icons_network_invalid_base_url">Neplatná základní URL adresa</string>
+    <string name="ai_icons_network_invalid_base_url_or_model">Neplatná základní URL adresa nebo model</string>
+    <string name="ai_icons_network_invalid_api_key">Neplatný klíč API. Odstraňte nepodporované znaky nebo zalomení řádků.</string>
+    <string name="ai_icons_network_request_timed_out">Vypršel časový limit požadavku.</string>
+    <string name="ai_icons_network_connection_error">Chyba sítě. Zkontrolujte připojení a základní URL adresu.</string>
+    <string name="ai_icons_network_response_read_error">Chyba sítě při čtení odpovědi AI.</string>
+    <string name="ai_icons_network_image_size_limit">Odpověď s obrázkem překročila limit velikosti 15 MB.</string>
+    <string name="ai_icons_network_svg_unsupported">AI vrátila obrázek SVG, který není podporován.</string>
+    <string name="ai_icons_network_invalid_image">AI vrátila neplatný nebo nepodporovaný obrázek.</string>
+    <string name="ai_icons_network_cross_origin_redirect">Přesměrování mezi různými zdroji nejsou u požadavků Gemini povolena.</string>
+    <string name="ai_icons_network_invalid_redirect_url">Neplatná URL adresa přesměrování.</string>
+    <string name="ai_icons_network_request_failed_http">Požadavek selhal (HTTP %1$d).</string>
+    <string name="ai_icons_network_response_not_json_or_image">Odpověď AI nebyla platná data JSON ani obrázek.</string>
+    <string name="ai_icons_network_response_missing_message">Odpověď AI neobsahuje zprávu.</string>
+    <string name="ai_icons_network_response_missing_image_data">Odpověď AI neobsahuje data obrázku.</string>
+    <string name="ai_icons_network_response_missing_b64_or_url">Odpověď AI neobsahuje data obrázku b64_json ani url.</string>
+    <string name="ai_icons_network_response_missing_image_support">Odpověď AI neobsahuje obrázek. Ověřte, že váš model podporuje generování obrázků.</string>
+    <string name="ai_icons_network_text_instead_of_image">AI místo obrázku vrátila text: %1$s</string>
+    <string name="ai_icons_network_gemini_blocked">Gemini zablokovala požadavek: %1$s</string>
+    <string name="ai_icons_network_gemini_no_image">Gemini nevrátila obrázek (finishReason: %1$s).</string>
+    <string name="ai_icons_network_empty_image">AI vrátila prázdný obrázek.</string>
+    <string name="ai_icons_network_empty_image_data">AI vrátila prázdná data obrázku.</string>
+    <string name="ai_icons_network_invalid_base64">AI vrátila neplatná data obrázku v Base64.</string>
+    <string name="ai_icons_network_malformed_data_uri">AI vrátila poškozený data URI obrázku.</string>
+    <string name="ai_icons_network_unsupported_data_uri">AI vrátila nepodporovaný formát data URI.</string>
+    <string name="ai_icons_network_invalid_image_url">AI vrátila neplatnou URL adresu obrázku.</string>
+    <string name="ai_icons_network_downloaded_not_image">Stažená URL adresa nevrátila obrázek.</string>
+    <string name="ai_icons_network_downloaded_empty">Stažený obrázek je prázdný.</string>
+    <string name="ai_icons_network_too_many_redirects">Příliš mnoho přesměrování.</string>
+    <string name="ai_icons_network_authentication_failed">Ověření selhalo (HTTP %1$d). Zkontrolujte klíč API.</string>
+    <string name="ai_icons_network_endpoint_not_found">Koncový bod nebo model nebyl nalezen (HTTP 404). Zkontrolujte základní URL adresu a model.</string>
+    <string name="ai_icons_network_rate_limit_exceeded">Překročen limit požadavků (HTTP %1$d). Zkuste to prosím později.</string>
+    <string name="ai_icons_network_provider_error">HTTP %1$d: %2$s</string>
+    <string name="ai_icons_network_invalid_chat_completion_response">Koncový bod nevrátil platnou odpověď chat completion. Zkontrolujte základní URL adresu a model.</string>
+    <string name="ai_icons_network_invalid_gemini_model_response">Koncový bod nevrátil platnou odpověď modelu Gemini. Zkontrolujte základní URL adresu a model.</string>
+    <string name="ai_icons_network_invalid_models_response">Koncový bod nevrátil platnou odpověď se seznamem modelů. Zkontrolujte základní URL adresu.</string>
+    <string name="ai_organizer_network_invalid_base_url">Neplatná základní URL</string>
+    <string name="ai_organizer_network_invalid_api_key">Neplatný klíč API. Odstraňte nepodporované znaky nebo zalomení řádků.</string>
+    <string name="ai_organizer_network_endpoint_invalid_chat_response">Koncový bod nevrátil platnou odpověď chat completion. Zkontrolujte základní URL a model.</string>
+    <string name="ai_organizer_network_network_error_fallback">Chyba sítě. Zkontrolujte připojení a základní URL.</string>
+    <string name="ai_organizer_network_response_read_error_fallback">Chyba sítě při čtení odpovědi AI.</string>
+    <string name="ai_organizer_network_provider_http_error">HTTP %1$d: %2$s</string>
+    <string name="ai_organizer_network_authentication_failed">Ověření selhalo (HTTP %1$d). Zkontrolujte klíč API.</string>
+    <string name="ai_organizer_network_endpoint_or_model_not_found">Koncový bod nebo model nebyl nalezen (HTTP 404). Zkontrolujte základní URL a model.</string>
+    <string name="ai_organizer_network_rate_limit_exceeded">Překročen limit požadavků (HTTP 429). Zkuste to později.</string>
+    <string name="ai_organizer_network_request_failed_http">Požadavek selhal (HTTP %1$d).</string>
+    <string name="ai_organizer_network_response_empty">Odpověď AI byla prázdná.</string>
+    <string name="ai_organizer_network_response_not_json">Odpověď AI neobsahovala platný JSON.</string>
+    <string name="ai_organizer_network_response_missing_groups">Odpověď AI postrádá pole groups.</string>
+    <string name="ai_organizer_network_parse_failed">Nepodařilo se zpracovat JSON odpověď AI.</string>
+</resources>

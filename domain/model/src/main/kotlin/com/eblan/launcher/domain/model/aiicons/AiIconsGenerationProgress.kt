@@ -31,7 +31,7 @@ data class AiIconsPreviewItem(
 data class AiIconsFailedItem(
     val componentName: String,
     val label: String,
-    val message: String,
+    val message: AiIconsFailureMessage,
 )
 
 data class AiIconsGenerationProgress(

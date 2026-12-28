@@ -55,6 +55,7 @@ import kotlin.coroutines.resume
 
 internal class DefaultAiOrganizerDataSource(
     private val context: Context,
+    private val messages: AiOrganizerNetworkMessages,
     private val okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher,
 ) : AiOrganizerDataSource {
@@ -71,7 +72,7 @@ internal class DefaultAiOrganizerDataSource(
     ): AiOrganizerNetworkResult {
         return withContext(ioDispatcher) {
             val endpointUrl = buildChatCompletionsUrl(baseUrl)
-                ?: return@withContext AiOrganizerNetworkResult.Failure("Invalid base URL")
+                ?: return@withContext AiOrganizerNetworkResult.Failure(messages.invalidBaseUrl())
 
             val systemInstruction = buildSystemInstruction(customSystemPrompt)
             val userPayload = buildUserPayload(
@@ -114,7 +115,7 @@ internal class DefaultAiOrganizerDataSource(
     ): AiConnectionTestResult {
         return withContext(ioDispatcher) {
             val endpointUrl = buildChatCompletionsUrl(baseUrl)
-                ?: return@withContext AiConnectionTestResult.Failure("Invalid base URL")
+                ?: return@withContext AiConnectionTestResult.Failure(messages.invalidBaseUrl())
 
             val requestBodyJson = buildChatRequestBody(
                 model = model,
@@ -140,7 +141,7 @@ internal class DefaultAiOrganizerDataSource(
                         !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
 
                         assistantContent.isNullOrBlank() -> AiConnectionTestResult.Failure(
-                            "Endpoint did not return a valid chat completion response. Check your base URL and model.",
+                            messages.endpointInvalidChatResponse(),
                         )
 
                         else -> AiConnectionTestResult.Success
@@ -281,7 +282,7 @@ internal class DefaultAiOrganizerDataSource(
                 .build()
         } catch (_: IllegalArgumentException) {
             return HttpExecutionResult.Failure(
-                "Invalid API key. Remove any unsupported characters or line breaks.",
+                messages.invalidApiKey(),
             )
         }
 
@@ -304,7 +305,7 @@ internal class DefaultAiOrganizerDataSource(
                         if (!continuation.isActive) return
                         continuation.resume(
                             HttpExecutionResult.Failure(
-                                e.message ?: "Network error. Check your connection and base URL.",
+                                e.message ?: messages.networkErrorFallback(),
                             ),
                         )
                     }
@@ -327,7 +328,7 @@ internal class DefaultAiOrganizerDataSource(
                         } catch (e: IOException) {
                             if (call.isCanceled() || !continuation.isActive) return
                             HttpExecutionResult.Failure(
-                                e.message ?: "Network error while reading AI response.",
+                                e.message ?: messages.responseReadErrorFallback(),
                             )
                         }
 
@@ -346,11 +347,11 @@ internal class DefaultAiOrganizerDataSource(
         val providerMessage = extractProviderErrorMessage(responseBody)
 
         return when {
-            !providerMessage.isNullOrBlank() -> "HTTP $code: $providerMessage"
-            code == 401 || code == 403 -> "Authentication failed (HTTP $code). Check your API key."
-            code == 404 -> "Endpoint or model not found (HTTP 404). Check your base URL and model."
-            code == 429 -> "Rate limit exceeded (HTTP 429). Please try again later."
-            else -> "Request failed (HTTP $code)."
+            !providerMessage.isNullOrBlank() -> messages.providerHttpError(code = code, providerMessage = providerMessage)
+            code == 401 || code == 403 -> messages.authenticationFailed(code = code)
+            code == 404 -> messages.endpointOrModelNotFound()
+            code == 429 -> messages.rateLimitExceeded()
+            else -> messages.requestFailedWithHttpCode(code = code)
         }
     }
 
@@ -372,10 +373,10 @@ internal class DefaultAiOrganizerDataSource(
         forcedTarget: AppOrganizationTarget?,
     ): AiOrganizerNetworkResult {
         val assistantContent = extractAssistantContent(responseBody)
-            ?: return AiOrganizerNetworkResult.Failure("AI response was empty.")
+            ?: return AiOrganizerNetworkResult.Failure(messages.aiResponseEmpty())
 
         val cleanedJson = extractJsonObjectString(assistantContent)
-            ?: return AiOrganizerNetworkResult.Failure("AI response did not contain valid JSON.")
+            ?: return AiOrganizerNetworkResult.Failure(messages.aiResponseNotJson())
 
         return parsePlanJson(
             cleanedJson = cleanedJson,
@@ -425,7 +426,7 @@ internal class DefaultAiOrganizerDataSource(
         val targetString = root["target"]?.jsonPrimitive?.contentOrNull
         val resolvedTarget = forcedTarget ?: parseTarget(targetString)
         val groupsArray = root["groups"]?.jsonArray
-            ?: return AiOrganizerNetworkResult.Failure("AI response is missing the groups field.")
+            ?: return AiOrganizerNetworkResult.Failure(messages.aiResponseMissingGroupsField())
 
         val groups = groupsArray.mapNotNull { groupElement ->
             parseGroup(groupElement as? JsonObject)
@@ -438,9 +439,9 @@ internal class DefaultAiOrganizerDataSource(
             ),
         )
     } catch (_: SerializationException) {
-        AiOrganizerNetworkResult.Failure("Failed to parse AI JSON response.")
+        AiOrganizerNetworkResult.Failure(messages.failedToParseAiJsonResponse())
     } catch (_: IllegalArgumentException) {
-        AiOrganizerNetworkResult.Failure("Failed to parse AI JSON response.")
+        AiOrganizerNetworkResult.Failure(messages.failedToParseAiJsonResponse())
     }
 
     private fun parseGroup(groupObject: JsonObject?): RawProposedGroup? {

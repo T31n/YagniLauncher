@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="ai_icons_network_invalid_base_url">URL base inválido</string>
+    <string name="ai_icons_network_invalid_base_url_or_model">URL base ou modelo inválido</string>
+    <string name="ai_icons_network_invalid_api_key">Chave de API inválida. Remova os caracteres não suportados ou quebras de linha.</string>
+    <string name="ai_icons_network_request_timed_out">O tempo limite da solicitação foi excedido.</string>
+    <string name="ai_icons_network_connection_error">Erro de rede. Verifique sua conexão e o URL base.</string>
+    <string name="ai_icons_network_response_read_error">Erro de rede ao ler a resposta da IA.</string>
+    <string name="ai_icons_network_image_size_limit">A resposta da imagem excedeu o limite de tamanho de 15 MB.</string>
+    <string name="ai_icons_network_svg_unsupported">A IA retornou uma imagem SVG, que não é suportada.</string>
+    <string name="ai_icons_network_invalid_image">A IA retornou uma imagem inválida ou não suportada.</string>
+    <string name="ai_icons_network_cross_origin_redirect">Redirecionamentos entre origens diferentes não são permitidos para solicitações do Gemini.</string>
+    <string name="ai_icons_network_invalid_redirect_url">URL de redirecionamento inválido.</string>
+    <string name="ai_icons_network_request_failed_http">A solicitação falhou (HTTP %1$d).</string>
+    <string name="ai_icons_network_response_not_json_or_image">A resposta da IA não continha JSON ou dados de imagem válidos.</string>
+    <string name="ai_icons_network_response_missing_message">A resposta da IA não continha uma mensagem.</string>
+    <string name="ai_icons_network_response_missing_image_data">A resposta da IA não continha dados de imagem.</string>
+    <string name="ai_icons_network_response_missing_b64_or_url">A resposta da IA não continha dados de imagem b64_json nem url.</string>
+    <string name="ai_icons_network_response_missing_image_support">A resposta da IA não continha uma imagem. Verifique se seu modelo oferece suporte à geração de imagens.</string>
+    <string name="ai_icons_network_text_instead_of_image">A IA retornou texto em vez de uma imagem: %1$s</string>
+    <string name="ai_icons_network_gemini_blocked">O Gemini bloqueou a solicitação: %1$s</string>
+    <string name="ai_icons_network_gemini_no_image">O Gemini não retornou uma imagem (finishReason: %1$s).</string>
+    <string name="ai_icons_network_empty_image">A IA retornou uma imagem vazia.</string>
+    <string name="ai_icons_network_empty_image_data">A IA retornou dados de imagem vazios.</string>
+    <string name="ai_icons_network_invalid_base64">A IA retornou dados de imagem Base64 inválidos.</string>
+    <string name="ai_icons_network_malformed_data_uri">A IA retornou um data URI de imagem malformado.</string>
+    <string name="ai_icons_network_unsupported_data_uri">A IA retornou um formato de data URI não suportado.</string>
+    <string name="ai_icons_network_invalid_image_url">A IA retornou um URL de imagem inválido.</string>
+    <string name="ai_icons_network_downloaded_not_image">O URL baixado não retornou uma imagem.</string>
+    <string name="ai_icons_network_downloaded_empty">A imagem baixada está vazia.</string>
+    <string name="ai_icons_network_too_many_redirects">Redirecionamentos demais.</string>
+    <string name="ai_icons_network_authentication_failed">Falha na autenticação (HTTP %1$d). Verifique sua chave de API.</string>
+    <string name="ai_icons_network_endpoint_not_found">Endpoint ou modelo não encontrado (HTTP 404). Verifique seu URL base e modelo.</string>
+    <string name="ai_icons_network_rate_limit_exceeded">Limite de requisições excedido (HTTP %1$d). Tente novamente mais tarde.</string>
+    <string name="ai_icons_network_provider_error">HTTP %1$d: %2$s</string>
+    <string name="ai_icons_network_invalid_chat_completion_response">O endpoint não retornou uma resposta de chat completion válida. Verifique seu URL base e modelo.</string>
+    <string name="ai_icons_network_invalid_gemini_model_response">O endpoint não retornou uma resposta de modelo Gemini válida. Verifique seu URL base e modelo.</string>
+    <string name="ai_icons_network_invalid_models_response">O endpoint não retornou uma resposta de modelos válida. Verifique seu URL base.</string>
+    <string name="ai_organizer_network_invalid_base_url">URL base inválido</string>
+    <string name="ai_organizer_network_invalid_api_key">Chave de API inválida. Remova caracteres não suportados ou quebras de linha.</string>
+    <string name="ai_organizer_network_endpoint_invalid_chat_response">O endpoint não retornou uma resposta de chat válida. Verifique a URL base e o modelo.</string>
+    <string name="ai_organizer_network_network_error_fallback">Erro de rede. Verifique sua conexão e a URL base.</string>
+    <string name="ai_organizer_network_response_read_error_fallback">Erro de rede ao ler a resposta da IA.</string>
+    <string name="ai_organizer_network_provider_http_error">HTTP %1$d: %2$s</string>
+    <string name="ai_organizer_network_authentication_failed">Falha na autenticação (HTTP %1$d). Verifique a chave de API.</string>
+    <string name="ai_organizer_network_endpoint_or_model_not_found">Endpoint ou modelo não encontrado (HTTP 404). Verifique a URL base e o modelo.</string>
+    <string name="ai_organizer_network_rate_limit_exceeded">Limite de requisições excedido (HTTP 429). Tente novamente mais tarde.</string>
+    <string name="ai_organizer_network_request_failed_http">Falha na requisição (HTTP %1$d).</string>
+    <string name="ai_organizer_network_response_empty">A resposta da IA estava vazia.</string>
+    <string name="ai_organizer_network_response_not_json">A resposta da IA não continha JSON válido.</string>
+    <string name="ai_organizer_network_response_missing_groups">A resposta da IA não tem o campo groups.</string>
+    <string name="ai_organizer_network_parse_failed">Falha ao analisar a resposta JSON da IA.</string>
+</resources>

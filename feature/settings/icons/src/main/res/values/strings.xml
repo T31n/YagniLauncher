@@ -108,7 +108,17 @@
     <string name="save_and_apply">Save &amp; Apply</string>
     <string name="ai_icons_up_to_date_title">Already Up to Date</string>
     <string name="ai_icons_up_to_date_message">All apps in this scope already have icons in \"%1$s\".</string>
+    <string name="ai_icons_no_icons_generated">No icons could be generated for the selected scope.</string>
+    <string name="ai_icons_failed_to_save">Failed to save \"%1$s\". Please try again.</string>
+    <string name="ai_icons_failed_to_publish">Failed to publish \"%1$s\". Please try again.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">Failed to read cached source icon.</string>
+    <string name="ai_icons_invalid_generated_image">AI returned an invalid or empty image.</string>
+    <string name="ai_icons_save_generated_icon_failed">Failed to save generated icon.</string>
     <string name="applying_ai_icons">Applying AI Icons…</string>
     <string name="ai_icons_error">AI Icons Error</string>
     <string name="no_icons_remaining">No icons remaining</string>
+    <string name="ai_icons_set_not_found">AI icons set \"%1$s\" was not found.</string>
+    <string name="ai_icons_set_already_exists">An AI icons set named \"%1$s\" already exists.</string>
+    <string name="ai_icons_no_eligible_apps">No eligible apps with cached icons were found for the selected scope.</string>
+    <string name="ai_icons_output_directory_preparation_failed">Failed to prepare AI icons output directory.</string>
 </resources>

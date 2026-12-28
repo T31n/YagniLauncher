@@ -29,6 +29,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal class DefaultAiIconsDataSource(
     private val promptTemplate: String,
+    private val messages: AiIconsNetworkMessages,
     okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher,
     generateCallTimeoutMillis: Long,
@@ -37,6 +38,7 @@ internal class DefaultAiIconsDataSource(
     imageValidator: (ByteArray) -> Boolean,
 ) : AiIconsDataSource {
     private val httpClient = AiIconsHttpClient(
+        messages = messages,
         okHttpClient = okHttpClient,
         generateCallTimeoutMillis = generateCallTimeoutMillis,
         downloadCallTimeoutMillis = downloadCallTimeoutMillis,
@@ -44,21 +46,25 @@ internal class DefaultAiIconsDataSource(
     )
 
     private val imageResolver = AiIconsImageResolver(
+        messages = messages,
         httpClient = httpClient,
         imageValidator = imageValidator,
     )
 
     private val chatCompletionsClient = ChatCompletionsAiIconsClient(
+        messages = messages,
         httpClient = httpClient,
         imageResolver = imageResolver,
     )
 
     private val openAiImageEditsClient = OpenAiImageEditsAiIconsClient(
+        messages = messages,
         httpClient = httpClient,
         imageResolver = imageResolver,
     )
 
     private val geminiClient = GeminiAiIconsClient(
+        messages = messages,
         httpClient = httpClient,
         imageResolver = imageResolver,
     )
@@ -96,7 +102,7 @@ internal class DefaultAiIconsDataSource(
                 model = model,
                 apiKey = apiKey,
             )
-        } ?: AiConnectionTestResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
+        } ?: AiConnectionTestResult.Failure(messages.requestTimedOut())
     }
 
     private fun clientFor(apiFormat: AiImageApiFormat): AiIconsApiClient = when (apiFormat) {

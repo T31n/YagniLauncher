@@ -107,7 +107,17 @@
     <string name="save_and_apply">Uložit &amp; použít</string>
     <string name="ai_icons_up_to_date_title">Již aktuální</string>
     <string name="ai_icons_up_to_date_message">Všechny aplikace v tomto rozsahu již mají ikony v sadě \"%1$s\".</string>
+    <string name="ai_icons_no_icons_generated">Pro vybraný rozsah nebylo možné vygenerovat žádné ikony.</string>
+    <string name="ai_icons_failed_to_save">Nepodařilo se uložit \"%1$s\". Zkuste to znovu.</string>
+    <string name="ai_icons_failed_to_publish">Nepodařilo se publikovat \"%1$s\". Zkuste to znovu.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">Nepodařilo se načíst uloženou zdrojovou ikonu.</string>
+    <string name="ai_icons_invalid_generated_image">AI vrátila neplatný nebo prázdný obrázek.</string>
+    <string name="ai_icons_save_generated_icon_failed">Nepodařilo se uložit vygenerovanou ikonu.</string>
     <string name="applying_ai_icons">Použití AI ikon…</string>
     <string name="ai_icons_error">Chyba AI ikon</string>
     <string name="no_icons_remaining">Nezbývají žádné ikony</string>
+    <string name="ai_icons_set_not_found">Sada AI ikon \"%1$s\" nebyla nalezena.</string>
+    <string name="ai_icons_set_already_exists">Sada AI ikon s názvem \"%1$s\" již existuje.</string>
+    <string name="ai_icons_no_eligible_apps">Pro vybraný rozsah nebyly nalezeny žádné způsobilé aplikace s uloženými ikonami.</string>
+    <string name="ai_icons_output_directory_preparation_failed">Nepodařilo se připravit výstupní složku pro AI ikony.</string>
 </resources>

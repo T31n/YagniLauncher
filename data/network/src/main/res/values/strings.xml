@@ -18,4 +18,54 @@
 <resources>
     <string name="ai_organizer_system_instruction" translatable="false">You organize Android launcher apps into clear, useful categories for an app drawer. Return ONLY a single valid JSON object with no markdown fences and no extra text, using this exact schema: {\"target\":\"TAGS\",\"groups\":[{\"name\":\"Category\",\"appIds\":[0,1]}]}. Rules: 1) Set target to TAGS by default. Only set target to FOLDERS if the user explicitly asks to organize by or into folders, or if forcedTarget is provided in the input (always honor forcedTarget when present). 2) Use concise 1 to 2 word group names. 3) Reuse names from existingTags (for TAGS) or existingFolders (for FOLDERS) when they fit instead of creating near-duplicates. 4) Only include integer ids that exist in the provided apps array; never invent ids. 5) For FOLDERS, assign each app to at most one folder and only organize personal-profile apps (isPersonal=true). For TAGS, an app may receive 1 to 2 relevant tags.</string>
     <string name="ai_icons_prompt_instruction" translatable="false">Redesign this Android app icon for \"%1$s\" in the following style: %2$s. Keep the app\'s recognizable core symbol, center the subject cleanly in a square composition with balanced padding, avoid any text labels or watermarks, and return only the redesigned icon image.</string>
+    <string name="ai_icons_network_invalid_base_url">Invalid base URL</string>
+    <string name="ai_icons_network_invalid_base_url_or_model">Invalid base URL or model</string>
+    <string name="ai_icons_network_invalid_api_key">Invalid API key. Remove any unsupported characters or line breaks.</string>
+    <string name="ai_icons_network_request_timed_out">Request timed out.</string>
+    <string name="ai_icons_network_connection_error">Network error. Check your connection and base URL.</string>
+    <string name="ai_icons_network_response_read_error">Network error while reading AI response.</string>
+    <string name="ai_icons_network_image_size_limit">Image response exceeded the 15 MB size limit.</string>
+    <string name="ai_icons_network_svg_unsupported">AI returned an SVG image, which is not supported.</string>
+    <string name="ai_icons_network_invalid_image">AI returned an invalid or unsupported image.</string>
+    <string name="ai_icons_network_cross_origin_redirect">Cross-origin redirects are not allowed for Gemini requests.</string>
+    <string name="ai_icons_network_invalid_redirect_url">Invalid redirect URL.</string>
+    <string name="ai_icons_network_request_failed_http">Request failed (HTTP %1$d).</string>
+    <string name="ai_icons_network_response_not_json_or_image">AI response was not valid JSON or image data.</string>
+    <string name="ai_icons_network_response_missing_message">AI response did not contain a message.</string>
+    <string name="ai_icons_network_response_missing_image_data">AI response did not contain image data.</string>
+    <string name="ai_icons_network_response_missing_b64_or_url">AI response did not contain b64_json or url image data.</string>
+    <string name="ai_icons_network_response_missing_image_support">AI response did not contain an image. Check that your model supports image generation.</string>
+    <string name="ai_icons_network_text_instead_of_image">AI returned text instead of an image: %1$s</string>
+    <string name="ai_icons_network_gemini_blocked">Gemini blocked the request: %1$s</string>
+    <string name="ai_icons_network_gemini_no_image">Gemini did not return an image (finishReason: %1$s).</string>
+    <string name="ai_icons_network_empty_image">AI returned an empty image.</string>
+    <string name="ai_icons_network_empty_image_data">AI returned empty image data.</string>
+    <string name="ai_icons_network_invalid_base64">AI returned invalid Base64 image data.</string>
+    <string name="ai_icons_network_malformed_data_uri">AI returned a malformed image data URI.</string>
+    <string name="ai_icons_network_unsupported_data_uri">AI returned an unsupported data URI format.</string>
+    <string name="ai_icons_network_invalid_image_url">AI returned an invalid image URL.</string>
+    <string name="ai_icons_network_downloaded_not_image">Downloaded URL did not return an image.</string>
+    <string name="ai_icons_network_downloaded_empty">Downloaded image was empty.</string>
+    <string name="ai_icons_network_too_many_redirects">Too many redirects.</string>
+    <string name="ai_icons_network_authentication_failed">Authentication failed (HTTP %1$d). Check your API key.</string>
+    <string name="ai_icons_network_endpoint_not_found">Endpoint or model not found (HTTP 404). Check your base URL and model.</string>
+    <string name="ai_icons_network_rate_limit_exceeded">Rate limit exceeded (HTTP %1$d). Please try again later.</string>
+    <string name="ai_icons_network_provider_error">HTTP %1$d: %2$s</string>
+    <string name="ai_icons_network_invalid_chat_completion_response">Endpoint did not return a valid chat completion response. Check your base URL and model.</string>
+    <string name="ai_icons_network_invalid_gemini_model_response">Endpoint did not return a valid Gemini model response. Check your base URL and model.</string>
+    <string name="ai_icons_network_invalid_models_response">Endpoint did not return a valid models response. Check your base URL.</string>
+    <string name="ai_organizer_network_invalid_base_url">Invalid base URL</string>
+    <string name="ai_organizer_network_invalid_api_key">Invalid API key. Remove any unsupported characters or line breaks.</string>
+    <string name="ai_organizer_network_endpoint_invalid_chat_response">Endpoint did not return a valid chat completion response. Check your base URL and model.</string>
+    <string name="ai_organizer_network_network_error_fallback">Network error. Check your connection and base URL.</string>
+    <string name="ai_organizer_network_response_read_error_fallback">Network error while reading AI response.</string>
+    <string name="ai_organizer_network_provider_http_error">HTTP %1$d: %2$s</string>
+    <string name="ai_organizer_network_authentication_failed">Authentication failed (HTTP %1$d). Check your API key.</string>
+    <string name="ai_organizer_network_endpoint_or_model_not_found">Endpoint or model not found (HTTP 404). Check your base URL and model.</string>
+    <string name="ai_organizer_network_rate_limit_exceeded">Rate limit exceeded (HTTP 429). Please try again later.</string>
+    <string name="ai_organizer_network_request_failed_http">Request failed (HTTP %1$d).</string>
+    <string name="ai_organizer_network_response_empty">AI response was empty.</string>
+    <string name="ai_organizer_network_response_not_json">AI response did not contain valid JSON.</string>
+    <string name="ai_organizer_network_response_missing_groups">AI response is missing the groups field.</string>
+    <string name="ai_organizer_network_parse_failed">Failed to parse AI JSON response.</string>
 </resources>

@@ -45,6 +45,7 @@ import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
 internal class AiIconsHttpClient(
+    private val messages: AiIconsNetworkMessages,
     private val okHttpClient: OkHttpClient,
     private val generateCallTimeoutMillis: Long,
     val downloadCallTimeoutMillis: Long,
@@ -230,9 +231,9 @@ internal class AiIconsHttpClient(
                     override fun onFailure(call: Call, e: IOException) {
                         if (cancelledByCoroutine.get() || !continuation.isActive) return
                         val message = if (call.isCanceled()) {
-                            REQUEST_TIMED_OUT_MESSAGE
+                            messages.requestTimedOut()
                         } else {
-                            e.message ?: "Network error. Check your connection and base URL."
+                            e.message ?: messages.connectionError()
                         }
                         continuation.resume(HttpExecutionResult.Failure(message))
                     }
@@ -251,6 +252,7 @@ internal class AiIconsHttpClient(
                                         formatHttpError(
                                             code = currentResponse.code,
                                             responseBody = errorBody,
+                                            messages = messages,
                                         ),
                                     )
                                 }
@@ -258,9 +260,9 @@ internal class AiIconsHttpClient(
                         } catch (e: IOException) {
                             if (cancelledByCoroutine.get() || !continuation.isActive) return
                             val message = if (call.isCanceled()) {
-                                REQUEST_TIMED_OUT_MESSAGE
+                                messages.requestTimedOut()
                             } else {
-                                e.message ?: "Network error while reading AI response."
+                                e.message ?: messages.responseReadError()
                             }
                             HttpExecutionResult.Failure(message)
                         }
@@ -271,7 +273,7 @@ internal class AiIconsHttpClient(
                 },
             )
         }
-    } ?: HttpExecutionResult.Failure(REQUEST_TIMED_OUT_MESSAGE)
+    } ?: HttpExecutionResult.Failure(messages.requestTimedOut())
 
     private fun createSameOriginRedirectInterceptor(
         allowedOrigin: HttpUrl,
@@ -294,12 +296,12 @@ internal class AiIconsHttpClient(
             val redirectUrl = currentRequest.url.resolve(location)
             if (redirectUrl == null) {
                 response.close()
-                throw ProtocolException("Invalid redirect URL.")
+                throw ProtocolException(messages.invalidRedirectUrl())
             }
 
             if (!isSameOrigin(expectedOrigin = allowedOrigin, candidateUrl = redirectUrl)) {
                 response.close()
-                throw ProtocolException(CROSS_ORIGIN_REDIRECT_MESSAGE)
+                throw ProtocolException(messages.crossOriginRedirectNotAllowed())
             }
 
             if (!allowSameOriginRedirects) {
@@ -308,7 +310,7 @@ internal class AiIconsHttpClient(
 
             if (attempt == MAX_SAME_ORIGIN_REDIRECTS) {
                 response.close()
-                throw ProtocolException("Too many redirects.")
+                throw ProtocolException(messages.tooManyRedirects())
             }
 
             val nextRequest = buildSameOriginRedirectRequest(
@@ -320,7 +322,7 @@ internal class AiIconsHttpClient(
             currentRequest = nextRequest
         }
 
-        throw ProtocolException("Too many redirects.")
+        throw ProtocolException(messages.tooManyRedirects())
     }
 
     private fun isRedirectStatusCode(statusCode: Int): Boolean = statusCode == HTTP_MULT_CHOICE ||
@@ -366,7 +368,7 @@ internal class AiIconsHttpClient(
         val body = response.body
         val contentLength = body.contentLength()
         if (contentLength > maxBytes) {
-            return HttpExecutionResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
+            return HttpExecutionResult.Failure(messages.imageSizeLimitExceeded())
         }
 
         val output = ByteArrayOutputStream()
@@ -379,7 +381,7 @@ internal class AiIconsHttpClient(
                 if (read == -1) break
                 totalBytes += read
                 if (totalBytes > maxBytes) {
-                    return HttpExecutionResult.Failure(IMAGE_SIZE_LIMIT_MESSAGE)
+                    return HttpExecutionResult.Failure(messages.imageSizeLimitExceeded())
                 }
                 output.write(buffer, 0, read)
             }
@@ -435,8 +437,6 @@ internal class AiIconsHttpClient(
         private const val HTTP_TEMP_REDIRECT = 307
         private const val HTTP_PERM_REDIRECT = 308
         private const val MAX_SAME_ORIGIN_REDIRECTS = 20
-        private const val CROSS_ORIGIN_REDIRECT_MESSAGE =
-            "Cross-origin redirects are not allowed for Gemini requests."
     }
 }
 
@@ -454,11 +454,6 @@ internal const val IMAGE_EDITS_SUFFIX = "/images/edits"
 internal const val MODELS_SUFFIX = "/models"
 internal const val JSON_MEDIA_TYPE = "application/json"
 internal const val PNG_MEDIA_TYPE = "image/png"
-internal const val INVALID_API_KEY_MESSAGE =
-    "Invalid API key. Remove any unsupported characters or line breaks."
-internal const val REQUEST_TIMED_OUT_MESSAGE = "Request timed out."
-internal const val IMAGE_SIZE_LIMIT_MESSAGE = "Image response exceeded the 15 MB size limit."
-internal const val SVG_UNSUPPORTED_MESSAGE = "AI returned an SVG image, which is not supported."
 internal const val MAX_TEXT_SNIPPET_LENGTH = 120
 
 internal val aiIconsJson = Json {
@@ -503,15 +498,16 @@ internal fun parseJsonObjectOrNull(text: String): JsonObject? = try {
 internal fun formatHttpError(
     code: Int,
     responseBody: String,
+    messages: AiIconsNetworkMessages,
 ): String {
     val providerMessage = extractProviderErrorMessage(responseBody)
 
     return when {
-        !providerMessage.isNullOrBlank() -> "HTTP $code: $providerMessage"
-        code == 401 || code == 403 -> "Authentication failed (HTTP $code). Check your API key."
-        code == 404 -> "Endpoint or model not found (HTTP 404). Check your base URL and model."
-        code == 429 -> "Rate limit exceeded (HTTP 429). Please try again later."
-        else -> "Request failed (HTTP $code)."
+        !providerMessage.isNullOrBlank() -> messages.providerError(code, providerMessage)
+        code == 401 || code == 403 -> messages.authenticationFailed(code)
+        code == 404 -> messages.endpointNotFound()
+        code == 429 -> messages.rateLimitExceeded(code)
+        else -> messages.requestFailedWithHttpCode(code)
     }
 }
 

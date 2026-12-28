@@ -20,9 +20,13 @@ package com.eblan.launcher.data.network
 import android.content.Context
 import com.eblan.launcher.data.network.aiicons.AiIconsDataSource
 import com.eblan.launcher.data.network.aiicons.AiIconsHttpClient
+import com.eblan.launcher.data.network.aiicons.AiIconsNetworkMessages
+import com.eblan.launcher.data.network.aiicons.AndroidAiIconsNetworkMessages
 import com.eblan.launcher.data.network.aiicons.DefaultAiIconsDataSource
 import com.eblan.launcher.data.network.aiicons.isDecodableAndroidIconImage
 import com.eblan.launcher.data.network.aiorganizer.AiOrganizerDataSource
+import com.eblan.launcher.data.network.aiorganizer.AiOrganizerNetworkMessages
+import com.eblan.launcher.data.network.aiorganizer.AndroidAiOrganizerNetworkMessages
 import com.eblan.launcher.data.network.aiorganizer.DefaultAiOrganizerDataSource
 import com.eblan.launcher.data.network.websuggestion.DefaultWebSuggestionDataSource
 import com.eblan.launcher.data.network.websuggestion.WebSuggestionDataSource
@@ -56,24 +60,40 @@ internal object NetworkModule {
 
     @Provides
     @Singleton
+    fun aiOrganizerNetworkMessages(
+        @ApplicationContext context: Context,
+    ): AiOrganizerNetworkMessages = AndroidAiOrganizerNetworkMessages(context = context)
+
+    @Provides
+    @Singleton
     fun aiOrganizerDataSource(
         @ApplicationContext context: Context,
+        aiOrganizerNetworkMessages: AiOrganizerNetworkMessages,
         okHttpClient: OkHttpClient,
         @Dispatcher(EblanDispatchers.IO) ioDispatcher: CoroutineDispatcher,
     ): AiOrganizerDataSource = DefaultAiOrganizerDataSource(
         context = context,
+        messages = aiOrganizerNetworkMessages,
         okHttpClient = okHttpClient,
         ioDispatcher = ioDispatcher,
     )
 
     @Provides
     @Singleton
+    fun aiIconsNetworkMessages(
+        @ApplicationContext context: Context,
+    ): AiIconsNetworkMessages = AndroidAiIconsNetworkMessages(context = context)
+
+    @Provides
+    @Singleton
     fun aiIconsDataSource(
         @ApplicationContext context: Context,
+        aiIconsNetworkMessages: AiIconsNetworkMessages,
         okHttpClient: OkHttpClient,
         @Dispatcher(EblanDispatchers.IO) ioDispatcher: CoroutineDispatcher,
     ): AiIconsDataSource = DefaultAiIconsDataSource(
         promptTemplate = context.getString(R.string.ai_icons_prompt_instruction),
+        messages = aiIconsNetworkMessages,
         okHttpClient = okHttpClient,
         ioDispatcher = ioDispatcher,
         imageValidator = ::isDecodableAndroidIconImage,

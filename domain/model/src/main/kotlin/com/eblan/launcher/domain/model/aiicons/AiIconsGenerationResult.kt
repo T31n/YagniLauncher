@@ -26,5 +26,5 @@ sealed interface AiIconsGenerationResult {
         val failedItems: List<AiIconsFailedItem>,
     ) : AiIconsGenerationResult
 
-    data class Error(val message: String) : AiIconsGenerationResult
+    data class Error(val message: AiIconsGenerationErrorMessage) : AiIconsGenerationResult
 }

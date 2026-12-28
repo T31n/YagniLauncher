@@ -107,7 +107,17 @@
     <string name="save_and_apply">حفظ &amp; تطبيق</string>
     <string name="ai_icons_up_to_date_title">محدّثة بالفعل</string>
     <string name="ai_icons_up_to_date_message">جميع التطبيقات في هذا النطاق لديها أيقونات في “%1$s” بالفعل.</string>
+    <string name="ai_icons_no_icons_generated">تعذر إنشاء أيقونات للنطاق المحدد.</string>
+    <string name="ai_icons_failed_to_save">تعذر حفظ “%1$s”. يرجى المحاولة مرة أخرى.</string>
+    <string name="ai_icons_failed_to_publish">تعذر نشر “%1$s”. يرجى المحاولة مرة أخرى.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">تعذر قراءة أيقونة المصدر المخزنة مؤقتًا.</string>
+    <string name="ai_icons_invalid_generated_image">أعاد الذكاء الاصطناعي صورة غير صالحة أو فارغة.</string>
+    <string name="ai_icons_save_generated_icon_failed">تعذر حفظ الأيقونة المُنشأة.</string>
     <string name="applying_ai_icons">جارٍ تطبيق أيقونات الذكاء الاصطناعي…</string>
     <string name="ai_icons_error">خطأ في أيقونات الذكاء الاصطناعي</string>
     <string name="no_icons_remaining">لا توجد أيقونات متبقية</string>
+    <string name="ai_icons_set_not_found">تعذر العثور على مجموعة أيقونات الذكاء الاصطناعي \"%1$s\".</string>
+    <string name="ai_icons_set_already_exists">توجد بالفعل مجموعة أيقونات ذكاء اصطناعي باسم \"%1$s\".</string>
+    <string name="ai_icons_no_eligible_apps">لم يتم العثور على تطبيقات مؤهلة بأيقونات مخزنة مؤقتًا للنطاق المحدد.</string>
+    <string name="ai_icons_output_directory_preparation_failed">تعذر تجهيز مجلد إخراج أيقونات الذكاء الاصطناعي.</string>
 </resources>

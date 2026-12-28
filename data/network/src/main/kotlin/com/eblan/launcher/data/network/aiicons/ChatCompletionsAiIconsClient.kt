@@ -30,6 +30,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Base64
 
 internal class ChatCompletionsAiIconsClient(
+    private val messages: AiIconsNetworkMessages,
     private val httpClient: AiIconsHttpClient,
     private val imageResolver: AiIconsImageResolver,
 ) : AiIconsApiClient {
@@ -41,7 +42,7 @@ internal class ChatCompletionsAiIconsClient(
         sourceIconBytes: ByteArray,
     ): AiIconNetworkResult {
         val endpointUrl = buildChatCompletionsUrl(baseUrl)
-            ?: return AiIconNetworkResult.Failure("Invalid base URL")
+            ?: return AiIconNetworkResult.Failure(messages.invalidBaseUrl())
 
         val encodedSourceIcon = Base64.getEncoder().encodeToString(sourceIconBytes)
         val requestBodyJson = buildChatCompletionsImageRequest(
@@ -55,7 +56,7 @@ internal class ChatCompletionsAiIconsClient(
             apiKey = apiKey,
             acceptHeader = "$JSON_MEDIA_TYPE, image/*",
             requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
-        ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
+        ) ?: return AiIconNetworkResult.Failure(messages.invalidApiKey())
 
         val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
         return when (val httpResult = httpClient.executeGenerateRequest(request, restrictRedirectsToSameOrigin = false)) {
@@ -74,7 +75,7 @@ internal class ChatCompletionsAiIconsClient(
         apiKey: String,
     ): AiConnectionTestResult {
         val endpointUrl = buildChatCompletionsUrl(baseUrl)
-            ?: return AiConnectionTestResult.Failure("Invalid base URL")
+            ?: return AiConnectionTestResult.Failure(messages.invalidBaseUrl())
 
         val requestBodyJson = buildJsonObject {
             put("model", model)
@@ -103,7 +104,7 @@ internal class ChatCompletionsAiIconsClient(
             apiKey = apiKey,
             acceptHeader = JSON_MEDIA_TYPE,
             requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
-        ) ?: return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
+        ) ?: return AiConnectionTestResult.Failure(messages.invalidApiKey())
 
         return when (val httpResult = httpClient.executeTestRequest(request, restrictRedirectsToSameOrigin = false)) {
             is HttpExecutionResult.Failure -> AiConnectionTestResult.Failure(httpResult.message)
@@ -117,7 +118,7 @@ internal class ChatCompletionsAiIconsClient(
                     !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
 
                     !hasChoices -> AiConnectionTestResult.Failure(
-                        "Endpoint did not return a valid chat completion response. Check your base URL and model.",
+                        messages.invalidChatCompletionResponse(),
                     )
 
                     else -> AiConnectionTestResult.Success
@@ -199,7 +200,7 @@ internal class ChatCompletionsAiIconsClient(
 
         val responseText = httpResult.bytes.toString(Charsets.UTF_8)
         val root = parseJsonObjectOrNull(responseText)
-            ?: return AiIconNetworkResult.Failure("AI response was not valid JSON or image data.")
+            ?: return AiIconNetworkResult.Failure(messages.responseNotJsonOrImageData())
 
         extractProviderErrorMessage(root)?.let { errorMessage ->
             return AiIconNetworkResult.Failure(errorMessage)
@@ -207,7 +208,7 @@ internal class ChatCompletionsAiIconsClient(
 
         val firstChoice = (root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject
         val message = firstChoice?.get("message") as? JsonObject
-            ?: return AiIconNetworkResult.Failure("AI response did not contain a message.")
+            ?: return AiIconNetworkResult.Failure(messages.responseMissingMessage())
 
         val candidates = imageResolver.extractImageCandidatesFromMessage(message)
         val downloadDeadlineNanos = httpClient.createDownloadDeadlineNanos(generationDeadlineNanos)
@@ -220,10 +221,10 @@ internal class ChatCompletionsAiIconsClient(
 
         val textSnippet = imageResolver.extractTextSnippetFromMessage(message)
         return if (!textSnippet.isNullOrBlank()) {
-            AiIconNetworkResult.Failure("AI returned text instead of an image: $textSnippet")
+            AiIconNetworkResult.Failure(messages.textInsteadOfImage(textSnippet))
         } else {
             AiIconNetworkResult.Failure(
-                "AI response did not contain an image. Check that your model supports image generation.",
+                messages.responseMissingImageSupport(),
             )
         }
     }

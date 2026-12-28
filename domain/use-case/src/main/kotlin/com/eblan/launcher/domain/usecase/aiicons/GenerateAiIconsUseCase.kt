@@ -22,7 +22,9 @@ import com.eblan.launcher.domain.common.EblanDispatchers
 import com.eblan.launcher.domain.model.aiicons.AiIconNetworkResult
 import com.eblan.launcher.domain.model.aiicons.AiIcons
 import com.eblan.launcher.domain.model.aiicons.AiIconsFailedItem
+import com.eblan.launcher.domain.model.aiicons.AiIconsFailureMessage
 import com.eblan.launcher.domain.model.aiicons.AiIconsGeneratedItem
+import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationErrorMessage
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationProgress
 import com.eblan.launcher.domain.model.aiicons.AiIconsGenerationResult
 import com.eblan.launcher.domain.model.aiicons.AiIconsPreviewItem
@@ -94,12 +96,12 @@ class GenerateAiIconsUseCase @Inject constructor(
             if (skipPublishedExisting) {
                 if (existingSavedAiIcons == null) {
                     return@withContext AiIconsGenerationResult.Error(
-                        "AI icons set \"$name\" was not found.",
+                        AiIconsGenerationErrorMessage.AiIconsSetNotFound(name = name),
                     )
                 }
             } else if (existingSavedAiIcons != null) {
                 return@withContext AiIconsGenerationResult.Error(
-                    "An AI icons set named \"$name\" already exists.",
+                    AiIconsGenerationErrorMessage.AiIconsSetAlreadyExists(name = name),
                 )
             }
 
@@ -110,7 +112,7 @@ class GenerateAiIconsUseCase @Inject constructor(
             )
             if (eblanApplicationInfoSourceIcons.isEmpty()) {
                 return@withContext AiIconsGenerationResult.Error(
-                    "No eligible apps with cached icons were found for the selected scope.",
+                    AiIconsGenerationErrorMessage.NoEligibleAppsWithCachedIcons,
                 )
             }
 
@@ -159,7 +161,7 @@ class GenerateAiIconsUseCase @Inject constructor(
             }
             if (!ensureUsableDirectory(aiIconsDirectory)) {
                 return@withContext AiIconsGenerationResult.Error(
-                    "Failed to prepare AI icons output directory.",
+                    AiIconsGenerationErrorMessage.OutputDirectoryPreparationFailed,
                 )
             }
 
@@ -211,7 +213,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                         aiIconsFailedItems += AiIconsFailedItem(
                             componentName = currentEblanApplicationInfoSourceIcon.componentName,
                             label = currentEblanApplicationInfoSourceIcon.label,
-                            message = "Failed to read cached source icon.",
+                            message = AiIconsFailureMessage.ReadCachedSourceIconFailed,
                         )
                     } else {
                         when (
@@ -229,7 +231,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                                 aiIconsFailedItems += AiIconsFailedItem(
                                     componentName = currentEblanApplicationInfoSourceIcon.componentName,
                                     label = currentEblanApplicationInfoSourceIcon.label,
-                                    message = aiIconNetworkResult.message,
+                                    message = AiIconsFailureMessage.Raw(aiIconNetworkResult.message),
                                 )
                             }
 
@@ -243,7 +245,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                                     aiIconsFailedItems += AiIconsFailedItem(
                                         componentName = currentEblanApplicationInfoSourceIcon.componentName,
                                         label = currentEblanApplicationInfoSourceIcon.label,
-                                        message = "AI returned an invalid or empty image.",
+                                        message = AiIconsFailureMessage.InvalidGeneratedImage,
                                     )
                                 } else {
                                     val savedFilePath = fileManager.updateAndGetFilePath(
@@ -256,7 +258,7 @@ class GenerateAiIconsUseCase @Inject constructor(
                                         aiIconsFailedItems += AiIconsFailedItem(
                                             componentName = currentEblanApplicationInfoSourceIcon.componentName,
                                             label = currentEblanApplicationInfoSourceIcon.label,
-                                            message = "Failed to save generated icon.",
+                                            message = AiIconsFailureMessage.SaveGeneratedIconFailed,
                                         )
                                     } else {
                                         aiIconsGeneratedItems += AiIconsGeneratedItem(

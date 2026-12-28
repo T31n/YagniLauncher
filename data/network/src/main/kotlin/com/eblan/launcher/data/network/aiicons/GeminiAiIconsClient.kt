@@ -30,6 +30,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Base64
 
 internal class GeminiAiIconsClient(
+    private val messages: AiIconsNetworkMessages,
     private val httpClient: AiIconsHttpClient,
     private val imageResolver: AiIconsImageResolver,
 ) : AiIconsApiClient {
@@ -43,7 +44,7 @@ internal class GeminiAiIconsClient(
         val endpointUrl = buildGeminiGenerateContentUrl(
             baseUrl = baseUrl,
             model = model,
-        ) ?: return AiIconNetworkResult.Failure("Invalid base URL or model")
+        ) ?: return AiIconNetworkResult.Failure(messages.invalidBaseUrlOrModel())
 
         val encodedSourceIcon = Base64.getEncoder().encodeToString(sourceIconBytes)
         val requestBodyJson = buildGeminiGenerateContentRequest(
@@ -57,7 +58,7 @@ internal class GeminiAiIconsClient(
             headerValue = apiKey,
             acceptHeader = "$JSON_MEDIA_TYPE, image/*",
             requestBody = requestBodyJson.toRequestBody(JSON_MEDIA_TYPE.toMediaType()),
-        ) ?: return AiIconNetworkResult.Failure(INVALID_API_KEY_MESSAGE)
+        ) ?: return AiIconNetworkResult.Failure(messages.invalidApiKey())
 
         val generationDeadlineNanos = httpClient.createGenerationDeadlineNanos()
         val httpResult = httpClient.executeGenerateRequest(
@@ -83,14 +84,14 @@ internal class GeminiAiIconsClient(
         val endpointUrl = buildGeminiModelUrl(
             baseUrl = baseUrl,
             model = model,
-        ) ?: return AiConnectionTestResult.Failure("Invalid base URL or model")
+        ) ?: return AiConnectionTestResult.Failure(messages.invalidBaseUrlOrModel())
 
         val request = httpClient.buildHeaderGetRequest(
             endpointUrl = endpointUrl,
             headerName = GEMINI_API_KEY_HEADER,
             headerValue = apiKey,
             acceptHeader = JSON_MEDIA_TYPE,
-        ) ?: return AiConnectionTestResult.Failure(INVALID_API_KEY_MESSAGE)
+        ) ?: return AiConnectionTestResult.Failure(messages.invalidApiKey())
 
         val httpResult = httpClient.executeTestRequest(
             request = request,
@@ -108,7 +109,7 @@ internal class GeminiAiIconsClient(
                     !providerError.isNullOrBlank() -> AiConnectionTestResult.Failure(providerError)
 
                     !hasValidGeminiModelResponse(bodyText) -> AiConnectionTestResult.Failure(
-                        "Endpoint did not return a valid Gemini model response. Check your base URL and model.",
+                        messages.invalidGeminiModelResponse(),
                     )
 
                     else -> AiConnectionTestResult.Success
@@ -240,7 +241,7 @@ internal class GeminiAiIconsClient(
 
         val responseText = httpResult.bytes.toString(Charsets.UTF_8)
         val root = parseJsonObjectOrNull(responseText)
-            ?: return AiIconNetworkResult.Failure("AI response was not valid JSON or image data.")
+            ?: return AiIconNetworkResult.Failure(messages.responseNotJsonOrImageData())
 
         extractProviderErrorMessage(root)?.let { errorMessage ->
             return AiIconNetworkResult.Failure(errorMessage)
@@ -301,25 +302,25 @@ internal class GeminiAiIconsClient(
 
         return when {
             !blockReason.isNullOrBlank() -> {
-                AiIconNetworkResult.Failure("Gemini blocked the request: $blockReason")
+                AiIconNetworkResult.Failure(messages.geminiBlockedRequest(blockReason))
             }
 
             !fallbackTextSnippet.isNullOrBlank() -> {
                 AiIconNetworkResult.Failure(
-                    "AI returned text instead of an image: $fallbackTextSnippet",
+                    messages.textInsteadOfImage(fallbackTextSnippet),
                 )
             }
 
             !fallbackFinishReason.isNullOrBlank() &&
                 !fallbackFinishReason.equals("STOP", ignoreCase = true) -> {
                 AiIconNetworkResult.Failure(
-                    "Gemini did not return an image (finishReason: $fallbackFinishReason).",
+                    messages.geminiNoImageForFinishReason(fallbackFinishReason),
                 )
             }
 
             else -> {
                 AiIconNetworkResult.Failure(
-                    "AI response did not contain an image. Check that your model supports image generation.",
+                    messages.responseMissingImageSupport(),
                 )
             }
         }

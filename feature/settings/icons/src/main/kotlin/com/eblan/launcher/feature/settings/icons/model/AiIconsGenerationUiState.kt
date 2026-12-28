@@ -42,7 +42,7 @@ internal sealed interface AiIconsGenerationUiState {
         val aiIconsPreviewItems: List<AiIconsPreviewItem>,
         val aiIconsFailedItems: List<AiIconsFailedItem>,
         val skippedCount: Int,
-        val applyErrorMessage: String?,
+        val applyErrorMessage: AiIconsApplyErrorMessage?,
         val isPublished: Boolean,
     ) : AiIconsGenerationUiState
 
@@ -50,5 +50,5 @@ internal sealed interface AiIconsGenerationUiState {
 
     data class UpToDate(val name: String) : AiIconsGenerationUiState
 
-    data class Error(val message: String) : AiIconsGenerationUiState
+    data class Error(val message: AiIconsErrorMessage) : AiIconsGenerationUiState
 }

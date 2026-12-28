@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~
+  ~   Copyright 2023 Einstein Blanco
+  ~
+  ~   Licensed under the GNU General Public License v3.0 (the "License");
+  ~   you may not use this file except in compliance with the License.
+  ~   You may obtain a copy of the License at
+  ~
+  ~       https://www.gnu.org/licenses/gpl-3.0
+  ~
+  ~   Unless required by applicable law or agreed to in writing, software
+  ~   distributed under the License is distributed on an "AS IS" BASIS,
+  ~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~   See the License for the specific language governing permissions and
+  ~   limitations under the License.
+  ~
+  -->
+<resources>
+    <string name="ai_icons_network_invalid_base_url">عنوان URL الأساسي غير صالح</string>
+    <string name="ai_icons_network_invalid_base_url_or_model">عنوان URL الأساسي أو النموذج غير صالح</string>
+    <string name="ai_icons_network_invalid_api_key">مفتاح API غير صالح. أزِل أي أحرف غير مدعومة أو فواصل أسطر.</string>
+    <string name="ai_icons_network_request_timed_out">انتهت مهلة الطلب.</string>
+    <string name="ai_icons_network_connection_error">خطأ في الشبكة. تحقق من اتصالك وعنوان URL الأساسي.</string>
+    <string name="ai_icons_network_response_read_error">خطأ في الشبكة أثناء قراءة استجابة الذكاء الاصطناعي.</string>
+    <string name="ai_icons_network_image_size_limit">تجاوزت استجابة الصورة حد الحجم البالغ 15 ميغابايت.</string>
+    <string name="ai_icons_network_svg_unsupported">أعاد الذكاء الاصطناعي صورة SVG، وهذا النوع غير مدعوم.</string>
+    <string name="ai_icons_network_invalid_image">أعاد الذكاء الاصطناعي صورة غير صالحة أو غير مدعومة.</string>
+    <string name="ai_icons_network_cross_origin_redirect">لا يُسمح بإعادة التوجيه بين المواقع المختلفة لطلبات Gemini.</string>
+    <string name="ai_icons_network_invalid_redirect_url">عنوان URL لإعادة التوجيه غير صالح.</string>
+    <string name="ai_icons_network_request_failed_http">فشل الطلب (HTTP %1$d).</string>
+    <string name="ai_icons_network_response_not_json_or_image">استجابة الذكاء الاصطناعي ليست بيانات JSON أو صورة صالحة.</string>
+    <string name="ai_icons_network_response_missing_message">لا تحتوي استجابة الذكاء الاصطناعي على رسالة.</string>
+    <string name="ai_icons_network_response_missing_image_data">لا تحتوي استجابة الذكاء الاصطناعي على بيانات صورة.</string>
+    <string name="ai_icons_network_response_missing_b64_or_url">لا تحتوي استجابة الذكاء الاصطناعي على بيانات صورة b64_json أو url.</string>
+    <string name="ai_icons_network_response_missing_image_support">لا تحتوي استجابة الذكاء الاصطناعي على صورة. تحقق من أن نموذجك يدعم إنشاء الصور.</string>
+    <string name="ai_icons_network_text_instead_of_image">أعاد الذكاء الاصطناعي نصًا بدلًا من صورة: %1$s</string>
+    <string name="ai_icons_network_gemini_blocked">حظر Gemini الطلب: %1$s</string>
+    <string name="ai_icons_network_gemini_no_image">لم يُرجع Gemini صورة (finishReason: %1$s).</string>
+    <string name="ai_icons_network_empty_image">أعاد الذكاء الاصطناعي صورة فارغة.</string>
+    <string name="ai_icons_network_empty_image_data">أعاد الذكاء الاصطناعي بيانات صورة فارغة.</string>
+    <string name="ai_icons_network_invalid_base64">أعاد الذكاء الاصطناعي بيانات صورة Base64 غير صالحة.</string>
+    <string name="ai_icons_network_malformed_data_uri">أعاد الذكاء الاصطناعي عنوان data URI لصورة مشوّه.</string>
+    <string name="ai_icons_network_unsupported_data_uri">أعاد الذكاء الاصطناعي تنسيق data URI غير مدعوم.</string>
+    <string name="ai_icons_network_invalid_image_url">أعاد الذكاء الاصطناعي عنوان URL غير صالح للصورة.</string>
+    <string name="ai_icons_network_downloaded_not_image">عنوان URL الذي تم تنزيله لم يُرجع صورة.</string>
+    <string name="ai_icons_network_downloaded_empty">الصورة التي تم تنزيلها فارغة.</string>
+    <string name="ai_icons_network_too_many_redirects">عدد كبير جدًا من عمليات إعادة التوجيه.</string>
+    <string name="ai_icons_network_authentication_failed">فشلت المصادقة (HTTP %1$d). تحقق من مفتاح API.</string>
+    <string name="ai_icons_network_endpoint_not_found">لم يتم العثور على نقطة النهاية أو النموذج (HTTP 404). تحقق من عنوان URL الأساسي والنموذج.</string>
+    <string name="ai_icons_network_rate_limit_exceeded">تم تجاوز حد المعدل (HTTP %1$d). حاول مرة أخرى لاحقًا.</string>
+    <string name="ai_icons_network_provider_error">HTTP %1$d: %2$s</string>
+    <string name="ai_icons_network_invalid_chat_completion_response">لم تُرجع نقطة النهاية استجابة إكمال محادثة صالحة. تحقق من عنوان URL الأساسي والنموذج.</string>
+    <string name="ai_icons_network_invalid_gemini_model_response">لم تُرجع نقطة النهاية استجابة نموذج Gemini صالحة. تحقق من عنوان URL الأساسي والنموذج.</string>
+    <string name="ai_icons_network_invalid_models_response">لم تُرجع نقطة النهاية استجابة نماذج صالحة. تحقق من عنوان URL الأساسي.</string>
+    <string name="ai_organizer_network_invalid_base_url">عنوان URL الأساسي غير صالح</string>
+    <string name="ai_organizer_network_invalid_api_key">مفتاح API غير صالح. أزل أي أحرف غير مدعومة أو فواصل أسطر.</string>
+    <string name="ai_organizer_network_endpoint_invalid_chat_response">لم تُرجع نقطة النهاية استجابة إكمال محادثة صالحة. تحقق من عنوان URL الأساسي والنموذج.</string>
+    <string name="ai_organizer_network_network_error_fallback">خطأ في الشبكة. تحقق من اتصالك وعنوان URL الأساسي.</string>
+    <string name="ai_organizer_network_response_read_error_fallback">خطأ في الشبكة أثناء قراءة استجابة الذكاء الاصطناعي.</string>
+    <string name="ai_organizer_network_provider_http_error">HTTP %1$d: %2$s</string>
+    <string name="ai_organizer_network_authentication_failed">فشلت المصادقة (HTTP %1$d). تحقق من مفتاح API.</string>
+    <string name="ai_organizer_network_endpoint_or_model_not_found">لم يتم العثور على نقطة النهاية أو النموذج (HTTP 404). تحقق من عنوان URL الأساسي والنموذج.</string>
+    <string name="ai_organizer_network_rate_limit_exceeded">تم تجاوز حد المعدل (HTTP 429). يرجى المحاولة لاحقًا.</string>
+    <string name="ai_organizer_network_request_failed_http">فشل الطلب (HTTP %1$d).</string>
+    <string name="ai_organizer_network_response_empty">كانت استجابة الذكاء الاصطناعي فارغة.</string>
+    <string name="ai_organizer_network_response_not_json">لم تحتوِ استجابة الذكاء الاصطناعي على JSON صالح.</string>
+    <string name="ai_organizer_network_response_missing_groups">استجابة الذكاء الاصطناعي تفتقد حقل المجموعات.</string>
+    <string name="ai_organizer_network_parse_failed">تعذر تحليل استجابة JSON من الذكاء الاصطناعي.</string>
+</resources>

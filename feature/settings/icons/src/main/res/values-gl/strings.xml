@@ -107,7 +107,17 @@
     <string name="save_and_apply">Gardar e aplicar</string>
     <string name="ai_icons_up_to_date_title">Xa está actualizado</string>
     <string name="ai_icons_up_to_date_message">Todas as aplicacións deste ámbito xa teñen iconas en \"%1$s\".</string>
+    <string name="ai_icons_no_icons_generated">Non se puideron xerar iconas para o ámbito seleccionado.</string>
+    <string name="ai_icons_failed_to_save">Non se puido gardar \"%1$s\". Téntao de novo.</string>
+    <string name="ai_icons_failed_to_publish">Non se puido publicar \"%1$s\". Téntao de novo.</string>
+    <string name="ai_icons_read_cached_source_icon_failed">Non se puido ler a icona de orixe almacenada en caché.</string>
+    <string name="ai_icons_invalid_generated_image">A IA devolveu unha imaxe non válida ou baleira.</string>
+    <string name="ai_icons_save_generated_icon_failed">Non se puido gardar a icona xerada.</string>
     <string name="applying_ai_icons">Aplicando iconas con IA…</string>
     <string name="ai_icons_error">Erro das iconas con IA</string>
     <string name="no_icons_remaining">Non quedan iconas</string>
+    <string name="ai_icons_set_not_found">Non se atopou o conxunto de iconas de IA \"%1$s\".</string>
+    <string name="ai_icons_set_already_exists">Xa existe un conxunto de iconas de IA chamado \"%1$s\".</string>
+    <string name="ai_icons_no_eligible_apps">Non se atoparon aplicacións elegibles con iconas en caché para o ámbito seleccionado.</string>
+    <string name="ai_icons_output_directory_preparation_failed">Non se puido preparar o directorio de saída das iconas de IA.</string>
 </resources>
