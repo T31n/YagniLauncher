@@ -226,6 +226,7 @@ internal fun IconsSettingsScreen(
                     iconsSettings = iconsSettingsUiState.iconsSettings,
                     eblanIconPackInfos = iconsSettingsUiState.eblanIconPackInfos,
                     aiIconsList = iconsSettingsUiState.aiIconsList,
+                    showAiFeatures = iconsSettingsUiState.showAiFeatures,
                     iconPackCacheProgress = iconPackCacheProgress,
                     aiConnectionTestResult = aiConnectionTestState.result,
                     isTestingConnection = aiConnectionTestState.isTesting,
@@ -255,6 +256,7 @@ private fun Success(
     iconsSettings: IconsSettings,
     eblanIconPackInfos: List<EblanIconPackInfo>,
     aiIconsList: List<AiIcons>,
+    showAiFeatures: Boolean,
     iconPackCacheProgress: IconPackCacheProgress,
     aiConnectionTestResult: AiConnectionTestResult?,
     isTestingConnection: Boolean,
@@ -353,7 +355,11 @@ private fun Success(
     ) {
         SettingsDropdownItem(
             title = stringResource(R.string.icon_source),
-            options = IconSource.entries,
+            options = if (showAiFeatures) {
+                IconSource.entries
+            } else {
+                IconSource.entries.filter { currentIconSource -> currentIconSource != IconSource.AiIcons }
+            },
             selected = iconsSettings.iconSource,
             label = { currentIconSource ->
                 currentIconSource.getTitle()

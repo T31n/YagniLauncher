@@ -80,6 +80,7 @@ internal class IconsSettingsViewModel @Inject constructor(
             iconsSettings = currentUserData.iconsSettings,
             eblanIconPackInfos = currentEblanIconPackInfos,
             aiIconsList = currentAiIconsList,
+            showAiFeatures = currentUserData.experimentalSettings.showAiFeatures,
         )
     }.stateIn(
         scope = viewModelScope,

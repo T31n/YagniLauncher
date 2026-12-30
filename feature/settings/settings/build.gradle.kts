@@ -28,4 +28,6 @@ android {
 dependencies {
     // Projects
     implementation(projects.common)
+    implementation(projects.domain.repository)
+    implementation(projects.domain.model)
 }

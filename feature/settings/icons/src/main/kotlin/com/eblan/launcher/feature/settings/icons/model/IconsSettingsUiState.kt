@@ -28,5 +28,6 @@ internal sealed interface IconsSettingsUiState {
         val iconsSettings: IconsSettings,
         val eblanIconPackInfos: List<EblanIconPackInfo>,
         val aiIconsList: List<AiIcons>,
+        val showAiFeatures: Boolean,
     ) : IconsSettingsUiState
 }
