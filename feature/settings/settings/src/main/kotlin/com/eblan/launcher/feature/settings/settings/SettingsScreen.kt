@@ -56,6 +56,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.designsystem.theme.EblanShapes
 import com.eblan.launcher.designsystem.theme.EblanSpacing
@@ -68,6 +70,7 @@ import com.eblan.launcher.common.R as commonR
 internal fun SettingsRoute(
     // Layout
     modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
     // Navigation Actions
     onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
@@ -80,9 +83,13 @@ internal fun SettingsRoute(
     onFolder: () -> Unit,
     onSearch: () -> Unit,
 ) {
+    val showAiFeatures by viewModel.showAiFeatures.collectAsStateWithLifecycle()
+
     SettingsScreen(
         // Layout
         modifier = modifier,
+        // State
+        showAiFeatures = showAiFeatures,
         // Navigation Actions
         onAiOrganizer = onAiOrganizer,
         onAppDrawer = onAppDrawer,
@@ -102,6 +109,8 @@ internal fun SettingsRoute(
 internal fun SettingsScreen(
     // Layout
     modifier: Modifier = Modifier,
+    // State
+    showAiFeatures: Boolean,
     // Navigation Actions
     onAiOrganizer: () -> Unit,
     onAppDrawer: () -> Unit,
@@ -258,16 +267,18 @@ internal fun SettingsScreen(
                     onClick = onSearch,
                 )
 
-                SettingsRowItem(
-                    // Content
-                    title = stringResource(commonR.string.ai_organizer),
-                    subtitle = stringResource(R.string.ai_organizer_subtitle),
-                    imageVector = EblanLauncherIcons.AutoAwesome,
-                    // Appearance
-                    shape = EblanShapes.middle,
-                    // Action
-                    onClick = onAiOrganizer,
-                )
+                if (showAiFeatures) {
+                    SettingsRowItem(
+                        // Content
+                        title = stringResource(commonR.string.ai_organizer),
+                        subtitle = stringResource(R.string.ai_organizer_subtitle),
+                        imageVector = EblanLauncherIcons.AutoAwesome,
+                        // Appearance
+                        shape = EblanShapes.middle,
+                        // Action
+                        onClick = onAiOrganizer,
+                    )
+                }
 
                 SettingsRowItem(
                     // Content

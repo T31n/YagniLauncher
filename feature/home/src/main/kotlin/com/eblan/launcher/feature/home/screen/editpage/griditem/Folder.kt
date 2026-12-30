@@ -94,8 +94,6 @@ internal fun FolderGridItem(
 ) {
     val context = LocalContext.current
 
-    val icon = data.icon
-
     val itemModifier = modifier
         .fillMaxSize()
         .padding(gridItemSettings.padding.dp)
@@ -112,10 +110,10 @@ internal fun FolderGridItem(
         .padding(gridItemSettings.iconPadding.dp)
 
     val iconContent: @Composable () -> Unit = {
-        if (icon != null) {
+        if (data.icon != null) {
             AsyncImage(
                 model = Builder(context)
-                    .data(icon)
+                    .data(data.icon)
                     .addLastModifiedToFileCacheKey(true)
                     .size(Size.ORIGINAL)
                     .build(),
@@ -295,12 +293,10 @@ private fun PreviewFolderGridItem(
             }
 
             is GridItemData.Folder -> {
-                val icon = data.icon
-
-                if (icon != null) {
+                if (data.icon != null) {
                     AsyncImage(
                         model = Builder(context)
-                            .data(icon)
+                            .data(data.icon)
                             .addLastModifiedToFileCacheKey(true)
                             .size(Size.ORIGINAL)
                             .build(),

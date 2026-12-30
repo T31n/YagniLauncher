@@ -17,7 +17,6 @@
  */
 package com.eblan.launcher.feature.home.screen.pager
 
-import androidx.compose.runtime.State
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -41,7 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal suspend fun handlePageDirection(
     // State
-    hasFolderGridItemEntries: State<Boolean>,
+    hasFolderGridItemEntriesProvider: () -> Boolean,
     // Pagination
     pageDirection: PageDirection?,
     currentPage: Int,
@@ -50,7 +49,7 @@ internal suspend fun handlePageDirection(
 ) {
     delay(500L.milliseconds)
 
-    if (pageDirection == null || hasFolderGridItemEntries.value) return
+    if (pageDirection == null || hasFolderGridItemEntriesProvider()) return
 
     when (pageDirection) {
         PageDirection.Left -> onAnimateScrollToPage(currentPage - 1)
@@ -243,16 +242,16 @@ internal fun handleDragGridItem(
 
 internal suspend fun handleConflictingGridItem(
     // Grid Item State
-    gridItemId: State<String>,
-    folderGridItems: State<List<GridItem>?>,
+    gridItemIdProvider: () -> String,
+    folderGridItemsProvider: () -> List<GridItem>?,
     moveGridItemResult: MoveGridItemResult?,
     // Drag State
-    drag: State<Drag>,
-    isDragging: State<Boolean>,
-    isVisibleOverlay: State<Boolean>,
-    lockMovement: State<Boolean>,
-    isCurrentPage: State<Boolean>,
-    isScrollInProgress: State<Boolean>,
+    dragProvider: () -> Drag,
+    isDraggingProvider: () -> Boolean,
+    isVisibleOverlayProvider: () -> Boolean,
+    lockMovementProvider: () -> Boolean,
+    isCurrentPageProvider: () -> Boolean,
+    isScrollInProgressProvider: () -> Boolean,
     // Layout Dimensions
     intOffsetProvider: () -> IntOffset?,
     intSizeProvider: () -> IntSize?,
@@ -266,14 +265,14 @@ internal suspend fun handleConflictingGridItem(
 
     val conflictingGridItem = moveGridItemResult?.conflictingGridItem ?: return
 
-    if (drag.value != Drag.Dragging ||
+    if (dragProvider() != Drag.Dragging ||
         !moveGridItemResult.isSuccess ||
-        !isVisibleOverlay.value ||
-        !isDragging.value ||
-        lockMovement.value ||
-        !isCurrentPage.value ||
-        isScrollInProgress.value ||
-        conflictingGridItem.id != gridItemId.value
+        !isVisibleOverlayProvider() ||
+        !isDraggingProvider() ||
+        lockMovementProvider() ||
+        !isCurrentPageProvider() ||
+        isScrollInProgressProvider() ||
+        conflictingGridItem.id != gridItemIdProvider()
     ) {
         return
     }
@@ -287,7 +286,7 @@ internal suspend fun handleConflictingGridItem(
         // Grid Items
         movingGridItem = moveGridItemResult.movingGridItem,
         conflictingGridItemId = conflictingGridItem.id,
-        folderGridItems = folderGridItems.value,
+        folderGridItems = folderGridItemsProvider(),
     )
 
     onShowFolderWhenDragging(

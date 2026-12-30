@@ -416,7 +416,7 @@ internal fun PagerScreen(
     val currentGridItemSource = rememberUpdatedState(gridItemSource)
     val currentIsVisibleOverlay = rememberUpdatedState(isVisibleOverlay)
     val currentMoveGridItemResult = rememberUpdatedState(moveGridItemResult)
-    val hasFolderGridItemEntries = rememberUpdatedState(folderGridItemEntries.isNotEmpty())
+    val hasFolderGridItemEntries by rememberUpdatedState(folderGridItemEntries.isNotEmpty())
     val sharedTransitionLayoutCoordinatesHolder = remember { LayoutCoordinatesHolder() }
 
     val appWidgetLauncher = rememberLauncherForActivityResult(
@@ -778,7 +778,7 @@ internal fun PagerScreen(
     LaunchedEffect(pagerScreenState.gridPageDirection) {
         handlePageDirection(
             // State
-            hasFolderGridItemEntries = hasFolderGridItemEntries,
+            hasFolderGridItemEntriesProvider = { hasFolderGridItemEntries },
             // Pagination
             pageDirection = pagerScreenState.gridPageDirection,
             currentPage = gridHorizontalPagerState.currentPage,
@@ -790,7 +790,7 @@ internal fun PagerScreen(
     LaunchedEffect(pagerScreenState.dockPageDirection) {
         handlePageDirection(
             // State
-            hasFolderGridItemEntries = hasFolderGridItemEntries,
+            hasFolderGridItemEntriesProvider = { hasFolderGridItemEntries },
             // Pagination
             pageDirection = pagerScreenState.dockPageDirection,
             currentPage = dockGridHorizontalPagerState.currentPage,

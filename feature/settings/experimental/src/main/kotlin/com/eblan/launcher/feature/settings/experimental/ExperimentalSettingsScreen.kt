@@ -209,7 +209,7 @@ private fun Success(
             // State
             checked = experimentalSettings.animations,
             // Appearance
-            shape = EblanShapes.last,
+            shape = EblanShapes.middle,
             // Callbacks
             onClick = {
                 onUpdateExperimentalSettings(
@@ -222,6 +222,31 @@ private fun Success(
                 onUpdateExperimentalSettings(
                     experimentalSettings.copy(
                         animations = currentAnimations,
+                    ),
+                )
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
+            title = stringResource(R.string.show_ai_features),
+            subtitle = stringResource(R.string.show_or_hide_ai_features),
+            // State
+            checked = experimentalSettings.showAiFeatures,
+            // Appearance
+            shape = EblanShapes.last,
+            // Callbacks
+            onClick = {
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        showAiFeatures = !experimentalSettings.showAiFeatures,
+                    ),
+                )
+            },
+            onCheckedChange = { currentShowAiFeatures ->
+                onUpdateExperimentalSettings(
+                    experimentalSettings.copy(
+                        showAiFeatures = currentShowAiFeatures,
                     ),
                 )
             },

@@ -18,7 +18,7 @@
 package com.eblan.launcher.feature.home.component
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
@@ -35,15 +35,15 @@ internal fun rememberNestedScrollConnectionEffect(
     onVerticalDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
 ): OffsetNestedScrollConnection {
-    val currentCanScrollBackward = rememberUpdatedState(canScrollBackward)
-    val currentSwipeYProvider = rememberUpdatedState(swipeYProvider)
+    val currentCanScrollBackward by rememberUpdatedState(canScrollBackward)
+    val currentSwipeYProvider by rememberUpdatedState(swipeYProvider)
 
     return remember(
         key1 = onVerticalDrag,
         key2 = onDragEnd,
     ) {
         OffsetNestedScrollConnection(
-            canScrollBackward = currentCanScrollBackward,
+            canScrollBackwardProvider = { currentCanScrollBackward },
             swipeYProvider = currentSwipeYProvider,
             onVerticalDrag = onVerticalDrag,
             onDragEnd = onDragEnd,
@@ -52,8 +52,8 @@ internal fun rememberNestedScrollConnectionEffect(
 }
 
 internal class OffsetNestedScrollConnection(
-    private val canScrollBackward: State<Boolean>,
-    private val swipeYProvider: State<() -> Float>,
+    private val canScrollBackwardProvider: () -> Boolean,
+    private val swipeYProvider: () -> Float,
     private val onVerticalDrag: (Float) -> Unit,
     private val onDragEnd: () -> Unit,
 ) : NestedScrollConnection {
@@ -63,7 +63,7 @@ internal class OffsetNestedScrollConnection(
     ): Offset {
         if (
             source == NestedScrollSource.UserInput &&
-            available.y < 0f && swipeYProvider.value() > 0f
+            available.y < 0f && swipeYProvider() > 0f
         ) {
             onVerticalDrag(available.y)
 
@@ -83,7 +83,7 @@ internal class OffsetNestedScrollConnection(
     ): Offset {
         if (
             source == NestedScrollSource.UserInput &&
-            available.y > 0f && !canScrollBackward.value
+            available.y > 0f && !canScrollBackwardProvider()
         ) {
             onVerticalDrag(available.y)
 
@@ -97,7 +97,7 @@ internal class OffsetNestedScrollConnection(
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        if (swipeYProvider.value() > 0f) {
+        if (swipeYProvider() > 0f) {
             onDragEnd()
         }
 

@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -233,12 +232,12 @@ internal fun FolderApplicationScreen(
     val isLastFolderEblanApplicationInfo =
         folderEblanApplicationInfoEntries.lastOrNull()?.id == folderEntry.id
 
-    val currentDrag = rememberUpdatedState(drag)
-    val currentIsDragging = rememberUpdatedState(isDragging)
-    val currentIsVisibleOverlay = rememberUpdatedState(isVisibleOverlay)
-    val currentMovingFolderEblanApplicationInfoGridItem =
+    val currentDrag by rememberUpdatedState(drag)
+    val currentIsDragging by rememberUpdatedState(isDragging)
+    val currentIsVisibleOverlay by rememberUpdatedState(isVisibleOverlay)
+    val currentMovingFolderEblanApplicationInfoGridItem by
         rememberUpdatedState(moveFolderEblanApplicationInfoGridItemResult?.folderEblanApplicationInfoGridItem)
-    val currentLockMovement = rememberUpdatedState(lockMovement)
+    val currentLockMovement by rememberUpdatedState(lockMovement)
 
     val isInProgress by remember {
         derivedStateOf { progress.isRunning || progress.value != 1f }
@@ -263,10 +262,10 @@ internal fun FolderApplicationScreen(
             folderEntry = folderEntry,
             isLastFolderEblanApplicationInfo = isLastFolderEblanApplicationInfo,
             // Drag and UI State
-            drag = currentDrag,
-            isDragging = currentIsDragging,
-            isVisibleOverlay = currentIsVisibleOverlay,
-            movingFolderEblanApplicationInfoGridItem = currentMovingFolderEblanApplicationInfoGridItem,
+            dragProvider = { currentDrag },
+            isDraggingProvider = { currentIsDragging },
+            isVisibleOverlayProvider = { currentIsVisibleOverlay },
+            movingFolderEblanApplicationInfoGridItemProvider = { currentMovingFolderEblanApplicationInfoGridItem },
             // Animation and Settings
             animations = animations,
             progress = progress,
@@ -306,15 +305,15 @@ internal fun FolderApplicationScreen(
             folderCellWidth = folderCellWidth,
             folderCellHeight = folderCellHeight,
             isLastFolderEblanApplicationInfoGridItem = isLastFolderEblanApplicationInfo,
-            movingFolderEblanApplicationInfoGridItem = currentMovingFolderEblanApplicationInfoGridItem.value,
+            movingFolderEblanApplicationInfoGridItem = currentMovingFolderEblanApplicationInfoGridItem,
             // Drag State
-            drag = currentDrag.value,
+            drag = currentDrag,
             dragIntOffset = dragIntOffset,
             folderPopupIntOffset = folderPopupIntOffset,
-            isDragging = currentIsDragging.value,
-            isVisibleOverlay = currentIsVisibleOverlay.value,
+            isDragging = currentIsDragging,
+            isVisibleOverlay = currentIsVisibleOverlay,
             isScrollInProgress = folderGridHorizontalPagerState.isScrollInProgress,
-            lockMovement = currentLockMovement.value,
+            lockMovement = currentLockMovement,
             isInProgress = isInProgress,
             // Callbacks
             onMoveFolderEblanApplicationInfoGridItem = onMoveFolderEblanApplicationInfoGridItem,
@@ -378,15 +377,15 @@ internal fun FolderApplicationScreen(
             rightPadding = rightPadding,
             // Drag and Gesture
             drag = drag,
-            isDragging = currentIsDragging.value,
+            isDragging = currentIsDragging,
             dragIntOffset = dragIntOffset,
             // Grid and Folder State
             hasMoveGridItemResult = moveFolderEblanApplicationInfoGridItemResult != null,
             folderPopupIntOffset = folderPopupIntOffset,
             folderCellWidth = folderCellWidth,
             isLastFolderGridItem = isLastFolderEblanApplicationInfo,
-            isVisibleOverlay = currentIsVisibleOverlay.value,
-            lockMovement = currentLockMovement.value,
+            isVisibleOverlay = currentIsVisibleOverlay,
+            lockMovement = currentLockMovement,
             isInProgress = isInProgress,
             // Callbacks
             onUpdateFolderPageDirection = { currentPageDirection ->
@@ -570,10 +569,10 @@ private suspend fun handleIsCloseFolder(
     folderEntry: FolderEntry,
     isLastFolderEblanApplicationInfo: Boolean,
     // Drag and UI State
-    drag: State<Drag>,
-    isDragging: State<Boolean>,
-    isVisibleOverlay: State<Boolean>,
-    movingFolderEblanApplicationInfoGridItem: State<FolderEblanApplicationInfoGridItem?>,
+    dragProvider: () -> Drag,
+    isDraggingProvider: () -> Boolean,
+    isVisibleOverlayProvider: () -> Boolean,
+    movingFolderEblanApplicationInfoGridItemProvider: () -> FolderEblanApplicationInfoGridItem?,
     // Animation and Settings
     animations: Boolean,
     progress: Animatable<Float, AnimationVector1D>,
@@ -601,10 +600,10 @@ private suspend fun handleIsCloseFolder(
         // Settings
         gridItemSettings = gridItemSettings,
         // State
-        drag = drag,
-        isDragging = isDragging,
-        isVisibleOverlay = isVisibleOverlay,
-        movingFolderEblanApplicationInfoGridItem = movingFolderEblanApplicationInfoGridItem,
+        drag = dragProvider,
+        isDragging = isDraggingProvider,
+        isVisibleOverlay = isVisibleOverlayProvider,
+        movingFolderEblanApplicationInfoGridItem = movingFolderEblanApplicationInfoGridItemProvider,
         // Callbacks
         onMoveFolderEblanApplicationInfoGridItemOutsideFolder = onMoveFolderEblanApplicationInfoGridItemOutsideFolder,
     )
@@ -616,10 +615,10 @@ private fun handleMoveFolderGridItemOutsideFolder(
     // Settings
     gridItemSettings: GridItemSettings,
     // State
-    drag: State<Drag>,
-    isDragging: State<Boolean>,
-    isVisibleOverlay: State<Boolean>,
-    movingFolderEblanApplicationInfoGridItem: State<FolderEblanApplicationInfoGridItem?>,
+    drag: () -> Drag,
+    isDragging: () -> Boolean,
+    isVisibleOverlay: () -> Boolean,
+    movingFolderEblanApplicationInfoGridItem: () -> FolderEblanApplicationInfoGridItem?,
     // Callbacks
     onMoveFolderEblanApplicationInfoGridItemOutsideFolder: (
         folderId: String,
@@ -628,11 +627,11 @@ private fun handleMoveFolderGridItemOutsideFolder(
     ) -> Unit,
 ) {
     val folderEblanApplicationInfoGridItem =
-        movingFolderEblanApplicationInfoGridItem.value ?: return
+        movingFolderEblanApplicationInfoGridItem() ?: return
 
-    if (drag.value != Drag.Dragging ||
-        !isDragging.value ||
-        !isVisibleOverlay.value
+    if (drag() != Drag.Dragging ||
+        !isDragging() ||
+        !isVisibleOverlay()
     ) {
         return
     }

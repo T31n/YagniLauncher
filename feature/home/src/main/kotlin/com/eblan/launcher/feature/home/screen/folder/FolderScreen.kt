@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -229,11 +228,11 @@ internal fun FolderScreen(
     val isLastFolderGridItem =
         folderGridItemEntries.lastOrNull()?.id == folderEntry.id
 
-    val currentDrag = rememberUpdatedState(drag)
-    val currentIsDragging = rememberUpdatedState(isDragging)
-    val currentIsVisibleOverlay = rememberUpdatedState(isVisibleOverlay)
-    val currentMovingGridItem = rememberUpdatedState(moveGridItemResult?.movingGridItem)
-    val currentLockMovement = rememberUpdatedState(lockMovement)
+    val currentDrag by rememberUpdatedState(drag)
+    val currentIsDragging by rememberUpdatedState(isDragging)
+    val currentIsVisibleOverlay by rememberUpdatedState(isVisibleOverlay)
+    val currentMovingGridItem by rememberUpdatedState(moveGridItemResult?.movingGridItem)
+    val currentLockMovement by rememberUpdatedState(lockMovement)
 
     val isInProgress by remember {
         derivedStateOf { progress.isRunning || progress.value != 1f }
@@ -254,10 +253,10 @@ internal fun FolderScreen(
     ) {
         handleIsCloseFolder(
             // State Parameters
-            drag = currentDrag,
-            isDragging = currentIsDragging,
-            isVisibleOverlay = currentIsVisibleOverlay,
-            movingGridItem = currentMovingGridItem,
+            dragProvider = { currentDrag },
+            isDraggingProvider = { currentIsDragging },
+            isVisibleOverlayProvider = { currentIsVisibleOverlay },
+            movingGridItemProvider = { currentMovingGridItem },
             // Item and Animation Properties
             folderEntry = folderEntry,
             progress = progress,
@@ -293,11 +292,11 @@ internal fun FolderScreen(
             bottomPadding = bottomPadding,
             // State
             currentPage = folderGridHorizontalPagerState.currentPage,
-            isDragging = currentIsDragging.value,
+            isDragging = currentIsDragging,
             isInProgress = isInProgress,
             isScrollInProgress = folderGridHorizontalPagerState.isScrollInProgress,
-            isVisibleOverlay = currentIsVisibleOverlay.value,
-            lockMovement = currentLockMovement.value,
+            isVisibleOverlay = currentIsVisibleOverlay,
+            lockMovement = currentLockMovement,
             isLastFolderGridItem = isLastFolderGridItem,
             // Drag And Position
             drag = drag,
@@ -324,9 +323,9 @@ internal fun FolderScreen(
         handleDropFolderGridItem(
             // Drag State
             drag = drag,
-            isDragging = currentIsDragging.value,
-            lockMovement = currentLockMovement.value,
-            isVisibleOverlay = currentIsVisibleOverlay.value,
+            isDragging = currentIsDragging,
+            lockMovement = currentLockMovement,
+            isVisibleOverlay = currentIsVisibleOverlay,
             isLastFolderGridItem = isLastFolderGridItem,
             // Callbacks
             onResetGrid = onResetGrid,
@@ -373,15 +372,15 @@ internal fun FolderScreen(
             rightPadding = rightPadding,
             // Drag and Gesture
             drag = drag,
-            isDragging = currentIsDragging.value,
+            isDragging = currentIsDragging,
             dragIntOffset = dragIntOffset,
             // Grid and Folder State
             hasMoveGridItemResult = moveGridItemResult != null,
             folderPopupIntOffset = folderPopupIntOffset,
             folderCellWidth = folderCellWidth,
             isLastFolderGridItem = isLastFolderGridItem,
-            isVisibleOverlay = currentIsVisibleOverlay.value,
-            lockMovement = currentLockMovement.value,
+            isVisibleOverlay = currentIsVisibleOverlay,
+            lockMovement = currentLockMovement,
             isInProgress = isInProgress,
             // Callbacks
             onUpdateFolderPageDirection = { currentPageDirection ->
@@ -569,10 +568,10 @@ internal fun FolderScreen(
 
 private suspend fun handleIsCloseFolder(
     // State Parameters
-    drag: State<Drag>,
-    isDragging: State<Boolean>,
-    isVisibleOverlay: State<Boolean>,
-    movingGridItem: State<GridItem?>,
+    dragProvider: () -> Drag,
+    isDraggingProvider: () -> Boolean,
+    isVisibleOverlayProvider: () -> Boolean,
+    movingGridItemProvider: () -> GridItem?,
     // Item and Animation Properties
     folderEntry: FolderEntry,
     progress: Animatable<Float, AnimationVector1D>,
@@ -600,10 +599,10 @@ private suspend fun handleIsCloseFolder(
 
     handleMoveFolderGridItemOutsideFolder(
         // State
-        drag = drag,
-        isDragging = isDragging,
-        movingGridItem = movingGridItem,
-        isVisibleOverlay = isVisibleOverlay,
+        dragProvider = dragProvider,
+        isDraggingProvider = isDraggingProvider,
+        movingGridItemProvider = movingGridItemProvider,
+        isVisibleOverlayProvider = isVisibleOverlayProvider,
         // UI
         folderGridItemPage = folderGridItemPage,
         folderGridItemAssociate = folderGridItemAssociate,
@@ -616,10 +615,10 @@ private suspend fun handleIsCloseFolder(
 
 private fun handleMoveFolderGridItemOutsideFolder(
     // State
-    drag: State<Drag>,
-    isDragging: State<Boolean>,
-    movingGridItem: State<GridItem?>,
-    isVisibleOverlay: State<Boolean>,
+    dragProvider: () -> Drag,
+    isDraggingProvider: () -> Boolean,
+    movingGridItemProvider: () -> GridItem?,
+    isVisibleOverlayProvider: () -> Boolean,
     // UI
     folderGridItemPage: Int,
     folderGridItemAssociate: Associate,
@@ -629,11 +628,11 @@ private fun handleMoveFolderGridItemOutsideFolder(
         sharedElementKey: SharedElementKey,
     ) -> Unit,
 ) {
-    val gridItem = movingGridItem.value ?: return
+    val gridItem = movingGridItemProvider() ?: return
 
-    if (drag.value != Drag.Dragging ||
-        !isDragging.value ||
-        !isVisibleOverlay.value
+    if (dragProvider() != Drag.Dragging ||
+        !isDraggingProvider() ||
+        !isVisibleOverlayProvider()
     ) {
         return
     }

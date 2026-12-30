@@ -226,6 +226,7 @@ internal fun IconsSettingsScreen(
                     iconsSettings = iconsSettingsUiState.iconsSettings,
                     eblanIconPackInfos = iconsSettingsUiState.eblanIconPackInfos,
                     aiIconsList = iconsSettingsUiState.aiIconsList,
+                    showAiFeatures = iconsSettingsUiState.showAiFeatures,
                     iconPackCacheProgress = iconPackCacheProgress,
                     aiConnectionTestResult = aiConnectionTestState.result,
                     isTestingConnection = aiConnectionTestState.isTesting,
@@ -255,6 +256,7 @@ private fun Success(
     iconsSettings: IconsSettings,
     eblanIconPackInfos: List<EblanIconPackInfo>,
     aiIconsList: List<AiIcons>,
+    showAiFeatures: Boolean,
     iconPackCacheProgress: IconPackCacheProgress,
     aiConnectionTestResult: AiConnectionTestResult?,
     isTestingConnection: Boolean,
@@ -353,7 +355,11 @@ private fun Success(
     ) {
         SettingsDropdownItem(
             title = stringResource(R.string.icon_source),
-            options = IconSource.entries,
+            options = if (showAiFeatures) {
+                IconSource.entries
+            } else {
+                IconSource.entries.filter { currentIconSource -> currentIconSource != IconSource.AiIcons }
+            },
             selected = iconsSettings.iconSource,
             label = { currentIconSource ->
                 currentIconSource.getTitle()
@@ -406,7 +412,7 @@ private fun Success(
                     showSelectIconShapeDialog = true
                 },
             )
-        } else {
+        } else if (showAiFeatures) {
             SettingsColumnItem(
                 title = stringResource(R.string.generate_ai_icons),
                 subtitle = stringResource(R.string.generate_ai_icons_subtitle),
@@ -527,7 +533,7 @@ private fun Success(
         )
     }
 
-    if (showSelectAiIconsDialog) {
+    if (showAiFeatures && showSelectAiIconsDialog) {
         SelectAiIconsDialog(
             aiIconsList = aiIconsList,
             activeAiIconsName = iconsSettings.aiIconsName,
@@ -552,16 +558,15 @@ private fun Success(
         )
     }
 
-    val currentAiIconsToGenerateMissing = aiIconsToGenerateMissing
-    if (currentAiIconsToGenerateMissing != null) {
+    if (showAiFeatures) {
         GenerateMissingAiIconsDialog(
-            aiIcons = currentAiIconsToGenerateMissing,
+            aiIcons = aiIconsToGenerateMissing,
             isProviderConfigured = isProviderConfigured,
             onDismissRequest = { aiIconsToGenerateMissing = null },
-            onGenerate = { currentAiIconsScope ->
+            onGenerate = { currentAiIcons, currentAiIconsScope ->
                 aiIconsToGenerateMissing = null
                 onGenerateMissingAiIcons(
-                    currentAiIconsToGenerateMissing,
+                    currentAiIcons,
                     currentAiIconsScope,
                     iconsSettings.aiIconsSettings.baseUrl,
                     iconsSettings.aiIconsSettings.model,
@@ -572,7 +577,7 @@ private fun Success(
         )
     }
 
-    if (showGenerateAiIconsDialog) {
+    if (showAiFeatures && showGenerateAiIconsDialog) {
         GenerateAiIconsDialog(
             existingNames = aiIconsList.map(AiIcons::name),
             isProviderConfigured = isProviderConfigured,
@@ -592,7 +597,7 @@ private fun Success(
         )
     }
 
-    if (aiIconsGenerationUiState !is AiIconsGenerationUiState.Idle) {
+    if (showAiFeatures && aiIconsGenerationUiState !is AiIconsGenerationUiState.Idle) {
         AiIconsGenerationDialog(
             aiIconsGenerationUiState = aiIconsGenerationUiState,
             onCancelGenerate = onCancelGenerateAiIcons,
@@ -617,7 +622,7 @@ private fun Success(
         )
     }
 
-    if (showBaseUrlDialog) {
+    if (showAiFeatures && showBaseUrlDialog) {
         IconsTextFieldDialog(
             title = stringResource(R.string.base_url),
             label = stringResource(R.string.base_url),
@@ -639,7 +644,7 @@ private fun Success(
         )
     }
 
-    if (showModelDialog) {
+    if (showAiFeatures && showModelDialog) {
         IconsTextFieldDialog(
             title = stringResource(R.string.image_model),
             label = stringResource(R.string.image_model),
@@ -657,7 +662,7 @@ private fun Success(
         )
     }
 
-    if (showApiKeyDialog) {
+    if (showAiFeatures && showApiKeyDialog) {
         IconsTextFieldDialog(
             title = stringResource(R.string.api_key),
             label = stringResource(R.string.api_key),
@@ -1270,13 +1275,15 @@ private fun SelectAiIconsDialog(
 
 @Composable
 private fun GenerateMissingAiIconsDialog(
-    aiIcons: AiIcons,
+    aiIcons: AiIcons?,
     isProviderConfigured: Boolean,
     modifier: Modifier = Modifier,
     onDismissRequest: () -> Unit,
-    onGenerate: (AiIconsScope) -> Unit,
+    onGenerate: (AiIcons, AiIconsScope) -> Unit,
 ) {
     var selectedAiIconsScope by remember { mutableStateOf<AiIconsScope>(AiIconsScope.HomeScreen) }
+
+    if (aiIcons == null) return
 
     EblanDialog(
         modifier = modifier,
@@ -1336,7 +1343,7 @@ private fun GenerateMissingAiIconsDialog(
 
             TextButton(
                 enabled = isProviderConfigured,
-                onClick = { onGenerate(selectedAiIconsScope) },
+                onClick = { onGenerate(aiIcons, selectedAiIconsScope) },
             ) {
                 Text(text = stringResource(R.string.generate))
             }
@@ -1804,8 +1811,7 @@ private fun AiIconsPreviewDialog(
             }
         }
 
-        val firstAiIconsFailedItem = aiIconsGenerationUiState.aiIconsFailedItems.firstOrNull()
-        if (firstAiIconsFailedItem != null) {
+        aiIconsGenerationUiState.aiIconsFailedItems.firstOrNull()?.let { firstAiIconsFailedItem ->
             Text(
                 text = "${firstAiIconsFailedItem.label}: ${firstAiIconsFailedItem.message.toDisplayText()}",
                 style = MaterialTheme.typography.bodySmall,
@@ -1815,8 +1821,7 @@ private fun AiIconsPreviewDialog(
             )
         }
 
-        val applyErrorMessage = aiIconsGenerationUiState.applyErrorMessage
-        if (applyErrorMessage != null) {
+        aiIconsGenerationUiState.applyErrorMessage?.let { applyErrorMessage ->
             Text(
                 text = when (applyErrorMessage) {
                     is AiIconsApplyErrorMessage.Raw -> applyErrorMessage.text

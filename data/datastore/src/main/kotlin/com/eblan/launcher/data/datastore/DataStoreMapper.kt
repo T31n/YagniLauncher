@@ -265,6 +265,7 @@ internal fun ExperimentalSettings.toExperimentalSettingsProto(): ExperimentalSet
     builder.lockMovement = lockMovement
     builder.animations = animations
     builder.cleanCache = cleanCache
+    builder.showAiFeatures = showAiFeatures
 }.build()
 
 internal fun ExperimentalSettingsProto.toExperimentalSettings(): ExperimentalSettings = ExperimentalSettings(
@@ -273,6 +274,7 @@ internal fun ExperimentalSettingsProto.toExperimentalSettings(): ExperimentalSet
     lockMovement = lockMovement,
     animations = animations,
     cleanCache = cleanCache,
+    showAiFeatures = showAiFeatures,
 )
 
 internal fun FolderSettingsProto.toFolderSettings(): FolderSettings = FolderSettings(

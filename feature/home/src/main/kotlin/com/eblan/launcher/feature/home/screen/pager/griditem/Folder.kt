@@ -164,14 +164,14 @@ internal fun InteractiveFolderGridItem(
 
     val graphicsLayer = rememberGraphicsLayer()
 
-    val currentDrag = rememberUpdatedState(drag)
-    val currentIsDragging = rememberUpdatedState(isDragging)
-    val currentIsVisibleOverlay = rememberUpdatedState(isVisibleOverlay)
-    val currentGridItemId = rememberUpdatedState(gridItem.id)
-    val currentLockMovement = rememberUpdatedState(lockMovement)
-    val currentIsCurrentPage = rememberUpdatedState(isCurrentPage)
-    val currentIsScrollInProgress = rememberUpdatedState(isScrollInProgress)
-    val currentFolderGridItems = rememberUpdatedState(folderGridItems)
+    val currentDrag by rememberUpdatedState(drag)
+    val currentIsDragging by rememberUpdatedState(isDragging)
+    val currentIsVisibleOverlay by rememberUpdatedState(isVisibleOverlay)
+    val currentGridItemId by rememberUpdatedState(gridItem.id)
+    val currentLockMovement by rememberUpdatedState(lockMovement)
+    val currentIsCurrentPage by rememberUpdatedState(isCurrentPage)
+    val currentIsScrollInProgress by rememberUpdatedState(isScrollInProgress)
+    val currentFolderGridItems by rememberUpdatedState(folderGridItems)
     val currentOnOpenAppDrawer by rememberUpdatedState(onOpenAppDrawer)
     val currentOnLongPressGridItem by rememberUpdatedState(onLongPressGridItem)
     val currentOnTapFolderGridItem by rememberUpdatedState(onTapFolderGridItem)
@@ -212,16 +212,16 @@ internal fun InteractiveFolderGridItem(
         LaunchedEffect(moveGridItemResult) {
             handleConflictingGridItem(
                 // Grid Item State
-                gridItemId = currentGridItemId,
-                folderGridItems = currentFolderGridItems,
+                gridItemIdProvider = { currentGridItemId },
+                folderGridItemsProvider = { currentFolderGridItems },
                 moveGridItemResult = moveGridItemResult,
                 // Drag State
-                drag = currentDrag,
-                isDragging = currentIsDragging,
-                isVisibleOverlay = currentIsVisibleOverlay,
-                lockMovement = currentLockMovement,
-                isCurrentPage = currentIsCurrentPage,
-                isScrollInProgress = currentIsScrollInProgress,
+                dragProvider = { currentDrag },
+                isDraggingProvider = { currentIsDragging },
+                isVisibleOverlayProvider = { currentIsVisibleOverlay },
+                lockMovementProvider = { currentLockMovement },
+                isCurrentPageProvider = { currentIsCurrentPage },
+                isScrollInProgressProvider = { currentIsScrollInProgress },
                 // Layout Dimensions
                 intOffsetProvider = coordinatesHolder::positionInRootOrNull,
                 intSizeProvider = coordinatesHolder::sizeOrNull,
@@ -602,12 +602,10 @@ private fun PreviewFolderGridItem(
             }
 
             is GridItemData.Folder -> {
-                val icon = data.icon
-
-                if (icon != null) {
-                    val imageRequest = remember(context, icon) {
+                if (data.icon != null) {
+                    val imageRequest = remember(context, data.icon) {
                         Builder(context)
-                            .data(icon)
+                            .data(data.icon)
                             .addLastModifiedToFileCacheKey(true)
                             .size(Size.ORIGINAL)
                             .build()
