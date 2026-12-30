@@ -471,12 +471,10 @@ private fun PreviewFolderEblanApplicationInfoItem(
             }
 
             is FolderEblanApplicationInfoGridItemData.Folder -> {
-                val icon = data.icon
-
-                if (icon != null) {
+                if (data.icon != null) {
                     AsyncImage(
                         model = Builder(context)
-                            .data(icon)
+                            .data(data.icon)
                             .addLastModifiedToFileCacheKey(true)
                             .size(Size.ORIGINAL)
                             .build(),

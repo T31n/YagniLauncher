@@ -602,12 +602,10 @@ private fun PreviewFolderGridItem(
             }
 
             is GridItemData.Folder -> {
-                val icon = data.icon
-
-                if (icon != null) {
-                    val imageRequest = remember(context, icon) {
+                if (data.icon != null) {
+                    val imageRequest = remember(context, data.icon) {
                         Builder(context)
-                            .data(icon)
+                            .data(data.icon)
                             .addLastModifiedToFileCacheKey(true)
                             .size(Size.ORIGINAL)
                             .build()
