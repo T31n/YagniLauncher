@@ -25,6 +25,7 @@ import com.eblan.launcher.domain.platform.FileManager
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 internal class DefaultAndroidCustomFontWrapper @Inject constructor(
@@ -33,34 +34,43 @@ internal class DefaultAndroidCustomFontWrapper @Inject constructor(
     @param:Dispatcher(EblanDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : AndroidCustomFontWrapper {
     override suspend fun copyCustomFontFile(sourceUri: String): String? = withContext(ioDispatcher) {
-        val sourceFileBytes = contentResolverWrapper.openInputStream(sourceUri)
+        try {
+            val sourceFileBytes = contentResolverWrapper.openBoundedInputStream(
+                uri = sourceUri,
+                maximumByteCount = MAX_CUSTOM_FONT_FILE_SIZE_BYTES,
+            )
 
-        if (sourceFileBytes == null ||
-            sourceFileBytes.isEmpty() ||
-            sourceFileBytes.size > MAX_CUSTOM_FONT_FILE_SIZE_BYTES
-        ) {
-            return@withContext null
+            if (sourceFileBytes == null ||
+                sourceFileBytes.isEmpty() ||
+                sourceFileBytes.size > MAX_CUSTOM_FONT_FILE_SIZE_BYTES
+            ) {
+                return@withContext null
+            }
+
+            val customFontsDirectory = fileManager.getFilesDirectory(FileManager.CUSTOM_FONTS_DIR)
+
+            val customFontFileName = createCustomFontFileName(
+                sourceDisplayName = contentResolverWrapper.getDisplayName(sourceUri),
+                customFontsDirectory = customFontsDirectory,
+            )
+
+            val customFontFilePath = fileManager.updateAndGetFilePath(
+                directory = customFontsDirectory,
+                name = customFontFileName,
+                byteArray = sourceFileBytes,
+            ) ?: return@withContext null
+
+            if (!isValidTypefaceFile(customFontFilePath)) {
+                File(customFontFilePath).delete()
+                return@withContext null
+            }
+
+            customFontFilePath
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
         }
-
-        val customFontsDirectory = fileManager.getFilesDirectory(FileManager.CUSTOM_FONTS_DIR)
-
-        val customFontFileName = createCustomFontFileName(
-            sourceDisplayName = contentResolverWrapper.getDisplayName(sourceUri),
-            customFontsDirectory = customFontsDirectory,
-        )
-
-        val customFontFilePath = fileManager.updateAndGetFilePath(
-            directory = customFontsDirectory,
-            name = customFontFileName,
-            byteArray = sourceFileBytes,
-        ) ?: return@withContext null
-
-        if (!isValidTypefaceFile(customFontFilePath)) {
-            File(customFontFilePath).delete()
-            return@withContext null
-        }
-
-        customFontFilePath
     }
 
     override suspend fun deleteCustomFontFilesExcept(keptCustomFontFilePath: String?): Unit = withContext(ioDispatcher) {
@@ -100,8 +110,7 @@ internal class DefaultAndroidCustomFontWrapper @Inject constructor(
     }
 
     private fun isValidTypefaceFile(filePath: String): Boolean = try {
-        Typeface.createFromFile(filePath)
-        true
+        Typeface.Builder(File(filePath)).build() != null
     } catch (_: RuntimeException) {
         false
     }
