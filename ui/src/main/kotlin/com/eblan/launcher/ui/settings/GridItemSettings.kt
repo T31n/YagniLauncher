@@ -230,7 +230,7 @@ fun GridItemSettings(
             // Content
             title = stringResource(R.string.line_height),
             value = gridItemSettings.textLineHeight,
-            valueRange = 0..64,
+            valueRange = 0..48,
             // Layout
             shape = EblanShapes.middle,
             valueLabel = { currentLineHeight ->

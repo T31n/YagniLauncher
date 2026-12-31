@@ -19,4 +19,6 @@ package com.eblan.launcher.domain.platform
 
 interface ContentResolverWrapper {
     suspend fun openInputStream(uri: String): ByteArray?
+
+    suspend fun getDisplayName(uri: String): String?
 }

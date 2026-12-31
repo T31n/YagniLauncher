@@ -21,6 +21,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -58,11 +61,14 @@ import com.eblan.launcher.domain.model.userdata.GeneralSettings
 import com.eblan.launcher.domain.model.userdata.Theme
 import com.eblan.launcher.feature.settings.general.model.GeneralSettingsUiState
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
+import com.eblan.launcher.ui.local.LocalAndroidCustomFontWrapper
 import com.eblan.launcher.ui.local.LocalLocaleWrapper
 import com.eblan.launcher.ui.settings.SettingsColumnItem
 import com.eblan.launcher.ui.settings.SettingsDropdownItem
 import com.eblan.launcher.ui.settings.SettingsSwitchItem
 import com.eblan.launcher.ui.settings.produceIsNotificationAccessGrantedState
+import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 import com.eblan.launcher.common.R as commonR
 
@@ -137,6 +143,30 @@ private fun Success(
     }
 
     val isNotificationAccessGranted by produceIsNotificationAccessGrantedState()
+
+    val androidCustomFontWrapper = LocalAndroidCustomFontWrapper.current
+    val customFontCoroutineScope = rememberCoroutineScope()
+    val customFontFilePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { selectedCustomFontFileUri ->
+        if (selectedCustomFontFileUri != null) {
+            customFontCoroutineScope.launch {
+                val copiedCustomFontFilePath = androidCustomFontWrapper.copyCustomFontFile(
+                    sourceUri = selectedCustomFontFileUri.toString(),
+                )
+
+                if (copiedCustomFontFilePath != null) {
+                    onUpdateGeneralSettings(
+                        generalSettings.copy(customFontFilePath = copiedCustomFontFilePath),
+                    )
+
+                    androidCustomFontWrapper.deleteCustomFontFilesExcept(
+                        keptCustomFontFilePath = copiedCustomFontFilePath,
+                    )
+                }
+            }
+        }
+    }
 
     var showCustomSeedColorPickerDialog by remember { mutableStateOf(false) }
     val applicationLanguageTag = localeWrapper.getApplicationLanguageTag()
@@ -279,6 +309,42 @@ private fun Success(
                             ),
                         ),
                     )
+                },
+            )
+        }
+
+        SettingsColumnItem(
+            title = stringResource(R.string.custom_font),
+            subtitle = generalSettings.customFontFilePath?.let { customFontFilePath ->
+                File(customFontFilePath).name
+            } ?: stringResource(R.string.custom_font_default),
+            shape = EblanShapes.middle,
+            onClick = {
+                customFontFilePickerLauncher.launch(
+                    arrayOf(
+                        "font/ttf",
+                        "font/otf",
+                        "application/x-font-ttf",
+                        "application/x-font-otf",
+                        "application/font-sfnt",
+                    ),
+                )
+            },
+        )
+
+        if (generalSettings.customFontFilePath != null) {
+            SettingsColumnItem(
+                title = stringResource(R.string.reset_font),
+                subtitle = stringResource(R.string.custom_font_default),
+                shape = EblanShapes.middle,
+                onClick = {
+                    onUpdateGeneralSettings(generalSettings.copy(customFontFilePath = null))
+
+                    customFontCoroutineScope.launch {
+                        androidCustomFontWrapper.deleteCustomFontFilesExcept(
+                            keptCustomFontFilePath = null,
+                        )
+                    }
                 },
             )
         }

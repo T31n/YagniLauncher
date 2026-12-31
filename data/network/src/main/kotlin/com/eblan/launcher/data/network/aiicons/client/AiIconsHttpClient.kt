@@ -21,16 +21,9 @@ import com.eblan.launcher.data.network.aiicons.AiIconsNetworkMessages
 import com.eblan.launcher.domain.platform.ImageSerializer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -39,7 +32,6 @@ import okhttp3.Response
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.ProtocolException
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -448,84 +440,4 @@ internal sealed interface HttpExecutionResult {
     ) : HttpExecutionResult
 
     data class Failure(val message: String) : HttpExecutionResult
-}
-
-internal const val CHAT_COMPLETIONS_SUFFIX = "/chat/completions"
-internal const val IMAGE_EDITS_SUFFIX = "/images/edits"
-internal const val MODELS_SUFFIX = "/models"
-internal const val JSON_MEDIA_TYPE = "application/json"
-internal const val PNG_MEDIA_TYPE = "image/png"
-internal const val MAX_TEXT_SNIPPET_LENGTH = 120
-
-internal val aiIconsJson = Json {
-    ignoreUnknownKeys = true
-    isLenient = true
-}
-
-internal fun validateHttpUrl(candidate: String): String? {
-    val parsedUrl = candidate.toHttpUrlOrNull() ?: return null
-    val validScheme = parsedUrl.scheme.equals("https", ignoreCase = true) ||
-        (parsedUrl.scheme.equals("http", ignoreCase = true) && isLoopbackHost(parsedUrl.host))
-    return if (validScheme) parsedUrl.toString() else null
-}
-
-internal fun rewriteProviderUrl(
-    baseUrl: String,
-    transformPath: (String) -> String?,
-): String? {
-    val validatedUrl = validateHttpUrl(baseUrl)?.toHttpUrlOrNull() ?: return null
-    val rawPath = validatedUrl.encodedPath.trimEnd('/')
-    val newPath = transformPath(rawPath) ?: return null
-    val normalizedPath = if (newPath.startsWith("/")) newPath else "/$newPath"
-
-    val updatedUrl = try {
-        validatedUrl.newBuilder()
-            .encodedPath(normalizedPath)
-            .build()
-    } catch (_: IllegalArgumentException) {
-        return null
-    }
-    return validateHttpUrl(updatedUrl.toString())
-}
-
-internal fun parseJsonObjectOrNull(text: String): JsonObject? = try {
-    aiIconsJson.parseToJsonElement(text) as? JsonObject
-} catch (_: SerializationException) {
-    null
-} catch (_: IllegalArgumentException) {
-    null
-}
-
-internal fun formatHttpError(
-    code: Int,
-    responseBody: String,
-    messages: AiIconsNetworkMessages,
-): String {
-    val providerMessage = extractProviderErrorMessage(responseBody)
-
-    return when {
-        !providerMessage.isNullOrBlank() -> messages.providerError(code, providerMessage)
-        code == 401 || code == 403 -> messages.authenticationFailed(code)
-        code == 404 -> messages.endpointNotFound()
-        code == 429 -> messages.rateLimitExceeded(code)
-        else -> messages.requestFailedWithHttpCode(code)
-    }
-}
-
-internal fun extractProviderErrorMessage(responseBody: String): String? = extractProviderErrorMessage(parseJsonObjectOrNull(responseBody))
-
-internal fun extractProviderErrorMessage(root: JsonObject?): String? = when (val errorElement = root?.get("error")) {
-    is JsonObject -> errorElement["message"].stringOrNull()
-    is JsonPrimitive -> errorElement.contentOrNull
-    else -> null
-}
-
-internal fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.contentOrNull
-
-private fun isLoopbackHost(host: String): Boolean {
-    val normalizedHost = host.lowercase(Locale.US).removePrefix("[").removeSuffix("]")
-    return normalizedHost == "localhost" ||
-        normalizedHost == "127.0.0.1" ||
-        normalizedHost == "::1" ||
-        normalizedHost == "0:0:0:0:0:0:0:1"
 }

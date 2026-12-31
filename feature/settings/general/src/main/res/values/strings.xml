@@ -30,6 +30,9 @@
     <string name="palette_style">Palette Style</string>
     <string name="contrast_preset">Contrast Preset</string>
     <string name="amoled_black">AMOLED Black</string>
+    <string name="custom_font">Custom font</string>
+    <string name="custom_font_default">Default system font</string>
+    <string name="reset_font">Reset font</string>
     <string name="use_pure_black_surfaces_in_dark_mode">Use pure black surfaces in dark mode</string>
     <string name="tonal_spot">Tonal Spot</string>
     <string name="neutral">Neutral</string>

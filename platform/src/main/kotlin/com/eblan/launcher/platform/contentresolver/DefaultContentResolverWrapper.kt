@@ -18,6 +18,7 @@
 package com.eblan.launcher.platform.contentresolver
 
 import android.content.Context
+import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import com.eblan.launcher.domain.common.Dispatcher
 import com.eblan.launcher.domain.common.EblanDispatchers
@@ -36,6 +37,16 @@ internal class DefaultContentResolverWrapper @Inject constructor(
     override suspend fun openInputStream(uri: String): ByteArray? = withContext(ioDispatcher) {
         contentResolver.openInputStream(uri.toUri())?.use { currentInputStream ->
             currentInputStream.readBytes()
+        }
+    }
+
+    override suspend fun getDisplayName(uri: String): String? = withContext(ioDispatcher) {
+        contentResolver.query(uri.toUri(), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { currentCursor ->
+            if (currentCursor.moveToFirst()) {
+                currentCursor.getString(0)
+            } else {
+                null
+            }
         }
     }
 }

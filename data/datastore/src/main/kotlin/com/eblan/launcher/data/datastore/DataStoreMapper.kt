@@ -176,6 +176,7 @@ internal fun GeneralSettingsProto.toGeneralSettings(): GeneralSettings = General
         contrastPreset = colorSchemeContrastPresetProto.toColorSchemeContrastPreset(),
         amoledBlack = amoledBlack,
     ),
+    customFontFilePath = if (hasCustomFontFilePath()) customFontFilePath else null,
 )
 
 internal fun GridItemSettings.toGridItemSettingsProto(): GridItemSettingsProto = GridItemSettingsProto.newBuilder().also { builder ->
@@ -263,6 +264,11 @@ internal fun GeneralSettings.toGeneralSettingsProto(): GeneralSettingsProto = Ge
     builder.colorSchemeContrastPresetProto =
         colorSchemeSettings.contrastPreset.toColorSchemeContrastPresetProto()
     builder.amoledBlack = colorSchemeSettings.amoledBlack
+    if (customFontFilePath != null) {
+        builder.customFontFilePath = customFontFilePath
+    } else {
+        builder.clearCustomFontFilePath()
+    }
 }.build()
 
 internal fun GestureSettings.toGestureSettingsProto(): GestureSettingsProto = GestureSettingsProto.newBuilder().also { builder ->

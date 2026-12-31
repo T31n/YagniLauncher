@@ -23,4 +23,5 @@ data class GeneralSettings(
     val colorSource: ColorSource,
     val customSeedColor: Int,
     val colorSchemeSettings: ColorSchemeSettings,
+    val customFontFilePath: String? = null,
 )
