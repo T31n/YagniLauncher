@@ -43,18 +43,17 @@ import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetHostWrapper
 import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetManagerWrapper
 import com.eblan.launcher.ui.local.LocalAppWidgetHost
 import com.eblan.launcher.ui.local.LocalAppWidgetManager
-import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalMaterialColorSchemeResolver
 import com.eblan.launcher.ui.local.LocalPinItemRequest
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.local.LocalWallpaperManager
-import com.eblan.launcher.ui.local.rememberCustomFontFamily
-import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
 import com.eblan.launcher.util.produceColorSchemeState
+import com.eblan.launcher.util.rememberCustomTypography
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -104,6 +103,9 @@ class PinActivity : ComponentActivity() {
                 LocalUserManager provides androidUserManagerWrapper,
                 LocalWallpaperManager provides androidWallpaperManagerWrapper,
             ) {
+                val customFontFile by viewModel.customFontFileFlow.collectAsStateWithLifecycle(
+                    initialValue = null,
+                )
                 val generalSettings: GeneralSettings? by viewModel.generalSettingsFlow.collectAsStateWithLifecycle(
                     initialValue = null,
                 )
@@ -120,18 +122,13 @@ class PinActivity : ComponentActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                CompositionLocalProvider(
-                    LocalCustomFontFamily provides rememberCustomFontFamily(
-                        customFontFilePath = generalSettings?.customFontFilePath,
-                    ),
-                ) {
-                    MainContent(
-                        systemBarsTheme = applicationTheme?.systemBarsTheme,
-                        colorScheme = colorScheme,
-                        pinItemRequest = pinItemRequest,
-                        homeIntent = homeIntent,
-                    )
-                }
+                MainContent(
+                    systemBarsTheme = applicationTheme?.systemBarsTheme,
+                    colorScheme = colorScheme,
+                    pinItemRequest = pinItemRequest,
+                    homeIntent = homeIntent,
+                    customFontFile = customFontFile,
+                )
             }
         }
     }
@@ -142,12 +139,16 @@ class PinActivity : ComponentActivity() {
         colorScheme: ColorScheme?,
         pinItemRequest: PinItemRequest,
         homeIntent: Intent,
+        customFontFile: File?,
     ) {
         when {
             systemBarsTheme == null || colorScheme == null -> {}
 
             else -> {
                 val colorSchemeResolver = LocalMaterialColorSchemeResolver.current
+                val customTypography =
+                    rememberCustomTypography(customFontFile = customFontFile)
+
                 SideEffect {
                     handleEdgeToEdge(
                         theme = systemBarsTheme,
@@ -157,7 +158,7 @@ class PinActivity : ComponentActivity() {
 
                 MaterialTheme(
                     colorScheme = colorScheme,
-                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                    typography = customTypography,
                 ) {
                     PinScreen(
                         // Data and State

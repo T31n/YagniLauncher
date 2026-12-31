@@ -17,6 +17,7 @@
  */
 package com.eblan.launcher.feature.home.component
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -29,12 +30,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.eblan.launcher.domain.model.grid.GridItemSettings
-import com.eblan.launcher.ui.local.LocalCustomFontFamily
 
-// textLineHeight of 0 means "use the font's default line height".
 @Composable
-fun GridItemSettings.toGridLabelTextStyle(): TextStyle = TextStyle(
-    fontFamily = LocalCustomFontFamily.current,
+internal fun GridItemSettings.toTextStyle(): TextStyle = TextStyle(
+    fontFamily = LocalTextStyle.current.fontFamily,
     fontSize = textSize.sp,
     fontWeight = if (textBold) FontWeight.Bold else null,
     fontStyle = if (textItalic) FontStyle.Italic else null,

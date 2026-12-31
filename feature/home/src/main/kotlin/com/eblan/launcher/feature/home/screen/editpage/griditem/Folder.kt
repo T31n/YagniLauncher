@@ -51,7 +51,7 @@ import com.eblan.launcher.domain.model.userdata.FolderPreviewStyle
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
 import com.eblan.launcher.feature.home.component.PreviewFolderGridLayout
-import com.eblan.launcher.feature.home.component.toGridLabelTextStyle
+import com.eblan.launcher.feature.home.component.toTextStyle
 import com.eblan.launcher.feature.home.util.getBackgroundColor
 import com.eblan.launcher.feature.home.util.getFolderBorderColor
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -179,7 +179,7 @@ internal fun FolderGridItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            style = gridItemSettings.toGridLabelTextStyle(),
+            style = gridItemSettings.toTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -60,8 +60,8 @@ import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
-import com.eblan.launcher.feature.home.component.toGridLabelTextStyle
 import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
+import com.eblan.launcher.feature.home.component.toTextStyle
 import com.eblan.launcher.feature.home.component.whiteBox
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
@@ -280,7 +280,7 @@ internal fun InteractiveShortcutInfoGridItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            style = gridItemSettings.toGridLabelTextStyle(),
+            style = gridItemSettings.toTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -300,7 +300,7 @@ internal fun InteractiveShortcutInfoGridItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            style = gridItemSettings.toGridLabelTextStyle(),
+            style = gridItemSettings.toTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }

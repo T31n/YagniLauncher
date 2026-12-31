@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.ui.local
+package com.eblan.launcher.util
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -25,15 +25,8 @@ import androidx.compose.ui.text.font.FontFamily
 import java.io.File
 
 @Composable
-fun rememberCustomFontFamily(customFontFilePath: String?): FontFamily? = remember(customFontFilePath) {
-    customFontFilePath?.let { currentCustomFontFilePath ->
-        runCatching { FontFamily(Font(File(currentCustomFontFilePath))) }.getOrNull()
-    }
-}
-
-@Composable
-fun rememberCustomTypography(customFontFamily: FontFamily?): Typography = remember(customFontFamily) {
-    Typography().withFontFamily(customFontFamily)
+fun rememberCustomTypography(customFontFile: File?): Typography = remember(customFontFile) {
+    Typography().withFontFamily(customFontFile?.let { FontFamily(Font(it)) })
 }
 
 private fun Typography.withFontFamily(customFontFamily: FontFamily?): Typography {

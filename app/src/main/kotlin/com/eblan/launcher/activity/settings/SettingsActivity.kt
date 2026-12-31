@@ -52,7 +52,6 @@ import com.eblan.launcher.platform.settings.AndroidSettingsWrapper
 import com.eblan.launcher.platform.wallpapermanager.AndroidWallpaperManagerWrapper
 import com.eblan.launcher.ui.local.LocalAccessibilityManager
 import com.eblan.launcher.ui.local.LocalAndroidCustomFontWrapper
-import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalImageSerializer
 import com.eblan.launcher.ui.local.LocalLocaleWrapper
 import com.eblan.launcher.ui.local.LocalMaterialColorSchemeResolver
@@ -60,12 +59,12 @@ import com.eblan.launcher.ui.local.LocalPackageManager
 import com.eblan.launcher.ui.local.LocalRoleManager
 import com.eblan.launcher.ui.local.LocalSettings
 import com.eblan.launcher.ui.local.LocalWallpaperManager
-import com.eblan.launcher.ui.local.rememberCustomFontFamily
-import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
 import com.eblan.launcher.util.produceColorSchemeState
+import com.eblan.launcher.util.rememberCustomTypography
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -114,6 +113,9 @@ class SettingsActivity : AppCompatActivity() {
                 LocalImageSerializer provides imageSerializer,
                 LocalAndroidCustomFontWrapper provides androidCustomFontWrapper,
             ) {
+                val customFontFile by viewModel.customFontFileFlow.collectAsStateWithLifecycle(
+                    initialValue = null,
+                )
                 val generalSettings: GeneralSettings? by viewModel.generalSettingsFlow.collectAsStateWithLifecycle(
                     initialValue = null,
                 )
@@ -130,16 +132,11 @@ class SettingsActivity : AppCompatActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                CompositionLocalProvider(
-                    LocalCustomFontFamily provides rememberCustomFontFamily(
-                        customFontFilePath = generalSettings?.customFontFilePath,
-                    ),
-                ) {
-                    MainContent(
-                        systemBarsTheme = applicationTheme?.systemBarsTheme,
-                        colorScheme = colorScheme,
-                    )
-                }
+                MainContent(
+                    systemBarsTheme = applicationTheme?.systemBarsTheme,
+                    colorScheme = colorScheme,
+                    customFontFile = customFontFile,
+                )
             }
         }
     }
@@ -148,6 +145,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun MainContent(
         systemBarsTheme: Theme?,
         colorScheme: ColorScheme?,
+        customFontFile: File?,
     ) {
         when {
             systemBarsTheme == null || colorScheme == null -> {
@@ -164,8 +162,9 @@ class SettingsActivity : AppCompatActivity() {
 
             else -> {
                 val colorSchemeResolver = LocalMaterialColorSchemeResolver.current
-
                 val navController = rememberNavController()
+                val customTypography =
+                    rememberCustomTypography(customFontFile = customFontFile)
 
                 SideEffect {
                     handleEdgeToEdge(
@@ -176,7 +175,7 @@ class SettingsActivity : AppCompatActivity() {
 
                 MaterialTheme(
                     colorScheme = colorScheme,
-                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                    typography = customTypography,
                 ) {
                     Surface {
                         SettingsNavHost(

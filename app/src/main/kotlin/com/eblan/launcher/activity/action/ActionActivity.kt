@@ -55,19 +55,18 @@ import com.eblan.launcher.platform.accessibilitymanager.AndroidAccessibilityMana
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 import com.eblan.launcher.platform.wallpapermanager.AndroidWallpaperManagerWrapper
 import com.eblan.launcher.ui.local.LocalAccessibilityManager
-import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalMaterialColorSchemeResolver
 import com.eblan.launcher.ui.local.LocalWallpaperManager
-import com.eblan.launcher.ui.local.rememberCustomFontFamily
-import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.ui.settings.getEblanActionTypeSubtitle
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
 import com.eblan.launcher.util.produceColorSchemeState
+import com.eblan.launcher.util.rememberCustomTypography
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.File
 import javax.inject.Inject
 import kotlin.uuid.Uuid
 
@@ -97,6 +96,7 @@ class ActionActivity : ComponentActivity() {
                 LocalMaterialColorSchemeResolver provides materialColorSchemeResolver,
                 LocalWallpaperManager provides androidWallpaperManagerWrapper,
             ) {
+                val customFontFile by viewModel.customFontFileFlow.collectAsStateWithLifecycle(initialValue = null)
                 val generalSettings: GeneralSettings? by viewModel.generalSettingsFlow.collectAsStateWithLifecycle(initialValue = null)
 
                 val applicationTheme by produceApplicationThemeState(
@@ -111,16 +111,11 @@ class ActionActivity : ComponentActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                CompositionLocalProvider(
-                    LocalCustomFontFamily provides rememberCustomFontFamily(
-                        customFontFilePath = generalSettings?.customFontFilePath,
-                    ),
-                ) {
-                    MainContent(
-                        systemBarsTheme = applicationTheme?.systemBarsTheme,
-                        colorScheme = colorScheme,
-                    )
-                }
+                MainContent(
+                    systemBarsTheme = applicationTheme?.systemBarsTheme,
+                    colorScheme = colorScheme,
+                    customFontFile = customFontFile,
+                )
             }
         }
     }
@@ -129,6 +124,7 @@ class ActionActivity : ComponentActivity() {
     private fun MainContent(
         systemBarsTheme: Theme?,
         colorScheme: ColorScheme?,
+        customFontFile: File?,
     ) {
         when {
             systemBarsTheme == null || colorScheme == null -> {
@@ -145,6 +141,8 @@ class ActionActivity : ComponentActivity() {
 
             else -> {
                 val colorSchemeResolver = LocalMaterialColorSchemeResolver.current
+                val customTypography =
+                    rememberCustomTypography(customFontFile = customFontFile)
 
                 SideEffect {
                     handleEdgeToEdge(
@@ -155,7 +153,7 @@ class ActionActivity : ComponentActivity() {
 
                 MaterialTheme(
                     colorScheme = colorScheme,
-                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                    typography = customTypography,
                 ) {
                     Surface {
                         ActionScreen(

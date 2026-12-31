@@ -18,7 +18,6 @@
 package com.eblan.launcher.ui.local
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.font.FontFamily
 import com.eblan.launcher.platform.accessibilitymanager.AndroidAccessibilityManagerWrapper
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 import com.eblan.launcher.platform.customfont.AndroidCustomFontWrapper
@@ -98,8 +97,4 @@ val LocalLocaleWrapper = staticCompositionLocalOf<LocaleWrapper> {
 
 val LocalAndroidCustomFontWrapper = staticCompositionLocalOf<AndroidCustomFontWrapper> {
     error("No AndroidCustomFontWrapper provided")
-}
-
-val LocalCustomFontFamily = staticCompositionLocalOf<FontFamily?> {
-    null
 }

@@ -53,7 +53,6 @@ import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetManagerWrapper
 import com.eblan.launcher.ui.local.LocalAccessibilityManager
 import com.eblan.launcher.ui.local.LocalAppWidgetHost
 import com.eblan.launcher.ui.local.LocalAppWidgetManager
-import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalIconPackManager
 import com.eblan.launcher.ui.local.LocalImageSerializer
 import com.eblan.launcher.ui.local.LocalLauncherApps
@@ -65,12 +64,12 @@ import com.eblan.launcher.ui.local.LocalSettings
 import com.eblan.launcher.ui.local.LocalStatusBarManager
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.local.LocalWallpaperManager
-import com.eblan.launcher.ui.local.rememberCustomFontFamily
-import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
 import com.eblan.launcher.util.produceColorSchemeState
+import com.eblan.launcher.util.rememberCustomTypography
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -141,6 +140,9 @@ class MainActivity : AppCompatActivity() {
                 LocalAccessibilityManager provides androidAccessibilityManagerWrapper,
                 LocalStatusBarManager provides androidStatusBarManagerWrapper,
             ) {
+                val customFontFile by viewModel.customFontFileFlow.collectAsStateWithLifecycle(
+                    initialValue = null,
+                )
                 val generalSettings by viewModel.generalSettingsFlow.collectAsStateWithLifecycle(
                     initialValue = null,
                 )
@@ -157,16 +159,11 @@ class MainActivity : AppCompatActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                CompositionLocalProvider(
-                    LocalCustomFontFamily provides rememberCustomFontFamily(
-                        customFontFilePath = generalSettings?.customFontFilePath,
-                    ),
-                ) {
-                    MainContent(
-                        systemBarsTheme = applicationTheme?.systemBarsTheme,
-                        colorScheme = colorScheme,
-                    )
-                }
+                MainContent(
+                    systemBarsTheme = applicationTheme?.systemBarsTheme,
+                    colorScheme = colorScheme,
+                    customFontFile = customFontFile,
+                )
             }
         }
     }
@@ -184,6 +181,7 @@ class MainActivity : AppCompatActivity() {
     private fun MainContent(
         systemBarsTheme: Theme?,
         colorScheme: ColorScheme?,
+        customFontFile: File?,
     ) {
         when {
             systemBarsTheme == null || colorScheme == null -> {
@@ -195,6 +193,8 @@ class MainActivity : AppCompatActivity() {
             else -> {
                 val colorSchemeResolver = LocalMaterialColorSchemeResolver.current
                 val navController = rememberNavController()
+                val customTypography =
+                    rememberCustomTypography(customFontFile = customFontFile)
 
                 SideEffect {
                     handleEdgeToEdge(
@@ -205,7 +205,7 @@ class MainActivity : AppCompatActivity() {
 
                 MaterialTheme(
                     colorScheme = colorScheme,
-                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                    typography = customTypography,
                 ) {
                     MainNavHost(
                         configureResultCode = configureResultCode,
