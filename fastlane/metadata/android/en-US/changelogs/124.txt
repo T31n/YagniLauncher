@@ -1,0 +1,2 @@
+- Added font customization options to personalize your launcher appearance.
+- Added a setting to show or hide AI features based on your preference.
