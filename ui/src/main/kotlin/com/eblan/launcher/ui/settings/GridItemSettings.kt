@@ -58,6 +58,7 @@ import com.eblan.launcher.domain.model.userdata.BackgroundColor
 import com.eblan.launcher.domain.model.userdata.TextColor
 import com.eblan.launcher.ui.R
 import com.eblan.launcher.ui.dialog.ColorPickerDialog
+import kotlin.math.roundToInt
 import com.eblan.launcher.common.R as commonR
 
 @Composable
@@ -74,6 +75,7 @@ fun GridItemSettings(
     var showLayoutTypeDialog by remember { mutableStateOf(false) }
     var showTextColorPickerDialog by remember { mutableStateOf(false) }
     var showBackgroundColorDialog by remember { mutableStateOf(false) }
+    val autoLineHeightLabel = stringResource(R.string.auto)
 
     Column(
         modifier = modifier,
@@ -139,6 +141,108 @@ fun GridItemSettings(
                 onUpdateGridItemSettings(
                     gridItemSettings.copy(textSize = currentTextSize),
                 )
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
+            title = stringResource(R.string.text_bold),
+            subtitle = "",
+            // State
+            checked = gridItemSettings.textBold,
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onClick = {
+                onUpdateGridItemSettings(gridItemSettings.copy(textBold = !gridItemSettings.textBold))
+            },
+            onCheckedChange = { currentTextBold ->
+                onUpdateGridItemSettings(gridItemSettings.copy(textBold = currentTextBold))
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
+            title = stringResource(R.string.text_italic),
+            subtitle = "",
+            // State
+            checked = gridItemSettings.textItalic,
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onClick = {
+                onUpdateGridItemSettings(gridItemSettings.copy(textItalic = !gridItemSettings.textItalic))
+            },
+            onCheckedChange = { currentTextItalic ->
+                onUpdateGridItemSettings(gridItemSettings.copy(textItalic = currentTextItalic))
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
+            title = stringResource(R.string.text_underline),
+            subtitle = "",
+            // State
+            checked = gridItemSettings.textUnderline,
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onClick = {
+                onUpdateGridItemSettings(gridItemSettings.copy(textUnderline = !gridItemSettings.textUnderline))
+            },
+            onCheckedChange = { currentTextUnderline ->
+                onUpdateGridItemSettings(gridItemSettings.copy(textUnderline = currentTextUnderline))
+            },
+        )
+
+        SettingsSwitchItem(
+            // Content
+            title = stringResource(R.string.text_shadow),
+            subtitle = "",
+            // State
+            checked = gridItemSettings.textShadow,
+            // Layout
+            shape = EblanShapes.middle,
+            // Actions
+            onClick = {
+                onUpdateGridItemSettings(gridItemSettings.copy(textShadow = !gridItemSettings.textShadow))
+            },
+            onCheckedChange = { currentTextShadow ->
+                onUpdateGridItemSettings(gridItemSettings.copy(textShadow = currentTextShadow))
+            },
+        )
+
+        SettingsSliderItem(
+            // Content
+            title = stringResource(R.string.letter_spacing),
+            value = (gridItemSettings.textLetterSpacing * 100f).roundToInt(),
+            valueRange = -10..30,
+            // Layout
+            shape = EblanShapes.middle,
+            valueLabel = { currentLetterSpacingHundredths ->
+                (currentLetterSpacingHundredths / 100f).toString()
+            },
+            // Actions
+            onValueChange = { currentLetterSpacingHundredths ->
+                onUpdateGridItemSettings(
+                    gridItemSettings.copy(textLetterSpacing = currentLetterSpacingHundredths / 100f),
+                )
+            },
+        )
+
+        SettingsSliderItem(
+            // Content
+            title = stringResource(R.string.line_height),
+            value = gridItemSettings.textLineHeight,
+            valueRange = 0..64,
+            // Layout
+            shape = EblanShapes.middle,
+            valueLabel = { currentLineHeight ->
+                if (currentLineHeight == 0) autoLineHeightLabel else currentLineHeight.toString()
+            },
+            // Actions
+            onValueChange = { currentLineHeight ->
+                onUpdateGridItemSettings(gridItemSettings.copy(textLineHeight = currentLineHeight))
             },
         )
 

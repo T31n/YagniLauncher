@@ -65,6 +65,13 @@
     <string name="icon_only">Icon Only</string>
     <string name="label_only">Label Only</string>
     <string name="text_padding">Text Padding</string>
+    <string name="text_bold">Bold Text</string>
+    <string name="text_italic">Italic Text</string>
+    <string name="text_underline">Underline Text</string>
+    <string name="text_shadow">Text Shadow</string>
+    <string name="letter_spacing">Letter Spacing</string>
+    <string name="line_height">Line Height</string>
+    <string name="auto">Auto</string>
     <string name="icon_padding">Icon Padding</string>
     <string name="layout_type">Layout Type</string>
     <string name="vertical_alignment">Vertical Alignment</string>

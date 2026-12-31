@@ -86,6 +86,12 @@ internal class UserDataSerializer @Inject constructor() : Serializer<UserDataPro
         layoutTypeProto = LayoutTypeProto.LayoutTypeTopIconBottomLabel
         iconPadding = 0
         textPadding = 0
+        textBold = false
+        textItalic = false
+        textUnderline = false
+        textLetterSpacing = 0f
+        textLineHeight = 0
+        textShadow = false
     }.build()
 
     private val defaultHomeSettingsProto = HomeSettingsProto.newBuilder().apply {

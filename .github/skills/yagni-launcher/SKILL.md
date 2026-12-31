@@ -42,8 +42,8 @@ Keep Domain independent of Android SDK imports, Data, Platform, Presentation, an
 
 ## Module and Dependency Rules
 
-- Put cross-feature UI in `ui`; put model-free visual primitives in `design-system`.
-- Put feature-specific UI and state in `feature:*`.
+- Put UI used by multiple modules in `ui`; put model-free visual primitives in `design-system`.
+- Put feature-specific UI and state, including helpers used only by that feature, in `feature:*`.
 - Put Android system integrations behind domain contracts or platform wrappers.
 - Put persistence operations behind domain repository interfaces.
 - Implement repositories in `data:repository` and bind them through Hilt.

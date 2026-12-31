@@ -62,6 +62,7 @@ import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.swipeGestures
 import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
 import com.eblan.launcher.feature.home.component.whiteBox
+import com.eblan.launcher.feature.home.gridlabel.toGridLabelTextStyle
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.LocalRecordAppLaunch
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
@@ -244,7 +245,7 @@ internal fun InteractiveShortcutConfigGridItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            fontSize = gridItemSettings.textSize.sp,
+            style = gridItemSettings.toGridLabelTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -261,7 +262,7 @@ internal fun InteractiveShortcutConfigGridItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            fontSize = gridItemSettings.textSize.sp,
+            style = gridItemSettings.toGridLabelTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }
