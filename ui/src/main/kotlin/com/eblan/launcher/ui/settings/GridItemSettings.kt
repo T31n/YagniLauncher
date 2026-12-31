@@ -147,7 +147,6 @@ fun GridItemSettings(
         SettingsSwitchItem(
             // Content
             title = stringResource(R.string.text_bold),
-            subtitle = "",
             // State
             checked = gridItemSettings.textBold,
             // Layout
@@ -164,7 +163,6 @@ fun GridItemSettings(
         SettingsSwitchItem(
             // Content
             title = stringResource(R.string.text_italic),
-            subtitle = "",
             // State
             checked = gridItemSettings.textItalic,
             // Layout
@@ -181,7 +179,6 @@ fun GridItemSettings(
         SettingsSwitchItem(
             // Content
             title = stringResource(R.string.text_underline),
-            subtitle = "",
             // State
             checked = gridItemSettings.textUnderline,
             // Layout
@@ -198,7 +195,6 @@ fun GridItemSettings(
         SettingsSwitchItem(
             // Content
             title = stringResource(R.string.text_shadow),
-            subtitle = "",
             // State
             checked = gridItemSettings.textShadow,
             // Layout
