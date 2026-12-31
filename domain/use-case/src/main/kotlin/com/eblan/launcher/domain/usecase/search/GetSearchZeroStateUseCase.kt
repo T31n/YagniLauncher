@@ -124,6 +124,7 @@ class GetSearchZeroStateUseCase @Inject constructor(
             recentEblanApplicationItems = recentEblanApplicationItems,
             iconPackFilePaths = iconPackFilePaths,
             searchHistoryItems = visibleSearchHistoryItems,
+            isLoaded = true,
         )
     }.flowOn(defaultDispatcher)
 

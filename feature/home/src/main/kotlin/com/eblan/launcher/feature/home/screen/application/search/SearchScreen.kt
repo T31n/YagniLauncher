@@ -91,7 +91,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -404,6 +406,15 @@ internal fun SearchScreen(
 
             val isQueryBlank = textFieldState.text.isBlank()
 
+            val isSearchEmptyStateVisible = if (isQueryBlank) {
+                searchZeroState.isLoaded &&
+                    searchZeroState.recentEblanApplicationItems.isEmpty() &&
+                    searchZeroState.searchHistoryItems.isEmpty()
+            } else {
+                universalSearchResult.query == textFieldState.text.toString().trim() &&
+                    isUniversalSearchResultEmpty(universalSearchResult = universalSearchResult)
+            }
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(appDrawerSettings.appDrawerColumns),
                 state = lazyGridState,
@@ -620,9 +631,40 @@ internal fun SearchScreen(
                         },
                     )
                 }
+
+                if (isSearchEmptyStateVisible) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SearchEmptyState(modifier = Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
     }
+}
+
+private fun isUniversalSearchResultEmpty(universalSearchResult: UniversalSearchResult): Boolean = universalSearchResult.getEblanApplicationInfosByLabel.eblanApplicationInfos.isEmpty() &&
+    universalSearchResult.folderEblanApplicationInfos.isEmpty() &&
+    universalSearchResult.searchShortcutItems.isEmpty() &&
+    universalSearchResult.searchContactItems.isEmpty() &&
+    universalSearchResult.searchFileItems.isEmpty() &&
+    universalSearchResult.searchAndroidSettingItems.isEmpty() &&
+    universalSearchResult.searchWebSuggestionItems.isEmpty()
+
+@Composable
+private fun SearchEmptyState(modifier: Modifier = Modifier) {
+    val searchEmptyStateMessages = stringArrayResource(R.array.search_empty_state_messages)
+    val randomSearchEmptyStateMessage = remember { searchEmptyStateMessages.random() }
+
+    Text(
+        text = randomSearchEmptyStateMessage,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.padding(
+            horizontal = EblanSpacing.extraLarge,
+            vertical = EblanSpacing.extraLarge,
+        ),
+    )
 }
 
 @Composable

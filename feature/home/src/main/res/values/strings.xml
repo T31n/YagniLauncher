@@ -41,4 +41,10 @@
     <string name="request_permissions">Request Permissions</string>
     <string name="allow_permissions_so_we_can_inform_you_about_important_crash_reports_and_make_phone_shortcuts">Allow permissions so we can inform you about important crash reports and make phone shortcuts</string>
     <string name="later">Later</string>
+    <string-array name="search_empty_state_messages">
+        <item>I am the eye in the sky. Looking at you 👁️</item>
+        <item>The code is a mess 🍝</item>
+        <item>You\'ll own nothing and be happy 🏠</item>
+        <item>Beethoven\'s Piano Sonata No. 8 in C Major, Op. 13 🎹</item>
+    </string-array>
 </resources>

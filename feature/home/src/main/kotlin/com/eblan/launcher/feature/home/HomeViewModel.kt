@@ -239,6 +239,7 @@ internal class HomeViewModel @Inject constructor(
             recentEblanApplicationItems = emptyList(),
             iconPackFilePaths = emptyMap(),
             searchHistoryItems = emptyList(),
+            isLoaded = false,
         ),
     )
 

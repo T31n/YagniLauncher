@@ -24,6 +24,7 @@ data class SearchZeroState(
     val recentEblanApplicationItems: List<RecentSearchApplicationItem>,
     val iconPackFilePaths: Map<String, String?>,
     val searchHistoryItems: List<SearchHistoryItem>,
+    val isLoaded: Boolean,
 )
 
 data class RecentSearchApplicationItem(
