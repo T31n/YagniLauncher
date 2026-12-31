@@ -57,7 +57,7 @@ internal class DefaultContentResolverWrapper @Inject constructor(
                 totalReadByteCount += currentReadByteCount
             }
 
-            if (totalReadByteCount > maximumByteCount) {
+            if (totalReadByteCount == 0 || totalReadByteCount > maximumByteCount) {
                 null
             } else {
                 readBuffer.copyOf(totalReadByteCount)
