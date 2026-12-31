@@ -23,6 +23,12 @@ message GridItemSettingsProto {
   optional int32 iconPadding = 15;
   optional int32 textPadding = 16;
   optional BackgroundColorProto backgroundColorProto = 17;
+  optional bool textBold = 18;
+  optional bool textItalic = 19;
+  optional bool textUnderline = 20;
+  optional float textLetterSpacing = 21;
+  optional int32 textLineHeight = 22;
+  optional bool textShadow = 23;
 }
 
 enum HorizontalAlignmentProto {

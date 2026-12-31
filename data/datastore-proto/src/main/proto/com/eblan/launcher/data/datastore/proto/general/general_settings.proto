@@ -16,4 +16,5 @@ message GeneralSettingsProto {
   optional ColorSchemePaletteStyleProto colorSchemePaletteStyleProto = 11;
   optional ColorSchemeContrastPresetProto colorSchemeContrastPresetProto = 12;
   optional bool amoledBlack = 13;
+  optional string customFontFilePath = 14;
 }

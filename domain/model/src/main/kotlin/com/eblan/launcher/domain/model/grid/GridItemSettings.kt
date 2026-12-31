@@ -37,6 +37,12 @@ data class GridItemSettings(
     val verticalAlignment: VerticalAlignment,
     val iconPadding: Int,
     val textPadding: Int,
+    val textBold: Boolean = false,
+    val textItalic: Boolean = false,
+    val textUnderline: Boolean = false,
+    val textLetterSpacing: Float = 0f,
+    val textLineHeight: Int = 0,
+    val textShadow: Boolean = false,
 )
 
 enum class HorizontalAlignment {

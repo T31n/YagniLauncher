@@ -66,6 +66,7 @@ import com.eblan.launcher.data.room.migration.Migration21To22
 import com.eblan.launcher.data.room.migration.Migration22To23
 import com.eblan.launcher.data.room.migration.Migration23To24
 import com.eblan.launcher.data.room.migration.Migration24To25
+import com.eblan.launcher.data.room.migration.Migration27To28
 
 @Database(
     entities = [
@@ -162,7 +163,7 @@ internal abstract class EblanDatabase : RoomDatabase() {
     abstract fun aiIconsDao(): AiIconsDao
 
     companion object {
-        const val DATABASE_VERSION = 27
+        const val DATABASE_VERSION = 28
 
         const val DATABASE_NAME = "Eblan.db"
 
@@ -174,6 +175,7 @@ internal abstract class EblanDatabase : RoomDatabase() {
             Migration22To23(),
             Migration23To24(),
             Migration24To25(),
+            Migration27To28(),
         )
 
         private val DESTRUCTIVE_MIGRATION_START_VERSIONS: IntArray = (1..17).toList().toIntArray()

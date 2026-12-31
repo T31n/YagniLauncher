@@ -19,4 +19,11 @@ package com.eblan.launcher.domain.platform
 
 interface ContentResolverWrapper {
     suspend fun openInputStream(uri: String): ByteArray?
+
+    /**
+     * Returns null when the stream is empty or exceeds [maximumByteCount]. Reads at most [maximumByteCount] + 1 bytes.
+     */
+    suspend fun openBoundedInputStream(uri: String, maximumByteCount: Int): ByteArray?
+
+    suspend fun getDisplayName(uri: String): String?
 }

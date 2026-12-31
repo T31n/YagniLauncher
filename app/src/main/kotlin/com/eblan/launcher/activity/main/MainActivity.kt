@@ -53,6 +53,7 @@ import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetManagerWrapper
 import com.eblan.launcher.ui.local.LocalAccessibilityManager
 import com.eblan.launcher.ui.local.LocalAppWidgetHost
 import com.eblan.launcher.ui.local.LocalAppWidgetManager
+import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalIconPackManager
 import com.eblan.launcher.ui.local.LocalImageSerializer
 import com.eblan.launcher.ui.local.LocalLauncherApps
@@ -64,6 +65,8 @@ import com.eblan.launcher.ui.local.LocalSettings
 import com.eblan.launcher.ui.local.LocalStatusBarManager
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.local.LocalWallpaperManager
+import com.eblan.launcher.ui.local.rememberCustomFontFamily
+import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
 import com.eblan.launcher.util.produceColorSchemeState
@@ -154,10 +157,16 @@ class MainActivity : AppCompatActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                MainContent(
-                    systemBarsTheme = applicationTheme?.systemBarsTheme,
-                    colorScheme = colorScheme,
-                )
+                CompositionLocalProvider(
+                    LocalCustomFontFamily provides rememberCustomFontFamily(
+                        customFontFilePath = generalSettings?.customFontFilePath,
+                    ),
+                ) {
+                    MainContent(
+                        systemBarsTheme = applicationTheme?.systemBarsTheme,
+                        colorScheme = colorScheme,
+                    )
+                }
             }
         }
     }
@@ -194,7 +203,10 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-                MaterialTheme(colorScheme = colorScheme) {
+                MaterialTheme(
+                    colorScheme = colorScheme,
+                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                ) {
                     MainNavHost(
                         configureResultCode = configureResultCode,
                         navController = navController,

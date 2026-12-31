@@ -18,8 +18,10 @@
 package com.eblan.launcher.ui.local
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.font.FontFamily
 import com.eblan.launcher.platform.accessibilitymanager.AndroidAccessibilityManagerWrapper
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
+import com.eblan.launcher.platform.customfont.AndroidCustomFontWrapper
 import com.eblan.launcher.platform.iconpackmanager.AndroidIconPackManager
 import com.eblan.launcher.platform.imageserializer.AndroidImageSerializer
 import com.eblan.launcher.platform.launcherapps.AndroidLauncherAppsWrapper
@@ -92,4 +94,12 @@ val LocalStatusBarManager = staticCompositionLocalOf<AndroidStatusBarManagerWrap
 
 val LocalLocaleWrapper = staticCompositionLocalOf<LocaleWrapper> {
     error("No LocaleWrapper provided")
+}
+
+val LocalAndroidCustomFontWrapper = staticCompositionLocalOf<AndroidCustomFontWrapper> {
+    error("No AndroidCustomFontWrapper provided")
+}
+
+val LocalCustomFontFamily = staticCompositionLocalOf<FontFamily?> {
+    null
 }

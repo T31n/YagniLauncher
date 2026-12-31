@@ -87,9 +87,9 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
 
             val stagedEntries = mutableListOf<Pair<String, ByteArray>>()
             val targetHashedNames = LinkedHashSet<String>()
-            for (currentPreviewItem in previewItems) {
+            for ((aiIconsGeneratedItem, _) in previewItems) {
                 val hashedName = iconKeyGenerator.getHashedName(
-                    currentPreviewItem.aiIconsGeneratedItem.componentName,
+                    aiIconsGeneratedItem.componentName,
                 )
                 val stagedFile = File(previewDirectory, hashedName)
                 val stagedByteArray = readFileBytesSafely(stagedFile)?.takeIf(ByteArray::isNotEmpty)
@@ -133,16 +133,13 @@ class PublishAiIconsPreviewUseCase @Inject constructor(
             true
         }
     }
-}
 
-/** Copies the existing published icons and the staged icons into [stagingDirectory], without touching [publishedDirectory]. */
-private fun writeStagingDirectory(
-    publishedDirectory: File,
-    stagingDirectory: File,
-    stagedEntries: List<Pair<String, ByteArray>>,
-): Boolean {
-    if (!stagingDirectory.mkdirs()) return false
-    return try {
+    /** Copies the existing published icons and the staged icons into [stagingDirectory], without touching [publishedDirectory]. */
+    private fun writeStagingDirectory(
+        publishedDirectory: File,
+        stagingDirectory: File,
+        stagedEntries: List<Pair<String, ByteArray>>,
+    ): Boolean = stagingDirectory.mkdirs() && try {
         if (publishedDirectory.isDirectory) {
             publishedDirectory.listFiles()
                 ?.filter(File::isFile)
@@ -158,22 +155,22 @@ private fun writeStagingDirectory(
         stagingDirectory.deleteRecursively()
         false
     }
-}
 
-/** Swaps [stagingDirectory] into place as [targetDirectory], restoring the previous directory if the swap fails. */
-private fun replaceDirectoryWithStaging(targetDirectory: File, stagingDirectory: File): Boolean {
-    val hadExistingTarget = targetDirectory.exists()
-    val backupDirectory = File(
-        targetDirectory.parentFile,
-        "${targetDirectory.name}.backup-${UUID.randomUUID()}",
-    )
-    if (hadExistingTarget && !targetDirectory.renameTo(backupDirectory)) return false
+    /** Swaps [stagingDirectory] into place as [targetDirectory], restoring the previous directory if the swap fails. */
+    private fun replaceDirectoryWithStaging(targetDirectory: File, stagingDirectory: File): Boolean {
+        val hadExistingTarget = targetDirectory.exists()
+        val backupDirectory = File(
+            targetDirectory.parentFile,
+            "${targetDirectory.name}.backup-${UUID.randomUUID()}",
+        )
+        if (hadExistingTarget && !targetDirectory.renameTo(backupDirectory)) return false
 
-    if (stagingDirectory.renameTo(targetDirectory)) {
-        if (hadExistingTarget) backupDirectory.deleteRecursively()
-        return true
+        if (stagingDirectory.renameTo(targetDirectory)) {
+            if (hadExistingTarget) backupDirectory.deleteRecursively()
+            return true
+        }
+
+        if (hadExistingTarget) backupDirectory.renameTo(targetDirectory)
+        return false
     }
-
-    if (hadExistingTarget) backupDirectory.renameTo(targetDirectory)
-    return false
 }

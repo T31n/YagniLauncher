@@ -43,11 +43,14 @@ import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetHostWrapper
 import com.eblan.launcher.platform.widgetmanager.AndroidAppWidgetManagerWrapper
 import com.eblan.launcher.ui.local.LocalAppWidgetHost
 import com.eblan.launcher.ui.local.LocalAppWidgetManager
+import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalLauncherApps
 import com.eblan.launcher.ui.local.LocalMaterialColorSchemeResolver
 import com.eblan.launcher.ui.local.LocalPinItemRequest
 import com.eblan.launcher.ui.local.LocalUserManager
 import com.eblan.launcher.ui.local.LocalWallpaperManager
+import com.eblan.launcher.ui.local.rememberCustomFontFamily
+import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
 import com.eblan.launcher.util.produceColorSchemeState
@@ -117,12 +120,18 @@ class PinActivity : ComponentActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                MainContent(
-                    systemBarsTheme = applicationTheme?.systemBarsTheme,
-                    colorScheme = colorScheme,
-                    pinItemRequest = pinItemRequest,
-                    homeIntent = homeIntent,
-                )
+                CompositionLocalProvider(
+                    LocalCustomFontFamily provides rememberCustomFontFamily(
+                        customFontFilePath = generalSettings?.customFontFilePath,
+                    ),
+                ) {
+                    MainContent(
+                        systemBarsTheme = applicationTheme?.systemBarsTheme,
+                        colorScheme = colorScheme,
+                        pinItemRequest = pinItemRequest,
+                        homeIntent = homeIntent,
+                    )
+                }
             }
         }
     }
@@ -146,7 +155,10 @@ class PinActivity : ComponentActivity() {
                     )
                 }
 
-                MaterialTheme(colorScheme = colorScheme) {
+                MaterialTheme(
+                    colorScheme = colorScheme,
+                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                ) {
                     PinScreen(
                         // Data and State
                         pinItemRequest = pinItemRequest,

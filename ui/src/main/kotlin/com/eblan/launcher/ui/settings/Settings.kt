@@ -100,13 +100,12 @@ fun SettingsSwitch(
             .padding(EblanSpacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            SettingsItemText(
-                title = title,
-                subtitle = subtitle,
-                spacing = 4.dp,
-            )
-        }
+        SettingsItemText(
+            modifier = Modifier.weight(1f),
+            title = title,
+            subtitle = subtitle,
+            spacing = 4.dp,
+        )
 
         Switch(
             checked = checked,
@@ -160,12 +159,11 @@ fun SettingsColumnItem(
         // Actions and Content
         onClick = onClick,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            SettingsItemText(
-                title = title,
-                subtitle = subtitle,
-            )
-        }
+        SettingsItemText(
+            modifier = Modifier.weight(1f),
+            title = title,
+            subtitle = subtitle,
+        )
     }
 }
 
@@ -195,12 +193,10 @@ fun SettingsRowItem(
 
         Spacer(modifier = Modifier.width(20.dp))
 
-        Column {
-            SettingsItemText(
-                title = title,
-                subtitle = subtitle,
-            )
-        }
+        SettingsItemText(
+            title = title,
+            subtitle = subtitle,
+        )
     }
 }
 
@@ -284,14 +280,14 @@ fun <T> SettingsDropdownItem(
 
 @Composable
 fun SettingsSwitchItem(
+    modifier: Modifier = Modifier,
     // Content
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     // State
     checked: Boolean,
     // Appearance
     shape: Shape,
-    modifier: Modifier = Modifier,
     imageVector: ImageVector? = null,
     // Callbacks
     onClick: () -> Unit,
@@ -328,13 +324,11 @@ fun SettingsSwitchItem(
                     Spacer(modifier = Modifier.width(20.dp))
                 }
 
-                Column {
-                    SettingsItemText(
-                        title = title,
-                        subtitle = subtitle,
-                        spacing = 4.dp,
-                    )
-                }
+                SettingsItemText(
+                    title = title,
+                    subtitle = subtitle,
+                    spacing = 4.dp,
+                )
             }
 
             VerticalDivider(
@@ -635,21 +629,26 @@ private fun SettingsSwitchThumbIcon(checked: Boolean) {
 @Composable
 private fun SettingsItemText(
     title: String,
-    subtitle: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
     spacing: Dp = 5.dp,
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-    )
+    Column(modifier = modifier) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+        )
 
-    Spacer(modifier = Modifier.height(spacing))
+        if (subtitle != null) {
+            Spacer(modifier = Modifier.height(spacing))
 
-    Text(
-        text = subtitle,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
 }
 
 @Composable
@@ -662,17 +661,14 @@ private fun SettingsColumn(
     // Actions
     onClick: () -> Unit,
 ) {
-    Column(
+    SettingsItemText(
         modifier = modifier
             .clickable(onClick = onClick)
             .fillMaxWidth()
             .padding(EblanSpacing.large),
-    ) {
-        SettingsItemText(
-            title = title,
-            subtitle = subtitle,
-        )
-    }
+        title = title,
+        subtitle = subtitle,
+    )
 }
 
 @Composable
@@ -701,11 +697,9 @@ private fun IconPackItem(
 
         Spacer(modifier = Modifier.width(20.dp))
 
-        Column {
-            SettingsItemText(
-                title = label.toString(),
-                subtitle = packageName,
-            )
-        }
+        SettingsItemText(
+            title = label.toString(),
+            subtitle = packageName,
+        )
     }
 }

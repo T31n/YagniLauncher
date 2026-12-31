@@ -44,6 +44,7 @@ import com.eblan.launcher.designsystem.icon.EblanLauncherIcons
 import com.eblan.launcher.domain.model.grid.GridItemData
 import com.eblan.launcher.domain.model.grid.GridItemSettings
 import com.eblan.launcher.feature.home.component.GridItemLayoutType
+import com.eblan.launcher.feature.home.gridlabel.toGridLabelTextStyle
 import com.eblan.launcher.feature.home.util.getGridItemBackgroundColor
 import com.eblan.launcher.feature.home.util.getGridItemIconPath
 import com.eblan.launcher.feature.home.util.getGridItemLabel
@@ -118,7 +119,7 @@ internal fun ShortcutConfigGridItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            fontSize = gridItemSettings.textSize.sp,
+            style = gridItemSettings.toGridLabelTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }

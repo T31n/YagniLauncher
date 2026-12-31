@@ -55,8 +55,11 @@ import com.eblan.launcher.platform.accessibilitymanager.AndroidAccessibilityMana
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 import com.eblan.launcher.platform.wallpapermanager.AndroidWallpaperManagerWrapper
 import com.eblan.launcher.ui.local.LocalAccessibilityManager
+import com.eblan.launcher.ui.local.LocalCustomFontFamily
 import com.eblan.launcher.ui.local.LocalMaterialColorSchemeResolver
 import com.eblan.launcher.ui.local.LocalWallpaperManager
+import com.eblan.launcher.ui.local.rememberCustomFontFamily
+import com.eblan.launcher.ui.local.rememberCustomTypography
 import com.eblan.launcher.ui.settings.getEblanActionTypeSubtitle
 import com.eblan.launcher.util.handleEdgeToEdge
 import com.eblan.launcher.util.produceApplicationThemeState
@@ -108,10 +111,16 @@ class ActionActivity : ComponentActivity() {
                     colorSchemeSettings = generalSettings?.colorSchemeSettings,
                 )
 
-                MainContent(
-                    systemBarsTheme = applicationTheme?.systemBarsTheme,
-                    colorScheme = colorScheme,
-                )
+                CompositionLocalProvider(
+                    LocalCustomFontFamily provides rememberCustomFontFamily(
+                        customFontFilePath = generalSettings?.customFontFilePath,
+                    ),
+                ) {
+                    MainContent(
+                        systemBarsTheme = applicationTheme?.systemBarsTheme,
+                        colorScheme = colorScheme,
+                    )
+                }
             }
         }
     }
@@ -144,7 +153,10 @@ class ActionActivity : ComponentActivity() {
                     )
                 }
 
-                MaterialTheme(colorScheme = colorScheme) {
+                MaterialTheme(
+                    colorScheme = colorScheme,
+                    typography = rememberCustomTypography(customFontFamily = LocalCustomFontFamily.current),
+                ) {
                     Surface {
                         ActionScreen(
                             onFinish = ::finish,

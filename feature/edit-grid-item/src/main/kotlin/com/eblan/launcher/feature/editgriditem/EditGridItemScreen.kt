@@ -757,6 +757,7 @@ private fun EditOverrideSwitch(
     onUpdateGridItem: (GridItem) -> Unit,
 ) {
     SettingsSwitchItem(
+        modifier = modifier,
         // Content
         title = stringResource(R.string.override),
         subtitle = stringResource(R.string.override_the_grid_item_settings),
@@ -764,7 +765,6 @@ private fun EditOverrideSwitch(
         checked = gridItem.override,
         // Appearance
         shape = EblanShapes.last,
-        modifier = modifier,
         // Callbacks
         onClick = {
             onUpdateGridItem(

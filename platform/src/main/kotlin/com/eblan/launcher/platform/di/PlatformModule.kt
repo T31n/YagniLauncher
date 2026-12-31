@@ -37,6 +37,8 @@ import com.eblan.launcher.platform.colorscheme.DefaultMaterialColorSchemeResolve
 import com.eblan.launcher.platform.colorscheme.MaterialColorSchemeResolver
 import com.eblan.launcher.platform.contacts.DefaultContactSearchWrapper
 import com.eblan.launcher.platform.contentresolver.DefaultContentResolverWrapper
+import com.eblan.launcher.platform.customfont.AndroidCustomFontWrapper
+import com.eblan.launcher.platform.customfont.DefaultAndroidCustomFontWrapper
 import com.eblan.launcher.platform.filemanager.DefaultFileManager
 import com.eblan.launcher.platform.files.DefaultFileSearchWrapper
 import com.eblan.launcher.platform.iconkeygenerator.DefaultIconKeyGenerator
@@ -93,6 +95,10 @@ internal interface PlatformModule {
     @Binds
     @Singleton
     fun contentResolverWrapper(impl: DefaultContentResolverWrapper): ContentResolverWrapper
+
+    @Binds
+    @Singleton
+    fun androidCustomFontWrapper(impl: DefaultAndroidCustomFontWrapper): AndroidCustomFontWrapper
 
     @Binds
     @Singleton

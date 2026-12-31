@@ -158,6 +158,12 @@ internal fun GridItemSettingsProto.toGridItemSettings(): GridItemSettings = Grid
     verticalAlignment = verticalAlignmentProto.toVerticalAlignment(),
     iconPadding = iconPadding,
     textPadding = textPadding,
+    textBold = textBold,
+    textItalic = textItalic,
+    textUnderline = textUnderline,
+    textLetterSpacing = textLetterSpacing,
+    textLineHeight = textLineHeight,
+    textShadow = textShadow,
 )
 
 internal fun GeneralSettingsProto.toGeneralSettings(): GeneralSettings = GeneralSettings(
@@ -170,6 +176,7 @@ internal fun GeneralSettingsProto.toGeneralSettings(): GeneralSettings = General
         contrastPreset = colorSchemeContrastPresetProto.toColorSchemeContrastPreset(),
         amoledBlack = amoledBlack,
     ),
+    customFontFilePath = if (hasCustomFontFilePath()) customFontFilePath else null,
 )
 
 internal fun GridItemSettings.toGridItemSettingsProto(): GridItemSettingsProto = GridItemSettingsProto.newBuilder().also { builder ->
@@ -189,6 +196,12 @@ internal fun GridItemSettings.toGridItemSettingsProto(): GridItemSettingsProto =
     builder.verticalAlignmentProto = verticalAlignment.toVerticalArrangementProto()
     builder.iconPadding = iconPadding
     builder.textPadding = textPadding
+    builder.textBold = textBold
+    builder.textItalic = textItalic
+    builder.textUnderline = textUnderline
+    builder.textLetterSpacing = textLetterSpacing
+    builder.textLineHeight = textLineHeight
+    builder.textShadow = textShadow
 }.build()
 
 internal fun HomeSettings.toHomeSettingsProto(): HomeSettingsProto = HomeSettingsProto.newBuilder().also { builder ->
@@ -251,6 +264,11 @@ internal fun GeneralSettings.toGeneralSettingsProto(): GeneralSettingsProto = Ge
     builder.colorSchemeContrastPresetProto =
         colorSchemeSettings.contrastPreset.toColorSchemeContrastPresetProto()
     builder.amoledBlack = colorSchemeSettings.amoledBlack
+    if (customFontFilePath != null) {
+        builder.customFontFilePath = customFontFilePath
+    } else {
+        builder.clearCustomFontFilePath()
+    }
 }.build()
 
 internal fun GestureSettings.toGestureSettingsProto(): GestureSettingsProto = GestureSettingsProto.newBuilder().also { builder ->

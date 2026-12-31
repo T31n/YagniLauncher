@@ -77,6 +77,7 @@ import com.eblan.launcher.feature.home.component.captureGraphicsLayer
 import com.eblan.launcher.feature.home.component.captureLayoutCoordinates
 import com.eblan.launcher.feature.home.component.gridItemSharedElement
 import com.eblan.launcher.feature.home.component.toImageBitmapOrNull
+import com.eblan.launcher.feature.home.gridlabel.toGridLabelTextStyle
 import com.eblan.launcher.feature.home.model.Drag
 import com.eblan.launcher.feature.home.model.SharedElementKey
 import com.eblan.launcher.feature.home.util.getBackgroundColor
@@ -380,7 +381,7 @@ internal fun FolderEblanApplicationInfoItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            fontSize = gridItemSettings.textSize.sp,
+            style = gridItemSettings.toGridLabelTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -395,7 +396,7 @@ internal fun FolderEblanApplicationInfoItem(
             color = textColor,
             textAlign = TextAlign.Center,
             maxLines = maxLines,
-            fontSize = gridItemSettings.textSize.sp,
+            style = gridItemSettings.toGridLabelTextStyle(),
             overflow = TextOverflow.Ellipsis,
         )
     }
