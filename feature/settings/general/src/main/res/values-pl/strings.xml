@@ -77,4 +77,8 @@
     <string name="ghost">Duch</string>
     <string name="pac_man">Pac-Man</string>
     <string name="icon_shape">Kształt ikony</string>
+    <string name="custom_font">Własna czcionka</string>
+    <string name="custom_font_default">Domyślna czcionka systemowa</string>
+    <string name="custom_font_choose_file">Wybierz plik .ttf lub .otf</string>
+    <string name="reset_font">Przywróć czcionkę</string>
 </resources>

@@ -32,6 +32,7 @@
     <string name="amoled_black">AMOLED Black</string>
     <string name="custom_font">Custom font</string>
     <string name="custom_font_default">Default system font</string>
+    <string name="custom_font_choose_file">Choose .ttf or .otf file</string>
     <string name="reset_font">Reset font</string>
     <string name="use_pure_black_surfaces_in_dark_mode">Use pure black surfaces in dark mode</string>
     <string name="tonal_spot">Tonal Spot</string>

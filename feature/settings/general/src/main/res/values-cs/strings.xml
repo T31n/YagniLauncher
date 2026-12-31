@@ -77,4 +77,8 @@
     <string name="ghost">Duch</string>
     <string name="pac_man">Pac-Man</string>
     <string name="icon_shape">Tvar ikony</string>
+    <string name="custom_font">Vlastní písmo</string>
+    <string name="custom_font_default">Výchozí systémové písmo</string>
+    <string name="custom_font_choose_file">Vyberte soubor .ttf nebo .otf</string>
+    <string name="reset_font">Obnovit písmo</string>
 </resources>

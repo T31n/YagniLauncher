@@ -77,4 +77,8 @@
     <string name="ghost">Призрак</string>
     <string name="pac_man">Пакман</string>
     <string name="icon_shape">Форма иконки</string>
+    <string name="custom_font">Пользовательский шрифт</string>
+    <string name="custom_font_default">Системный шрифт по умолчанию</string>
+    <string name="custom_font_choose_file">Выберите файл .ttf или .otf</string>
+    <string name="reset_font">Сбросить шрифт</string>
 </resources>

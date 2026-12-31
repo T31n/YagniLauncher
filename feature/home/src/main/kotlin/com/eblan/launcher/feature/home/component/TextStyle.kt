@@ -15,7 +15,7 @@
  *   limitations under the License.
  *
  */
-package com.eblan.launcher.feature.home.gridlabel
+package com.eblan.launcher.feature.home.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset

@@ -317,7 +317,7 @@ private fun Success(
             title = stringResource(R.string.custom_font),
             subtitle = generalSettings.customFontFilePath?.let { customFontFilePath ->
                 File(customFontFilePath).name
-            } ?: stringResource(R.string.custom_font_default),
+            } ?: stringResource(R.string.custom_font_choose_file),
             shape = EblanShapes.middle,
             onClick = {
                 customFontFilePickerLauncher.launch(

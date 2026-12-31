@@ -77,4 +77,8 @@
     <string name="cat">قطة</string>
     <string name="ghost">شبح</string>
     <string name="pac_man">باك مان</string>
+    <string name="custom_font">خط مخصص</string>
+    <string name="custom_font_default">خط النظام الافتراضي</string>
+    <string name="custom_font_choose_file">اختر ملف .ttf أو .otf</string>
+    <string name="reset_font">إعادة تعيين الخط</string>
 </resources>

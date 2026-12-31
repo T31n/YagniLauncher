@@ -77,4 +77,8 @@
     <string name="ghost">Fantasma</string>
     <string name="pac_man">Pac-Man</string>
     <string name="icon_shape">Forma da icona</string>
+    <string name="custom_font">Tipo de letra personalizado</string>
+    <string name="custom_font_default">Tipo de letra predeterminado do sistema</string>
+    <string name="custom_font_choose_file">Escolle un ficheiro .ttf ou .otf</string>
+    <string name="reset_font">Restablecer tipo de letra</string>
 </resources>
